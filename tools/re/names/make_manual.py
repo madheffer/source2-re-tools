@@ -3758,6 +3758,7 @@ STEAMAUDIO_1023 = [
     ("18008c910", "SteamAudio_RandomDirection", SA, "tier0's global RandomFloat (time seeded): azimuth [0, 2 pi), cos polar in [cos(param), 1]"),
     ("18008c9d0", "SteamAudio_ProbeMaterials", SA, "per-probe hit counts by surface token, top 3 by count"),
     ("18008f400", "CSteamAudioCustomDataOcclusion_Save", SA, "schema save, binary_auto generic: m_settings, m_probes, m_vecPathingRatio, m_vecPathingDeviation, m_vecReflectionEnergy"),
+    ("18008f7d0", "CSteamAudioCustomDataMaterials_Save", SA, "m_probes, m_vecMaterialTokens (UInt32), m_vecMaterialWeights"),
     # Steam Audio custom dimensions (ledgers 397-398).
     ("1800697c0", "CSteamAudio_BakeDimensions", SA, "CSteamAudio vf 0x1b0: each task through 18008bf40, then the save (18007ce50)"),
     ("18008bf40", "CSteamAudioScene_BakeDimensions", SA, "max probes / none cancel; the batch (180071090); size and inout (18008a8d0); the path bake (path range 500); outside (18008b0b0) and inside size (18008b800) fields; ledgers 397-398"),

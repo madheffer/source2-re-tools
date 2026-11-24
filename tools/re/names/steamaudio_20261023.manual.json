@@ -175,6 +175,12 @@
    "note": "schema save, binary_auto generic: m_settings, m_probes, m_vecPathingRatio, m_vecPathingDeviation, m_vecReflectionEnergy"
   },
   {
+   "addr": "18008f7d0",
+   "name": "CSteamAudioCustomDataMaterials_Save",
+   "module": "s2c:baked/steamaudio",
+   "note": "m_probes, m_vecMaterialTokens (UInt32), m_vecMaterialWeights"
+  },
+  {
    "addr": "1800697c0",
    "name": "CSteamAudio_BakeDimensions",
    "module": "s2c:baked/steamaudio",

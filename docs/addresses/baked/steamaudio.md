@@ -2,7 +2,7 @@
 
 # Addresses: s2c:baked/steamaudio
 
-The 150 addresses decompiled for `s2c:baked/steamaudio`, per DLL build, with where src/ cites each one.
+The 151 addresses decompiled for `s2c:baked/steamaudio`, per DLL build, with where src/ cites each one.
 Each build's file, SHA-256 and whether the installed game still ships it: [ADDRESSES.md](../../ADDRESSES.md).
 
 ## phonon.dll, build 20260923
@@ -122,7 +122,7 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 
 ## steamaudio.dll, build 20261023
 
-45 addresses.
+46 addresses.
 
 | address | name | what | cited in |
 |---|---|---|---|
@@ -170,6 +170,7 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `18008c910` | `SteamAudio_RandomDirection` | tier0's global RandomFloat (time seeded): azimuth [0, 2 pi), cos polar in [cos(param), 1] |  |
 | `18008c9d0` | `SteamAudio_ProbeMaterials` | per-probe hit counts by surface token, top 3 by count |  |
 | `18008f400` | `CSteamAudioCustomDataOcclusion_Save` | schema save, binary_auto generic: m_settings, m_probes, m_vecPathingRatio, m_vecPathingDeviation, m_vecReflectionEnergy |  |
+| `18008f7d0` | `CSteamAudioCustomDataMaterials_Save` | m_probes, m_vecMaterialTokens (UInt32), m_vecMaterialWeights |  |
 | `180128710` | `CSurfacePropDataTable_CSteamAudioMaterial_Parse` | defaults, a base's entry copied in list order, then the txt entry by name |  |
 
 ## vphysics2.dll, build 20260924
