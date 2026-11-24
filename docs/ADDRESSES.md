@@ -23,7 +23,7 @@ slot, `CVoxelSampler3::MergeClusterSet` an assert string). The harvested
 names (asserts, RTTI, log strings; tens of thousands per DLL) are in
 `tools/re/names/<dll>_<build>.json`, not here.
 
-3510 addresses over 42 builds and 37 modules.
+3533 addresses over 42 builds and 37 modules.
 
 ## Modules
 
@@ -34,7 +34,7 @@ names (asserts, RTTI, log strings; tens of thousands per DLL) are in
 | `s2c:baked/lighting` | [baked/lighting](addresses/baked/lighting.md) | 259 | bc7e 20261015, client 20261015, client 20261021, client 20261023, client 20261029, client 20261124, meshsystem 20260923, rendersystemvulkan 20261015, resourcecompiler 20260923, scenesystem 20261015, scenesystem 20261023, server 20261015, server 20261021, worldrenderer 20261023 |
 | `s2c:baked/nav` | [baked/nav](addresses/baked/nav.md) | 194 | resourcecompiler 20260923, resourcecompiler 20261015, server 20261015, tier0 20260923, vphysics2 20260924 |
 | `s2c:baked/navgen` | [baked/navgen](addresses/baked/navgen.md) | 325 | navsystem 20261015, vphysics2 20260924 |
-| `s2c:baked/steamaudio` | [baked/steamaudio](addresses/baked/steamaudio.md) | 127 | phonon 20260923, resourcecompiler 20260923, resourcecompiler 20261029, steamaudio 20261023, vphysics2 20260924 |
+| `s2c:baked/steamaudio` | [baked/steamaudio](addresses/baked/steamaudio.md) | 150 | phonon 20260923, resourcecompiler 20260923, resourcecompiler 20261029, steamaudio 20261023, vphysics2 20260924 |
 | `s2c:baked/vrad3` | [baked/vrad3](addresses/baked/vrad3.md) | 446 | scenesystem 20261015, vrad3 20261001 |
 | `s2c:containers` | [containers](addresses/containers.md) | 21 | modtools 20261023, resourcecompiler 20260923, resourcecompiler 20261023, tier0 20260923 |
 | `s2c:containers/compile-map` | [containers/compile-map](addresses/containers/compile-map.md) | 25 | hammer 20260924, resourcecompiler 20260923 |
@@ -88,12 +88,12 @@ The last column but one is the newest patch_check report (none found).
 | modtools.dll | 20261015 | `modtools_20261015.dll` | 17,944,216 | 2026-10-14 18:40 UTC | `31a29e428fd5e9bacf66614e7d11a44d273cdd74636bb3c45256e541655c18d6` | a different build |  | 19 |
 | modtools.dll | 20261023 | `modtools_20261023.dll` | 17,946,264 | 2026-10-22 16:02 UTC | `c9c4d68a8a235ed541f4ca07eae1f02b94830cceba94bc37f55e7cc9f1b18b68` | a different build |  | 1 |
 | navsystem.dll | 20261015 | `navsystem_20261015.dll` | 1,314,968 | 2026-10-14 18:39 UTC | `919803ec647ac53c95524a6be8193fb19fddede2936ed05a8b8cda984f33098e` | a different build |  | 251 |
-| phonon.dll | 20260923 | `phonon_20260923.dll` | 53,322,904 | 2026-08-03 21:30 UTC | `a97c891d49619e6d6dc3cbad8d64db1648db8dc6efcfe1d01378e90c954161ea` | this build |  | 53 |
+| phonon.dll | 20260923 | `phonon_20260923.dll` | 53,322,904 | 2026-08-03 21:30 UTC | `a97c891d49619e6d6dc3cbad8d64db1648db8dc6efcfe1d01378e90c954161ea` | this build |  | 58 |
 | physicsbuilder.dll | 20260924 | `physicsbuilder_20260924.dll` | 13,936,280 | 2026-09-23 21:59 UTC | `1c324870ffbf4ece889329238a340cecb2fcbedd44664d06c4eedce1729c391b` | a different build |  | 89 |
 | rendersystemdx11.dll | 20261029 | `rendersystemdx11_20261029.dll` | 4,545,688 | 2026-10-23 21:51 UTC | `4d517b70af02d1c835f53a2e43e9ec951f03a294102226f905763bafbe54a4ae` | a different build |  | 5 |
 | rendersystemvulkan.dll | 20261015 | `rendersystemvulkan_20261015.dll` | 6,248,600 | 2026-10-14 18:39 UTC | `2febd86471b9ed1953e75875296f3e76999661f1e86cb68e928c0cb12a2afb4a` | a different build |  | 3 |
 | rendersystemvulkan.dll | 20261029 | `rendersystemvulkan_20261029.dll` | 6,249,624 | 2026-10-23 21:51 UTC | `5b98ea77b77e4f1be27f1a8254618d06ff1659798ee9d9887e9444fe4943668d` | a different build |  | 1 |
-| resourcecompiler.dll | 20260923 | `resourcecompiler_20260923.dll` | 56,313,496 | 2026-09-22 19:17 UTC | `0d1da6a140d203a2818ab567ca91cb8b513757983afa503121f3e21a62befdbf` | a different build |  | 1370 |
+| resourcecompiler.dll | 20260923 | `resourcecompiler_20260923.dll` | 56,313,496 | 2026-09-22 19:17 UTC | `0d1da6a140d203a2818ab567ca91cb8b513757983afa503121f3e21a62befdbf` | a different build |  | 1372 |
 | resourcecompiler_20260923_geometry.dll | agent | not found locally |  |  |  |  |  | 13 |
 | resourcecompiler_20260923_resources.dll | agent | not found locally |  |  |  |  |  | 44 |
 | resourcecompiler.dll | 20261006 | `resourcecompiler_20261006.dll` | 56,323,736 | 2026-10-05 21:03 UTC | `e2cd4c06976ee54ab8d32a6b109e7adcb7b551c02766cd0c6954b492b0aedbe3` | a different build |  | 10 |
@@ -108,7 +108,7 @@ The last column but one is the newest patch_check report (none found).
 | server.dll | 20261015 | `server_20261015.dll` | 34,628,248 | 2026-10-14 18:43 UTC | `09e8c04c5f44040155d04fa79a3f43491d542a386f45807ed77785729e5925a9` | a different build |  | 48 |
 | server.dll | 20261021 | `server_20261021.dll` | 34,628,248 | 2026-10-20 18:34 UTC | `05e6f04972bb2983f463c08824c3133626e0703e881443589288b68e200acc4d` | a different build |  | 1 |
 | smartprops.dll | 20260923 | `smartprops_20260923.dll` | 1,511,576 | 2026-09-21 21:05 UTC | `383e57f1eb82a84157e537050a81fa598a4676389598778bdd9ea4167ea16545` | a different build |  | 33 |
-| steamaudio.dll | 20261023 | `steamaudio_20261023.dll` | 3,547,288 | 2026-10-22 16:00 UTC | `50a9eb97250dd9bc09c03b8c3abadb8f2c971712dc94db020d6a1c1691de5d1c` | a different build |  | 29 |
+| steamaudio.dll | 20261023 | `steamaudio_20261023.dll` | 3,547,288 | 2026-10-22 16:00 UTC | `50a9eb97250dd9bc09c03b8c3abadb8f2c971712dc94db020d6a1c1691de5d1c` | a different build |  | 45 |
 | tier0.dll | 20260923 | `tier0_20260923.dll` | 3,979,416 | 2026-09-21 20:48 UTC | `4e0dcb0af3f6953f37ddaed0f4e67a56d031f1e84964a262148f8a6f80547791` | a different build |  | 59 |
 | tier0.dll | 20261015 | `tier0_20261015.dll` | 3,979,928 | 2026-10-14 18:37 UTC | `990ea56bf1626d299ba54b64b423f2e409bd592bb737c7a5edf7972ad5c7143e` | a different build |  | 11 |
 | visbuilder.dll | 20260923 | `visbuilder_20260923.dll` | 1,855,640 | 2026-09-21 20:55 UTC | `4381c507be2cc8f783a0cd262e18759bb1ef0399ba2ca2deef6d236cde17c3cf` | a different build |  | 200 |

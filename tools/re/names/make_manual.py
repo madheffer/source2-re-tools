@@ -1444,6 +1444,9 @@ RESOURCECOMPILER = [
     ("1801f8c50", "CMapCompile_GetEntitySystem", NAV, "vf 8: this + 0x778"),
     ("180f73190", "MapCompileEntitySystem_ctor", NAV, "vtable 182346458"),
     ("180f73530", "MapCompileEntitySystem_FindByClassname", NAV, "vf 0x10: 180fc6f40 (flags 3) over the context's world after the instance bake; GatherBombsites' list (ledger 391)"),
+    # Steam Audio custom dimensions (ledgers 397-398).
+    ("180104a90", "BuildSACustomDimensions_Bake", SA, "per task 180104600, then CSteamAudio vf 0x1b0 (1800697c0), each task's scene freed (vf 0x90); ledger 397"),
+    ("180101db0", "BuildSACustomDimensions_Tasks", SA, "the world's task plus one per movable group; a movable parented to the world is skipped"),
 ]
 
 BOMB = "s2c:baked/bomb"
@@ -2360,6 +2363,7 @@ VPHYSICS2 = [
     ("180339a30", "SphereTriangle_SweepVertex", NAVGEN, "quadratic against the vertex, exits through the two edge planes (1, 2)"),
     ("180339fc0", "SphereTriangle_SweepEdge", NAVGEN, "cylinder about the edge, exits to its end vertices (1, 2) or the face (3)"),
     ("180339120", "SphereTriangle_SweepFace", NAVGEN, "slab within the margin, exits through the edge planes"),
+    # Steam Audio custom dimensions (ledgers 397-398).
 ]
 
 PHYSICSBUILDER = [
@@ -3754,6 +3758,23 @@ STEAMAUDIO_1023 = [
     ("18008c910", "SteamAudio_RandomDirection", SA, "tier0's global RandomFloat (time seeded): azimuth [0, 2 pi), cos polar in [cos(param), 1]"),
     ("18008c9d0", "SteamAudio_ProbeMaterials", SA, "per-probe hit counts by surface token, top 3 by count"),
     ("18008f400", "CSteamAudioCustomDataOcclusion_Save", SA, "schema save, binary_auto generic: m_settings, m_probes, m_vecPathingRatio, m_vecPathingDeviation, m_vecReflectionEnergy"),
+    # Steam Audio custom dimensions (ledgers 397-398).
+    ("1800697c0", "CSteamAudio_BakeDimensions", SA, "CSteamAudio vf 0x1b0: each task through 18008bf40, then the save (18007ce50)"),
+    ("18008bf40", "CSteamAudioScene_BakeDimensions", SA, "max probes / none cancel; the batch (180071090); size and inout (18008a8d0); the path bake (path range 500); outside (18008b0b0) and inside size (18008b800) fields; ledgers 397-398"),
+    ("18008a8d0", "SteamAudio_DimensionsEstimate", SA, "numrays directions (18008abb0) then a ParallelFor 'Estimate Size' over the probes (18008afd0 -> 18008acc0)"),
+    ("18008abb0", "SteamAudio_RandomUnitVector", SA, "Marsaglia on tier0's global RandomFloat(-1, 1), then 18007bb70"),
+    ("18007bb70", "Vector_NormalizeInPlace", SA, "length sqrt((y y + z z) + x x), x 1 / length when within [1e-17, 1e17]"),
+    ("18007b9e0", "Vector_Length", SA, "sqrt((y y + z z) + x x)"),
+    ("18008afd0", "SteamAudio_DimensionsEstimate_Range", SA, "the ParallelFor body: 18008acc0 per probe, its inout into +0x28 and size into +0x40"),
+    ("18008acc0", "SteamAudio_ProbeSizeAndInOut", SA, "rays by direction x 100000 through the physics world (vfn 0x4f8, query 0x400 / 0xf00ffff / 3); size (float)pow(mean d^3, 1/3), inout 1 - hits / rays (disassembly)"),
+    ("18008b0b0", "CSteamAudioScene_BakeDimensionsOutsideField", SA, "per inside probe the best outside probe by distance / pathing ratio; its pathing SH coefficients (ledger 398)"),
+    ("18008b800", "CSteamAudioScene_BakeDimensionsInsideSizeField", SA, "tried unless (inout <= inside thr and size <= size thr) or outside thr <= inout; candidates inout <= inside thr and size <= size thr"),
+    ("18004af00", "ConVar_steamaudio_customdata_dimensions_numrays", SA, "0x8000"),
+    ("18004b3c0", "ConVar_snd_steamaudio_dimensions_max_ray_length", SA, "0 (off)"),
+    ("18004b050", "ConVar_snd_steamaudio_custombake_dimensions_size_and_inout_bake_enabled", SA, "1"),
+    ("18004b100", "ConVar_snd_steamaudio_custombake_dimensions_outsidefield_bake_enabled", SA, "1"),
+    ("18004b1b0", "ConVar_snd_steamaudio_custombake_dimensions_smallsizefield_bake_enabled", SA, "1"),
+    ("18004ada0", "ConVar_snd_steamaudio_max_probes_customdata_dimensions", SA, "0xffffffff"),
 ]
 
 # phonon.dll (20260923, Steam Audio 4.9.0): the simulator the bake runs (SteamAudio/, ledger 170).
@@ -3812,6 +3833,12 @@ PHONON_0923 = [
     ("180a9a380", "BakedPathData_initTable", SA, ""),
     ("180b2b5c0", "iplSourceGetOutputsAux", SA, "the pathing record: +0xc distance ratio, +0x10 deviation"),
     ("180b25850", "iplContextSetVariableBool", SA, "the only writer of enable_paths_from_all_source_probes"),
+    # Steam Audio custom dimensions (ledgers 397-398).
+    ("180a9d550", "PathSimulator_calcAmbisonicsCoeffs", SA, "findPaths' +0x3a0: per path (float)Y(l, m) x (attenuation x weight), the direction as (-z, -x, y) (disassembly for the product order)"),
+    ("180a5df50", "SphericalHarmonics_evaluate", SA, "real SH in double; orders up to 4 closed form, above through 180a5dd60"),
+    ("180a97420", "SoundPath_virtualSourceByProbes", SA, "a direct path's source probe, else listener probe + unit(last - listener probe) x 180a96fb0"),
+    ("180a96fb0", "SoundPath_distanceByProbes", SA, "|listener - last| + (internal + |first - source probe|), a direct path |listener - source probe| (disassembly)"),
+    ("180a9de60", "PathSimulator_calcAverageDirection", SA, "findPaths' average direction, weighted by weight / max(1, d)"),
 ]
 
 # bc7e.dll as installed (PE time 2026-01-01; unchanged by the 10-15 update), copied as bc7e_20261015.dll.

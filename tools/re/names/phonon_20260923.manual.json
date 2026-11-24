@@ -317,6 +317,36 @@
    "name": "iplContextSetVariableBool",
    "module": "s2c:baked/steamaudio",
    "note": "the only writer of enable_paths_from_all_source_probes"
+  },
+  {
+   "addr": "180a9d550",
+   "name": "PathSimulator_calcAmbisonicsCoeffs",
+   "module": "s2c:baked/steamaudio",
+   "note": "findPaths' +0x3a0: per path (float)Y(l, m) x (attenuation x weight), the direction as (-z, -x, y) (disassembly for the product order)"
+  },
+  {
+   "addr": "180a5df50",
+   "name": "SphericalHarmonics_evaluate",
+   "module": "s2c:baked/steamaudio",
+   "note": "real SH in double; orders up to 4 closed form, above through 180a5dd60"
+  },
+  {
+   "addr": "180a97420",
+   "name": "SoundPath_virtualSourceByProbes",
+   "module": "s2c:baked/steamaudio",
+   "note": "a direct path's source probe, else listener probe + unit(last - listener probe) x 180a96fb0"
+  },
+  {
+   "addr": "180a96fb0",
+   "name": "SoundPath_distanceByProbes",
+   "module": "s2c:baked/steamaudio",
+   "note": "|listener - last| + (internal + |first - source probe|), a direct path |listener - source probe| (disassembly)"
+  },
+  {
+   "addr": "180a9de60",
+   "name": "PathSimulator_calcAverageDirection",
+   "module": "s2c:baked/steamaudio",
+   "note": "findPaths' average direction, weighted by weight / max(1, d)"
   }
  ]
 }

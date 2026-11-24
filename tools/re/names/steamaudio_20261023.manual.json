@@ -173,6 +173,102 @@
    "name": "CSteamAudioCustomDataOcclusion_Save",
    "module": "s2c:baked/steamaudio",
    "note": "schema save, binary_auto generic: m_settings, m_probes, m_vecPathingRatio, m_vecPathingDeviation, m_vecReflectionEnergy"
+  },
+  {
+   "addr": "1800697c0",
+   "name": "CSteamAudio_BakeDimensions",
+   "module": "s2c:baked/steamaudio",
+   "note": "CSteamAudio vf 0x1b0: each task through 18008bf40, then the save (18007ce50)"
+  },
+  {
+   "addr": "18008bf40",
+   "name": "CSteamAudioScene_BakeDimensions",
+   "module": "s2c:baked/steamaudio",
+   "note": "max probes / none cancel; the batch (180071090); size and inout (18008a8d0); the path bake (path range 500); outside (18008b0b0) and inside size (18008b800) fields; ledgers 397-398"
+  },
+  {
+   "addr": "18008a8d0",
+   "name": "SteamAudio_DimensionsEstimate",
+   "module": "s2c:baked/steamaudio",
+   "note": "numrays directions (18008abb0) then a ParallelFor 'Estimate Size' over the probes (18008afd0 -> 18008acc0)"
+  },
+  {
+   "addr": "18008abb0",
+   "name": "SteamAudio_RandomUnitVector",
+   "module": "s2c:baked/steamaudio",
+   "note": "Marsaglia on tier0's global RandomFloat(-1, 1), then 18007bb70"
+  },
+  {
+   "addr": "18007bb70",
+   "name": "Vector_NormalizeInPlace",
+   "module": "s2c:baked/steamaudio",
+   "note": "length sqrt((y y + z z) + x x), x 1 / length when within [1e-17, 1e17]"
+  },
+  {
+   "addr": "18007b9e0",
+   "name": "Vector_Length",
+   "module": "s2c:baked/steamaudio",
+   "note": "sqrt((y y + z z) + x x)"
+  },
+  {
+   "addr": "18008afd0",
+   "name": "SteamAudio_DimensionsEstimate_Range",
+   "module": "s2c:baked/steamaudio",
+   "note": "the ParallelFor body: 18008acc0 per probe, its inout into +0x28 and size into +0x40"
+  },
+  {
+   "addr": "18008acc0",
+   "name": "SteamAudio_ProbeSizeAndInOut",
+   "module": "s2c:baked/steamaudio",
+   "note": "rays by direction x 100000 through the physics world (vfn 0x4f8, query 0x400 / 0xf00ffff / 3); size (float)pow(mean d^3, 1/3), inout 1 - hits / rays (disassembly)"
+  },
+  {
+   "addr": "18008b0b0",
+   "name": "CSteamAudioScene_BakeDimensionsOutsideField",
+   "module": "s2c:baked/steamaudio",
+   "note": "per inside probe the best outside probe by distance / pathing ratio; its pathing SH coefficients (ledger 398)"
+  },
+  {
+   "addr": "18008b800",
+   "name": "CSteamAudioScene_BakeDimensionsInsideSizeField",
+   "module": "s2c:baked/steamaudio",
+   "note": "tried unless (inout <= inside thr and size <= size thr) or outside thr <= inout; candidates inout <= inside thr and size <= size thr"
+  },
+  {
+   "addr": "18004af00",
+   "name": "ConVar_steamaudio_customdata_dimensions_numrays",
+   "module": "s2c:baked/steamaudio",
+   "note": "0x8000"
+  },
+  {
+   "addr": "18004b3c0",
+   "name": "ConVar_snd_steamaudio_dimensions_max_ray_length",
+   "module": "s2c:baked/steamaudio",
+   "note": "0 (off)"
+  },
+  {
+   "addr": "18004b050",
+   "name": "ConVar_snd_steamaudio_custombake_dimensions_size_and_inout_bake_enabled",
+   "module": "s2c:baked/steamaudio",
+   "note": "1"
+  },
+  {
+   "addr": "18004b100",
+   "name": "ConVar_snd_steamaudio_custombake_dimensions_outsidefield_bake_enabled",
+   "module": "s2c:baked/steamaudio",
+   "note": "1"
+  },
+  {
+   "addr": "18004b1b0",
+   "name": "ConVar_snd_steamaudio_custombake_dimensions_smallsizefield_bake_enabled",
+   "module": "s2c:baked/steamaudio",
+   "note": "1"
+  },
+  {
+   "addr": "18004ada0",
+   "name": "ConVar_snd_steamaudio_max_probes_customdata_dimensions",
+   "module": "s2c:baked/steamaudio",
+   "note": "0xffffffff"
   }
  ]
 }

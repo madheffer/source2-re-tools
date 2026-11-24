@@ -8219,6 +8219,18 @@
    "name": "MapCompileEntitySystem_FindByClassname",
    "module": "s2c:baked/nav",
    "note": "vf 0x10: 180fc6f40 (flags 3) over the context's world after the instance bake; GatherBombsites' list (ledger 391)"
+  },
+  {
+   "addr": "180104a90",
+   "name": "BuildSACustomDimensions_Bake",
+   "module": "s2c:baked/steamaudio",
+   "note": "per task 180104600, then CSteamAudio vf 0x1b0 (1800697c0), each task's scene freed (vf 0x90); ledger 397"
+  },
+  {
+   "addr": "180101db0",
+   "name": "BuildSACustomDimensions_Tasks",
+   "module": "s2c:baked/steamaudio",
+   "note": "the world's task plus one per movable group; a movable parented to the world is skipped"
   }
  ]
 }
