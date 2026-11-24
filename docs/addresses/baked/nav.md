@@ -2,42 +2,57 @@
 
 # Addresses: s2c:baked/nav
 
-The 173 addresses decompiled for `s2c:baked/nav`, per DLL build, with where src/ cites each one.
+The 194 addresses decompiled for `s2c:baked/nav`, per DLL build, with where src/ cites each one.
 Each build's file, SHA-256 and whether the installed game still ships it: [ADDRESSES.md](../../ADDRESSES.md).
 
 ## resourcecompiler.dll, build 20260923
 
-111 addresses.
+131 addresses.
 
 | address | name | what | cited in |
 |---|---|---|---|
+| `1800d30f0` | `CMapWorld_IsMap` | vf 0x100: true |  |
 | `1800fb1c0` | `CNavGenInput_Construct` | bounds FLT_MAX/-FLT_MAX, +0x120 15.0; +0x128 left to 180f20e40 |  |
 | `1800fc370` | `MapCompile_BuildNav` | the nav step: settings from the map's CMapNavData (180fafae0) or 'Nav settings not found, using default settings.', the seed and markup collectors (180f21760 first), navsystem's generation ('>>NAVGEN: Skipped... no walkable seeds present' with no seeds), then maps/<map>.nav, .navdbg, .navspace and .navflowmap. No seeds and no settings give the fixed 834-byte nav (Maps/NavFile.cs) |  |
 | `1800fd2b0` | `MapCompile_CreateNavMesh` | the custom nav factory (1800fbe80: gameinfo CustomNavBuild ModuleName / Interface; CS2 server.dll customnavsystem001) vfn 0x58, else a CNavMesh (0x428 bytes, 1818d4720) |  |
+| `1800fe520` | `MapCompile_GameSpecificPostMapBuildSteps` | the post step runner |  |
 | `180105f50` | `NodeIdPath_Hash` | MurmurHash2 of the id path's ints, seed 0x3501a674 (an out-of-line tail first); a movable mesh's polygon tag |  |
+| `1801c01d0` | `DmElement_FirstAttribute` | the attribute list (name at +0x20, next at +0) |  |
+| `1801f8c50` | `CMapCompile_GetEntitySystem` | vf 8: this + 0x778 |  |
 | `180dd2210` | `EntityClass_HasStaticMesh` | the FGD class's metadata (+0xc0) bool has_static_mesh (hash 0x2755870d, default 0): prop_static and cable_static |  |
+| `180f18520` | `MapEntity_AutoName` | sets names through vf 0x7e8 |  |
 | `180f1ef70` | `NavGen_FindNavMarkups` | func_nav_markup entities in the map, then each sub-world's (flag 4 keeps the list) |  |
 | `180f1f830` | `NavGen_CollectNoNavBlocks` | 'prop_deformable', 'block_base_nav_mesh', 'NavGen' 'NONAV' |  |
 | `180f203b0` | `NavGen_CollectLinkAreas` | CNavGenInput +0xc0 (ledgers 175, 177): 180fc6f40 for 'ai_nav_link_area' (mode 2 classname, flags 3 visible nodes and sub-worlds), IsA CMapNavLink; per instance path (one, the identity, after the bake) start = (step matrix x node) translation, end = start + locatoroffset (+0x185c) |  |
 | `180f20720` | `NavGen_AddMarkup` | the entity's geometry bounds and matrix per instance path (180f88460), a 0x50-byte markup |  |
 | `180f209f0` | `NavGen_CollectMarkupVolumes` | func_nav_markup (180f1ef70): each navProperty_<tag> string key registers (tag, value) (1818c7010) and adds a markup (180f20720); else a navProperty_NavAttributes array (180f22330) adds one with index -1; CNavGenInput +0x90 |  |
 | `180f20c70` | `NavGen_CollectOrientedMeshClips` | debug gen/render clips |  |
+| `180f20c70` | `NavGen_OrientedMeshDebugClips` | compares names with "[PR#]info_nav_oriented_mesh_debug_*_clip" literals |  |
 | `180f20e40` | `NavGen_CollectOrientedMeshEntities` | 'info_nav_oriented_mesh' |  |
 | `180f20f00` | `NavGen_CollectSpaces` | 'info_nav_space', air nodes, path corners, hints |  |
 | `180f21760` | `NavGen_CollectWalkableSeeds` | every point_nav_walkable through the map's instances (180fc6f40 flag 3): each instance step matrix times the entity origin, appended to the seed list at +0x78 |  |
 | `180f21ac0` | `NavGen_CollectOrientedMeshes` | 'info_gravity_shift', 'CreateProjectedNavMesh', 'info_nav_oriented' |  |
 | `180f21d70` | `NavGen_MarkupProperties` | string keys (type 5) named navProperty_*: the name past the prefix and the value |  |
 | `180f22330` | `NavGen_HasNavAttributes` | a navProperty_NavAttributes key of type 0x22/0x23 with entries |  |
+| `180f23eb0` | `CMapEntity_GetTargetName` | vf 0x7e0: the props element's cached targetname (flag +0xb0, pointer +0xb8); reads empty in point_nav_movable_mesh's ref_ent search (ledger 390, cause not read) |  |
+| `180f24070` | `CMapEntity_SetTargetName` | vf 0x7e8: clears the cache |  |
 | `180f2ddc0` | `MapEntity_ClassNameMatches` | the game class (handle +0x538) name +0x98, V_CompareNameWithWildcards(pattern, name, 0); an empty name never matches (search mode 2) |  |
+| `180f2ddc0` | `CMapEntity_ClassNameIs` | classname at props +0x98 |  |
 | `180f2de60` | `MapEntity_IsClass` | the class name or any FGD base (V_CompareNameWithWildcards over 180dd1fb0's list) |  |
 | `180f30580` | `EntityKeys_GetTagList` | a tag_list value's tokens, commas and white space between |  |
+| `180f31b50` | `CMapEntity_GetKey` |  |  |
+| `180f34ba0` | `DmAttribute_AsString` |  |  |
 | `180f4aed0` | `NavGen_CollectAvoidModels` | per node of the table at [ctx + 8] (0x28-byte slots, list +0x10 / +0x18; node at entry +0x40): the first CModelHelper (dynamic_cast from CBaseHelper), its model's KV3 (helper +0xb8, +0x38) member nav_data (18174cf40), bool nav_attribute_avoid (181eae3f0, hash 5bd259e0); a hit adds node bounds +0x14c with min + (18, 18, 0), max - (18, 18, 0), then the 3x4 node vfn 0xa0 writes (0x48 bytes); reached through 180fb6b80 from 1800fdd3b |  |
 | `180f4d220` | `PhysDoc_NodeFilter` | flags 0x16 for the nav world: GenerateNav (0x10); a smart prop with +0x688 0 and a physics pin out; flag 2: a mesh under an entity needs solidity 2 and no AlwaysSolidIgnoreNav, any other node its entity's FGD class (+0x550) with has_static_mesh (180dd2210); flag 4: solid 0 out; then 180f4bb00 (10-15: 180f4d790) |  |
 | `180f684c0` | `MapDoc_UnregisterSubtree` | children first; a CMapInstance whose target no other instance names (180f8e9e0) has its target deleted too |  |
 | `180f6d410` | `MapDoc_DeleteNode` | flags 3 from the bake; unregisters the subtree (180f684c0) and runs the queued deletes |  |
+| `180f73190` | `MapCompileEntitySystem_ctor` | vtable 182346458 |  |
+| `180f73530` | `MapCompileEntitySystem_FindByClassname` | vf 0x10: 180fc6f40 (flags 3) over the context's world after the instance bake; GatherBombsites' list (ledger 391) |  |
 | `180f7a350` | `CMapNode_SetVisible` | the visibility state byte +0x370 (180f8f920 starts it at 1) |  |
+| `180f87190` | `MapNode_ForEachNode` | walks the tree with a callback (180f18520 autonaming) |  |
 | `180f8b7c0` | `MapNode_ChildIterator_Begin` | a depth-first iterator over a node's descendants of one type (180f8bd70 advances); AddMarkup takes the first CMapMesh |  |
 | `180f8bc60` | `MapNode_LocalBounds` | the node's bounds in its frame, +0x14c / +0x158 |  |
+| `180f8c120` | `MapNode_GetMap` | the node's map: the first ancestor whose vf 0x100 is true |  |
 | `180fafae0` | `MapWorld_FindNavData` | the CMapNavData node among the world's (or a group's) children; its settings at +0x498 |  |
 | `180fb1380` | `NavGen_CollectFuncLadders` | 'func_ladder' entities of the flat node array (+0x1828/+0x1830, flag 1: byte +0x370 set), then of each sub-map (180fc8c80) with flag 4 |  |
 | `180fb15e0` | `NavGen_CollectLadders` | CNavGenInput +0x60 (ledger 107): meshes under the root (180fb2830) with a mapbuilder.ladder material (int attribute 0x1a382654, material vfn 0x50) through 180fb21f0, func_ladder entities' meshes last; FUN_1818ca470 adds each (top, bottom, normal, width) |  |
@@ -50,13 +65,17 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `180fb6cf0` | `MapCompile_NavBodyEntry` | 0x78-byte entries from the 0x90 stride list at ctx + 0x18 |  |
 | `180fb6cf0` | `NavGen_MovableEntry` | a movable entry (0x90 at ctx +0x18) out: the id path, the 3x4 matrix at +0x38, the gravity byte +0x88 |  |
 | `180fb6de0` | `MapCompile_NavPhysicsWorld` | *(*(ctx + 0x18) + 8) + 8: the settle world handed to navsystem |  |
+| `180fc1210` | `CMapWorld_IsA` | vf 0x770 |  |
 | `180fc8c80` | `MapWorld_SubMaps` | a map's sub-maps (flag 3 / 7), as the func_ladder collector recurses into them |  |
 | `180fca010` | `CMapWorld_OnNodeAdded` | a CMapEntityIONode not yet listed: AddToTail on +0x1828 (index on the node, 180fefb50) and its targetname into the 200 name buckets (+0x1840) |  |
 | `180fca3d0` | `CMapWorld_PostLoad` | the world itself into its entity list (+0x1828), then every node of the tree (180fc4e40) |  |
+| `180fca750` | `MapWorld_ApplyNameFixupPrefix` | every listed entity's non-empty targetname into 180f24170 with the prefix; 180f1d770 calls it with "[PR#]" after the settle (ledger 395) |  |
 | `180fcb150` | `CMapWorld_OnNodeRemoved` | FastRemove from +0x1828 when the node is at its stored slot: the last entry moves into the slot; a node found elsewhere is not removed, only its slot cleared (-1); then out of the name buckets (ledger 179) |  |
 | `180fdee80` | `CMapEntity::vf21_WorldToLocal` | vf 0xa0's world matrix through 18125aba0 (the inverse) |  |
 | `180fef240` | `CMapEntityIONode_ListSlot` | the node's slot in its world's entity list (set by 180fefb50); OnNodeAdded lists only a node whose slot is negative (ledger 179) |  |
 | `180fefbc0` | `MapEntity_TargetNameMatches` | vfn 0x7e0 targetname (the name 180fca010 hashes into the world 200 name buckets), V_CompareNameWithWildcards(pattern, name, 0) (search mode 1) |  |
+| `180fefbc0` | `MapEntity_TargetNameMatches` | targetname wildcard test (tier0 V_CompareNameWithWildcards) |  |
+| `181000c70` | `CMapEntity_IsA` | vf 0x770 |  |
 | `181063b90` | `CMapNavLink_Create` | 0x18b0 bytes: width +0x1858 128, locatoroffset +0x185c (128, 0, 0), locatorangles +0x1868 (0, 180, 0), type +0x1888 0 |  |
 | `181064300` | `CMapNavLinkLocator_IsA` | CMapNavLinkLocator, CMapProceduralLocator, CMapLocator, CMapTransform (vtable 182362db0, vf 0xc8 181076410) |  |
 | `181064a10` | `CMapNavLink_IsA` | CMapNavLink, CMapEntity, CMapGameDataNode, CMapEntityIONode |  |
@@ -77,6 +96,7 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `18106b840` | `CMapNavLink_SetPreviewReverse` | nav_link_preview_reverse into +0x1898 (not exported) |  |
 | `18106b850` | `CMapNavLink_SetWidth` | +0x1858 as given |  |
 | `1810ce420` | `HalfEdge_FaceBoundsTransformed` | the face's corners through the matrix (18139b130 -> 1812651a0) into min/max |  |
+| `18111d4f0` | `Hammer_MapCheck_PointNavMovableMesh` |  |  |
 | `18129b060` | `ClosestPointOnTriangleF` | Ericson's regions in floats (NavMeshLadders.ClosestPointOnTriangle; oracle-exact) |  |
 | `18139b130` | `HalfEdge_FacePositionsTransformed` | each corner from the face's first half-edge through 1812651a0 (18125d1f0) |  |
 | `1818c7010` | `NavGen_MarkupTagIndex` | (tag, value) table of 0x80-byte entries at +0x38, count +0x30; added when new |  |
@@ -184,6 +204,14 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `1814eabb0` | `SegmentOverlap2D` | the second segment projected on the first in 2D, clamped; far point, near point, parameters |  |
 | `1817beb18` | `CCSNavArea::vftable` | 0x40 (save) is 1802aa880 |  |
 | `1817bebd0` | `CSNavMesh::vftable` | overrides 0x18/0x20 (CCSNavArea), 0x38, 0x50, 0x58, 0x60 (the analysis, called with 0x24 after the build), 0x70 (custom data version 1), 0x78 / 0x80 (custom data save / load), 0xb0, 0xc0; 0x98 (1814ac9c0) is the shared build |  |
+
+## tier0.dll, build 20260923
+
+1 addresses.
+
+| address | name | what | cited in |
+|---|---|---|---|
+| `18000d4d0` | `V_CompareNameWithWildcards` |  |  |
 
 ## vphysics2.dll, build 20260924
 

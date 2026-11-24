@@ -2,7 +2,7 @@
 
 # Addresses: s2c:baked/lighting
 
-The 253 addresses decompiled for `s2c:baked/lighting`, per DLL build, with where src/ cites each one.
+The 259 addresses decompiled for `s2c:baked/lighting`, per DLL build, with where src/ cites each one.
 Each build's file, SHA-256 and whether the installed game still ships it: [ADDRESSES.md](../../ADDRESSES.md).
 
 ## bc7e.dll, build 20261015
@@ -78,6 +78,19 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 |---|---|---|---|
 | `1800538d8` | `Convar_buildcubemaps_renderdoc_capture` | registration as in 10-15 (flags 2, development-only); the handle it passes at 1800538ed is 182382850, so the data pointer is the global 182382858 |  |
 | `182382858` | `g_buildcubemaps_renderdoc_capture` | the convar's data pointer (name at +0, int value at +0x58), 1823806d8 in 10-23; cubehost --renderdoc-capture picks it by client.dll's PE time stamp 6ae217a2 |  |
+
+## client.dll, build 20261124
+
+6 addresses.
+
+| address | name | what | cited in |
+|---|---|---|---|
+| `180053860` | `Convar_buildcubemaps_renderdoc_capture_Register` | registration as in 11-05 (patch_check relocated); lea rcx at 1800538ed is the handle 182377648, so the global is 182377650 |  |
+| `180d42ff0` | `FireConstantBuffer_Fill` | entries only for active fire slots (20), then +0x1680 the active count and +0x1684 = 2 |  |
+| `180d51310` | `FireConstantBuffer_SlotActive` | a slot's accept test |  |
+| `1811fafd0` | `RenderLayer_BindFireConstantBufferCsgo` | maps 0x1690 bytes, fills them through 180d42ff0 from the fire manager 18223aa50, binds attribute 0xb2d2b412 (FireConstantBufferCsgo_t, ledger 366) |  |
+| `18223aa50` | `g_FireManager` | data: the fire manager the block reads |  |
+| `182377650` | `g_buildcubemaps_renderdoc_capture` | the convar's data pointer for PE stamp 6b04b843 (cubehost ClientConvarGlobals) |  |
 
 ## meshsystem.dll, build 20260923
 
@@ -178,7 +191,7 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `18023b500` | `WorldRendererBuilder_Construct` | +0x2f8, the builder's requested lightmap side, 0x7fffffff; +0x2fc Engine2/LightmapQueries |  |
 | `180240b7f` | `WorldRendererBuilder_ReadWorldKeys` | worldspawn's max_lightmap_resolution into +0x2f8 when above 0, else 0x7fffffff (1802413cd); novis_min_draw_volume_size +0x300, novis_max_triangles_per_cluster +0x304, lightmap_queries +0x2fc |  |
 | `180248800` | `WRB_BakePrecomputedShadows` | direct_light_shadows |  |
-| `18025db60` | `CWorldRendererBuilderNode::BakeLightMaps` | strips PerVertexLighting from every entry (1812e2ec0 until gone), moves out entries with no 0x2000000909, bit 29 and +0x98, bakes, appends them back after the others in BakeLighting's sorted order (Lighting/LightmapNodeBake.cs) |  |
+| `18025db60` | `CWorldRendererBuilderNode::BakeLightMaps` | strips PerVertexLighting from every entry (1812e2ec0 until gone), moves out entries with no 0x2000000909, bit 29 and +0x98 (walking from the first; each one appended to the bake list, then 180236070 FastRemove, the slot tested again, so the bake list and the node left are both in swapped order, not node order), bakes, appends them back after the others in BakeLighting's sorted order (Lighting/LightmapNodeBake.cs, ChartMeshes.MoveOut) |  |
 | `18025dd8d` | `CWorldRendererBuilderNode_BakeLightMaps` | BakeLighting (180217740) with the builder's +0x2f8 and +0x2fc |  |
 | `180284aa0` | `WRB_PathTraceStaticModels` | one model's records: LOD groups (1802b4ab0), WRB_LoadPropMeshes per group, per draw call (draw record +0x64 bit 0x800 skips) then per prop: a shared CMesh (+0x100 per-vertex data copies it, 1812ddd80, 1812d6420), instance mesh, transform (+0x10), material (1802b6830), tint (per-draw override at +0x120 times +0x148..+0x154), emissive_lighting_boost (+0x174), flags (+0x16f, +0x210, +0x1f0 bit 19, +0x173/+0x178, +0x17d) |  |
 | `180285810` | `WRB_PathTraceInstanceRecords` | 0x220 records from 0x30 transforms: QuaternionMatrix times the scale, colour bytes / 255 at +0x148; +0x17e = 0x101, skin hash at +0x188 |  |

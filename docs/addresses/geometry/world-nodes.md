@@ -2,12 +2,12 @@
 
 # Addresses: s2c:geometry/world-nodes
 
-The 176 addresses decompiled for `s2c:geometry/world-nodes`, per DLL build, with where src/ cites each one.
+The 185 addresses decompiled for `s2c:geometry/world-nodes`, per DLL build, with where src/ cites each one.
 Each build's file, SHA-256 and whether the installed game still ships it: [ADDRESSES.md](../../ADDRESSES.md).
 
 ## resourcecompiler.dll, build 20260923
 
-166 addresses.
+175 addresses.
 
 | address | name | what | cited in |
 |---|---|---|---|
@@ -91,6 +91,7 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `180282bf0` | `RenderClusters_SplitBoxes` | recursive centroid split along the longest axis (minimum triangles, size, size-split flag, depth below 64); a box appended per leaf |  |
 | `180282ef0` | `Step_BuildingRenderClusters` | VisibilityGuidedMeshClustering; centroids of the entries whose attributes & 0x131 is not 1, boxes by 180282bf0, each grown by 1/32 |  |
 | `180283520` | `CWorldRendererBuilderNode_BoxGrid` | the node's box grid: ceil(extent / m_flMinDrawVolumeSize) cells, far corner to whole cells; past 0x1000 cells cbrt(volume / 4096) cells clamped 1..64; grown by 0.01, x fastest; CompileNode's clusters without vis (180278555) and its render boxes of last resort (180278b57) |  |
+| `1802847e0` | `WRBNode_PropRecordWorldBounds` | a prop record's world bounds (+0x130 / +0x13c): the model box (18174ef00) through TransformAABB (18125cd10); sets +0x16e = 1. Each aggregate fragment takes the record's probe pair at their centre (ledger 370) |  |
 | `180287320` | `CWorldRendererBuilderNode::LoadMaterialsInMeshList` |  |  |
 | `18028f100` | `UtlHashtable_Insert_NodeKey` | tier1 CUtlHashtable insert for the (+0x40, +0xa8) key of 18026ed20: bit 31 empty, bit 30 last of chain |  |
 | `18028f2c0` | `WRBMeshList_GroupAggregates_Less` | insertion step of the stable sort: instance stream kinds, bits 0x6000000000 / 0x100000, CMesh name (V_stricmp), stream layout hash as int |  |
@@ -132,6 +133,10 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `180d46590` | `DmeMeshToCMesh_CopyAttribute` | one vertex attribute by type (+0x1c & 0x3f): float3 points through the matrix, directions turned by it and renormalised (zero length: +0s), float4 directions the same with w kept; a float3 direction skips the renormalise when its CMesh stream byte +0x1c is set; a direction is a stream whose name has position (not the first), normal, bentnormal or tangent (not after speed/balance/wrinkle); the map path and the world node model compile hand an identity whose zeros are all +0 (ledgers 37, 251) |  |
 | `180d4a120` | `Texcoords_AnyAbove16` | true when any of a two-float stream's components passes 16 in magnitude |  |
 | `180dfadd0` | `InputSignature_Unserialize` | m_elems, then m_depth_elems at +0x18 |  |
+| `180f73db0` | `CMapNodeDataProvider_ExportKind` | slot +0x160: jumps to the node's vf219 |  |
+| `180f742c0` | `CMapNodeDataProvider_LightingOriginName` | slot +0x68: jumps to the node's vf207 (the entry's lighting origin name) |  |
+| `180f74350` | `CMapNodeDataProvider_Export` | slot +0x168: jumps to the node's vf200 |  |
+| `180f74360` | `CMapNodeDataProvider_ExportChildren` | slot +0x170: jumps to the node's vf201 |  |
 | `1810994f0` | `CMapSmartProp_Ctor` | defaults: alpha 255, fade start -1, bakedLigthtingMode -1, emissive 1, boost 1, emissive_mode 0, collisionMode -1, renderToCubeMaps 1 (ledger 306) |  |
 | `1810a3e00` | `CMapSmartProp_RegisterProperties` | the node's .vmap attributes with getters and setters (field offsets); tintColor's key rendercolor (ledger 306) |  |
 | `18122d020` | `SmartProp_PartKeys` | a smart prop part's prop_static key table from the CMapSmartProp node (+0x658 alpha, +0x65c cull, +0x660 fade start, +0x670 disableShadows, +0x674 bakedLigthtingMode, +0x69b bakeToWorld ...) and the part's tint and KV (castShadows, lodlevel -1) (ledger 306) |  |
@@ -170,14 +175,18 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `1812e2a10` | `CMesh_RemoveStream` | drops one stream and its floats; later streams' offsets (+0x14) shift down by its count |  |
 | `1812e4040` | `CMesh_RelayoutStreams` | a mesh into a given stream table: stride max(offset + count), zeroed buffer, floats copied from the stream of the same index, count and name, else 0 (ledger 246) |  |
 | `1812e5580` | `CMesh_SetTint` | +0x14f UseTintColor = 1, +0x154 the tint (ledger 245) |  |
-| `181363de0` | `InputLayout_MatchSignature` | walks the signature, maps each semantic through the posxyz table (183014ae0) to a stream name and index, takes the mesh field; skips ones already matched |  |
+| `181363de0` | `InputLayout_MatchSignature` | walks the signature, maps each semantic through the posxyz table (183014ae0) to a stream name and index, takes the mesh field; skips ones already matched. Its second pass (1813641c0..181364330) keeps an unmatched PerVertexLighting / LightmapUV / PropWorldOrigin / curvature / bentnormal / blendindices / blendweight(s) field and renames it through 183014ae0 (LightmapUV -> TEXCOORD 3, PerVertexLighting -> COLOR 1) with no shader semantic; with no signature the pass never runs and fields keep their stream names (ledger 368) |  |
 | `181364720` | `CMesh_BuildPackedInputLayout` | one field per mesh stream in mesh order (formats, normal 0x2a), then signature matching (181363de0): depth list, or main minus depth; unmatched fields dropped unless flags bit 2; offsets by format size |  |
 | `181365710` | `CMesh_BuildInputLayout` | thunk to 181364720 with the mesh's field list |  |
 | `181365a40` | `CMesh_CreatePackedVB` | vertex buffer written field by field through the packed input layout (181365ce0 per format) |  |
 | `181365ce0` | `CMesh_PackField` | one layout field of one vertex, a switch on the DXGI format |  |
 | `181366d90` | `MeshSemantic_Lookup` | shader semantic or stream name in the table at 183014ae0 (0x20 rows: semantic, stream, stream index, shader index) |  |
+| `18174ef00` | `Model_GetBounds` | the model box 1802847e0 reads (struct boxes at +0x18 / +0x24 and +0x30 / +0x3c; which one is not read, ledger 370) |  |
+| `1817ae380` | `PermModelData_t_Serialize` | m_modelInfo at +8 |  |
+| `1817af500` | `PermModelInfo_t_Serialize` | hull at +4 / +0x10, view at +0x1c / +0x28 |  |
 | `182067b00` | `CompressTangentFrame_SearchNormal` | third argument set: the octahedral normal by floor and search; shares the tangent part |  |
 | `182067e80` | `CompressTangentFrame` | octahedral normal 10+10 bits, tangent angle 11 bits, bitangent sign; precise path FUN_182067b00 |  |
+| `182340b40` | `CMapNodeDataProvider_vftable` | data: slot +0x160 180f73db0 (node vf219), +0x168 180f74350 (vf200), +0x170 180f74360 (vf201), +0x68 180f742c0 (vf207) |  |
 
 ## resourcecompiler.dll, build 20261103
 

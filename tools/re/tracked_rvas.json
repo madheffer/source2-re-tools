@@ -392,6 +392,55 @@
    "rva": "0x99c00",
    "script": "tools/vrad3/capture_host.py",
    "use": "UPLOAD_RVA"
+  },
+  {
+   "dll": "tier0",
+   "build": "20261103",
+   "rva": "0x15e780",
+   "script": "tools/steamaudio/capture_randomstream.py",
+   "use": "CUniformRandomStreamImpl::SetSeed (all three mutex kinds)"
+  },
+  {
+   "dll": "tier0",
+   "build": "20261103",
+   "rva": "0x15e1b0",
+   "script": "tools/steamaudio/capture_randomstream.py",
+   "use": "CUniformRandomStreamImpl::GenerateRandomNumber_Locked"
+  },
+  {
+   "dll": "tier0",
+   "build": "20261103",
+   "rva": "0x3cc328",
+   "script": "tools/steamaudio/capture_randomstream.py",
+   "use": "global random stream (RandomSeed pin target)"
+  },
+  {
+   "dll": "resourcecompiler",
+   "build": "20261103",
+   "rva": "0xfbdd10",
+   "script": "tools/steamaudio/capture_randomstream.py",
+   "use": "Steam Audio nav coverage appender"
+  },
+  {
+   "dll": "resourcecompiler",
+   "build": "20261103",
+   "rva": "0x18e5f60",
+   "script": "tools/steamaudio/capture_randomstream.py",
+   "use": "Polygon_RandomPoint"
+  },
+  {
+   "dll": "resourcecompiler",
+   "build": "20261103",
+   "rva": "0x18e76d0",
+   "script": "tools/steamaudio/capture_randomstream.py",
+   "use": "CNavArea_RandomPoint"
+  },
+  {
+   "dll": "resourcecompiler",
+   "build": "20261103",
+   "rva": "0xfbc650",
+   "script": "tools/steamaudio/capture_randomstream.py",
+   "use": "appender clustering (sight-test candidates)"
   }
  ]
 }

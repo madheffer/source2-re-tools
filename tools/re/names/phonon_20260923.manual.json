@@ -161,6 +161,162 @@
    "name": "SoundPath_ctor",
    "module": "s2c:baked/steamaudio",
    "note": "probes as shorts, direct for an empty valid path, summed segment lengths, summed atan2f turning angles"
+  },
+  {
+   "addr": "180aa37d0",
+   "name": "Simulator_simulatePathing",
+   "module": "s2c:baked/steamaudio",
+   "note": "CSimulator vf 0x48"
+  },
+  {
+   "addr": "180a9c660",
+   "name": "PathSimulator_findPaths",
+   "module": "s2c:baked/steamaudio",
+   "note": "clear line listener -> source: one direct path; else the source neighbourhood's nearest slot (skipped when -1) and per listener slot the baked path when valid"
+  },
+  {
+   "addr": "180a9cdf0",
+   "name": "PathSimulator_findPathsBetweenProbes",
+   "module": "s2c:baked/steamaudio",
+   "note": "weight 1 x the listener slot's"
+  },
+  {
+   "addr": "180a991a0",
+   "name": "BakedPathData_lookup",
+   "module": "s2c:baked/steamaudio",
+   "note": "row = the larger probe; a < b swaps the ends"
+  },
+  {
+   "addr": "180a9c3d0",
+   "name": "PathSimulator_validate",
+   "module": "s2c:baked/steamaudio",
+   "note": ""
+  },
+  {
+   "addr": "180a9e2d0",
+   "name": "PathSimulator_distanceRatio",
+   "module": "s2c:baked/steamaudio",
+   "note": "1 within 1 m, else |source - listener| / |virtual - listener|"
+  },
+  {
+   "addr": "180a97610",
+   "name": "SoundPath_virtualSource",
+   "module": "s2c:baked/steamaudio",
+   "note": ""
+  },
+  {
+   "addr": "180a9d9e0",
+   "name": "PathSimulator_eqAndDeviation",
+   "module": "s2c:baked/steamaudio",
+   "note": "the second loop sums 180a97150 x weight"
+  },
+  {
+   "addr": "180a97150",
+   "name": "SoundPath_deviation",
+   "module": "s2c:baked/steamaudio",
+   "note": ""
+  },
+  {
+   "addr": "180a99da0",
+   "name": "angleBetween",
+   "module": "s2c:baked/steamaudio",
+   "note": "atan2f(|v - u(u.v)|, |u(u.v)|), plus 2 pi when negative"
+  },
+  {
+   "addr": "180a58c60",
+   "name": "Vector3_unitVector",
+   "module": "s2c:baked/steamaudio",
+   "note": "x 1 / length above 1e-5, else kZero"
+  },
+  {
+   "addr": "180a898d0",
+   "name": "ProbeNeighborhood_checkOcclusion",
+   "module": "s2c:baked/steamaudio",
+   "note": "a ray from the point to each probe over [0, length]; occluded slots emptied"
+  },
+  {
+   "addr": "180a72d60",
+   "name": "IScene_isOccludedBatched",
+   "module": "s2c:baked/steamaudio",
+   "note": ""
+  },
+  {
+   "addr": "180a89cf0",
+   "name": "ProbeNeighborhood_calcWeights",
+   "module": "s2c:baked/steamaudio",
+   "note": "1 / (d + 1e-4) per slot, normalised in slot order"
+  },
+  {
+   "addr": "180a89bf0",
+   "name": "ProbeNeighborhood_findNearest",
+   "module": "s2c:baked/steamaudio",
+   "note": "squared distance, first strictly smaller, slot 0 when none"
+  },
+  {
+   "addr": "180a87f20",
+   "name": "ProbeBatch_getInfluencingProbes",
+   "module": "s2c:baked/steamaudio",
+   "note": "ProbeBatch vf 0x58: the ProbeTree query, at most 8"
+  },
+  {
+   "addr": "180a87140",
+   "name": "ProbeTree_query",
+   "module": "s2c:baked/steamaudio",
+   "note": ""
+  },
+  {
+   "addr": "180a87db0",
+   "name": "ProbeBatch_commit",
+   "module": "s2c:baked/steamaudio",
+   "note": "builds the ProbeTree"
+  },
+  {
+   "addr": "180a86a20",
+   "name": "ProbeTree_build",
+   "module": "s2c:baked/steamaudio",
+   "note": "split on the longest axis (max_element), MSVC introsort on the key"
+  },
+  {
+   "addr": "180a6f7f0",
+   "name": "Sort_ProbeKeys",
+   "module": "s2c:baked/steamaudio",
+   "note": "MSVC introsort (unstable): insertion at 32 or fewer, median of three / ninther, heap fallback"
+  },
+  {
+   "addr": "180a6fb10",
+   "name": "Sort_ProbeKeys_Partition",
+   "module": "s2c:baked/steamaudio",
+   "note": ""
+  },
+  {
+   "addr": "180a6fdd0",
+   "name": "Sort_ProbeKeys_Insertion",
+   "module": "s2c:baked/steamaudio",
+   "note": ""
+  },
+  {
+   "addr": "18264d070",
+   "name": "std_max_element_float",
+   "module": "s2c:baked/steamaudio",
+   "note": "the first strictly greater"
+  },
+  {
+   "addr": "180a9a380",
+   "name": "BakedPathData_initTable",
+   "module": "s2c:baked/steamaudio",
+   "note": ""
+  },
+  {
+   "addr": "180b2b5c0",
+   "name": "iplSourceGetOutputsAux",
+   "module": "s2c:baked/steamaudio",
+   "note": "the pathing record: +0xc distance ratio, +0x10 deviation"
+  },
+  {
+   "addr": "180b25850",
+   "name": "iplContextSetVariableBool",
+   "module": "s2c:baked/steamaudio",
+   "note": "the only writer of enable_paths_from_all_source_probes"
   }
  ]
 }

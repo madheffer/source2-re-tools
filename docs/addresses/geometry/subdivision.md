@@ -2,7 +2,7 @@
 
 # Addresses: s2c:geometry/subdivision
 
-The 62 addresses decompiled for `s2c:geometry/subdivision`, per DLL build, with where src/ cites each one.
+The 75 addresses decompiled for `s2c:geometry/subdivision`, per DLL build, with where src/ cites each one.
 Each build's file, SHA-256 and whether the installed game still ships it: [ADDRESSES.md](../../ADDRESSES.md).
 
 ## resourcecompiler.dll, build 20260923
@@ -73,3 +73,23 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `1813c8830` | `SubdivPatch_CornerSmooth` | edge flags, then the smoothing cosine against the two patches' corner-0 normals |  |
 | `1813c94f0` | `SubdivisionBake_WriteBack` | grid write-back to +0xd0 positions / +0xb20 paint; a cell corner's write sets every face-vertex stream from the packed record |  |
 | `1813ca560` | `SubdivisionBake_SplitFace` | quad branch recurses corners 0,1,3,2 |  |
+
+## resourcecompiler_20260923_geometry.dll, build agent
+
+13 addresses.
+
+| address | name | what | cited in |
+|---|---|---|---|
+| `180d54520` | `HalfEdge_ListFacesDense` | the face handles in dense order; HammerMesh_BakeAllSubdivision (1810c6520) bakes in this order |  |
+| `18137ad80` | `HalfEdge_AddVertex` | a new vertex handle (FIFO), out null |  |
+| `181382170` | `HalfEdge_CollapseEdgeTopology` | link test over A's fan (common neighbours must be the e/twin triangles' edges), new vertex 18137ad80, 1813ab3b0 A then B, unlink e/twin, A and B freed, e and twin freed, 1813a71a0 on each former triangle (e side first), 1813adf00 on both faces; SubdivisionBake.Collapse |  |
+| `181383600` | `HalfEdge_CollapseEdgeWithAttributes` | vertex snapshot of (A, B) 1813a3d50, corner snapshots 1813a3f40 (face(e): prev(e), e; face(twin): twin, prev(twin)) at t, 181382170, then writes them to V and to each surviving face's corner at V (18138be80); SubdivisionBake.CollapseEdge |  |
+| `181384060` | `HalfEdge_CollapseFaceCore` | the face's vertices from its first; from vertex 0, collapse the edge to each next vertex (lower handle of the pair) and continue from the result; SubdivisionBake.CollapseInner |  |
+| `1813892f0` | `HalfEdge_UnlinkFromOrigin` | twin.next == h: origin out null (and freed); else the half-edge before h leads to twin.next, origin out twin.next, twin.next h |  |
+| `1813997a0` | `HalfEdge_FreeEdgePair` | frees h, then its twin (1813ac860) |  |
+| `1813a3d50` | `HalfEdge_SnapshotVertexBlend` | vertex attributes (b - a) t + a |  |
+| `1813a3f40` | `HalfEdge_SnapshotCornerBlend` | face-vertex attributes of two half-edges, (b - a) t + a per stream type (1813a4470 .. 1813a53e0) |  |
+| `1813a71a0` | `HalfEdge_DissolveTwoGon` | p.next q, q.next p, one face, distinct twins: face cleared (181389630) and freed (1813aca90), new pair 18137a900 takes the twins' places, p, p', q, q' freed; SubdivisionBake.DissolveTwoGon |  |
+| `1813ab3b0` | `HalfEdge_ReplaceVertex` | every half-edge into the old vertex points at the new one; the new one's out is the last fan half-edge visited |  |
+| `1813aca90` | `HalfEdge_RemoveFace` | loop listed; each half-edge loses the face, an edge whose twin has no face goes through 1813ad160 on the twin; face freed (1813995a0) |  |
+| `1813ad160` | `HalfEdge_RemoveEdge` | faces first if any; then 1813892f0 on h and twin (leave the origin's fan, free an orphan vertex with removeOrphans) and 1813997a0 (free h then twin) |  |

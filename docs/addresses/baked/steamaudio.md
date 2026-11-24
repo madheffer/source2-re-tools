@@ -2,37 +2,63 @@
 
 # Addresses: s2c:baked/steamaudio
 
-The 84 addresses decompiled for `s2c:baked/steamaudio`, per DLL build, with where src/ cites each one.
+The 127 addresses decompiled for `s2c:baked/steamaudio`, per DLL build, with where src/ cites each one.
 Each build's file, SHA-256 and whether the installed game still ships it: [ADDRESSES.md](../../ADDRESSES.md).
 
 ## phonon.dll, build 20260923
 
-27 addresses.
+53 addresses.
 
 | address | name | what | cited in |
 |---|---|---|---|
 | `1801f50a0` | `ispc_simulateEnergyField_Dispatch` | ISA level 4 picks the AVX2 kernel |  |
 | `180201a50` | `ispc_simulateEnergyField_avx2` | 8-lane gangs, gang-uniform RandomSampler seeded from rdtsc |  |
 | `180a58220` | `generateSphereSamples` | Math::kPi 3.141592f, CRT cosf / sinf |  |
+| `180a58c60` | `Vector3_unitVector` | x 1 / length above 1e-5, else kZero |  |
+| `180a6f7f0` | `Sort_ProbeKeys` | MSVC introsort (unstable): insertion at 32 or fewer, median of three / ninther, heap fallback |  |
+| `180a6fb10` | `Sort_ProbeKeys_Partition` |  |  |
+| `180a6fdd0` | `Sort_ProbeKeys_Insertion` |  |  |
 | `180a71a30` | `Matrix4x4_TransformColumnMajor` |  |  |
 | `180a71c40` | `IScene_isOccluded_Points` | direction (to - from) x (1 / length) above 1e-5 else kZero, then vfn 0x78 with (0, length) |  |
+| `180a72d60` | `IScene_isOccludedBatched` |  |  |
 | `180a84df0` | `ReverbEstimator_reverbTime` | no FMA |  |
 | `180a86090` | `generateUniformFloorProbes` | inlined into the API |  |
+| `180a86a20` | `ProbeTree_build` | split on the longest axis (max_element), MSVC introsort on the key |  |
+| `180a87140` | `ProbeTree_query` |  |  |
+| `180a87db0` | `ProbeBatch_commit` | builds the ProbeTree |  |
+| `180a87f20` | `ProbeBatch_getInfluencingProbes` | ProbeBatch vf 0x58: the ProbeTree query, at most 8 |  |
+| `180a898d0` | `ProbeNeighborhood_checkOcclusion` | a ray from the point to each probe over [0, length]; occluded slots emptied |  |
+| `180a89bf0` | `ProbeNeighborhood_findNearest` | squared distance, first strictly smaller, slot 0 when none |  |
+| `180a89cf0` | `ProbeNeighborhood_calcWeights` | 1 / (d + 1e-4) per slot, normalised in slot order |  |
 | `180a939f0` | `ProbeVisibilityTester_areProbesVisible` | no samples or radius <= 0: one isOccluded(from, to) |  |
 | `180a93c70` | `ProbeVisibilityTester_areProbesTooFar` | offset less its part along down when asymmetric; length > visRange (no FMA) |  |
 | `180a93db0` | `ProbeVisibilityGraph_ctor` | one job per probe row (180a93fe0) |  |
 | `180a93fe0` | `ProbeVisibilityGraph_Job` | row i: j < i not too far and visible gives (j, \|p[i] - p[j]\|, 0); the last job appends each edge's reverse to row j |  |
 | `180a954f0` | `PathFinder_findAllShortestPaths` | Dijkstra on MSVC's heap of (index, cost); relaxes when cost[u] + c < cost[v] and \|p[start] - p[v]\| <= pathRange (4.9) |  |
 | `180a96a30` | `SoundPath_ctor` | probes as shorts, direct for an empty valid path, summed segment lengths, summed atan2f turning angles |  |
+| `180a97150` | `SoundPath_deviation` |  |  |
+| `180a97610` | `SoundPath_virtualSource` |  |  |
 | `180a978e0` | `BakedPathData_ctor` | visibility graph, the per-probe Dijkstra jobs, j > i cleared, std::sort (180a9a8b0), unique SoundPaths (180a96a30), refs, then the optional prune (180a944d0) |  |
 | `180a986a0` | `BakedPathData_PathJob` | row start's paths: parents back to the start, std::reverse |  |
+| `180a991a0` | `BakedPathData_lookup` | row = the larger probe; a < b swaps the ends |  |
+| `180a99da0` | `angleBetween` | atan2f(\|v - u(u.v)\|, \|u(u.v)\|), plus 2 pi when negative |  |
+| `180a9a380` | `BakedPathData_initTable` |  |  |
 | `180a9a8b0` | `Sort_ProbePaths` | MSVC introsort of 0x28-byte ProbePaths; predicate: invalid before valid, else node lists lexicographically (180a9ae80) |  |
+| `180a9c3d0` | `PathSimulator_validate` |  |  |
+| `180a9c660` | `PathSimulator_findPaths` | clear line listener -> source: one direct path; else the source neighbourhood's nearest slot (skipped when -1) and per listener slot the baked path when valid |  |
+| `180a9cdf0` | `PathSimulator_findPathsBetweenProbes` | weight 1 x the listener slot's |  |
+| `180a9d9e0` | `PathSimulator_eqAndDeviation` | the second loop sums 180a97150 x weight |  |
+| `180a9e2d0` | `PathSimulator_distanceRatio` | 1 within 1 m, else \|source - listener\| / \|virtual - listener\| |  |
+| `180aa37d0` | `Simulator_simulatePathing` | CSimulator vf 0x48 |  |
 | `180ab3a20` | `iplMatrix_Transpose` |  |  |
 | `180ab5650` | `CContext_bakePaths` | params: identifier +0x10, numSamples +0x28, radius +0x2c, threshold +0x30, visRange +0x34, pathRange +0x38, threads +0x3c, a 4.9 flag +0x40 (== 1 skips the path search); asymmetric vis range, down (0, -1, 0), visRangeRealTime = visRange, no pruning |  |
 | `180acb910` | `iplPathBakerBake_Validated` | the validation layer's bakePaths, then 180ab5650 |  |
 | `180afba80` | `EmbreeScene_ClosestHitSingle` |  |  |
 | `180afbc20` | `EmbreeScene_isOccluded` | rtcOccluded1 (180b415c0): org, tnear, dir, time 0, tfar, mask -1 |  |
 | `180afeff0` | `ReflectionsBaker_JobLambda` | sums the threads' energy fields after the last job |  |
+| `180b25850` | `iplContextSetVariableBool` | the only writer of enable_paths_from_all_source_probes |  |
+| `180b2b5c0` | `iplSourceGetOutputsAux` | the pathing record: +0xc distance ratio, +0x10 deviation |  |
+| `18264d070` | `std_max_element_float` | the first strictly greater |  |
 | `182683840` | `crt_atan2f` | one path, in double: table atan(c / 256) above u = 1/16, a polynomial below, u below 1e-4 as is; exponent gaps 26 / 13 / 126; table 182b64e60 |  |
 | `182683c40` | `crt_cosf` | FMA path |  |
 | `182685260` | `crt_sinf` | FMA path; the cosine branch fuses 1 - x^2/2 |  |
@@ -41,13 +67,18 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 
 ## resourcecompiler.dll, build 20260923
 
-27 addresses.
+32 addresses.
 
 | address | name | what | cited in |
 |---|---|---|---|
 | `1800a1980` | `ConVar_snd_steamaudio_enabe_append_probes_to_cover_navmesh` | registered on (bool 1); 180fbcb10 reads it at 1837228c0 + 0x58 |  |
 | `180100e40` | `SteamAudio_GenerateProbes` | the generation collection (180f54950, first flag clear: mask 0x3400), its vertex bounds as the box (min / max on <=, centre (min + max) 0.5, size max - min, null rotation), steamaudio's generation (vfn 0x30), then the filters 180fbea90 .. 180fbd800 in order |  |
 | `180101690` | `SteamAudio_PrepareReverbBake` | worldspawn's reverb_* keys, the probes (180100e40), then the bake collection (180f54950 with flag 1: mask 0x1400) into steamaudio's CreateScene (vfn 0x70) |  |
+| `180103830` | `BuildSACustom` | the custom data settings (steamaudio vf 0x148), then occlusion (180103b10), dimensions (180104d00) and materials (180105270), each for its flag; ledger 385 |  |
+| `180103b10` | `BuildSACustomOcclusion` | probes through 180100e40 (probe type 2), the bake collection 180f54950 (mask 0x1400), CreateScene (vf 0x70), then the scene's vf 0x38 (BakeOcclusion); ledger 385 |  |
+| `180104600` | `BuildSACustomDimensions_Task` | per task: the entity's dimensions_* keys over the settings, 180100e40 probe type 2, the bake collection, CreateScene(collection, 0, 0); ledger 387 |  |
+| `180104d00` | `BuildSACustomDimensions` | the dimensions bake (180104a90 onward not read); ledger 387 |  |
+| `180105270` | `BuildSACustomMaterials` | the scene's vf 0x48 (BakeMaterials); ledger 386 |  |
 | `180f4bb00` | `MapNode_HasCollisionGeometry` | a CMapMesh / CMapPath whose CollisionType (vf 0x680) is not 0, a CMapSmartProp, or a model child with physics |  |
 | `180f50ed0` | `SteamAudio_AddPiece` | static: the piece's CTransform matrix (1801feb70) into 180f510d0 with the mask; dynamic: a 0x80-byte entry named <name>:<instance> |  |
 | `180f510d0` | `SteamAudio_AppendGroups` | each group with points, 3+ indices and group byte not 1, kept when the mask is 0, the group byte 0 or InteractsAs & mask: points through the matrix (1812651a0), indices offset, one material per triangle (1 for a negative surface) |  |
@@ -84,18 +115,25 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 
 ## steamaudio.dll, build 20261023
 
-17 addresses.
+29 addresses.
 
 | address | name | what | cited in |
 |---|---|---|---|
+| `18004acf0` | `ConVar_snd_steamaudio_max_probes_customdata` | registered 0xffffffff (unsigned); csgo's gameinfo ConVars set 12000 |  |
+| `18004b310` | `ConVar_snd_steamaudio_custombake_occlusion_bidirectional` | registered 0; csgo's gameinfo ConVars set 1: each pair both ways at weight 0.5 (ledger 385) |  |
+| `18004b5a0` | `ConVar_snd_steamaudio_diagnostic_baked_occlusion_single_probe` | registered -1; only the reflection pass reads it |  |
 | `1800635d0` | `SteamAudio_ToSteamAudioAxes` | Source (x, y, z) to (-y, z, -x) |  |
 | `180063600` | `SteamAudio_SourceToMeters` | x 0.0254, then the axes |  |
 | `1800636b0` | `SteamAudio_ToSourceAxes` | (-z, -x, y) |  |
 | `180067dc0` | `CSteamAudioScene_Create` | a 0x78-byte scene, then its build (180084d90) |  |
+| `18006a470` | `CSteamAudio_Vfn158` | run time; the only caller of iplContextSetVariableBool for enable_paths_from_all_source_probes |  |
 | `18006b260` | `SteamAudio_MetersToSource` | the axes, then x 39.37008 |  |
 | `18006b2d0` | `SteamAudio_BoxMatrix` | a box (quaternion, centre, size in inches) as phonon's row-major 4x4 |  |
 | `18006bc60` | `SteamAudio_ReadReverbSettings` | code defaults, gameinfo ReverbDefaults, then worldspawn |  |
 | `18006c1b0` | `SteamAudio_ReadPathingSettings` |  |  |
+| `18006c540` | `SteamAudio_ReadCustomDataSettings` | CSteamAudio vf 0x148: code defaults, gameinfo CustomDataDefaults, then worldspawn steamaudio_customdata_*; the occlusion pathing flag forced to 1 |  |
+| `18006cad0` | `SteamAudio_CustomDataThreads` | CSteamAudio vf 0x150: the default thread count |  |
+| `180071090` | `SteamAudio_SetProbes` | copies the probe vector |  |
 | `180071240` | `SteamAudio_WriteProbeBatchBlob` | the serialized batch into m_pProbeBatch |  |
 | `18007d0b0` | `SteamAudio_SumBands` | a band array summed in order from 0 |  |
 | `180084720` | `CSteamAudioMaterial_ReadEntry` | a surfaceproperties_steamaudio.txt entry's coefficients; missing arrays keep theirs |  |
@@ -104,6 +142,11 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `180084d90` | `CSteamAudioScene_Build` | vertices as given through 180063600, each triangle reversed, materials reduced to bands 0, 7, 9 (scattering: 11 bands summed / 11); iplSceneCreate type 1, one static mesh |  |
 | `180087940` | `CSteamAudioScene_GenerateProbes` |  |  |
 | `180087e90` | `CSteamAudioScene_BakeReverb` | iplReflectionsBakerBake with the 0x80-byte block |  |
+| `180088e40` | `CSteamAudioScene_BakeOcclusion` | CSteamAudioScene vf 0x38: max probes / none cancel; path bake (variation 3, 1 sample, radius 0, threshold 0.1, range inf, path range 1000); per listener i, source j != i (j < i unless bidirectional), aux +0xc / +0x10 times 1.0 or 0.5 into pair (max-1)max/2+min |  |
+| `18008c370` | `CSteamAudioScene_BakeMaterials` | CSteamAudioScene vf 0x48: 0x2000 directions (18008c910), per probe traces of 4000 units, top 3 surface tokens (ledger 386) |  |
+| `18008c910` | `SteamAudio_RandomDirection` | tier0's global RandomFloat (time seeded): azimuth [0, 2 pi), cos polar in [cos(param), 1] |  |
+| `18008c9d0` | `SteamAudio_ProbeMaterials` | per-probe hit counts by surface token, top 3 by count |  |
+| `18008f400` | `CSteamAudioCustomDataOcclusion_Save` | schema save, binary_auto generic: m_settings, m_probes, m_vecPathingRatio, m_vecPathingDeviation, m_vecReflectionEnergy |  |
 | `180128710` | `CSurfacePropDataTable_CSteamAudioMaterial_Parse` | defaults, a base's entry copied in list order, then the txt entry by name |  |
 
 ## vphysics2.dll, build 20260924

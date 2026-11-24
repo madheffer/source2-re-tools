@@ -57,7 +57,7 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `180ef4ef0` | `BakeResource_FilePath` | %s.%s, or %s_%s.%s with the node id path joined by _ |  |
 | `180ef5870` | `CBakeResourceHelper::vf2` | Hammer preview scene keys, not the lump |  |
 | `180ef61e0` | `BakeResource_IdPathString` | vf 0x508 id path joined by a separator |  |
-| `180f1d770` | `CMapParticle_Snapshot` | the snapshot the compile generates for a node |  |
+| `180f1d770` | `MapDoc_PreprocessForCompile` | the map document's compile preprocess: snapshot_mesh nodes' snapshot files, ent_dota_tree limits, autonaming (180f87190 with 180f18520), the instance collapse; corrected 11-25 from CMapParticle_Snapshot (ledger 390) |  |
 | `180f24170` | `CMapGameDataNode::vf157` | fixup types by mask 0x830006, skipping '!*?@' and class names |  |
 | `180f2d290` | `DmElement_IsNameAttribute` |  |  |
 | `180f2e4d0` | `CMapGameDataNode_SetClass` | masks spawnflags |  |

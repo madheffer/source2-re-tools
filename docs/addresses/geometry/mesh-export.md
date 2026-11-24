@@ -2,7 +2,7 @@
 
 # Addresses: s2c:geometry/mesh-export
 
-The 112 addresses decompiled for `s2c:geometry/mesh-export`, per DLL build, with where src/ cites each one.
+The 113 addresses decompiled for `s2c:geometry/mesh-export`, per DLL build, with where src/ cites each one.
 Each build's file, SHA-256 and whether the installed game still ships it: [ADDRESSES.md](../../ADDRESSES.md).
 
 ## resourcecompiler.dll, build 20260923
@@ -123,3 +123,11 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `1822b73e0` | `HalfEdge_TypeToDmeGroup` | 0x2c rows: half-edge type, DMX group +8 (2 int, 3 float, 8 color, 9 Vector2, 10 Vector3, 11 Vector4) |  |
 | `18237b480` | `ExtraAttributeStreamTable` | data: 0x38-byte rows {name, index +8, +0xc, +0x10, element kind +0x14 (1 vertex, 3 face), type byte +0x18, float4 default +0x1c}: VertexPaintTintColor (1,1,1,1), VertexPaintBlendParams 0, VertexPaintBlendParams1 0, then PerVertexLighting and VertexPaintDetailWeight (outside 1810dca50's three) (ledger 201) |  |
 | `183014fa0` | `MeshStandardAttributeNames` | data: 23 standard mesh attributes (position, normal, tangent, color, texcoord 0, texcoord 1, materialindex, blendweight 0-3, blendindex 0-3, textureAxisU/V 0-1, textureScale 0-1, flags, lightmapScaleBias); indices at 18243e6d0, counts at 18243e730 (ledger 201) |  |
+
+## resourcecompiler_20261103_geometry.dll, build agent
+
+1 addresses.
+
+| address | name | what | cited in |
+|---|---|---|---|
+| `1810e11f0` | `ConvertMeshForBuilder_KeepsTexcoordsLoop` | per mesh material (1810d6020): vf 0x48 HasTexcoordTransform 0x2661694a == 1 -> keep (je 1810e126c); else 0x7c928c7c (default 1) == 0 -> keep; one DMX for every builder, the world renderer's too (ledger 210, WorldNodeBuild.WorldEntries) |  |

@@ -347,6 +347,12 @@
    "name": "V_LZ4_compress_HC",
    "module": "s2c:io",
    "note": "export; level 12 when none is given"
+  },
+  {
+   "addr": "18000d4d0",
+   "name": "V_CompareNameWithWildcards",
+   "module": "s2c:baked/nav",
+   "note": ""
   }
  ]
 }

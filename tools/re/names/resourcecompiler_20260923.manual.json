@@ -919,6 +919,96 @@
    "note": "vf277 (vtable 0x8a8): sides up to 8, 8 below 18, half below 32, 16 from there; radius * 1.025f; tube, then 181156860 when the error is above 0 (Physics/CableCollision.cs)"
   },
   {
+   "addr": "18114d2b0",
+   "name": "CMapCable_ExportKind",
+   "module": "s2c:physics/world",
+   "note": "vf219 (vtable +0x6d8): 1 when the class name (+0x538 handle, string +0x98) is cable_dynamic, water_tube or cable_deformable (V_stricmp_fast), else 0; WRB_CollectMeshEntries takes a node's vf200 export when (kind & ~2) == 0, EntityLump_ExportNodeLate gives kind 1 or 2 its own entities/ model (ledger 355; CableCollision.ExportKind)"
+  },
+  {
+   "addr": "18114d6d0",
+   "name": "CMapCable_IsCableStatic",
+   "module": "s2c:physics/world",
+   "note": "vf116: class name is cable_static; feeds the bit-36 mesh flags (ledger 331), not the world filter"
+  },
+  {
+   "addr": "18114d530",
+   "name": "CMapCable_LightingOriginName",
+   "module": "s2c:physics/world",
+   "note": "vf207: returns +0x1870, the lightingOriginName property (ledger 357)"
+  },
+  {
+   "addr": "18239ae78",
+   "name": "CMapCable_vftable",
+   "module": "s2c:physics/world",
+   "note": "data: RTTI .?AVCMapCable@@"
+  },
+  {
+   "addr": "182340b40",
+   "name": "CMapNodeDataProvider_vftable",
+   "module": "s2c:geometry/world-nodes",
+   "note": "data: slot +0x160 180f73db0 (node vf219), +0x168 180f74350 (vf200), +0x170 180f74360 (vf201), +0x68 180f742c0 (vf207)"
+  },
+  {
+   "addr": "180f73db0",
+   "name": "CMapNodeDataProvider_ExportKind",
+   "module": "s2c:geometry/world-nodes",
+   "note": "slot +0x160: jumps to the node's vf219"
+  },
+  {
+   "addr": "180f74350",
+   "name": "CMapNodeDataProvider_Export",
+   "module": "s2c:geometry/world-nodes",
+   "note": "slot +0x168: jumps to the node's vf200"
+  },
+  {
+   "addr": "180f74360",
+   "name": "CMapNodeDataProvider_ExportChildren",
+   "module": "s2c:geometry/world-nodes",
+   "note": "slot +0x170: jumps to the node's vf201"
+  },
+  {
+   "addr": "180f742c0",
+   "name": "CMapNodeDataProvider_LightingOriginName",
+   "module": "s2c:geometry/world-nodes",
+   "note": "slot +0x68: jumps to the node's vf207 (the entry's lighting origin name)"
+  },
+  {
+   "addr": "1810b4480",
+   "name": "CMapCable_SetClassName",
+   "module": "s2c:physics/world",
+   "note": "vf 0x860"
+  },
+  {
+   "addr": "18114b8c0",
+   "name": "CMapCable_Construct",
+   "module": "s2c:physics/world",
+   "note": "defaults an empty class name to cable_static"
+  },
+  {
+   "addr": "181153100",
+   "name": "CMapCable_RegisterProperties",
+   "module": "s2c:physics/world",
+   "note": "registers lightingOriginName (accessor 181156390)"
+  },
+  {
+   "addr": "181156390",
+   "name": "CMapCable_LightingOriginName_Accessor",
+   "module": "s2c:physics/world",
+   "note": "property accessor at +0x1870"
+  },
+  {
+   "addr": "18136caa0",
+   "name": "OverlayFace_CornerScore",
+   "module": "s2c:geometry/overlays",
+   "note": "(1 - |unit(a-b) . unit(c-b)|) |a-b|^2 |c-b|^2; OverlayFace_Texcoord's fallback keeps the first strictly greater score from -1 (18136cf4e..18136d137, ledger 350)"
+  },
+  {
+   "addr": "181368ee0",
+   "name": "Triangle_TexcoordGradients",
+   "module": "s2c:geometry/overlays",
+   "note": "the u and v gradients: rows 0, 1 of the inverse (1812636e0) of [T B TxB], T and B the edges over the texcoord determinant (1e-6 floor); (1,0,0)/(0,1,0) when degenerate (ledger 350)"
+  },
+  {
    "addr": "18114c1b0",
    "name": "CMapCable_BuilderExport",
    "module": "s2c:physics/world",
@@ -2656,7 +2746,7 @@
    "addr": "181363de0",
    "name": "InputLayout_MatchSignature",
    "module": "s2c:geometry/world-nodes",
-   "note": "walks the signature, maps each semantic through the posxyz table (183014ae0) to a stream name and index, takes the mesh field; skips ones already matched"
+   "note": "walks the signature, maps each semantic through the posxyz table (183014ae0) to a stream name and index, takes the mesh field; skips ones already matched. Its second pass (1813641c0..181364330) keeps an unmatched PerVertexLighting / LightmapUV / PropWorldOrigin / curvature / bentnormal / blendindices / blendweight(s) field and renames it through 183014ae0 (LightmapUV -> TEXCOORD 3, PerVertexLighting -> COLOR 1) with no shader semantic; with no signature the pass never runs and fields keep their stream names (ledger 368)"
   },
   {
    "addr": "1812e18e0",
@@ -2957,6 +3047,30 @@
    "name": "WRB_BuildAggregate",
    "module": "s2c:geometry/world-nodes",
    "note": "Added aggregate with %i meshes, %i fragments; %s_lr%i_%s"
+  },
+  {
+   "addr": "1802847e0",
+   "name": "WRBNode_PropRecordWorldBounds",
+   "module": "s2c:geometry/world-nodes",
+   "note": "a prop record's world bounds (+0x130 / +0x13c): the model box (18174ef00) through TransformAABB (18125cd10); sets +0x16e = 1. Each aggregate fragment takes the record's probe pair at their centre (ledger 370)"
+  },
+  {
+   "addr": "18174ef00",
+   "name": "Model_GetBounds",
+   "module": "s2c:geometry/world-nodes",
+   "note": "the model box 1802847e0 reads (struct boxes at +0x18 / +0x24 and +0x30 / +0x3c; which one is not read, ledger 370)"
+  },
+  {
+   "addr": "1817af500",
+   "name": "PermModelInfo_t_Serialize",
+   "module": "s2c:geometry/world-nodes",
+   "note": "hull at +4 / +0x10, view at +0x1c / +0x28"
+  },
+  {
+   "addr": "1817ae380",
+   "name": "PermModelData_t_Serialize",
+   "module": "s2c:geometry/world-nodes",
+   "note": "m_modelInfo at +8"
   },
   {
    "addr": "1802619c0",
@@ -3640,7 +3754,7 @@
    "addr": "18025db60",
    "name": "CWorldRendererBuilderNode::BakeLightMaps",
    "module": "s2c:baked/lighting",
-   "note": "strips PerVertexLighting from every entry (1812e2ec0 until gone), moves out entries with no 0x2000000909, bit 29 and +0x98, bakes, appends them back after the others in BakeLighting's sorted order (Lighting/LightmapNodeBake.cs)"
+   "note": "strips PerVertexLighting from every entry (1812e2ec0 until gone), moves out entries with no 0x2000000909, bit 29 and +0x98 (walking from the first; each one appended to the bake list, then 180236070 FastRemove, the slot tested again, so the bake list and the node left are both in swapped order, not node order), bakes, appends them back after the others in BakeLighting's sorted order (Lighting/LightmapNodeBake.cs, ChartMeshes.MoveOut)"
   },
   {
    "addr": "1802171b0",
@@ -4874,9 +4988,9 @@
   },
   {
    "addr": "180f1d770",
-   "name": "CMapParticle_Snapshot",
+   "name": "MapDoc_PreprocessForCompile",
    "module": "s2c:entities/lump",
-   "note": "the snapshot the compile generates for a node"
+   "note": "the map document's compile preprocess: snapshot_mesh nodes' snapshot files, ent_dota_tree limits, autonaming (180f87190 with 180f18520), the instance collapse; corrected 11-25 from CMapParticle_Snapshot (ledger 390)"
   },
   {
    "addr": "180f24170",
@@ -7801,6 +7915,36 @@
    "note": "worldspawn's reverb_* keys, the probes (180100e40), then the bake collection (180f54950 with flag 1: mask 0x1400) into steamaudio's CreateScene (vfn 0x70)"
   },
   {
+   "addr": "180103830",
+   "name": "BuildSACustom",
+   "module": "s2c:baked/steamaudio",
+   "note": "the custom data settings (steamaudio vf 0x148), then occlusion (180103b10), dimensions (180104d00) and materials (180105270), each for its flag; ledger 385"
+  },
+  {
+   "addr": "180103b10",
+   "name": "BuildSACustomOcclusion",
+   "module": "s2c:baked/steamaudio",
+   "note": "probes through 180100e40 (probe type 2), the bake collection 180f54950 (mask 0x1400), CreateScene (vf 0x70), then the scene's vf 0x38 (BakeOcclusion); ledger 385"
+  },
+  {
+   "addr": "180104600",
+   "name": "BuildSACustomDimensions_Task",
+   "module": "s2c:baked/steamaudio",
+   "note": "per task: the entity's dimensions_* keys over the settings, 180100e40 probe type 2, the bake collection, CreateScene(collection, 0, 0); ledger 387"
+  },
+  {
+   "addr": "180104d00",
+   "name": "BuildSACustomDimensions",
+   "module": "s2c:baked/steamaudio",
+   "note": "the dimensions bake (180104a90 onward not read); ledger 387"
+  },
+  {
+   "addr": "180105270",
+   "name": "BuildSACustomMaterials",
+   "module": "s2c:baked/steamaudio",
+   "note": "the scene's vf 0x48 (BakeMaterials); ledger 386"
+  },
+  {
    "addr": "180f54950",
    "name": "SteamAudio_CollectGeometry",
    "module": "s2c:baked/steamaudio",
@@ -7955,6 +8099,126 @@
    "name": "Polygon_RandomPoint",
    "module": "s2c:baked/steamaudio",
    "note": "a triangle picked by area through tier0 RandomFloat, then a uniform point in it (sqrt of a RandomFloat): the global random stream"
+  },
+  {
+   "addr": "180fca750",
+   "name": "MapWorld_ApplyNameFixupPrefix",
+   "module": "s2c:baked/nav",
+   "note": "every listed entity's non-empty targetname into 180f24170 with the prefix; 180f1d770 calls it with \"[PR#]\" after the settle (ledger 395)"
+  },
+  {
+   "addr": "1801c01d0",
+   "name": "DmElement_FirstAttribute",
+   "module": "s2c:baked/nav",
+   "note": "the attribute list (name at +0x20, next at +0)"
+  },
+  {
+   "addr": "180f87190",
+   "name": "MapNode_ForEachNode",
+   "module": "s2c:baked/nav",
+   "note": "walks the tree with a callback (180f18520 autonaming)"
+  },
+  {
+   "addr": "180f20c70",
+   "name": "NavGen_OrientedMeshDebugClips",
+   "module": "s2c:baked/nav",
+   "note": "compares names with \"[PR#]info_nav_oriented_mesh_debug_*_clip\" literals"
+  },
+  {
+   "addr": "180f8c120",
+   "name": "MapNode_GetMap",
+   "module": "s2c:baked/nav",
+   "note": "the node's map: the first ancestor whose vf 0x100 is true"
+  },
+  {
+   "addr": "180fefbc0",
+   "name": "MapEntity_TargetNameMatches",
+   "module": "s2c:baked/nav",
+   "note": "targetname wildcard test (tier0 V_CompareNameWithWildcards)"
+  },
+  {
+   "addr": "180f23eb0",
+   "name": "CMapEntity_GetTargetName",
+   "module": "s2c:baked/nav",
+   "note": "vf 0x7e0: the props element's cached targetname (flag +0xb0, pointer +0xb8); reads empty in point_nav_movable_mesh's ref_ent search (ledger 390, cause not read)"
+  },
+  {
+   "addr": "180f24070",
+   "name": "CMapEntity_SetTargetName",
+   "module": "s2c:baked/nav",
+   "note": "vf 0x7e8: clears the cache"
+  },
+  {
+   "addr": "180f31b50",
+   "name": "CMapEntity_GetKey",
+   "module": "s2c:baked/nav",
+   "note": ""
+  },
+  {
+   "addr": "180f34ba0",
+   "name": "DmAttribute_AsString",
+   "module": "s2c:baked/nav",
+   "note": ""
+  },
+  {
+   "addr": "180f2ddc0",
+   "name": "CMapEntity_ClassNameIs",
+   "module": "s2c:baked/nav",
+   "note": "classname at props +0x98"
+  },
+  {
+   "addr": "181000c70",
+   "name": "CMapEntity_IsA",
+   "module": "s2c:baked/nav",
+   "note": "vf 0x770"
+  },
+  {
+   "addr": "180fc1210",
+   "name": "CMapWorld_IsA",
+   "module": "s2c:baked/nav",
+   "note": "vf 0x770"
+  },
+  {
+   "addr": "1800d30f0",
+   "name": "CMapWorld_IsMap",
+   "module": "s2c:baked/nav",
+   "note": "vf 0x100: true"
+  },
+  {
+   "addr": "18111d4f0",
+   "name": "Hammer_MapCheck_PointNavMovableMesh",
+   "module": "s2c:baked/nav",
+   "note": ""
+  },
+  {
+   "addr": "180f18520",
+   "name": "MapEntity_AutoName",
+   "module": "s2c:baked/nav",
+   "note": "sets names through vf 0x7e8"
+  },
+  {
+   "addr": "1800fe520",
+   "name": "MapCompile_GameSpecificPostMapBuildSteps",
+   "module": "s2c:baked/nav",
+   "note": "the post step runner"
+  },
+  {
+   "addr": "1801f8c50",
+   "name": "CMapCompile_GetEntitySystem",
+   "module": "s2c:baked/nav",
+   "note": "vf 8: this + 0x778"
+  },
+  {
+   "addr": "180f73190",
+   "name": "MapCompileEntitySystem_ctor",
+   "module": "s2c:baked/nav",
+   "note": "vtable 182346458"
+  },
+  {
+   "addr": "180f73530",
+   "name": "MapCompileEntitySystem_FindByClassname",
+   "module": "s2c:baked/nav",
+   "note": "vf 0x10: 180fc6f40 (flags 3) over the context's world after the instance bake; GatherBombsites' list (ledger 391)"
   }
  ]
 }

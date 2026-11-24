@@ -2,7 +2,7 @@
 
 # Addresses: s2c:physics/world
 
-The 98 addresses decompiled for `s2c:physics/world`, per DLL build, with where src/ cites each one.
+The 106 addresses decompiled for `s2c:physics/world`, per DLL build, with where src/ cites each one.
 Each build's file, SHA-256 and whether the installed game still ships it: [ADDRESSES.md](../../ADDRESSES.md).
 
 ## physicsbuilder.dll, build 20260924
@@ -39,7 +39,7 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 
 ## resourcecompiler.dll, build 20260923
 
-72 addresses.
+80 addresses.
 
 | address | name | what | cited in |
 |---|---|---|---|
@@ -99,6 +99,7 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `181003440` | `CMapEntity::vf116` | the class has has_static_mesh (180dd2210) or 180dd2630's metadata |  |
 | `181003b60` | `CMapEntity::vf221` | copies the node's origin, angles and scales |  |
 | `181083ae0` | `CMapMesh_PhysicsSimplificationError` | CMapMesh vf216: override (+0x3c18) ? error (+0x3c1c) squared : 0 if a material has attribute 0x184fc5, else the gameinfo default squared |  |
+| `1810b4480` | `CMapCable_SetClassName` | vf 0x860 |  |
 | `1810b7af0` | `BuilderRecord_Add` | a 0xf0 builder record: +0x58 tint -1, +0x5c/+0x60 0, +0x6c 0, +0x6d 1, +0x6e 1, +0x78 1.0, +0x7c 1, +0x84 1.0, +0x88 -1 (ledger 315) |  |
 | `1810b8270` | `CMapPath_Samples` | IsLoop's controls through 1812802d0 (mode 0) and each sample's radius/height scale lerped over its node pair by i / span, a shared sample the later pair's |  |
 | `1810b8ae0` | `Tube_Build` | profile cos/sin of a summed 6.2831855f / sides step, frames, a closed loop's last frame its first, rings (1810bbc40), two triangles a side (flipped order with flipFaces) |  |
@@ -106,15 +107,22 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `1810bbc40` | `Tube_Ring` | s = normalise(N x T); point j = ((sin s) r + (cos N) h) + centre for j in 0..sides (j % sides); normals, tangents, texcoords, tint; tangent (list 6): orientation 0 the path direction T, else the unnormalised ring normal x T, times a sign; w from orientation, textureScale < 0, textureRepeatsCircumference < 0, flipFaces (ledger 315) |  |
 | `1810bcbc0` | `CMapCable_DmeMesh` | a DmeMesh of the tube: one vertex per position (identity indices), a triangle face set, the material, streams position/normal/tangent/texcoord/tint |  |
 | `18110fc80` | `Bezier_Length` | polyline of 2, 4 .. 128 points (t = i / (n - 1)) doubled until \|L - Lprev\| / L < tolerance / 100 |  |
+| `18114b8c0` | `CMapCable_Construct` | defaults an empty class name to cable_static |  |
 | `18114c1b0` | `CMapCable_BuilderExport` | vf200: export 0/2 the render tube (181151b30), 1 with collisionEnabled the collision tube (vf277); world space when param_3 is 0 (Matrix3x4_TransformPointXmm); DmeMesh (1810bcbc0) with CollisionType vf680 and the raw physicsSimplificationError; record +0x8c, +0x90 raw error, +0x6a; water_tube +0x81..+0x83; DMX serialised binary into +0x18 |  |
+| `18114d2b0` | `CMapCable_ExportKind` | vf219 (vtable +0x6d8): 1 when the class name (+0x538 handle, string +0x98) is cable_dynamic, water_tube or cable_deformable (V_stricmp_fast), else 0; WRB_CollectMeshEntries takes a node's vf200 export when (kind & ~2) == 0, EntityLump_ExportNodeLate gives kind 1 or 2 its own entities/ model (ledger 355; CableCollision.ExportKind) |  |
 | `18114d400` | `CMapCable_Skins` | vf220: cable_dynamic with a non-empty secondary_material: [materialName (+0x1868), secondary_material] (ledger 315) |  |
+| `18114d530` | `CMapCable_LightingOriginName` | vf207: returns +0x1870, the lightingOriginName property (ledger 357) |  |
+| `18114d6d0` | `CMapCable_IsCableStatic` | vf116: class name is cable_static; feeds the bit-36 mesh flags (ledger 331), not the world filter |  |
 | `18114d850` | `CMapCable_CollisionTube` | vf277 (vtable 0x8a8): sides up to 8, 8 below 18, half below 32, 16 from there; radius * 1.025f; tube, then 181156860 when the error is above 0 (Physics/CableCollision.cs) |  |
 | `181151b30` | `CMapCable_RenderTube` | 1810b8270 with texture distances, scales * radius, tube 1810b8ae0 with the full side count; texcoords and caps (water_tube) beside it |  |
+| `181153100` | `CMapCable_RegisterProperties` | registers lightingOriginName (accessor 181156390) |  |
+| `181156390` | `CMapCable_LightingOriginName_Accessor` | property accessor at +0x1870 |  |
 | `1812802d0` | `Spline_SampleBeziers` | each node pair a cubic Bezier (P1 = node + out, P2 = next + in); mode 0: max(4, ceilf(length / spacing)) samples, 2: max(2, V_roundf); pairs after the first drop their first sample; node starts out |  |
 | `1812820e0` | `Spline_Frames` | rotation minimising frames from +z (DAT_1827686c8): turn by V_acosd(dot) * 57.29577951308232 about prev x cur (skipped past 0.999), then squared up (N x T, T x b); last copies the one before |  |
 | `18141b370` | `CModelDocPhysicsShapeList_Create` | +0xba flag 0, body order +0xbc 2 |  |
 | `1814f34e0` | `ModelDocNode_Transform` | Compose(node, parent inverse) |  |
 | `1814f4fd0` | `ModelDocNode_GetMaterial` | getter for node +0x108 |  |
+| `18239ae78` | `CMapCable_vftable` | data: RTTI .?AVCMapCable@@ |  |
 
 ## vphysics2.dll, build 20260924
 

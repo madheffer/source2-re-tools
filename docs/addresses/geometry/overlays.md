@@ -2,12 +2,12 @@
 
 # Addresses: s2c:geometry/overlays
 
-The 30 addresses decompiled for `s2c:geometry/overlays`, per DLL build, with where src/ cites each one.
+The 32 addresses decompiled for `s2c:geometry/overlays`, per DLL build, with where src/ cites each one.
 Each build's file, SHA-256 and whether the installed game still ships it: [ADDRESSES.md](../../ADDRESSES.md).
 
 ## resourcecompiler.dll, build 20260923
 
-30 addresses.
+32 addresses.
 
 | address | name | what | cited in |
 |---|---|---|---|
@@ -32,9 +32,11 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `181363100` | `COverlayProjector_ProjectTargets` | one mesh per target record (0x50) with a result |  |
 | `181363320` | `OverlayDesc_SetFace` | copies a face's positions, texcoords and optional streams into the descriptor's 0x78-byte face record |  |
 | `181367ed0` | `ProjectPolygonsOntoTriangles_Job` | per face (atomic counter) the target triangles in batches of 0xfff, results appended under a mutex in completion order; texcoords (18136cd60) and the vec4 streams (181367460) from the point dropped onto the plane |  |
+| `181368ee0` | `Triangle_TexcoordGradients` | the u and v gradients: rows 0, 1 of the inverse (1812636e0) of [T B TxB], T and B the edges over the texcoord determinant (1e-6 floor); (1,0,0)/(0,1,0) when degenerate (ledger 350) |  |
 | `181369250` | `Polygon_ClipByPlane` | keeps distance <= 0; a distance whose square is under max side^2 * 9.999999e-09 (clamped [1.4210855e-14, 1]) is zero; tags lerped |  |
 | `18136a930` | `ProjectPolygonOntoTriangles` | back-face test cos(angle) + 1e-5 clamped to [-1, 0.99999], overlay and far planes, a plane per side, clip (181369250), cut (18136fe00); OverlayProjector.cs |  |
 | `18136bfd0` | `OverlayFace_ProjectOntoTriangles` | convex faces whole, others per triangle of +0x3c8 |  |
+| `18136caa0` | `OverlayFace_CornerScore` | (1 - \|unit(a-b) . unit(c-b)\|) \|a-b\|^2 \|c-b\|^2; OverlayFace_Texcoord's fallback keeps the first strictly greater score from -1 (18136cf4e..18136d137, ledger 350) |  |
 | `18136cd60` | `OverlayFace_Texcoord` | convex quad: 18129ba60 then 18129c490; else the face triangle (181259470); else the best corner's affine map (181368ee0) |  |
 | `18136d230` | `OverlayFace_Set` | positions, texcoords, two vec4 streams (defaults 1 and 0 in the job), then precompute |  |
 | `18136d8d0` | `OverlayFace_Precompute` | bounds, normal (18125b510), triangulation (18136f810) into +0x3c8 |  |

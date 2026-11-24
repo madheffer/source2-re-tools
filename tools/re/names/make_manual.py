@@ -198,6 +198,21 @@ RESOURCECOMPILER = [
     ("18105bb20", "PhysMesh_SimplifySoup", ST, "a soup welded at 1/32 and through CMesh_Simplify, when the mesh's vf 0x6c0 error is above 0"),
     ("181156860", "CMapCable_SimplifyPhysics", B, "the cable's physics mesh welded at 1/32 and simplified (error squared)"),
     ("18114d850", "CMapCable_CollisionTube", PW, "vf277 (vtable 0x8a8): sides up to 8, 8 below 18, half below 32, 16 from there; radius * 1.025f; tube, then 181156860 when the error is above 0 (Physics/CableCollision.cs)"),
+    ("18114d2b0", "CMapCable_ExportKind", PW, "vf219 (vtable +0x6d8): 1 when the class name (+0x538 handle, string +0x98) is cable_dynamic, water_tube or cable_deformable (V_stricmp_fast), else 0; WRB_CollectMeshEntries takes a node's vf200 export when (kind & ~2) == 0, EntityLump_ExportNodeLate gives kind 1 or 2 its own entities/ model (ledger 355; CableCollision.ExportKind)"),
+    ("18114d6d0", "CMapCable_IsCableStatic", PW, "vf116: class name is cable_static; feeds the bit-36 mesh flags (ledger 331), not the world filter"),
+    ("18114d530", "CMapCable_LightingOriginName", PW, "vf207: returns +0x1870, the lightingOriginName property (ledger 357)"),
+    ("18239ae78", "CMapCable_vftable", PW, "data: RTTI .?AVCMapCable@@"),
+    ("182340b40", "CMapNodeDataProvider_vftable", WN, "data: slot +0x160 180f73db0 (node vf219), +0x168 180f74350 (vf200), +0x170 180f74360 (vf201), +0x68 180f742c0 (vf207)"),
+    ("180f73db0", "CMapNodeDataProvider_ExportKind", WN, "slot +0x160: jumps to the node's vf219"),
+    ("180f74350", "CMapNodeDataProvider_Export", WN, "slot +0x168: jumps to the node's vf200"),
+    ("180f74360", "CMapNodeDataProvider_ExportChildren", WN, "slot +0x170: jumps to the node's vf201"),
+    ("180f742c0", "CMapNodeDataProvider_LightingOriginName", WN, "slot +0x68: jumps to the node's vf207 (the entry's lighting origin name)"),
+    ("1810b4480", "CMapCable_SetClassName", PW, "vf 0x860"),
+    ("18114b8c0", "CMapCable_Construct", PW, "defaults an empty class name to cable_static"),
+    ("181153100", "CMapCable_RegisterProperties", PW, "registers lightingOriginName (accessor 181156390)"),
+    ("181156390", "CMapCable_LightingOriginName_Accessor", PW, "property accessor at +0x1870"),
+    ("18136caa0", "OverlayFace_CornerScore", MU, "(1 - |unit(a-b) . unit(c-b)|) |a-b|^2 |c-b|^2; OverlayFace_Texcoord's fallback keeps the first strictly greater score from -1 (18136cf4e..18136d137, ledger 350)"),
+    ("181368ee0", "Triangle_TexcoordGradients", MU, "the u and v gradients: rows 0, 1 of the inverse (1812636e0) of [T B TxB], T and B the edges over the texcoord determinant (1e-6 floor); (1,0,0)/(0,1,0) when degenerate (ledger 350)"),
     ("18114c1b0", "CMapCable_BuilderExport", PW, "vf200: export 0/2 the render tube (181151b30), 1 with collisionEnabled the collision tube (vf277); world space when param_3 is 0 (Matrix3x4_TransformPointXmm); DmeMesh (1810bcbc0) with CollisionType vf680 and the raw physicsSimplificationError; record +0x8c, +0x90 raw error, +0x6a; water_tube +0x81..+0x83; DMX serialised binary into +0x18"),
     ("181151b30", "CMapCable_RenderTube", PW, "1810b8270 with texture distances, scales * radius, tube 1810b8ae0 with the full side count; texcoords and caps (water_tube) beside it"),
     ("1810bcbc0", "CMapCable_DmeMesh", PW, "a DmeMesh of the tube: one vertex per position (identity indices), a triangle face set, the material, streams position/normal/tangent/texcoord/tint"),
@@ -488,7 +503,7 @@ RESOURCECOMPILER = [
     ("1802f5680", "ModelCompile_MeshInputLayouts", WN, "per mesh (0x148 bytes): the full layout, and with a material depth list (INSG m_depth_elems) the depth (flags | 8) and remainder (flags | 0x10) layouts; a fourth for non-map meshes"),
     ("181365710", "CMesh_BuildInputLayout", WN, "thunk to 181364720 with the mesh's field list"),
     ("181364720", "CMesh_BuildPackedInputLayout", WN, "one field per mesh stream in mesh order (formats, normal 0x2a), then signature matching (181363de0): depth list, or main minus depth; unmatched fields dropped unless flags bit 2; offsets by format size"),
-    ("181363de0", "InputLayout_MatchSignature", WN, "walks the signature, maps each semantic through the posxyz table (183014ae0) to a stream name and index, takes the mesh field; skips ones already matched"),
+    ("181363de0", "InputLayout_MatchSignature", WN, "walks the signature, maps each semantic through the posxyz table (183014ae0) to a stream name and index, takes the mesh field; skips ones already matched. Its second pass (1813641c0..181364330) keeps an unmatched PerVertexLighting / LightmapUV / PropWorldOrigin / curvature / bentnormal / blendindices / blendweight(s) field and renames it through 183014ae0 (LightmapUV -> TEXCOORD 3, PerVertexLighting -> COLOR 1) with no shader semantic; with no signature the pass never runs and fields keep their stream names (ledger 368)"),
     ("1812e18e0", "Material_LoadResourceData", WN, "MaterialResourceData_t from the vmat_c DATA block; INSG through 1812e0fe0"),
     ("1812e0fe0", "Material_ReadInputSignature", WN, "the INSG block's KV3 into m_elems and m_depth_elems (180dfadd0)"),
     ("180dfadd0", "InputSignature_Unserialize", WN, "m_elems, then m_depth_elems at +0x18"),
@@ -539,6 +554,10 @@ RESOURCECOMPILER = [
     ("1812e2a10", "CMesh_RemoveStream", WN, "drops one stream and its floats; later streams' offsets (+0x14) shift down by its count"),
     ("18026f590", "WRBMeshList_GroupAggregates", WN, "runs of equal material name and attribute bits 0x6000000000 / 0x100000, up to 0x7ffb meshes, into the aggregate builder"),
     ("180268e80", "WRB_BuildAggregate", WN, "Added aggregate with %i meshes, %i fragments; %s_lr%i_%s"),
+    ("1802847e0", "WRBNode_PropRecordWorldBounds", WN, "a prop record's world bounds (+0x130 / +0x13c): the model box (18174ef00) through TransformAABB (18125cd10); sets +0x16e = 1. Each aggregate fragment takes the record's probe pair at their centre (ledger 370)"),
+    ("18174ef00", "Model_GetBounds", WN, "the model box 1802847e0 reads (struct boxes at +0x18 / +0x24 and +0x30 / +0x3c; which one is not read, ledger 370)"),
+    ("1817af500", "PermModelInfo_t_Serialize", WN, "hull at +4 / +0x10, view at +0x1c / +0x28"),
+    ("1817ae380", "PermModelData_t_Serialize", WN, "m_modelInfo at +8"),
     ("1802619c0", "WRB_AggregateStreamUnion", WN, "the union of a (CMesh, ref) list's streams (name case-blind, index, count, +0x1d), first seen first, offsets summed; every mesh not in that layout relaid by 1812e4040 (ledger 246)"),
     ("1812e4040", "CMesh_RelayoutStreams", WN, "a mesh into a given stream table: stride max(offset + count), zeroed buffer, floats copied from the stream of the same index, count and name, else 0 (ledger 246)"),
     ("1801d4dc0", "WRB_LoadMaterials", WN, "names + '.vmat' through the resource system (vf 0x70) into handles; a missing one resolves to materials/error.vmat (ledger 42)"),
@@ -652,7 +671,7 @@ RESOURCECOMPILER = [
     ("18125b9e0", "VectorAngles", X, "pitch and yaw in [0, 360), roll 0"),
     ("18126a710", "SrgbToLinear", X, "clamped to [0, 1]; c / 12.92 up to 0.04045, else V_powf((c + 0.055) / 1.055, 2.4)"),
     ("180217740", "CStaticLightingProcessor::BakeLighting", BAKE, "lightmapMaxResolution (4096; >= 512, power of two), lightmapMipCount (1) and MinSpecLightmapSize, lightmapNoWeld, lightmapChartPackIterations (4/7/9 by lightmapVRadQuality, 182a8cc68), GenerateCharts arg 2 = directional_irradiance_sh2_dc output; std::sort of the entries (18021b530) then 180210fa0, 180214960; after PackCharts snaps each chart mesh's uvs (+0xa8) to floorf(u / (1 / R) + 0.5) (1 / R), R = floor(32767 / side) side 2 (u by the height's), and writes the world's uv scale 65535 / R; 1802171b0 then appends them as the LightmapUV stream (Lighting/LightmapNodeBake.cs)"),
-    ("18025db60", "CWorldRendererBuilderNode::BakeLightMaps", BAKE, "strips PerVertexLighting from every entry (1812e2ec0 until gone), moves out entries with no 0x2000000909, bit 29 and +0x98, bakes, appends them back after the others in BakeLighting's sorted order (Lighting/LightmapNodeBake.cs)"),
+    ("18025db60", "CWorldRendererBuilderNode::BakeLightMaps", BAKE, "strips PerVertexLighting from every entry (1812e2ec0 until gone), moves out entries with no 0x2000000909, bit 29 and +0x98 (walking from the first; each one appended to the bake list, then 180236070 FastRemove, the slot tested again, so the bake list and the node left are both in swapped order, not node order), bakes, appends them back after the others in BakeLighting's sorted order (Lighting/LightmapNodeBake.cs, ChartMeshes.MoveOut)"),
     ("1802171b0", "StaticLighting_WriteLightmapUvs", BAKE, "per chart mesh (0xb8 records), the welded mesh with a LightmapUV stream (CMesh add stream, 2 floats) filled from the record's snapped uvs (+0xa8); the entry's mesh replaced"),
     ("180f71a50", "MapDoc_BuildSubassetReferences", BAKE, "map_asset_references, then the subasset references collected in a hash container (entries 0x20: hash, type, name, count), copied to a vector, std::sorted (180f5c680, strcmp on type then name) into map_subasset_reference_types / _names / _counts"),
     ("180f5c680", "std_Sort_SubassetReferences", BAKE, "MSVC introsort over 0x18-byte (type, name, count) records, insertion sort under 0x318 bytes (180f59640: strcmp type, then name)"),
@@ -866,7 +885,7 @@ RESOURCECOMPILER = [
     ("180dd70d0", "FgdVariable_FlagsDefault", LUMP, "flags default: OR of the on-bits"),
     ("180dd7810", "FgdVariable_ReadDefault", LUMP, ""),
     ("180dda5c0", "Fgd_ResolveType", LUMP, "aliases before the type table"),
-    ("180f1d770", "CMapParticle_Snapshot", LUMP, "the snapshot the compile generates for a node"),
+    ("180f1d770", "MapDoc_PreprocessForCompile", LUMP, "the map document's compile preprocess: snapshot_mesh nodes' snapshot files, ent_dota_tree limits, autonaming (180f87190 with 180f18520), the instance collapse; corrected 11-25 from CMapParticle_Snapshot (ledger 390)"),
     ("180f24170", "CMapGameDataNode::vf157", LUMP, "fixup types by mask 0x830006, skipping '!*?@' and class names"),
     ("180f2d290", "DmElement_IsNameAttribute", LUMP, ""),
     ("180f2e4d0", "CMapGameDataNode_SetClass", LUMP, "masks spawnflags"),
@@ -1372,6 +1391,12 @@ RESOURCECOMPILER = [
     ("180ef5870", "CBakeResourceHelper::vf2", LUMP, "Hammer preview scene keys, not the lump"),
     ("180100e40", "SteamAudio_GenerateProbes", SA, "the generation collection (180f54950, first flag clear: mask 0x3400), its vertex bounds as the box (min / max on <=, centre (min + max) 0.5, size max - min, null rotation), steamaudio's generation (vfn 0x30), then the filters 180fbea90 .. 180fbd800 in order"),
     ("180101690", "SteamAudio_PrepareReverbBake", SA, "worldspawn's reverb_* keys, the probes (180100e40), then the bake collection (180f54950 with flag 1: mask 0x1400) into steamaudio's CreateScene (vfn 0x70)"),
+    # The custom data builders (ledgers 385-387).
+    ("180103830", "BuildSACustom", SA, "the custom data settings (steamaudio vf 0x148), then occlusion (180103b10), dimensions (180104d00) and materials (180105270), each for its flag; ledger 385"),
+    ("180103b10", "BuildSACustomOcclusion", SA, "probes through 180100e40 (probe type 2), the bake collection 180f54950 (mask 0x1400), CreateScene (vf 0x70), then the scene's vf 0x38 (BakeOcclusion); ledger 385"),
+    ("180104600", "BuildSACustomDimensions_Task", SA, "per task: the entity's dimensions_* keys over the settings, 180100e40 probe type 2, the bake collection, CreateScene(collection, 0, 0); ledger 387"),
+    ("180104d00", "BuildSACustomDimensions", SA, "the dimensions bake (180104a90 onward not read); ledger 387"),
+    ("180105270", "BuildSACustomMaterials", SA, "the scene's vf 0x48 (BakeMaterials); ledger 386"),
     ("180f54950", "SteamAudio_CollectGeometry", SA, "clears the outputs; static mask 0x1400 with the first flag, 0x3400 without, 1 with the second; dynamic mask 0xc3001; the walk 180f53f40 from the given node"),
     ("180f53f40", "SteamAudio_CollectWalk", SA, "skips a node in the exclude list, 180f53780 on it, then its children (+0x1f8 handles) in order"),
     ("180f53780", "SteamAudio_CollectNode", SA, "CMapSmartProp (+0x688 == 0) and CMapPhysicsPin out; owner solid 0 out; mode from the mesh (+0x3b70) or the owner's steamaudio_geometry_mode: 1 out, 2 static with mask 0, 3 dynamic; else an owner's mesh needs solidity 2, an owner's other node a class with has_static_mesh; per instance path (180f88460) 180f519d0 / 180f52220 pieces through 180f50ed0, and a CMapMeshBase's face geometry (180f54020) through 180f510d0"),
@@ -1398,6 +1423,27 @@ RESOURCECOMPILER = [
     ("1818e4a00", "CNavArea_RandomPoint", SA, "the area's corners (1818dace0) into 1818e3290"),
     ("1818dace0", "CNavArea_Corners", SA, "4 corners for an area without a polygon (+8 = -1), else the polygon's"),
     ("1818e3290", "Polygon_RandomPoint", SA, "a triangle picked by area through tier0 RandomFloat, then a uniform point in it (sqrt of a RandomFloat): the global random stream"),
+    ("180fca750", "MapWorld_ApplyNameFixupPrefix", NAV, "every listed entity's non-empty targetname into 180f24170 with the prefix; 180f1d770 calls it with \"[PR#]\" after the settle (ledger 395)"),
+    ("1801c01d0", "DmElement_FirstAttribute", NAV, "the attribute list (name at +0x20, next at +0)"),
+    ("180f87190", "MapNode_ForEachNode", NAV, "walks the tree with a callback (180f18520 autonaming)"),
+    ("180f20c70", "NavGen_OrientedMeshDebugClips", NAV, "compares names with \"[PR#]info_nav_oriented_mesh_debug_*_clip\" literals"),
+    # The nav entity searches and the compile context's entity system (ledgers 390-391).
+    ("180f8c120", "MapNode_GetMap", NAV, "the node's map: the first ancestor whose vf 0x100 is true"),
+    ("180fefbc0", "MapEntity_TargetNameMatches", NAV, "targetname wildcard test (tier0 V_CompareNameWithWildcards)"),
+    ("180f23eb0", "CMapEntity_GetTargetName", NAV, "vf 0x7e0: the props element's cached targetname (flag +0xb0, pointer +0xb8); reads empty in point_nav_movable_mesh's ref_ent search (ledger 390, cause not read)"),
+    ("180f24070", "CMapEntity_SetTargetName", NAV, "vf 0x7e8: clears the cache"),
+    ("180f31b50", "CMapEntity_GetKey", NAV, ""),
+    ("180f34ba0", "DmAttribute_AsString", NAV, ""),
+    ("180f2ddc0", "CMapEntity_ClassNameIs", NAV, "classname at props +0x98"),
+    ("181000c70", "CMapEntity_IsA", NAV, "vf 0x770"),
+    ("180fc1210", "CMapWorld_IsA", NAV, "vf 0x770"),
+    ("1800d30f0", "CMapWorld_IsMap", NAV, "vf 0x100: true"),
+    ("18111d4f0", "Hammer_MapCheck_PointNavMovableMesh", NAV, ""),
+    ("180f18520", "MapEntity_AutoName", NAV, "sets names through vf 0x7e8"),
+    ("1800fe520", "MapCompile_GameSpecificPostMapBuildSteps", NAV, "the post step runner"),
+    ("1801f8c50", "CMapCompile_GetEntitySystem", NAV, "vf 8: this + 0x778"),
+    ("180f73190", "MapCompileEntitySystem_ctor", NAV, "vtable 182346458"),
+    ("180f73530", "MapCompileEntitySystem_FindByClassname", NAV, "vf 0x10: 180fc6f40 (flags 3) over the context's world after the instance bake; GatherBombsites' list (ledger 391)"),
 ]
 
 BOMB = "s2c:baked/bomb"
@@ -2728,6 +2774,7 @@ TIER0 = [
     ("1800c7080", "KV3Binary_Lz4BlobFrames", IO, "blob frames <= 0x4000 through one HC stream (64 KB ring), each compressed size a u16 after buffer 2"),
     ("1800c8d80", "KV3Binary_CompressZstd", IO, "level 7, checksums, nbWorkers over 1 MB; streamed through 64 KB: buffer 1, buffer 2 and the non-empty blobs as three frames"),
     ("18012bec0", "V_LZ4_compress_HC", IO, "export; level 12 when none is given"),
+    ("18000d4d0", "V_CompareNameWithWildcards", NAV, ""),
 ]
 
 # tools/hammer.dll as installed (PE time 2026-09-23 22:00 UTC, file 2026-09-24).
@@ -3597,6 +3644,16 @@ SCENESYSTEM_1023 = [
     ("1806006e0", "Shadow3x3PCF_KernelWeights", BAKE, "data: g_vShadow3x3PCFTermC0..C3's kernel weights; CubemapFaceConstants"),
 ]
 
+# client.dll 20261124, 1.42.0.1 (installed; tools/re/binaries/client_20261124.dll; cubemaps agent, ledgers 365-366).
+CLIENT_1124 = [
+    ("180053860", "Convar_buildcubemaps_renderdoc_capture_Register", BAKE, "registration as in 11-05 (patch_check relocated); lea rcx at 1800538ed is the handle 182377648, so the global is 182377650"),
+    ("182377650", "g_buildcubemaps_renderdoc_capture", BAKE, "the convar's data pointer for PE stamp 6b04b843 (cubehost ClientConvarGlobals)"),
+    ("1811fafd0", "RenderLayer_BindFireConstantBufferCsgo", BAKE, "maps 0x1690 bytes, fills them through 180d42ff0 from the fire manager 18223aa50, binds attribute 0xb2d2b412 (FireConstantBufferCsgo_t, ledger 366)"),
+    ("180d42ff0", "FireConstantBuffer_Fill", BAKE, "entries only for active fire slots (20), then +0x1680 the active count and +0x1684 = 2"),
+    ("18223aa50", "g_FireManager", BAKE, "data: the fire manager the block reads"),
+    ("180d51310", "FireConstantBuffer_SlotActive", BAKE, "a slot's accept test"),
+]
+
 # client.dll 20261029, 1.41.9.3 (installed; tools/re/binaries/client_20261029.dll).
 CLIENT_1029 = [
     ("1800538d8", "Convar_buildcubemaps_renderdoc_capture", BAKE, "registration as in 10-15 (flags 2, development-only); the handle it passes at 1800538ed is 182382850, so the data pointer is the global 182382858"),
@@ -3684,6 +3741,19 @@ STEAMAUDIO_1023 = [
     ("180087940", "CSteamAudioScene_GenerateProbes", SA, ""),
     ("180087e90", "CSteamAudioScene_BakeReverb", SA, "iplReflectionsBakerBake with the 0x80-byte block"),
     ("180128710", "CSurfacePropDataTable_CSteamAudioMaterial_Parse", SA, "defaults, a base's entry copied in list order, then the txt entry by name"),
+    # The custom occlusion bake (ledgers 385-387).
+    ("18004acf0", "ConVar_snd_steamaudio_max_probes_customdata", SA, "registered 0xffffffff (unsigned); csgo's gameinfo ConVars set 12000"),
+    ("18004b310", "ConVar_snd_steamaudio_custombake_occlusion_bidirectional", SA, "registered 0; csgo's gameinfo ConVars set 1: each pair both ways at weight 0.5 (ledger 385)"),
+    ("18004b5a0", "ConVar_snd_steamaudio_diagnostic_baked_occlusion_single_probe", SA, "registered -1; only the reflection pass reads it"),
+    ("18006a470", "CSteamAudio_Vfn158", SA, "run time; the only caller of iplContextSetVariableBool for enable_paths_from_all_source_probes"),
+    ("18006c540", "SteamAudio_ReadCustomDataSettings", SA, "CSteamAudio vf 0x148: code defaults, gameinfo CustomDataDefaults, then worldspawn steamaudio_customdata_*; the occlusion pathing flag forced to 1"),
+    ("18006cad0", "SteamAudio_CustomDataThreads", SA, "CSteamAudio vf 0x150: the default thread count"),
+    ("180071090", "SteamAudio_SetProbes", SA, "copies the probe vector"),
+    ("180088e40", "CSteamAudioScene_BakeOcclusion", SA, "CSteamAudioScene vf 0x38: max probes / none cancel; path bake (variation 3, 1 sample, radius 0, threshold 0.1, range inf, path range 1000); per listener i, source j != i (j < i unless bidirectional), aux +0xc / +0x10 times 1.0 or 0.5 into pair (max-1)max/2+min"),
+    ("18008c370", "CSteamAudioScene_BakeMaterials", SA, "CSteamAudioScene vf 0x48: 0x2000 directions (18008c910), per probe traces of 4000 units, top 3 surface tokens (ledger 386)"),
+    ("18008c910", "SteamAudio_RandomDirection", SA, "tier0's global RandomFloat (time seeded): azimuth [0, 2 pi), cos polar in [cos(param), 1]"),
+    ("18008c9d0", "SteamAudio_ProbeMaterials", SA, "per-probe hit counts by surface token, top 3 by count"),
+    ("18008f400", "CSteamAudioCustomDataOcclusion_Save", SA, "schema save, binary_auto generic: m_settings, m_probes, m_vecPathingRatio, m_vecPathingDeviation, m_vecReflectionEnergy"),
 ]
 
 # phonon.dll (20260923, Steam Audio 4.9.0): the simulator the bake runs (SteamAudio/, ledger 170).
@@ -3715,6 +3785,33 @@ PHONON_0923 = [
     ("180a986a0", "BakedPathData_PathJob", SA, "row start's paths: parents back to the start, std::reverse"),
     ("180a9a8b0", "Sort_ProbePaths", SA, "MSVC introsort of 0x28-byte ProbePaths; predicate: invalid before valid, else node lists lexicographically (180a9ae80)"),
     ("180a96a30", "SoundPath_ctor", SA, "probes as shorts, direct for an empty valid path, summed segment lengths, summed atan2f turning angles"),
+    # The custom occlusion bake (ledgers 385-387).
+    ("180aa37d0", "Simulator_simulatePathing", SA, "CSimulator vf 0x48"),
+    ("180a9c660", "PathSimulator_findPaths", SA, "clear line listener -> source: one direct path; else the source neighbourhood's nearest slot (skipped when -1) and per listener slot the baked path when valid"),
+    ("180a9cdf0", "PathSimulator_findPathsBetweenProbes", SA, "weight 1 x the listener slot's"),
+    ("180a991a0", "BakedPathData_lookup", SA, "row = the larger probe; a < b swaps the ends"),
+    ("180a9c3d0", "PathSimulator_validate", SA, ""),
+    ("180a9e2d0", "PathSimulator_distanceRatio", SA, "1 within 1 m, else |source - listener| / |virtual - listener|"),
+    ("180a97610", "SoundPath_virtualSource", SA, ""),
+    ("180a9d9e0", "PathSimulator_eqAndDeviation", SA, "the second loop sums 180a97150 x weight"),
+    ("180a97150", "SoundPath_deviation", SA, ""),
+    ("180a99da0", "angleBetween", SA, "atan2f(|v - u(u.v)|, |u(u.v)|), plus 2 pi when negative"),
+    ("180a58c60", "Vector3_unitVector", SA, "x 1 / length above 1e-5, else kZero"),
+    ("180a898d0", "ProbeNeighborhood_checkOcclusion", SA, "a ray from the point to each probe over [0, length]; occluded slots emptied"),
+    ("180a72d60", "IScene_isOccludedBatched", SA, ""),
+    ("180a89cf0", "ProbeNeighborhood_calcWeights", SA, "1 / (d + 1e-4) per slot, normalised in slot order"),
+    ("180a89bf0", "ProbeNeighborhood_findNearest", SA, "squared distance, first strictly smaller, slot 0 when none"),
+    ("180a87f20", "ProbeBatch_getInfluencingProbes", SA, "ProbeBatch vf 0x58: the ProbeTree query, at most 8"),
+    ("180a87140", "ProbeTree_query", SA, ""),
+    ("180a87db0", "ProbeBatch_commit", SA, "builds the ProbeTree"),
+    ("180a86a20", "ProbeTree_build", SA, "split on the longest axis (max_element), MSVC introsort on the key"),
+    ("180a6f7f0", "Sort_ProbeKeys", SA, "MSVC introsort (unstable): insertion at 32 or fewer, median of three / ninther, heap fallback"),
+    ("180a6fb10", "Sort_ProbeKeys_Partition", SA, ""),
+    ("180a6fdd0", "Sort_ProbeKeys_Insertion", SA, ""),
+    ("18264d070", "std_max_element_float", SA, "the first strictly greater"),
+    ("180a9a380", "BakedPathData_initTable", SA, ""),
+    ("180b2b5c0", "iplSourceGetOutputsAux", SA, "the pathing record: +0xc distance ratio, +0x10 deviation"),
+    ("180b25850", "iplContextSetVariableBool", SA, "the only writer of enable_paths_from_all_source_probes"),
 ]
 
 # bc7e.dll as installed (PE time 2026-01-01; unchanged by the 10-15 update), copied as bc7e_20261015.dll.
@@ -3761,6 +3858,7 @@ if __name__ == "__main__":
     write("client_20261015.manual.json", CLIENT_1015)
     write("client_20261021.manual.json", CLIENT_1021)
     write("client_20261023.manual.json", CLIENT_1023)
+    write("client_20261124.manual.json", CLIENT_1124)
     write("client_20261029.manual.json", CLIENT_1029)
     write("worldrenderer_20261023.manual.json", WORLDRENDERER_1023)
     write("server_20261021.manual.json", SERVER_1021)

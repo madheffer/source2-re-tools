@@ -1,0 +1,40 @@
+{
+ "functions": [
+  {
+   "addr": "180053860",
+   "name": "Convar_buildcubemaps_renderdoc_capture_Register",
+   "module": "s2c:baked/lighting",
+   "note": "registration as in 11-05 (patch_check relocated); lea rcx at 1800538ed is the handle 182377648, so the global is 182377650"
+  },
+  {
+   "addr": "182377650",
+   "name": "g_buildcubemaps_renderdoc_capture",
+   "module": "s2c:baked/lighting",
+   "note": "the convar's data pointer for PE stamp 6b04b843 (cubehost ClientConvarGlobals)"
+  },
+  {
+   "addr": "1811fafd0",
+   "name": "RenderLayer_BindFireConstantBufferCsgo",
+   "module": "s2c:baked/lighting",
+   "note": "maps 0x1690 bytes, fills them through 180d42ff0 from the fire manager 18223aa50, binds attribute 0xb2d2b412 (FireConstantBufferCsgo_t, ledger 366)"
+  },
+  {
+   "addr": "180d42ff0",
+   "name": "FireConstantBuffer_Fill",
+   "module": "s2c:baked/lighting",
+   "note": "entries only for active fire slots (20), then +0x1680 the active count and +0x1684 = 2"
+  },
+  {
+   "addr": "18223aa50",
+   "name": "g_FireManager",
+   "module": "s2c:baked/lighting",
+   "note": "data: the fire manager the block reads"
+  },
+  {
+   "addr": "180d51310",
+   "name": "FireConstantBuffer_SlotActive",
+   "module": "s2c:baked/lighting",
+   "note": "a slot's accept test"
+  }
+ ]
+}

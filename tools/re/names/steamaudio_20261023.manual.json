@@ -101,6 +101,78 @@
    "name": "CSurfacePropDataTable_CSteamAudioMaterial_Parse",
    "module": "s2c:baked/steamaudio",
    "note": "defaults, a base's entry copied in list order, then the txt entry by name"
+  },
+  {
+   "addr": "18004acf0",
+   "name": "ConVar_snd_steamaudio_max_probes_customdata",
+   "module": "s2c:baked/steamaudio",
+   "note": "registered 0xffffffff (unsigned); csgo's gameinfo ConVars set 12000"
+  },
+  {
+   "addr": "18004b310",
+   "name": "ConVar_snd_steamaudio_custombake_occlusion_bidirectional",
+   "module": "s2c:baked/steamaudio",
+   "note": "registered 0; csgo's gameinfo ConVars set 1: each pair both ways at weight 0.5 (ledger 385)"
+  },
+  {
+   "addr": "18004b5a0",
+   "name": "ConVar_snd_steamaudio_diagnostic_baked_occlusion_single_probe",
+   "module": "s2c:baked/steamaudio",
+   "note": "registered -1; only the reflection pass reads it"
+  },
+  {
+   "addr": "18006a470",
+   "name": "CSteamAudio_Vfn158",
+   "module": "s2c:baked/steamaudio",
+   "note": "run time; the only caller of iplContextSetVariableBool for enable_paths_from_all_source_probes"
+  },
+  {
+   "addr": "18006c540",
+   "name": "SteamAudio_ReadCustomDataSettings",
+   "module": "s2c:baked/steamaudio",
+   "note": "CSteamAudio vf 0x148: code defaults, gameinfo CustomDataDefaults, then worldspawn steamaudio_customdata_*; the occlusion pathing flag forced to 1"
+  },
+  {
+   "addr": "18006cad0",
+   "name": "SteamAudio_CustomDataThreads",
+   "module": "s2c:baked/steamaudio",
+   "note": "CSteamAudio vf 0x150: the default thread count"
+  },
+  {
+   "addr": "180071090",
+   "name": "SteamAudio_SetProbes",
+   "module": "s2c:baked/steamaudio",
+   "note": "copies the probe vector"
+  },
+  {
+   "addr": "180088e40",
+   "name": "CSteamAudioScene_BakeOcclusion",
+   "module": "s2c:baked/steamaudio",
+   "note": "CSteamAudioScene vf 0x38: max probes / none cancel; path bake (variation 3, 1 sample, radius 0, threshold 0.1, range inf, path range 1000); per listener i, source j != i (j < i unless bidirectional), aux +0xc / +0x10 times 1.0 or 0.5 into pair (max-1)max/2+min"
+  },
+  {
+   "addr": "18008c370",
+   "name": "CSteamAudioScene_BakeMaterials",
+   "module": "s2c:baked/steamaudio",
+   "note": "CSteamAudioScene vf 0x48: 0x2000 directions (18008c910), per probe traces of 4000 units, top 3 surface tokens (ledger 386)"
+  },
+  {
+   "addr": "18008c910",
+   "name": "SteamAudio_RandomDirection",
+   "module": "s2c:baked/steamaudio",
+   "note": "tier0's global RandomFloat (time seeded): azimuth [0, 2 pi), cos polar in [cos(param), 1]"
+  },
+  {
+   "addr": "18008c9d0",
+   "name": "SteamAudio_ProbeMaterials",
+   "module": "s2c:baked/steamaudio",
+   "note": "per-probe hit counts by surface token, top 3 by count"
+  },
+  {
+   "addr": "18008f400",
+   "name": "CSteamAudioCustomDataOcclusion_Save",
+   "module": "s2c:baked/steamaudio",
+   "note": "schema save, binary_auto generic: m_settings, m_probes, m_vecPathingRatio, m_vecPathingDeviation, m_vecReflectionEnergy"
   }
  ]
 }
