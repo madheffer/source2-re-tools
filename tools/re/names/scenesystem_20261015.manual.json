@@ -647,6 +647,24 @@
    "name": "CSM_SetupForView",
    "module": "s2c:baked/lighting",
    "note": "calls 180496ef0 with the frustum at view +0x10 (or vfunc 0x240's +0x10 under view flag bit 0xc), copied with +0x18 replaced by a view attribute when non-zero"
+  },
+  {
+   "addr": "1800ef980",
+   "name": "CSceneSystem_Thread_CullView",
+   "module": "s2c:baked/lighting",
+   "note": "a view's object cull: per-thread lists, a ParallelFor job (vtable 1805f0ff0 -> 18010b720 -> 1800f0130) over 96-object chunks; ledger 400"
+  },
+  {
+   "addr": "1800f0130",
+   "name": "CSceneSystem_CullViewWorker",
+   "module": "s2c:baked/lighting",
+   "note": "takes 96-object chunks of each partition by an atomic counter, 1800f0460 per chunk, then each visible object's desc vfunc 0x38 (per-object cull; CBaseSceneObjectDesc's is the empty 18001c240)"
+  },
+  {
+   "addr": "1800f0460",
+   "name": "CSceneSystem_CullObjectChunk",
+   "module": "s2c:baked/lighting",
+   "note": "per 0x30-byte entry (box, flags, object): view flag masks (+0x1c0 / +0x1c8), the 8 frustum planes (+0x460, camera +0x430; (x nx + y ny) + z nz < d, disassembly 1800f0848), extra plane, PVS, fades, caster / exclusion volumes, occluders; ledger 400"
   }
  ]
 }

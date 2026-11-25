@@ -3605,6 +3605,9 @@ SCENESYSTEM_CASCADES = [
     ("1804a6570", "Light_Falloff", BAKE, "(point, k): (sqrt(w) + k)^2 / w as 1 / (w / (s s)), 1 unless w > 0; k = 100 from 1801b14b0; BarnLightRecords.Falloff"),
     ("1801c9a40", "LightEntry_CopyConstruct", BAKE, "(dest, src) copy of a 0x640-byte CPU light entry; 17 call sites (the gather 1801a0f1c, the merge 1801a95cf, the sort 1801cc930)"),
     ("1801a5c28", "CSM_SetupForView", BAKE, "calls 180496ef0 with the frustum at view +0x10 (or vfunc 0x240's +0x10 under view flag bit 0xc), copied with +0x18 replaced by a view attribute when non-zero"),
+    ("1800ef980", "CSceneSystem_Thread_CullView", BAKE, "a view's object cull: per-thread lists, a ParallelFor job (vtable 1805f0ff0 -> 18010b720 -> 1800f0130) over 96-object chunks; ledger 400"),
+    ("1800f0130", "CSceneSystem_CullViewWorker", BAKE, "takes 96-object chunks of each partition by an atomic counter, 1800f0460 per chunk, then each visible object's desc vfunc 0x38 (per-object cull; CBaseSceneObjectDesc's is the empty 18001c240)"),
+    ("1800f0460", "CSceneSystem_CullObjectChunk", BAKE, "per 0x30-byte entry (box, flags, object): view flag masks (+0x1c0 / +0x1c8), the 8 frustum planes (+0x460, camera +0x430; (x nx + y ny) + z nz < d, disassembly 1800f0848), extra plane, PVS, fades, caster / exclusion volumes, occluders; ledger 400"),
 ]
 
 # worldrenderer 20261023 (installed since 1.41.9.2; the captures ran the 10-15 build, not archived): aggregate creation.
@@ -3656,6 +3659,7 @@ CLIENT_1124 = [
     ("180d42ff0", "FireConstantBuffer_Fill", BAKE, "entries only for active fire slots (20), then +0x1680 the active count and +0x1684 = 2"),
     ("18223aa50", "g_FireManager", BAKE, "data: the fire manager the block reads"),
     ("180d51310", "FireConstantBuffer_SlotActive", BAKE, "a slot's accept test"),
+    ("1802813c0", "LightProbeVolume_UpdateRecord", BAKE, "1.41.9.3 1802819e0 (port_addr.py): the probe volume record; +0x108 texture size halves, count and atlas ratios (data +0x80 .. +0x94) when a count is below its side, +0x3c residency, indices +0x4c / +0x6c / +0x7c / +0x88 / +0x8c; ledger 401"),
 ]
 
 # client.dll 20261029, 1.41.9.3 (installed; tools/re/binaries/client_20261029.dll).

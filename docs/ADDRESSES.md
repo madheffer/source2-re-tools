@@ -23,7 +23,7 @@ slot, `CVoxelSampler3::MergeClusterSet` an assert string). The harvested
 names (asserts, RTTI, log strings; tens of thousands per DLL) are in
 `tools/re/names/<dll>_<build>.json`, not here.
 
-3534 addresses over 42 builds and 37 modules.
+3538 addresses over 42 builds and 37 modules.
 
 ## Modules
 
@@ -31,7 +31,7 @@ names (asserts, RTTI, log strings; tens of thousands per DLL) are in
 |---|---|---|---|
 | `s2c:baked/bomb` | [baked/bomb](addresses/baked/bomb.md) | 28 | modtools 20261015, tier0 20260923, vphysics2 20260924 |
 | `s2c:baked/light-keys` | [baked/light-keys](addresses/baked/light-keys.md) | 151 | meshsystem 20260923, resourcecompiler 20260923 |
-| `s2c:baked/lighting` | [baked/lighting](addresses/baked/lighting.md) | 259 | bc7e 20261015, client 20261015, client 20261021, client 20261023, client 20261029, client 20261124, meshsystem 20260923, rendersystemvulkan 20261015, resourcecompiler 20260923, scenesystem 20261015, scenesystem 20261023, server 20261015, server 20261021, worldrenderer 20261023 |
+| `s2c:baked/lighting` | [baked/lighting](addresses/baked/lighting.md) | 263 | bc7e 20261015, client 20261015, client 20261021, client 20261023, client 20261029, client 20261124, meshsystem 20260923, rendersystemvulkan 20261015, resourcecompiler 20260923, scenesystem 20261015, scenesystem 20261023, server 20261015, server 20261021, worldrenderer 20261023 |
 | `s2c:baked/nav` | [baked/nav](addresses/baked/nav.md) | 194 | resourcecompiler 20260923, resourcecompiler 20261015, server 20261015, tier0 20260923, vphysics2 20260924 |
 | `s2c:baked/navgen` | [baked/navgen](addresses/baked/navgen.md) | 325 | navsystem 20261015, vphysics2 20260924 |
 | `s2c:baked/steamaudio` | [baked/steamaudio](addresses/baked/steamaudio.md) | 151 | phonon 20260923, resourcecompiler 20260923, resourcecompiler 20261029, steamaudio 20261023, vphysics2 20260924 |
@@ -79,7 +79,7 @@ The last column but one is the newest patch_check report (none found).
 | client.dll | 20261021 | `client_20261021.dll` | 39,205,528 | 2026-10-20 18:34 UTC | `5a46a09b521bbd607012146364dafae2abfa50364246638391990d4c7dfb9d49` | a different build |  | 12 |
 | client.dll | 20261023 | `client_20261023.dll` | 39,215,768 | 2026-10-22 20:34 UTC | `ccaf4e4926babc052994502b19ec61198a11008a39dce712921b93dd993be9f5` | a different build |  | 5 |
 | client.dll | 20261029 | `client_20261029.dll` | 39,224,472 | 2026-10-28 15:41 UTC | `08a741030c1e569d8b854c5886a87fcafc21d0d0e2f05dfd380e8a351171501d` | a different build |  | 2 |
-| client.dll | 20261124 | `client_20261124.dll` | 39,173,272 | 2026-11-23 22:03 UTC | `afe9cf1ffd9770831bedb0e6fc51e3f217b77358b8b537539ba1a1cd38502493` | this build |  | 6 |
+| client.dll | 20261124 | `client_20261124.dll` | 39,173,272 | 2026-11-23 22:03 UTC | `afe9cf1ffd9770831bedb0e6fc51e3f217b77358b8b537539ba1a1cd38502493` | this build |  | 7 |
 | hammer.dll | 20260924 | `hammer_20260924.dll` | 39,597,208 | 2026-09-23 22:00 UTC | `c638a81a542ab960e2a51cceaa4d5cfeaa62fa555df117be8293bdc887cb1395` | a different build |  | 11 |
 | materialsystem2.dll | 20261001 | `materialsystem2_20261001.dll` | 1,429,144 | 2026-09-30 18:55 UTC | `336abe089468bd5b218f773f09da3942fa9346b7f49f24d9e3591722fc54c5e6` | a different build |  | 1 |
 | materialsystem2.dll | 20261015 | `materialsystem2_20261015.dll` | 1,429,144 | 2026-10-14 18:39 UTC | `b4d5c667eb65f13d9193d743a88eb1f9dfa623cc8f745cef764d9977969e38b6` | a different build |  | 22 |
@@ -103,7 +103,7 @@ The last column but one is the newest patch_check report (none found).
 | resourcecompiler.dll | 20261103 | `resourcecompiler_20261103.dll` | 56,351,896 | 2026-11-02 23:38 UTC | `14bea9c54b59e7638cf15f846dda8fdba145e3a242eacc5a9f7eba0518afeb7c` | a different build |  | 10 |
 | resourcecompiler_20261103_geometry.dll | agent | not found locally |  |  |  |  |  | 1 |
 | resourcecompiler_20261103_resources.dll | agent | not found locally |  |  |  |  |  | 7 |
-| scenesystem.dll | 20261015 | `scenesystem_20261015.dll` | 7,094,936 | 2026-10-14 18:43 UTC | `040eb851fa7875523346b890f1ed6e158abc59e08bccbd8dc60539435277efa5` | a different build |  | 108 |
+| scenesystem.dll | 20261015 | `scenesystem_20261015.dll` | 7,094,936 | 2026-10-14 18:43 UTC | `040eb851fa7875523346b890f1ed6e158abc59e08bccbd8dc60539435277efa5` | a different build |  | 111 |
 | scenesystem.dll | 20261023 | `scenesystem_20261023.dll` | 7,094,936 | 2026-10-22 16:02 UTC | `0f17ccdc083290a496e6ac13e4fe54413077ad2b83b7dfd281749cffd2733d9b` | a different build |  | 4 |
 | server.dll | 20261015 | `server_20261015.dll` | 34,628,248 | 2026-10-14 18:43 UTC | `09e8c04c5f44040155d04fa79a3f43491d542a386f45807ed77785729e5925a9` | a different build |  | 48 |
 | server.dll | 20261021 | `server_20261021.dll` | 34,628,248 | 2026-10-20 18:34 UTC | `05e6f04972bb2983f463c08824c3133626e0703e881443589288b68e200acc4d` | a different build |  | 1 |

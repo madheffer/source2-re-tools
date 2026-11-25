@@ -2,7 +2,7 @@
 
 # Addresses: s2c:baked/lighting
 
-The 259 addresses decompiled for `s2c:baked/lighting`, per DLL build, with where src/ cites each one.
+The 263 addresses decompiled for `s2c:baked/lighting`, per DLL build, with where src/ cites each one.
 Each build's file, SHA-256 and whether the installed game still ships it: [ADDRESSES.md](../../ADDRESSES.md).
 
 ## bc7e.dll, build 20261015
@@ -81,11 +81,12 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 
 ## client.dll, build 20261124
 
-6 addresses.
+7 addresses.
 
 | address | name | what | cited in |
 |---|---|---|---|
 | `180053860` | `Convar_buildcubemaps_renderdoc_capture_Register` | registration as in 11-05 (patch_check relocated); lea rcx at 1800538ed is the handle 182377648, so the global is 182377650 |  |
+| `1802813c0` | `LightProbeVolume_UpdateRecord` | 1.41.9.3 1802819e0 (port_addr.py): the probe volume record; +0x108 texture size halves, count and atlas ratios (data +0x80 .. +0x94) when a count is below its side, +0x3c residency, indices +0x4c / +0x6c / +0x7c / +0x88 / +0x8c; ledger 401 |  |
 | `180d42ff0` | `FireConstantBuffer_Fill` | entries only for active fire slots (20), then +0x1680 the active count and +0x1684 = 2 |  |
 | `180d51310` | `FireConstantBuffer_SlotActive` | a slot's accept test |  |
 | `1811fafd0` | `RenderLayer_BindFireConstantBufferCsgo` | maps 0x1690 bytes, fills them through 180d42ff0 from the fire manager 18223aa50, binds attribute 0xb2d2b412 (FireConstantBufferCsgo_t, ledger 366) |  |
@@ -248,7 +249,7 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 
 ## scenesystem.dll, build 20261015
 
-72 addresses.
+75 addresses.
 
 | address | name | what | cited in |
 |---|---|---|---|
@@ -274,6 +275,9 @@ Each build's file, SHA-256 and whether the installed game still ships it: [ADDRE
 | `1800ce950` | `BarnLightDesc_Bounds` | desc vfunc 0x10: 1804a2480's world box of the light, clipped by the illumination box (18049e080 on object +0x220) when +0x251 is set (the clip's empty result keeps the box's own), then CSceneSystem vf 0xe0 (1800d5410); ledger 193 |  |
 | `1800d5410` | `SceneObject_SetBoundsSnapped` | CSceneSystem vf 0xe0: mins rounded by +-2^23 then down 1 where above, maxs up; stored at object +0x20's block (min +0, max +0x10; +0x1c the cull radius, written elsewhere) when changed |  |
 | `1800ed2d0` | `InstanceBuffer_Allocate` | (pool, count, out): an atomic counter at +0x2010 hands out count 0x20-byte records (capacity +0x2a54), stores the first's address in *out and returns its index, or -1 and NULL when full |  |
+| `1800ef980` | `CSceneSystem_Thread_CullView` | a view's object cull: per-thread lists, a ParallelFor job (vtable 1805f0ff0 -> 18010b720 -> 1800f0130) over 96-object chunks; ledger 400 |  |
+| `1800f0130` | `CSceneSystem_CullViewWorker` | takes 96-object chunks of each partition by an atomic counter, 1800f0460 per chunk, then each visible object's desc vfunc 0x38 (per-object cull; CBaseSceneObjectDesc's is the empty 18001c240) |  |
+| `1800f0460` | `CSceneSystem_CullObjectChunk` | per 0x30-byte entry (box, flags, object): view flag masks (+0x1c0 / +0x1c8), the 8 frustum planes (+0x460, camera +0x430; (x nx + y ny) + z nz < d, disassembly 1800f0848), extra plane, PVS, fades, caster / exclusion volumes, occluders; ledger 400 |  |
 | `180154fb0` | `SkyObject_SetAttributes` | the sky object's attributes: g_matSkyWsToOs from its rotation, D_FOG_TYPE (token 0x83cb90d6) from +0xf4 and, at type 2, the angular test of +0xf8 / +0xfc against -90 (ledger 163) |  |
 | `180155117` | `SkyObject_SetSkyWsToOs` | inside the sky object's draw setup: attribute SkyWsToOs (0xfba7d427) = 18049b6d0(object +0x30) with the row (0, 0, 0, 1); SkyTint (0x99e6002a) = object +0xe8 (float3, w 0); CubemapFaceConstants.SkyWsToOs |  |
 | `18019f8b0` | `SceneView_AddVisibleLPV` | needs the view's +0xf3e8 +0x65 flag and a slot in the view's map (1801c7690 on +0x48 keyed by the object's +0xf4); once per view (+0xe508 / +0xe510 list); layer masks +0xe1f0 +0x490 / +0x498 against the object's +0x78; 1801ac1b0 + 1801abf30; then a 0x120-byte record at +0xe520 / +0xe528: object, view record +0x10 / +0x1c, box volume ((dy dx) dz over +0xd0 .. +0xe4) at +0x10, priority (object +0xf8) at +0x14, screen bounds; CubemapFaceConstants.VisibleVolumes |  |

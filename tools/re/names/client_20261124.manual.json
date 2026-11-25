@@ -35,6 +35,12 @@
    "name": "FireConstantBuffer_SlotActive",
    "module": "s2c:baked/lighting",
    "note": "a slot's accept test"
+  },
+  {
+   "addr": "1802813c0",
+   "name": "LightProbeVolume_UpdateRecord",
+   "module": "s2c:baked/lighting",
+   "note": "1.41.9.3 1802819e0 (port_addr.py): the probe volume record; +0x108 texture size halves, count and atlas ratios (data +0x80 .. +0x94) when a count is below its side, +0x3c residency, indices +0x4c / +0x6c / +0x7c / +0x88 / +0x8c; ledger 401"
   }
  ]
 }
