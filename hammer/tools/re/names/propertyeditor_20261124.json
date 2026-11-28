@@ -1,0 +1,3888 @@
+{
+ "dll": "propertyeditor_20261112.dll",
+ "imageBase": "0x180000000",
+ "counts": {
+  "inlined": 9,
+  "qualified": 6,
+  "export": 6,
+  "rtti": 625
+ },
+ "functions": [
+  {
+   "addr": "180009860",
+   "name": "CQAttributeEditor_ColorAlpha::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010a430 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800099e0",
+   "name": "CQAttributeEditor_ComboBox::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010a798 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180009a80",
+   "name": "CQAttributeEditor_ComboBox::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18010a798 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180009c30",
+   "name": "CQAttributeEditor_CommandButton::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18010aa08 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180009da0",
+   "name": "CQAttributeEditor_EditWithButton::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010b5e0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180009fe0",
+   "name": "CQAttributeEditor_EditWithFloatSlider::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010b188 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000a060",
+   "name": "CQAttributeEditor_EditWithFloatSlider::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18010b188 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18000a300",
+   "name": "CQAttributeEditor_EditWithIntSlider::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010afd0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000a380",
+   "name": "CQAttributeEditor_EditWithIntSlider::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18010afd0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18000a480",
+   "name": "CQAttributeEditor_EditboxOctaveBand::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010b930 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000a5a0",
+   "name": "CQAttributeEditor_EditboxVector2::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010bb60 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000a640",
+   "name": "CQAttributeEditor_EditboxVector3::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010c798 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000a6e0",
+   "name": "CQAttributeEditor_EditboxQAngle::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010bf70 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000a780",
+   "name": "CQAttributeEditor_EditboxTransform::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010c4f0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000a820",
+   "name": "CQAttributeEditor_EditboxVector4::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010bd48 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000a8c0",
+   "name": "CQAttributeEditor_EditboxVector6::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010d048 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000a960",
+   "name": "CQAttributeEditor_EditboxVector8::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010d338 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000aa00",
+   "name": "CQAttributeEditor_EditboxVector12::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010c9d0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000aaa0",
+   "name": "CQAttributeEditor_EditboxVectorWithSliders::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010cb90 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000ab40",
+   "name": "CQAttributeEditor_EditboxVector3WithSliders::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010cd90 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000ac10",
+   "name": "CQAttributeEditor_EditboxVector4WithSliders::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010c330 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000ace0",
+   "name": "CQAttributeEditor_Flags::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010d758 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000ae10",
+   "name": "CQAttributeEditor_Gradient::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18010d948 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18000aea0",
+   "name": "CQAttributeEditor_GradientWithAlpha::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180108e38 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000af20",
+   "name": "CQAttributeEditor_GradientWithAlpha::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180108e38 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18000b020",
+   "name": "CQAttributeEditor_Radio::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18010db88 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18000b1b0",
+   "name": "CQAttributeEditor_Range::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18010dda0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18000b340",
+   "name": "CQPropertyAttributeLabel::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18010df98 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18000b470",
+   "name": "CQPropertyEditor::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010e5a0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000b560",
+   "name": "CQPropertyEditor::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18010e5a0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18000b950",
+   "name": "CQPropertyEditorToolbar::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18010f450 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18000bcc0",
+   "name": "CQPropRowList::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180110080 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18000bee0",
+   "name": "QHBoxLayout::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800eb310 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18000bfb0",
+   "name": "Folded_CQAttributeEditor_Base::vf46",
+   "source": "rtti",
+   "evidence": "vtable 1800fcde0 slot 46; shared by 7 unrelated classes at slots [46]"
+  },
+  {
+   "addr": "18000c320",
+   "name": "Folded_CQAttributeEditor_CommandButton::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010aa08 slot 3; shared by 16 unrelated classes at slots [3]"
+  },
+  {
+   "addr": "18000c380",
+   "name": "CQAttributeEditor_Checkbox::vf51",
+   "source": "rtti",
+   "evidence": "vtable 180108930 slot 51; held by 1 classes"
+  },
+  {
+   "addr": "18000c3f0",
+   "name": "CQAttributeEditor_Checkbox::vf46",
+   "source": "rtti",
+   "evidence": "vtable 180108930 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "18000c440",
+   "name": "CQAttributeEditor_Checkbox::vf52",
+   "source": "rtti",
+   "evidence": "vtable 180108930 slot 52; held by 1 classes"
+  },
+  {
+   "addr": "18000c480",
+   "name": "CQAttributeEditor_Checkbox::vf53",
+   "source": "rtti",
+   "evidence": "vtable 180108930 slot 53; held by 1 classes"
+  },
+  {
+   "addr": "18000c660",
+   "name": "QCheckBox::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f5dc8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18000c8d0",
+   "name": "CQAttributeEditor_ImageAbsPathBrowse::vf51",
+   "source": "rtti",
+   "evidence": "vtable 180109028 slot 51; held by 1 classes"
+  },
+  {
+   "addr": "18000c980",
+   "name": "CQAttributeEditor_ImageAbsPathBrowse::vf46",
+   "source": "rtti",
+   "evidence": "vtable 180109028 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "18000c9f0",
+   "name": "CQAttributeEditor_ImageAbsPathBrowse::vf52",
+   "source": "rtti",
+   "evidence": "vtable 180109028 slot 52; held by 1 classes"
+  },
+  {
+   "addr": "18000ca70",
+   "name": "CQAttributeEditor_ImageAbsPathBrowse::vf54",
+   "source": "rtti",
+   "evidence": "vtable 180109028 slot 54; held by 1 classes"
+  },
+  {
+   "addr": "18000ca90",
+   "name": "CQAttributeEditor_ImageAbsPathBrowse::vf55",
+   "source": "rtti",
+   "evidence": "vtable 180109028 slot 55; held by 1 classes"
+  },
+  {
+   "addr": "18000cae0",
+   "name": "CQAttributeEditor_ImageAbsPathBrowse::vf34",
+   "source": "rtti",
+   "evidence": "vtable 180109028 slot 34; held by 1 classes"
+  },
+  {
+   "addr": "18000ccd0",
+   "name": "CQAttributeEditor_ImageAbsPathBrowse::vf37",
+   "source": "rtti",
+   "evidence": "vtable 180109028 slot 37; held by 1 classes"
+  },
+  {
+   "addr": "18000ce00",
+   "name": "QLineEdit::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ee698 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18000ce40",
+   "name": "QToolButton::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ec950 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18000ce80",
+   "name": "CQAttributeEditor_TextBlock::vf51",
+   "source": "rtti",
+   "evidence": "vtable 180108498 slot 51; held by 1 classes"
+  },
+  {
+   "addr": "18000d080",
+   "name": "CQAttributeEditor_TextBlock::vf52",
+   "source": "rtti",
+   "evidence": "vtable 180108498 slot 52; held by 1 classes"
+  },
+  {
+   "addr": "18000d0e0",
+   "name": "CQAttributeEditor_TextBlock::vf53",
+   "source": "rtti",
+   "evidence": "vtable 180108498 slot 53; held by 1 classes"
+  },
+  {
+   "addr": "18000d130",
+   "name": "QLabel::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800e9650 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18000d170",
+   "name": "CQAttributeEditor_ReadOnlyLabel::vf52",
+   "source": "rtti",
+   "evidence": "vtable 180108be8 slot 52; held by 1 classes"
+  },
+  {
+   "addr": "18000d1d0",
+   "name": "CQAttributeEditor_ReadOnlyLabel::vf53",
+   "source": "rtti",
+   "evidence": "vtable 180108be8 slot 53; held by 1 classes"
+  },
+  {
+   "addr": "18000d900",
+   "name": "CQAttributeEditor_ImageAbsPathBrowse::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180109028 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18000dbc0",
+   "name": "?$CPropertyAttributeEditorFactoryBase_VCQAttributeEditor_ReadOnlyLabel__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180109000 slot 1; held by 2 classes"
+  },
+  {
+   "addr": "18000dc30",
+   "name": "Folded_?$CPropertyAttributeEditorFactoryBase_VCQAttributeEditor_Radio__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180108dd0 slot 1; shared by 3 unrelated classes at slots [1]"
+  },
+  {
+   "addr": "18000dc80",
+   "name": "?$CPropertyAttributeEditorFactoryBase_VCQAttributeEditor_GradientWithAlpha__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180108778 slot 1; held by 2 classes"
+  },
+  {
+   "addr": "18000dcd0",
+   "name": "?$CPropertyAttributeEditorFactoryBase_VCQAttributeEditor_Gradient__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180108340 slot 1; held by 2 classes"
+  },
+  {
+   "addr": "18000dd20",
+   "name": "?$CPropertyAttributeEditorFactoryBase_VCQAttributeEditor_Range__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180108848 slot 1; held by 2 classes"
+  },
+  {
+   "addr": "18000dd70",
+   "name": "?$CPropertyAttributeEditorFactoryBase_VCQAttributeEditor_CurveEditor__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180108908 slot 1; held by 2 classes"
+  },
+  {
+   "addr": "18000ddc0",
+   "name": "?$CPropertyAttributeEditorFactoryBase_VCQAttributeEditor_TextBlock__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180109258 slot 1; held by 2 classes"
+  },
+  {
+   "addr": "18000de10",
+   "name": "?$CPropertyAttributeEditorFactoryBase_VCQAttributeEditor_ImageAbsPathBrowse__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180108750 slot 1; held by 2 classes"
+  },
+  {
+   "addr": "18000de60",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_Checkbox__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180109230 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18000ded0",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_NoEditor__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180108820 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800113e0",
+   "name": "CPropItem_Element::vf5",
+   "source": "rtti",
+   "evidence": "vtable 180109e28 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "180011430",
+   "name": "CPropItem_Element::vf6",
+   "source": "rtti",
+   "evidence": "vtable 180109e28 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "1800114a0",
+   "name": "CPropItem_Element::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180109e28 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180011690",
+   "name": "CToolEditContextQuery_ExpressionGlobal::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180109520 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180014330",
+   "name": "CPropItem_Element::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180109e28 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180014430",
+   "name": "CBasePropItem::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180109cf8 slot 1; held by 4 classes"
+  },
+  {
+   "addr": "180014470",
+   "name": "CPropItem_Map::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180109538 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180014680",
+   "name": "CBasePropItem::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180109cf8 slot 4; held by 4 classes"
+  },
+  {
+   "addr": "180015bc0",
+   "name": "CBasePropItem::vf16",
+   "source": "rtti",
+   "evidence": "vtable 180109cf8 slot 16; held by 4 classes"
+  },
+  {
+   "addr": "180016020",
+   "name": "CBasePropItem::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180109cf8 slot 2; held by 5 classes"
+  },
+  {
+   "addr": "1800160d0",
+   "name": "CBasePropItem::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180109cf8 slot 0; held by 6 classes"
+  },
+  {
+   "addr": "180016180",
+   "name": "CBasePropItem::vf17",
+   "source": "rtti",
+   "evidence": "vtable 180109cf8 slot 17; held by 6 classes"
+  },
+  {
+   "addr": "180016410",
+   "name": "CBasePropItem::vf14",
+   "source": "rtti",
+   "evidence": "vtable 180109cf8 slot 14; held by 6 classes"
+  },
+  {
+   "addr": "1800173c0",
+   "name": "QAction::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ea690 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800186a0",
+   "name": "QMenu::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ec7a0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18001df30",
+   "name": "CPropertyEditorSystem::vf23",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 23; held by 1 classes"
+  },
+  {
+   "addr": "18001e140",
+   "name": "CPropertyEditorSystem::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18001e1a0",
+   "name": "CPropertyEditorSystem::vf16",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "18001e260",
+   "name": "CPropertyEditorSystem::vf17",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 17; held by 1 classes"
+  },
+  {
+   "addr": "18001e350",
+   "name": "CPropertyEditorSystem::vf18",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 18; held by 1 classes"
+  },
+  {
+   "addr": "18001e380",
+   "name": "CPropertyEditorSystem::vf19",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 19; held by 1 classes"
+  },
+  {
+   "addr": "18001e3e0",
+   "name": "CPropertyEditorSystem::vf20",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 20; held by 1 classes"
+  },
+  {
+   "addr": "18001e4e0",
+   "name": "CPropertyEditorSystem::vf11",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 11; held by 1 classes"
+  },
+  {
+   "addr": "18001e640",
+   "name": "CPropertyEditorSystem::vf22",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 22; held by 1 classes"
+  },
+  {
+   "addr": "18001e6b0",
+   "name": "CPropertyEditorSystem::vf13",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 13; held by 1 classes"
+  },
+  {
+   "addr": "18001e7e0",
+   "name": "CPropertyEditorSystem::vf14",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "18001ea90",
+   "name": "CPropertyEditorSystem::vf21",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 21; held by 1 classes"
+  },
+  {
+   "addr": "18001ecb0",
+   "name": "CPropertyEditorSystem::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18001ecf0",
+   "name": "CPropertyEditorSystem::vf8",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 8; held by 1 classes"
+  },
+  {
+   "addr": "18001ed30",
+   "name": "CPropertyEditorSystem::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18010a038 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18001f4a0",
+   "name": "CPropItem_Array::vf15",
+   "source": "rtti",
+   "evidence": "vtable 180109ec0 slot 15; held by 1 classes"
+  },
+  {
+   "addr": "180020340",
+   "name": "CPropItem_Attr::vf15",
+   "source": "rtti",
+   "evidence": "vtable 180109488 slot 15; held by 1 classes"
+  },
+  {
+   "addr": "180020530",
+   "name": "CPropItem_Attr::vf13",
+   "source": "rtti",
+   "evidence": "vtable 180109488 slot 13; held by 1 classes"
+  },
+  {
+   "addr": "1800209a0",
+   "name": "CPropItem_Element::vf16",
+   "source": "rtti",
+   "evidence": "vtable 180109e28 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "1800210d0",
+   "name": "CPropItem_Element::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180109e28 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800211f0",
+   "name": "CPropItem_Element::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180109e28 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180021360",
+   "name": "CPropItem_Element::vf15",
+   "source": "rtti",
+   "evidence": "vtable 180109e28 slot 15; held by 1 classes"
+  },
+  {
+   "addr": "180022b10",
+   "name": "CPropItem_Group::vf15",
+   "source": "rtti",
+   "evidence": "vtable 180109d90 slot 15; held by 1 classes"
+  },
+  {
+   "addr": "180022d60",
+   "name": "CPropItem_Group::vf16",
+   "source": "rtti",
+   "evidence": "vtable 180109d90 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "180022df0",
+   "name": "CPropItem_Group::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180109d90 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180023640",
+   "name": "CPropItem_Map::vf15",
+   "source": "rtti",
+   "evidence": "vtable 180109538 slot 15; held by 1 classes"
+  },
+  {
+   "addr": "180024c70",
+   "name": "CQAttributeEditor_Color::vf51",
+   "source": "rtti",
+   "evidence": "vtable 18010a208 slot 51; held by 2 classes"
+  },
+  {
+   "addr": "180024ed0",
+   "name": "CQAttributeEditor_Color::vf46",
+   "source": "rtti",
+   "evidence": "vtable 18010a208 slot 46; held by 2 classes"
+  },
+  {
+   "addr": "180025020",
+   "name": "CQAttributeEditor_Color::vf52",
+   "source": "rtti",
+   "evidence": "vtable 18010a208 slot 52; held by 2 classes"
+  },
+  {
+   "addr": "180025120",
+   "name": "CQAttributeEditor_Color::vf53",
+   "source": "rtti",
+   "evidence": "vtable 18010a208 slot 53; held by 2 classes"
+  },
+  {
+   "addr": "1800252b0",
+   "name": "CQAttributeEditor_Color::vf54",
+   "source": "rtti",
+   "evidence": "vtable 18010a208 slot 54; held by 2 classes"
+  },
+  {
+   "addr": "180025410",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_ColorAlpha__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010a1e0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180025460",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_Color__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010a408 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180025b40",
+   "name": "CQAttributeEditor_ComboBox::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010a798 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180025c90",
+   "name": "CQAttributeEditor_ComboBox::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010a778 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180025d90",
+   "name": "CQAttributeEditor_ComboBox::vf51",
+   "source": "rtti",
+   "evidence": "vtable 18010a798 slot 51; held by 1 classes"
+  },
+  {
+   "addr": "180026370",
+   "name": "QStandardItemModel::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ee360 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800263b0",
+   "name": "QStandardItem::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800ee318 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180026560",
+   "name": "CQAttributeEditor_ComboBox::vf46",
+   "source": "rtti",
+   "evidence": "vtable 18010a798 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "180026670",
+   "name": "CQAttributeEditor_ComboBox::vf52",
+   "source": "rtti",
+   "evidence": "vtable 18010a798 slot 52; held by 1 classes"
+  },
+  {
+   "addr": "180026ee0",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_ComboBox__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010a658 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800271a0",
+   "name": "QPushButton::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ee4d0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800271e0",
+   "name": "CQAttributeEditor_CommandButton::vf51",
+   "source": "rtti",
+   "evidence": "vtable 18010aa08 slot 51; held by 1 classes"
+  },
+  {
+   "addr": "1800272f0",
+   "name": "CQAttributeEditor_CommandButton::vf46",
+   "source": "rtti",
+   "evidence": "vtable 18010aa08 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "180027470",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_CommandButton__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010abb0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800277a0",
+   "name": "QVBoxLayout::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800eb420 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180027950",
+   "name": "CQAttributeEditor_CurveEditor::vf51",
+   "source": "rtti",
+   "evidence": "vtable 18010ac88 slot 51; held by 1 classes"
+  },
+  {
+   "addr": "180027bd0",
+   "name": "CQAttributeEditor_CurveEditor::vf47",
+   "source": "rtti",
+   "evidence": "vtable 18010ac88 slot 47; held by 1 classes"
+  },
+  {
+   "addr": "180027d10",
+   "name": "CQAttributeEditor_CurveEditor::vf48",
+   "source": "rtti",
+   "evidence": "vtable 18010ac88 slot 48; held by 1 classes"
+  },
+  {
+   "addr": "180027ea0",
+   "name": "CQAttributeEditor_CurveEditor::vf46",
+   "source": "rtti",
+   "evidence": "vtable 18010ac88 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "180027ee0",
+   "name": "CQAttributeEditor_CurveEditor::vf52",
+   "source": "rtti",
+   "evidence": "vtable 18010ac88 slot 52; held by 1 classes"
+  },
+  {
+   "addr": "1800281e0",
+   "name": "CQAttributeEditor_CurveEditor::vf53",
+   "source": "rtti",
+   "evidence": "vtable 18010ac88 slot 53; held by 1 classes"
+  },
+  {
+   "addr": "180028930",
+   "name": "CQAttributeEditor_Editbox::vf51",
+   "source": "rtti",
+   "evidence": "vtable 18010b400 slot 51; held by 1 classes"
+  },
+  {
+   "addr": "180028de0",
+   "name": "CQAttributeEditor_Editbox::vf46",
+   "source": "rtti",
+   "evidence": "vtable 18010b400 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "180028fe0",
+   "name": "CQAttributeEditor_Editbox::vf52",
+   "source": "rtti",
+   "evidence": "vtable 18010b400 slot 52; held by 4 classes"
+  },
+  {
+   "addr": "180029040",
+   "name": "CQAttributeEditor_Editbox::vf53",
+   "source": "rtti",
+   "evidence": "vtable 18010b400 slot 53; held by 2 classes"
+  },
+  {
+   "addr": "180029170",
+   "name": "CQAttributeEditor_EditWithButton::vf51",
+   "source": "rtti",
+   "evidence": "vtable 18010b5e0 slot 51; held by 1 classes"
+  },
+  {
+   "addr": "1800291e0",
+   "name": "CQAttributeEditor_EditWithButton::vf46",
+   "source": "rtti",
+   "evidence": "vtable 18010b5e0 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "180029220",
+   "name": "CQAttributeEditor_EditWithFloatSlider::vf51",
+   "source": "rtti",
+   "evidence": "vtable 18010b188 slot 51; held by 1 classes"
+  },
+  {
+   "addr": "1800293b0",
+   "name": "Folded_CQAttributeEditor_EditWithIntSlider::vf46",
+   "source": "rtti",
+   "evidence": "vtable 18010afd0 slot 46; shared by 2 unrelated classes at slots [46]"
+  },
+  {
+   "addr": "180029420",
+   "name": "CQAttributeEditor_EditWithFloatSlider::vf53",
+   "source": "rtti",
+   "evidence": "vtable 18010b188 slot 53; held by 1 classes"
+  },
+  {
+   "addr": "1800295c0",
+   "name": "CQAttributeEditor_EditWithIntSlider::vf51",
+   "source": "rtti",
+   "evidence": "vtable 18010afd0 slot 51; held by 1 classes"
+  },
+  {
+   "addr": "180029700",
+   "name": "CQAttributeEditor_EditWithIntSlider::vf53",
+   "source": "rtti",
+   "evidence": "vtable 18010afd0 slot 53; held by 1 classes"
+  },
+  {
+   "addr": "1800298c0",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_EditWithIntSlider__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010b5b8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180029910",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_EditWithFloatSlider__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010afa8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180029960",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_EditWithButton__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010b798 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800299b0",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_Editbox__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010b7c0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18002a540",
+   "name": "CQAttributeEditor_EditboxVectorBase::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010c130 slot 3; held by 10 classes"
+  },
+  {
+   "addr": "18002a580",
+   "name": "CQAttributeEditor_EditboxOctaveBand::vf52",
+   "source": "rtti",
+   "evidence": "vtable 18010b930 slot 52; held by 1 classes"
+  },
+  {
+   "addr": "18002a5d0",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_EditboxOctaveBand__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010b8a8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18002a850",
+   "name": "CQAttributeEditor_EditboxVectorWithSliders::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010cb90 slot 3; held by 3 classes"
+  },
+  {
+   "addr": "18002ade0",
+   "name": "CQAttributeEditor_EditboxVectorBase::vf52",
+   "source": "rtti",
+   "evidence": "vtable 18010c130 slot 52; held by 10 classes"
+  },
+  {
+   "addr": "18002ae70",
+   "name": "CQAttributeEditor_EditboxVectorBase::vf51",
+   "source": "rtti",
+   "evidence": "vtable 18010c130 slot 51; held by 10 classes"
+  },
+  {
+   "addr": "18002b4a0",
+   "name": "CQAttributeEditor_EditboxVectorBase::vf46",
+   "source": "rtti",
+   "evidence": "vtable 18010c130 slot 46; held by 13 classes"
+  },
+  {
+   "addr": "18002b6f0",
+   "name": "CQAttributeEditor_EditboxVectorBase::vf47",
+   "source": "rtti",
+   "evidence": "vtable 18010c130 slot 47; held by 13 classes"
+  },
+  {
+   "addr": "18002b9a0",
+   "name": "CQAttributeEditor_EditboxVectorBase::vf48",
+   "source": "rtti",
+   "evidence": "vtable 18010c130 slot 48; held by 10 classes"
+  },
+  {
+   "addr": "18002bf50",
+   "name": "CQAttributeEditor_EditboxQAngle::vf52",
+   "source": "rtti",
+   "evidence": "vtable 18010bf70 slot 52; held by 1 classes"
+  },
+  {
+   "addr": "18002c000",
+   "name": "CQAttributeEditor_EditboxTransform::vf52",
+   "source": "rtti",
+   "evidence": "vtable 18010c4f0 slot 52; held by 1 classes"
+  },
+  {
+   "addr": "18002c430",
+   "name": "CQAttributeEditor_EditboxVectorWithSliders::vf51",
+   "source": "rtti",
+   "evidence": "vtable 18010cb90 slot 51; held by 3 classes"
+  },
+  {
+   "addr": "18002c790",
+   "name": "CQAttributeEditor_EditboxVectorWithSliders::vf48",
+   "source": "rtti",
+   "evidence": "vtable 18010cb90 slot 48; held by 3 classes"
+  },
+  {
+   "addr": "18002c970",
+   "name": "CEditboxVectorWithSlidersFactory::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010c308 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18002c9d0",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_EditboxVector12__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010bb38 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18002ca20",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_EditboxVector8__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010c6f0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18002ca70",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_EditboxVector6__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010d290 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18002cac0",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_EditboxVector4__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010d208 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18002cb10",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_EditboxTransform__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010c968 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18002cb60",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_EditboxQAngle__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010bd20 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18002cbb0",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_EditboxVector3__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010cfe8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18002cc00",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_EditboxVector2__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010bf08 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18002e5b0",
+   "name": "CQAttributeEditor_Flags::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010d758 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18002e700",
+   "name": "CQAttributeEditor_Flags::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010d6d0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18002e780",
+   "name": "CQAttributeEditor_Flags::vf51",
+   "source": "rtti",
+   "evidence": "vtable 18010d758 slot 51; held by 1 classes"
+  },
+  {
+   "addr": "18002e970",
+   "name": "CQAttributeEditor_Flags::vf46",
+   "source": "rtti",
+   "evidence": "vtable 18010d758 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "18002e9f0",
+   "name": "CQAttributeEditor_Flags::vf53",
+   "source": "rtti",
+   "evidence": "vtable 18010d758 slot 53; held by 1 classes"
+  },
+  {
+   "addr": "18002ea50",
+   "name": "?$CInternalPropertyAttributeEditorFactory_VCQAttributeEditor_Flags__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010d6f0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18002ef00",
+   "name": "CQAttributeEditor_Gradient::vf51",
+   "source": "rtti",
+   "evidence": "vtable 18010d948 slot 51; held by 2 classes"
+  },
+  {
+   "addr": "18002efc0",
+   "name": "CQAttributeEditor_Gradient::vf46",
+   "source": "rtti",
+   "evidence": "vtable 18010d948 slot 46; held by 2 classes"
+  },
+  {
+   "addr": "18002f010",
+   "name": "CQAttributeEditor_Gradient::vf52",
+   "source": "rtti",
+   "evidence": "vtable 18010d948 slot 52; held by 2 classes"
+  },
+  {
+   "addr": "18002f190",
+   "name": "CQAttributeEditor_Gradient::vf53",
+   "source": "rtti",
+   "evidence": "vtable 18010d948 slot 53; held by 2 classes"
+  },
+  {
+   "addr": "18002f350",
+   "name": "CQAttributeEditor_Radio::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010db88 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18002f420",
+   "name": "CQAttributeEditor_Radio::vf51",
+   "source": "rtti",
+   "evidence": "vtable 18010db88 slot 51; held by 1 classes"
+  },
+  {
+   "addr": "18002f7c0",
+   "name": "QRadioButton::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f2e40 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18002f800",
+   "name": "CQAttributeEditor_Radio::vf46",
+   "source": "rtti",
+   "evidence": "vtable 18010db88 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "18002f910",
+   "name": "CQAttributeEditor_Radio::vf52",
+   "source": "rtti",
+   "evidence": "vtable 18010db88 slot 52; held by 1 classes"
+  },
+  {
+   "addr": "18002f9e0",
+   "name": "CQAttributeEditor_Radio::vf53",
+   "source": "rtti",
+   "evidence": "vtable 18010db88 slot 53; held by 1 classes"
+  },
+  {
+   "addr": "1800300a0",
+   "name": "QDoubleValidator::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ed550 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800300e0",
+   "name": "CQAttributeEditor_Range::vf51",
+   "source": "rtti",
+   "evidence": "vtable 18010dda0 slot 51; held by 1 classes"
+  },
+  {
+   "addr": "1800304e0",
+   "name": "CQAttributeEditor_Range::vf46",
+   "source": "rtti",
+   "evidence": "vtable 18010dda0 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "1800306d0",
+   "name": "CQAttributeEditor_Range::vf47",
+   "source": "rtti",
+   "evidence": "vtable 18010dda0 slot 47; held by 1 classes"
+  },
+  {
+   "addr": "180030800",
+   "name": "CQAttributeEditor_Range::vf48",
+   "source": "rtti",
+   "evidence": "vtable 18010dda0 slot 48; held by 1 classes"
+  },
+  {
+   "addr": "180030a30",
+   "name": "CQAttributeEditor_Range::vf52",
+   "source": "rtti",
+   "evidence": "vtable 18010dda0 slot 52; held by 1 classes"
+  },
+  {
+   "addr": "180030ae0",
+   "name": "CQAttributeEditor_Range::vf53",
+   "source": "rtti",
+   "evidence": "vtable 18010dda0 slot 53; held by 1 classes"
+  },
+  {
+   "addr": "180031110",
+   "name": "CQPropertyAttributeLabel::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010df98 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180031200",
+   "name": "CQPropertyAttributeLabel::vf45",
+   "source": "rtti",
+   "evidence": "vtable 18010df98 slot 45; held by 1 classes"
+  },
+  {
+   "addr": "180031240",
+   "name": "CQPropertyAttributeLabel::vf46",
+   "source": "rtti",
+   "evidence": "vtable 18010df98 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "180031da0",
+   "name": "QIntValidator::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ed4d8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180032900",
+   "name": "CQPropertyAttributeLabel::vf27",
+   "source": "rtti",
+   "evidence": "vtable 18010df98 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "180032f20",
+   "name": "CQPropertyAttributeLabel::vf16",
+   "source": "rtti",
+   "evidence": "vtable 18010df98 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "180032fa0",
+   "name": "CQPropertyAttributeLabel::vf18",
+   "source": "rtti",
+   "evidence": "vtable 18010df98 slot 18; held by 1 classes"
+  },
+  {
+   "addr": "180033000",
+   "name": "CQPropertyAttributeLabel::vf17",
+   "source": "rtti",
+   "evidence": "vtable 18010df98 slot 17; held by 1 classes"
+  },
+  {
+   "addr": "180033390",
+   "name": "CQPropertyAttributeLabel::vf19",
+   "source": "rtti",
+   "evidence": "vtable 18010df98 slot 19; held by 1 classes"
+  },
+  {
+   "addr": "1800334f0",
+   "name": "QDrag::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ea630 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180033530",
+   "name": "QMimeData::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ea578 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180033570",
+   "name": "CQPropertyAttributeLabel::vf25",
+   "source": "rtti",
+   "evidence": "vtable 18010df98 slot 25; held by 1 classes"
+  },
+  {
+   "addr": "180033770",
+   "name": "Folded_CQPropertyAttributeLabel::vf34",
+   "source": "rtti",
+   "evidence": "vtable 18010df98 slot 34; shared by 1 unrelated classes at slots [34, 35]"
+  },
+  {
+   "addr": "1800338d0",
+   "name": "CQPropertyAttributeLabel::vf36",
+   "source": "rtti",
+   "evidence": "vtable 18010df98 slot 36; held by 1 classes"
+  },
+  {
+   "addr": "180033ae0",
+   "name": "CQPropertyAttributeLabel::vf37",
+   "source": "rtti",
+   "evidence": "vtable 18010df98 slot 37; held by 1 classes"
+  },
+  {
+   "addr": "180033ed0",
+   "name": "IPropertyEditor::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18010e4d8 slot 0; held by 2 classes"
+  },
+  {
+   "addr": "180033f40",
+   "name": "CQPropertyEditor::vf5",
+   "source": "rtti",
+   "evidence": "vtable 18010e478 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "1800356e0",
+   "name": "CQPropertyEditor::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010e5a0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180035720",
+   "name": "CQPropertyEditor::vf15",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 15; held by 1 classes"
+  },
+  {
+   "addr": "1800357b0",
+   "name": "CQPropertyEditor::vf16",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "180035b30",
+   "name": "CQPropertyEditor::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180035bc0",
+   "name": "CQPropertyEditor::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800361c0",
+   "name": "CQPropertyEditor::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180036290",
+   "name": "CQPropertyEditor::vf5",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "1800362b0",
+   "name": "CQPropertyEditor::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180036340",
+   "name": "CQPropertyEditor::vf8",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 8; held by 1 classes"
+  },
+  {
+   "addr": "1800363d0",
+   "name": "CQPropertyEditor::vf9",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 9; held by 1 classes"
+  },
+  {
+   "addr": "1800364d0",
+   "name": "CQPropertyEditor::vf10",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 10; held by 1 classes"
+  },
+  {
+   "addr": "180036550",
+   "name": "CQPropertyEditor::vf12",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 12; held by 1 classes"
+  },
+  {
+   "addr": "180036d50",
+   "name": "CQPropertyEditor::vf21",
+   "source": "rtti",
+   "evidence": "vtable 18010e5a0 slot 21; held by 1 classes"
+  },
+  {
+   "addr": "180036d90",
+   "name": "CQPropertyEditor::vf25",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 25; held by 1 classes"
+  },
+  {
+   "addr": "180036e50",
+   "name": "Inl_CQPropertyEditor::UnblockRebuilds",
+   "source": "inlined",
+   "evidence": "CQPropertyEditor::UnblockRebuilds in C:\\buildworker\\csgo_rel_win64\\build\\src\\propertyeditor\\qpropertyeditor.cpp (referenced by 3)"
+  },
+  {
+   "addr": "1800376a0",
+   "name": "CQPropertyEditor::vf24",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 24; held by 1 classes"
+  },
+  {
+   "addr": "180038d80",
+   "name": "CQPropertyEditor::vf17",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 17; held by 1 classes"
+  },
+  {
+   "addr": "1800391c0",
+   "name": "CQPropertyEditor::vf28",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 28; held by 1 classes"
+  },
+  {
+   "addr": "1800393f0",
+   "name": "CQPropertyEditor::vf30",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 30; held by 1 classes"
+  },
+  {
+   "addr": "1800395f0",
+   "name": "CQPropertyEditor::vf20",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 20; held by 1 classes"
+  },
+  {
+   "addr": "180039650",
+   "name": "CQPropertyEditor::vf21",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 21; held by 1 classes"
+  },
+  {
+   "addr": "180039770",
+   "name": "CQPropertyEditor::vf22",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 22; held by 1 classes"
+  },
+  {
+   "addr": "180039d70",
+   "name": "CQPropertyEditor::vf26",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 26; held by 1 classes"
+  },
+  {
+   "addr": "180039ee0",
+   "name": "CQPropertyEditor::vf27",
+   "source": "rtti",
+   "evidence": "vtable 18010e8b8 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "18003a3f0",
+   "name": "CBindableCommand_?$CBindTargetDescriptor_VCQPropertyEditor__::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18010e460 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18003ad50",
+   "name": "CQPropertyEditorToolbar::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010f450 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18003b0c0",
+   "name": "CQPropertyOverlayWidget::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010f600 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18003b100",
+   "name": "CQPropertyOverlayWidget::vf45",
+   "source": "rtti",
+   "evidence": "vtable 18010f600 slot 45; held by 1 classes"
+  },
+  {
+   "addr": "18003b150",
+   "name": "CQPropertyOverlayWidget::vf27",
+   "source": "rtti",
+   "evidence": "vtable 18010f600 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "18003b880",
+   "name": "CQPropRow::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010f900 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18003bba0",
+   "name": "CQPropRow::vf27",
+   "source": "rtti",
+   "evidence": "vtable 18010f900 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "18003bd70",
+   "name": "CQPropRow::vf26",
+   "source": "rtti",
+   "evidence": "vtable 18010f900 slot 26; held by 1 classes"
+  },
+  {
+   "addr": "18003bdd0",
+   "name": "CQPropRow::vf25",
+   "source": "rtti",
+   "evidence": "vtable 18010f900 slot 25; held by 1 classes"
+  },
+  {
+   "addr": "18003be30",
+   "name": "CQPropRow::vf17",
+   "source": "rtti",
+   "evidence": "vtable 18010f900 slot 17; held by 1 classes"
+  },
+  {
+   "addr": "18003d920",
+   "name": "CQPropRowHeader::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010fac0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18003da70",
+   "name": "CQPropRowHeader::vf45",
+   "source": "rtti",
+   "evidence": "vtable 18010fac0 slot 45; held by 1 classes"
+  },
+  {
+   "addr": "18003db10",
+   "name": "CQPropRowHeader::vf46",
+   "source": "rtti",
+   "evidence": "vtable 18010fac0 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "18003dc00",
+   "name": "CQPropHierarchyGutter::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010fe28 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18003dd80",
+   "name": "CQPropHierarchyGutter::vf27",
+   "source": "rtti",
+   "evidence": "vtable 18010fe28 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "18003dfd0",
+   "name": "CQPropRowSplitterHandle::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18010fc40 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18003e010",
+   "name": "CQPropRowSplitterHandle::vf27",
+   "source": "rtti",
+   "evidence": "vtable 18010fc40 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "18003e1b0",
+   "name": "CQPropRowSplitterHandle::vf16",
+   "source": "rtti",
+   "evidence": "vtable 18010fc40 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "18003e230",
+   "name": "CQPropRowSplitterHandle::vf18",
+   "source": "rtti",
+   "evidence": "vtable 18010fc40 slot 18; held by 1 classes"
+  },
+  {
+   "addr": "18003e2f0",
+   "name": "CQPropRowSplitterHandle::vf17",
+   "source": "rtti",
+   "evidence": "vtable 18010fc40 slot 17; held by 1 classes"
+  },
+  {
+   "addr": "18003e3d0",
+   "name": "CQPropRowSplitterHandle::vf19",
+   "source": "rtti",
+   "evidence": "vtable 18010fc40 slot 19; held by 1 classes"
+  },
+  {
+   "addr": "18003edb0",
+   "name": "CQPropRowList::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180110080 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18003ef90",
+   "name": "CQPropRowList::vf38",
+   "source": "rtti",
+   "evidence": "vtable 180110080 slot 38; held by 1 classes"
+  },
+  {
+   "addr": "18003efb0",
+   "name": "CQPropRowList::vf29",
+   "source": "rtti",
+   "evidence": "vtable 180110080 slot 29; held by 1 classes"
+  },
+  {
+   "addr": "18003f500",
+   "name": "Inl_CQPropertyEditor::UnblockRebuilds",
+   "source": "inlined",
+   "evidence": "CQPropertyEditor::UnblockRebuilds in C:\\buildworker\\csgo_rel_win64\\build\\src\\propertyeditor\\qpropertyeditor.cpp (referenced by 3)"
+  },
+  {
+   "addr": "18003f700",
+   "name": "Inl_CQPropertyEditor::UnblockRebuilds",
+   "source": "inlined",
+   "evidence": "CQPropertyEditor::UnblockRebuilds in C:\\buildworker\\csgo_rel_win64\\build\\src\\propertyeditor\\qpropertyeditor.cpp (referenced by 3)"
+  },
+  {
+   "addr": "1800404b0",
+   "name": "CQPropRowList::vf27",
+   "source": "rtti",
+   "evidence": "vtable 180110080 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "180041520",
+   "name": "QEvent::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180110030 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180042b90",
+   "name": "BinaryProperties_GetValue",
+   "source": "export",
+   "evidence": ""
+  },
+  {
+   "addr": "180042fe0",
+   "name": "ExtractModuleMetadata",
+   "source": "export",
+   "evidence": ""
+  },
+  {
+   "addr": "180048c60",
+   "name": "CQClickableLabel::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800ed778 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180048ce0",
+   "name": "CQConnectHelper_bool::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800ecb18 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180048d50",
+   "name": "CQConnectHelper_int::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f36f0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180048dc0",
+   "name": "CQSmartTextEdit::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800e9800 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18004a5d0",
+   "name": "CQSmartTextEdit::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800e9800 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18004b0e0",
+   "name": "CQSmartTextEdit::vf23",
+   "source": "rtti",
+   "evidence": "vtable 1800e9800 slot 23; held by 1 classes"
+  },
+  {
+   "addr": "18004b110",
+   "name": "CQSmartTextEdit::vf24",
+   "source": "rtti",
+   "evidence": "vtable 1800e9800 slot 24; held by 1 classes"
+  },
+  {
+   "addr": "18004b150",
+   "name": "CQSmartTextEdit::vf21",
+   "source": "rtti",
+   "evidence": "vtable 1800e9800 slot 21; held by 1 classes"
+  },
+  {
+   "addr": "18004b220",
+   "name": "CQSmartTextEdit::vf27",
+   "source": "rtti",
+   "evidence": "vtable 1800e9800 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "18004b540",
+   "name": "CQtImageCache::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800e9a68 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18004b580",
+   "name": "IQtImageCache::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800e9a30 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18004b5b0",
+   "name": "CQtImageCache::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1800e9a68 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18004b680",
+   "name": "CQtImageCache::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800e9a68 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18004b740",
+   "name": "CQtImageCache::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800e9a68 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18004b800",
+   "name": "CQtImageCache::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800e9a68 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18004b8d0",
+   "name": "CQtImageCache::vf5",
+   "source": "rtti",
+   "evidence": "vtable 1800e9a68 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "18004d880",
+   "name": "CQBindableCommandAction::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800e9ae0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18004d960",
+   "name": "CQBindableCommandPushButton::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800e9b40 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18004d9b0",
+   "name": "CQBindableCommandToolButton::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800e9d08 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18004d9f0",
+   "name": "CQInputBindManager::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800e9ed0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180052550",
+   "name": "CQInputBindManager::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800e9f30 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180052860",
+   "name": "CQInputBindManager::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800e9f30 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180054840",
+   "name": "CQInputBindManager::vf5",
+   "source": "rtti",
+   "evidence": "vtable 1800e9ed0 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "180054cd0",
+   "name": "CQColorSwatch::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800552e0",
+   "name": "CQColorSwatch::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800553b0",
+   "name": "QColorDialog::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ea6f0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800553f0",
+   "name": "QPixmap::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800ea5f0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800586b0",
+   "name": "CQColorSwatch::vf50",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 50; held by 1 classes"
+  },
+  {
+   "addr": "180059290",
+   "name": "CQColorSwatch::vf31",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 31; held by 1 classes"
+  },
+  {
+   "addr": "180059960",
+   "name": "CQColorSwatch::vf34",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 34; held by 1 classes"
+  },
+  {
+   "addr": "180059ce0",
+   "name": "CQColorSwatch::vf36",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 36; held by 1 classes"
+  },
+  {
+   "addr": "180059d40",
+   "name": "CQColorSwatch::vf35",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 35; held by 1 classes"
+  },
+  {
+   "addr": "180059e10",
+   "name": "CQColorSwatch::vf37",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 37; held by 1 classes"
+  },
+  {
+   "addr": "18005a2a0",
+   "name": "CQColorSwatch::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18005a8c0",
+   "name": "CQColorSwatch::vf21",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 21; held by 1 classes"
+  },
+  {
+   "addr": "18005a980",
+   "name": "CQColorSwatch::vf22",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 22; held by 1 classes"
+  },
+  {
+   "addr": "18005aa20",
+   "name": "CQColorSwatch::vf26",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 26; held by 1 classes"
+  },
+  {
+   "addr": "18005aa90",
+   "name": "CQColorSwatch::vf19",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 19; held by 1 classes"
+  },
+  {
+   "addr": "18005abf0",
+   "name": "CQColorSwatch::vf16",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "18005acd0",
+   "name": "CQColorSwatch::vf17",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 17; held by 1 classes"
+  },
+  {
+   "addr": "18005b090",
+   "name": "CQColorSwatch::vf27",
+   "source": "rtti",
+   "evidence": "vtable 1800ea8c8 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "18005b910",
+   "name": "QComboBox::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f7ba8 slot 3; held by 2 classes"
+  },
+  {
+   "addr": "18005b950",
+   "name": "CQSmartComboBox::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800eae98 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18005b9e0",
+   "name": "CQSmartComboBoxSortFilterProxyModel::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800eb068 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18005ba20",
+   "name": "QCompleter::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800eac68 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18005bbf0",
+   "name": "CQSmartComboBox::vf47",
+   "source": "rtti",
+   "evidence": "vtable 1800eae98 slot 47; held by 1 classes"
+  },
+  {
+   "addr": "18005c070",
+   "name": "CQSmartComboBox::vf48",
+   "source": "rtti",
+   "evidence": "vtable 1800eae98 slot 48; held by 1 classes"
+  },
+  {
+   "addr": "18005c0a0",
+   "name": "CQComboBoxNoWheelFocusStealing::vf5",
+   "source": "rtti",
+   "evidence": "vtable 1800eacd8 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "18005c110",
+   "name": "CQSmartComboBox::vf5",
+   "source": "rtti",
+   "evidence": "vtable 1800eae98 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "18005c1d0",
+   "name": "CQSmartComboBoxSortFilterProxyModel::vf50",
+   "source": "rtti",
+   "evidence": "vtable 1800eb068 slot 50; held by 1 classes"
+  },
+  {
+   "addr": "18005c510",
+   "name": "CQComboBoxNoWheelFocusStealing::vf23",
+   "source": "rtti",
+   "evidence": "vtable 1800eacd8 slot 23; held by 2 classes"
+  },
+  {
+   "addr": "18005c550",
+   "name": "CQComboBoxNoWheelFocusStealing::vf24",
+   "source": "rtti",
+   "evidence": "vtable 1800eacd8 slot 24; held by 1 classes"
+  },
+  {
+   "addr": "18005c590",
+   "name": "CQSmartComboBox::vf24",
+   "source": "rtti",
+   "evidence": "vtable 1800eae98 slot 24; held by 1 classes"
+  },
+  {
+   "addr": "18005c620",
+   "name": "CQSmartComboBox::vf46",
+   "source": "rtti",
+   "evidence": "vtable 1800eae98 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "18005c640",
+   "name": "CQSmartComboBox::vf21",
+   "source": "rtti",
+   "evidence": "vtable 1800eae98 slot 21; held by 1 classes"
+  },
+  {
+   "addr": "18005c780",
+   "name": "CQSmartComboBox::vf45",
+   "source": "rtti",
+   "evidence": "vtable 1800eae98 slot 45; held by 1 classes"
+  },
+  {
+   "addr": "18005cf80",
+   "name": "Folded_CQLineEditWithArrowEvents::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800eb720 slot 3; shared by 2 unrelated classes at slots [3]"
+  },
+  {
+   "addr": "18005cfc0",
+   "name": "CQRichItemListPickerDialog::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ebdb0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18005d030",
+   "name": "CQRichItemListPickerWidget::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ebc00 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18005d070",
+   "name": "CQSelectionListItemDelegate::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ebfe8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18005d0b0",
+   "name": "CQTreeWidgetWithArrowEvents::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800eb8d0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18005d0f0",
+   "name": "QDialogButtonBox::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800eb530 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18005d130",
+   "name": "QTextDocument::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800eb298 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18005d170",
+   "name": "QTreeWidgetItem::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800eb6e0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18005f020",
+   "name": "CQRichItemListPickerDialog::vf46",
+   "source": "rtti",
+   "evidence": "vtable 1800ebdb0 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "18005f140",
+   "name": "CQTreeWidgetWithArrowEvents::vf21",
+   "source": "rtti",
+   "evidence": "vtable 1800eb8d0 slot 21; held by 1 classes"
+  },
+  {
+   "addr": "18005f190",
+   "name": "CQSelectionListItemDelegate::vf11",
+   "source": "rtti",
+   "evidence": "vtable 1800ebfe8 slot 11; held by 1 classes"
+  },
+  {
+   "addr": "18005f4f0",
+   "name": "CQRichItemListPickerWidget::vf38",
+   "source": "rtti",
+   "evidence": "vtable 1800ebc00 slot 38; held by 1 classes"
+  },
+  {
+   "addr": "18005fcf0",
+   "name": "CQCurveEditorWithRange::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800ecb78 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180060d70",
+   "name": "Folded_CQConnectHelper_bool::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ecb18 slot 3; shared by 2 unrelated classes at slots [3]"
+  },
+  {
+   "addr": "180060db0",
+   "name": "CQCurveEditorWithRange::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ecb78 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180060e10",
+   "name": "QGridLayout::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ec690 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180060e50",
+   "name": "QWidget::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ec4e0 slot 3; held by 2 classes"
+  },
+  {
+   "addr": "180063c60",
+   "name": "CQSlider::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180063d10",
+   "name": "QTimer::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf28 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180063d50",
+   "name": "CQSlider::vf78",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 78; held by 1 classes"
+  },
+  {
+   "addr": "180063dc0",
+   "name": "CQSlider::vf77",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 77; held by 1 classes"
+  },
+  {
+   "addr": "180063fa0",
+   "name": "CQSlider::vf76",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 76; held by 1 classes"
+  },
+  {
+   "addr": "1800640f0",
+   "name": "CQSlider::vf45",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 45; held by 1 classes"
+  },
+  {
+   "addr": "180064110",
+   "name": "CQSlider::vf46",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 46; held by 1 classes"
+  },
+  {
+   "addr": "1800641a0",
+   "name": "CQSlider::vf68",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 68; held by 1 classes"
+  },
+  {
+   "addr": "1800644f0",
+   "name": "CQSlider::vf71",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 71; held by 1 classes"
+  },
+  {
+   "addr": "180064630",
+   "name": "CQSlider::vf66",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 66; held by 1 classes"
+  },
+  {
+   "addr": "180064800",
+   "name": "CQSlider::vf67",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 67; held by 1 classes"
+  },
+  {
+   "addr": "180064ba0",
+   "name": "CQSlider::vf70",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 70; held by 1 classes"
+  },
+  {
+   "addr": "180064ca0",
+   "name": "CQSlider::vf73",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 73; held by 1 classes"
+  },
+  {
+   "addr": "180064d30",
+   "name": "CQSlider::vf69",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 69; held by 1 classes"
+  },
+  {
+   "addr": "180064f40",
+   "name": "CQSlider::vf75",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 75; held by 1 classes"
+  },
+  {
+   "addr": "180064fa0",
+   "name": "CQSlider::vf47",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 47; held by 1 classes"
+  },
+  {
+   "addr": "180065170",
+   "name": "CQSlider::vf57",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 57; held by 1 classes"
+  },
+  {
+   "addr": "1800651f0",
+   "name": "CQSlider::vf56",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 56; held by 1 classes"
+  },
+  {
+   "addr": "180065360",
+   "name": "CQSlider::vf55",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 55; held by 1 classes"
+  },
+  {
+   "addr": "180065610",
+   "name": "CQSlider::vf60",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 60; held by 1 classes"
+  },
+  {
+   "addr": "180065760",
+   "name": "CQSlider::vf65",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 65; held by 1 classes"
+  },
+  {
+   "addr": "180065990",
+   "name": "CQSlider::vf64",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 64; held by 1 classes"
+  },
+  {
+   "addr": "180065e20",
+   "name": "CQSlider::vf63",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 63; held by 1 classes"
+  },
+  {
+   "addr": "180066110",
+   "name": "CQSlider::vf58",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 58; held by 1 classes"
+  },
+  {
+   "addr": "180066330",
+   "name": "CQSlider::vf59",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 59; held by 1 classes"
+  },
+  {
+   "addr": "1800665a0",
+   "name": "CQSlider::vf53",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 53; held by 1 classes"
+  },
+  {
+   "addr": "1800667c0",
+   "name": "CQSlider::vf52",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 52; held by 1 classes"
+  },
+  {
+   "addr": "1800669d0",
+   "name": "CQSlider::vf51",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 51; held by 1 classes"
+  },
+  {
+   "addr": "180066b10",
+   "name": "CQSlider::vf50",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 50; held by 1 classes"
+  },
+  {
+   "addr": "180066c80",
+   "name": "CQSlider::vf61",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 61; held by 1 classes"
+  },
+  {
+   "addr": "180066ff0",
+   "name": "CQSlider::vf25",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 25; held by 1 classes"
+  },
+  {
+   "addr": "180067080",
+   "name": "CQSlider::vf24",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 24; held by 1 classes"
+  },
+  {
+   "addr": "1800670c0",
+   "name": "CQSlider::vf21",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 21; held by 1 classes"
+  },
+  {
+   "addr": "180067360",
+   "name": "CQSlider::vf22",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 22; held by 1 classes"
+  },
+  {
+   "addr": "1800674b0",
+   "name": "CQSlider::vf26",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 26; held by 1 classes"
+  },
+  {
+   "addr": "1800675e0",
+   "name": "CQSlider::vf16",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "1800676b0",
+   "name": "CQSlider::vf27",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "180067fa0",
+   "name": "CQSlider::vf20",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 20; held by 1 classes"
+  },
+  {
+   "addr": "180068230",
+   "name": "CQSmartLineEdit::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800ed5c8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800687c0",
+   "name": "CQClickableLabel::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ed778 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180068800",
+   "name": "CQSmartLineEdit::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ed5c8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180069370",
+   "name": "CQSmartLineEdit::vf37",
+   "source": "rtti",
+   "evidence": "vtable 1800ed5c8 slot 37; held by 1 classes"
+  },
+  {
+   "addr": "1800693c0",
+   "name": "CQSmartLineEdit::vf24",
+   "source": "rtti",
+   "evidence": "vtable 1800ed5c8 slot 24; held by 1 classes"
+  },
+  {
+   "addr": "1800693e0",
+   "name": "CQSmartLineEdit::vf21",
+   "source": "rtti",
+   "evidence": "vtable 1800ed5c8 slot 21; held by 1 classes"
+  },
+  {
+   "addr": "180069470",
+   "name": "CQSmartLineEdit::vf19",
+   "source": "rtti",
+   "evidence": "vtable 1800ed5c8 slot 19; held by 1 classes"
+  },
+  {
+   "addr": "1800696d0",
+   "name": "CQSmartLineEdit::vf16",
+   "source": "rtti",
+   "evidence": "vtable 1800ed5c8 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "1800699a0",
+   "name": "CQClickableLabel::vf17",
+   "source": "rtti",
+   "evidence": "vtable 1800ed778 slot 17; held by 1 classes"
+  },
+  {
+   "addr": "1800699c0",
+   "name": "CQSmartLineEdit::vf17",
+   "source": "rtti",
+   "evidence": "vtable 1800ed5c8 slot 17; held by 1 classes"
+  },
+  {
+   "addr": "180069a90",
+   "name": "CQSmartLineEdit::vf29",
+   "source": "rtti",
+   "evidence": "vtable 1800ed5c8 slot 29; held by 1 classes"
+  },
+  {
+   "addr": "180069f20",
+   "name": "CQSlider::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800ecf88 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18006b830",
+   "name": "CQFlagsEditorCheckboxList::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800eed18 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18006b890",
+   "name": "CQFlagsEditorWidget::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800eeb68 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18006b8d0",
+   "name": "QSortFilterProxyModel::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ee168 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18006b910",
+   "name": "QTreeView::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ee848 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18006ca10",
+   "name": "CQFlagsEditorCheckboxList::vf30",
+   "source": "rtti",
+   "evidence": "vtable 1800eed18 slot 30; held by 1 classes"
+  },
+  {
+   "addr": "18006ca30",
+   "name": "CQFlagsEditorWidget::vf5",
+   "source": "rtti",
+   "evidence": "vtable 1800eeb68 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "18006da40",
+   "name": "CQColorGradientEditor::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ef258 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18006db30",
+   "name": "CQColorGradientSwatch::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ef408 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180070a90",
+   "name": "CQColorGradientEditor::vf41",
+   "source": "rtti",
+   "evidence": "vtable 1800ef258 slot 41; held by 1 classes"
+  },
+  {
+   "addr": "180070b00",
+   "name": "CQWidgetWithEnterLeaveSignals::vf25",
+   "source": "rtti",
+   "evidence": "vtable 1800ef0a8 slot 25; held by 1 classes"
+  },
+  {
+   "addr": "180070bd0",
+   "name": "CQColorGradientEditor::vf21",
+   "source": "rtti",
+   "evidence": "vtable 1800ef258 slot 21; held by 1 classes"
+  },
+  {
+   "addr": "180070dc0",
+   "name": "CQColorGradientEditor::vf26",
+   "source": "rtti",
+   "evidence": "vtable 1800ef258 slot 26; held by 1 classes"
+  },
+  {
+   "addr": "180070fb0",
+   "name": "CQWidgetWithEnterLeaveSignals::vf26",
+   "source": "rtti",
+   "evidence": "vtable 1800ef0a8 slot 26; held by 1 classes"
+  },
+  {
+   "addr": "180070fd0",
+   "name": "CQColorGradientEditor::vf18",
+   "source": "rtti",
+   "evidence": "vtable 1800ef258 slot 18; held by 1 classes"
+  },
+  {
+   "addr": "180071020",
+   "name": "CQColorGradientEditor::vf19",
+   "source": "rtti",
+   "evidence": "vtable 1800ef258 slot 19; held by 1 classes"
+  },
+  {
+   "addr": "180071290",
+   "name": "CQWidgetWithEnterLeaveSignals::vf19",
+   "source": "rtti",
+   "evidence": "vtable 1800ef0a8 slot 19; held by 1 classes"
+  },
+  {
+   "addr": "1800712b0",
+   "name": "CQColorGradientEditor::vf16",
+   "source": "rtti",
+   "evidence": "vtable 1800ef258 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "1800714c0",
+   "name": "CQColorGradientEditor::vf17",
+   "source": "rtti",
+   "evidence": "vtable 1800ef258 slot 17; held by 1 classes"
+  },
+  {
+   "addr": "180071510",
+   "name": "CQColorGradientSwatch::vf17",
+   "source": "rtti",
+   "evidence": "vtable 1800ef408 slot 17; held by 1 classes"
+  },
+  {
+   "addr": "180071820",
+   "name": "CQColorGradientEditor::vf27",
+   "source": "rtti",
+   "evidence": "vtable 1800ef258 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "180071da0",
+   "name": "CQColorGradientSwatch::vf27",
+   "source": "rtti",
+   "evidence": "vtable 1800ef408 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "180071fc0",
+   "name": "CQColorGradientSwatch::vf29",
+   "source": "rtti",
+   "evidence": "vtable 1800ef408 slot 29; held by 1 classes"
+  },
+  {
+   "addr": "1800720e0",
+   "name": "QImage::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800ef8e0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180072a40",
+   "name": "CInputBindTargetMetadataProvider::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800ef920 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180073730",
+   "name": "CQBindableWidgetInfo::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800ef9b0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180073810",
+   "name": "IBindTarget::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800ef930 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180073e10",
+   "name": "IBindTarget::vf8",
+   "source": "rtti",
+   "evidence": "vtable 1800ef930 slot 8; held by 4 classes"
+  },
+  {
+   "addr": "180074d50",
+   "name": "CQDragOverlayWidget::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800efb10 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800751e0",
+   "name": "CQDragOverlayWidget::vf45",
+   "source": "rtti",
+   "evidence": "vtable 1800efb10 slot 45; held by 1 classes"
+  },
+  {
+   "addr": "180075220",
+   "name": "CQDragOverlayWidget::vf5",
+   "source": "rtti",
+   "evidence": "vtable 1800efb10 slot 5; held by 2 classes"
+  },
+  {
+   "addr": "180075330",
+   "name": "CQSplitter::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800efcc8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180075370",
+   "name": "CQSplitterHandle::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800efe80 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800754e0",
+   "name": "CQSplitter::vf45",
+   "source": "rtti",
+   "evidence": "vtable 1800efcc8 slot 45; held by 1 classes"
+  },
+  {
+   "addr": "1800757c0",
+   "name": "CQSplitterHandle::vf27",
+   "source": "rtti",
+   "evidence": "vtable 1800efe80 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "180075980",
+   "name": "CQSplitter::vf29",
+   "source": "rtti",
+   "evidence": "vtable 1800efcc8 slot 29; held by 1 classes"
+  },
+  {
+   "addr": "180075bb0",
+   "name": "CQSplitter::vf12",
+   "source": "rtti",
+   "evidence": "vtable 1800efcc8 slot 12; held by 1 classes"
+  },
+  {
+   "addr": "180075ff0",
+   "name": "CQStringInputDialog::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f0298 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180076030",
+   "name": "QSpinBox::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f00b0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18007a030",
+   "name": "CQInputDebugger::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f0c90 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18007a070",
+   "name": "CQInputKeyStateVisualizer::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f0e40 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18007a0b0",
+   "name": "QListWidget::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f07b8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18007a0f0",
+   "name": "QSplitter::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f0ad8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18007b1f0",
+   "name": "CQInputKeyStateVisualizer::vf16",
+   "source": "rtti",
+   "evidence": "vtable 1800f0e40 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "18007b2b0",
+   "name": "CQInputKeyStateVisualizer::vf27",
+   "source": "rtti",
+   "evidence": "vtable 1800f0e40 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "18007b960",
+   "name": "CQBindableCommandAction::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800e9ae0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18007b9d0",
+   "name": "CQBindableCommandPushButton::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800e9b40 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18007ba40",
+   "name": "CQBindableCommandToolButton::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800e9d08 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18007bab0",
+   "name": "CQInputBindManager::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800e9ed0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18007bc20",
+   "name": "CQInputBindManager::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800e9ed0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18007c500",
+   "name": "CQInputBindEditor::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f15e0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18007c5e0",
+   "name": "QTableView::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f12e0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18007e7d0",
+   "name": "CQInputBindMenu::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f1b18 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18007e810",
+   "name": "CQNoDeleteWidgetAction::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f1cc8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18007e870",
+   "name": "QToolBar::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f1968 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180080440",
+   "name": "CGlobalHotkeyCommands::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800f2498 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800804a0",
+   "name": "QTableWidget::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f2158 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800804e0",
+   "name": "QTableWidgetItem::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800f2118 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800823a0",
+   "name": "CBindableCommand_?$CBindTargetDescriptor_VCGlobalHotkeyCommands__::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800f2548 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800825c0",
+   "name": "CGlobalHotkeyCommands::vf5",
+   "source": "rtti",
+   "evidence": "vtable 1800f2498 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "1800854e0",
+   "name": "CQColorDialog::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f3008 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180085540",
+   "name": "CQColorDialog_ColorGradient::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f3540 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180085590",
+   "name": "CQColorDialog_ColorGrid::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f3390 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800855d0",
+   "name": "Folded_CQColorWidget::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f31e0 slot 3; shared by 2 unrelated classes at slots [3]"
+  },
+  {
+   "addr": "180085610",
+   "name": "QButtonGroup::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f2c10 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180085650",
+   "name": "QRegularExpressionValidator::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f2ba0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180085690",
+   "name": "QScrollArea::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f2c70 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18008a760",
+   "name": "CQColorDialog::vf48",
+   "source": "rtti",
+   "evidence": "vtable 1800f3008 slot 48; held by 1 classes"
+  },
+  {
+   "addr": "18008a810",
+   "name": "Folded_CQColorDialog_ColorGradient::vf25",
+   "source": "rtti",
+   "evidence": "vtable 1800f3540 slot 25; shared by 1 unrelated classes at slots [25, 26]"
+  },
+  {
+   "addr": "18008a9a0",
+   "name": "CQColorDialog_ColorGrid::vf26",
+   "source": "rtti",
+   "evidence": "vtable 1800f3390 slot 26; held by 1 classes"
+  },
+  {
+   "addr": "18008a9c0",
+   "name": "CQColorDialog_ColorGrid::vf18",
+   "source": "rtti",
+   "evidence": "vtable 1800f3390 slot 18; held by 1 classes"
+  },
+  {
+   "addr": "18008aa40",
+   "name": "CQColorDialog_ColorGradient::vf19",
+   "source": "rtti",
+   "evidence": "vtable 1800f3540 slot 19; held by 1 classes"
+  },
+  {
+   "addr": "18008aa80",
+   "name": "CQColorDialog_ColorGradient::vf16",
+   "source": "rtti",
+   "evidence": "vtable 1800f3540 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "18008aae0",
+   "name": "CQColorDialog_ColorGradient::vf17",
+   "source": "rtti",
+   "evidence": "vtable 1800f3540 slot 17; held by 1 classes"
+  },
+  {
+   "addr": "18008ab10",
+   "name": "CQColorDialog_ColorGrid::vf17",
+   "source": "rtti",
+   "evidence": "vtable 1800f3390 slot 17; held by 1 classes"
+  },
+  {
+   "addr": "18008b290",
+   "name": "CQColorWidget::vf17",
+   "source": "rtti",
+   "evidence": "vtable 1800f31e0 slot 17; held by 1 classes"
+  },
+  {
+   "addr": "18008b4a0",
+   "name": "CQColorDialog_ColorGradient::vf27",
+   "source": "rtti",
+   "evidence": "vtable 1800f3540 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "18008b790",
+   "name": "CQColorDialog_ColorGrid::vf27",
+   "source": "rtti",
+   "evidence": "vtable 1800f3390 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "18008bcc0",
+   "name": "CQColorWidget::vf27",
+   "source": "rtti",
+   "evidence": "vtable 1800f31e0 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "18008bfc0",
+   "name": "CQColorDialog::vf49",
+   "source": "rtti",
+   "evidence": "vtable 1800f3008 slot 49; held by 1 classes"
+  },
+  {
+   "addr": "18008c1b0",
+   "name": "CQColorDialog::vf38",
+   "source": "rtti",
+   "evidence": "vtable 1800f3008 slot 38; held by 1 classes"
+  },
+  {
+   "addr": "18008c530",
+   "name": "CQColorDialog::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f3008 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18008c5a0",
+   "name": "CQColorDialog_ColorGradient::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f3540 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18008c610",
+   "name": "CQColorDialog_ColorGrid::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f3390 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18008c680",
+   "name": "CQColorWidget::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f31e0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18008d190",
+   "name": "CQSmartComboBox::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800eae98 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18008d250",
+   "name": "CQSmartComboBox::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800eae98 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18008d3f0",
+   "name": "CQLineEditWithArrowEvents::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800eb720 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18008d480",
+   "name": "CQRichItemListPickerDialog::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800ebdb0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18008d4f0",
+   "name": "CQRichItemListPickerWidget::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800ebc00 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18008d560",
+   "name": "CQTreeWidgetWithArrowEvents::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800eb8d0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800913c0",
+   "name": "CQCurveEditorWidget::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f48e0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180091400",
+   "name": "CQModalEditCurvePointDialog::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f4b08 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180091440",
+   "name": "QDoubleSpinBox::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f46f8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180091480",
+   "name": "QFrame::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f4548 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180095950",
+   "name": "CBindableCommand_?$CBindTargetDescriptor_VCQCurveEditorWidget__::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800f4d40 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180095c90",
+   "name": "CQCurveEditorWidget::vf5",
+   "source": "rtti",
+   "evidence": "vtable 1800f4ab8 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "18009ad90",
+   "name": "CQCurveEditorWidget::vf25",
+   "source": "rtti",
+   "evidence": "vtable 1800f48e0 slot 25; held by 1 classes"
+  },
+  {
+   "addr": "18009adb0",
+   "name": "CQCurveEditorWidget::vf23",
+   "source": "rtti",
+   "evidence": "vtable 1800f48e0 slot 23; held by 1 classes"
+  },
+  {
+   "addr": "18009add0",
+   "name": "CQCurveEditorWidget::vf24",
+   "source": "rtti",
+   "evidence": "vtable 1800f48e0 slot 24; held by 1 classes"
+  },
+  {
+   "addr": "18009b850",
+   "name": "CQCurveEditorWidget::vf26",
+   "source": "rtti",
+   "evidence": "vtable 1800f48e0 slot 26; held by 1 classes"
+  },
+  {
+   "addr": "18009b930",
+   "name": "CQCurveEditorWidget::vf19",
+   "source": "rtti",
+   "evidence": "vtable 1800f48e0 slot 19; held by 1 classes"
+  },
+  {
+   "addr": "18009b980",
+   "name": "CQCurveEditorWidget::vf27",
+   "source": "rtti",
+   "evidence": "vtable 1800f48e0 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "18009d350",
+   "name": "CQCurveEditorWidget::vf29",
+   "source": "rtti",
+   "evidence": "vtable 1800f48e0 slot 29; held by 1 classes"
+  },
+  {
+   "addr": "18009d430",
+   "name": "CQFlagsEditorCheckboxList::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800eed18 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18009d4a0",
+   "name": "CQFlagsEditorWidget::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800eeb68 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18009d890",
+   "name": "CQColorGradientEditor::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800ef258 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18009d900",
+   "name": "CQColorGradientSwatch::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800ef408 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18009d970",
+   "name": "CQWidgetWithEnterLeaveSignals::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800ef0a8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18009df20",
+   "name": "CQSplitterHandle::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800efe80 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18009e060",
+   "name": "CQStringInputDialog::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f0298 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18009e190",
+   "name": "CQInputDebugger::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f0c90 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18009e380",
+   "name": "CQBindNameFilterWidget::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f1d38 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18009e400",
+   "name": "CQInputBindMenu::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f1b18 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18009f5f0",
+   "name": "CQFocusChainDebugger::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f5b60 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18009f640",
+   "name": "CQFocusChainDebugger::vf27",
+   "source": "rtti",
+   "evidence": "vtable 1800f5b60 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "1800a0ef0",
+   "name": "CQWidgetDebugHighlight::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f5f90 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a0fa0",
+   "name": "CQWidgetDebugger::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f6180 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a0fe0",
+   "name": "CQWidgetDebuggerTreeItem::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800f6140 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800a3470",
+   "name": "CQWidgetDebugHighlight::vf5",
+   "source": "rtti",
+   "evidence": "vtable 1800f5f90 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "1800a3710",
+   "name": "CQWidgetDebugHighlight::vf27",
+   "source": "rtti",
+   "evidence": "vtable 1800f5f90 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "1800a3b40",
+   "name": "CQColorSampler::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f6878 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a3c90",
+   "name": "CQScreenCaptureOverlay::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f66c8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a43f0",
+   "name": "CQScreenCaptureOverlay::vf16",
+   "source": "rtti",
+   "evidence": "vtable 1800f66c8 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "1800a44e0",
+   "name": "CQScreenCaptureOverlay::vf27",
+   "source": "rtti",
+   "evidence": "vtable 1800f66c8 slot 27; held by 1 classes"
+  },
+  {
+   "addr": "1800a4a10",
+   "name": "CQMouseDragWidget::vf18",
+   "source": "rtti",
+   "evidence": "vtable 1800f6b38 slot 18; held by 2 classes"
+  },
+  {
+   "addr": "1800a4a70",
+   "name": "CQMouseDragWidget::vf19",
+   "source": "rtti",
+   "evidence": "vtable 1800f6b38 slot 19; held by 1 classes"
+  },
+  {
+   "addr": "1800a4ba0",
+   "name": "CQMouseDragWidget::vf16",
+   "source": "rtti",
+   "evidence": "vtable 1800f6b38 slot 16; held by 2 classes"
+  },
+  {
+   "addr": "1800a4bf0",
+   "name": "CQMouseDragWidget::vf17",
+   "source": "rtti",
+   "evidence": "vtable 1800f6b38 slot 17; held by 2 classes"
+  },
+  {
+   "addr": "1800a4d80",
+   "name": "CQCurveEditorWidget::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f48e0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800a4e20",
+   "name": "CQCurveEditorWidget::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f48e0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a4f80",
+   "name": "?$CDynamicWidgetFactory_VCQTreeWidgetWithHover__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f6e58 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a5000",
+   "name": "?$CDynamicWidgetFactory_VCQFilteredTreeWidget__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f6e90 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a5c10",
+   "name": "CQFilteredTreeWidget::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f7200 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a5c50",
+   "name": "CQTreeWidgetWithHover::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f6ec8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a7820",
+   "name": "CTreeWidgetFilter_KeywordList::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f7550 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a79b0",
+   "name": "CTreeWidgetFilter_Regexp::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f7538 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a8040",
+   "name": "CQFilteredTreeWidget::vf59",
+   "source": "rtti",
+   "evidence": "vtable 1800f7200 slot 59; held by 1 classes"
+  },
+  {
+   "addr": "1800a80f0",
+   "name": "CQTreeWidgetWithHover::vf25",
+   "source": "rtti",
+   "evidence": "vtable 1800f6ec8 slot 25; held by 2 classes"
+  },
+  {
+   "addr": "1800a8180",
+   "name": "CQTreeWidgetWithHover::vf26",
+   "source": "rtti",
+   "evidence": "vtable 1800f6ec8 slot 26; held by 2 classes"
+  },
+  {
+   "addr": "1800a8210",
+   "name": "CQTreeWidgetWithHover::vf19",
+   "source": "rtti",
+   "evidence": "vtable 1800f6ec8 slot 19; held by 2 classes"
+  },
+  {
+   "addr": "1800a82a0",
+   "name": "CQFilteredTreeWidget::vf16",
+   "source": "rtti",
+   "evidence": "vtable 1800f7200 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "1800a8520",
+   "name": "CQFilteredTreeWidget::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f7200 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800a8700",
+   "name": "CQTreeWidgetWithHover::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f6ec8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800a87a0",
+   "name": "CQFilteredTreeWidget::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f7200 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a8930",
+   "name": "CQWidgetDebugger::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f6180 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800a8c00",
+   "name": "CQColorSampler::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f6878 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800a8c70",
+   "name": "CQScreenCaptureOverlay::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f66c8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800a8fb0",
+   "name": "QMenuBar::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f79f8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a8ff0",
+   "name": "QTextEdit::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f7d68 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a9030",
+   "name": "QSlider::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f7f60 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a9070",
+   "name": "?$CDynamicWidgetFactory_VQWidget__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8118 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a90d0",
+   "name": "?$CDynamicWidgetFactory_VQLabel__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8140 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9130",
+   "name": "?$CDynamicWidgetFactory_VQLineEdit__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8168 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9190",
+   "name": "?$CDynamicWidgetFactory_VQSlider__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8198 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a91f0",
+   "name": "?$CDynamicWidgetFactory_VQFrame__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f81c0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9250",
+   "name": "?$CDynamicWidgetFactory_VQMenu__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f81e8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a92b0",
+   "name": "?$CDynamicWidgetFactory_VQGroupBox__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8210 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9310",
+   "name": "?$CDynamicWidgetFactory_VQTextEdit__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8240 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9370",
+   "name": "?$CDynamicWidgetFactory_VQProgressBar__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8270 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a93f0",
+   "name": "?$CDynamicWidgetFactory_VQRadioButton__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f82a0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9470",
+   "name": "?$CDynamicWidgetFactory_VQScrollBar__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8308 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a94d0",
+   "name": "?$CDynamicWidgetFactory_VQSpinBox__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8338 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9530",
+   "name": "?$CDynamicWidgetFactory_VQComboBox__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8368 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a95c0",
+   "name": "?$CDynamicWidgetFactory_VCQDraggableWidgetList__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8588 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a95f0",
+   "name": "QProgressBar::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f83d0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a9630",
+   "name": "?$CDynamicWidgetFactory_VQTextBrowser__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f85c0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9690",
+   "name": "?$CDynamicWidgetFactory_Orientation_VQHeaderView__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f85f0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9720",
+   "name": "?$CDynamicWidgetFactory_Orientation_VQSplitter__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8640 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a97d0",
+   "name": "?$CDynamicWidgetFactory_Custom_VQPushButton__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f88e8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9830",
+   "name": "?$CDynamicWidgetFactory_Custom_VQPushButton__::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f88e8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800a98b0",
+   "name": "QDockWidget::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f8738 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a9970",
+   "name": "?$CDynamicWidgetFactory_Custom_VQToolButton__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8bb0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a99d0",
+   "name": "QScrollBar::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f8988 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a9a10",
+   "name": "?$CDynamicWidgetFactory_Custom_VQToolButton__::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f8bb0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800a9b00",
+   "name": "?$CDynamicWidgetFactory_Custom_VQCheckBox__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8c88 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9b60",
+   "name": "?$CDynamicWidgetFactory_Custom_VQCheckBox__::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f8c88 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800a9be0",
+   "name": "QTabWidget::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f8ca8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a9c20",
+   "name": "?$CDynamicWidgetFactory_Custom_VQMainWindow__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8e78 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9c80",
+   "name": "?$CDynamicWidgetFactory_Custom_VQMainWindow__::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f8e78 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800a9cd0",
+   "name": "?$CDynamicWidgetFactory_Custom_VQMenuBar__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8ea8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9d30",
+   "name": "?$CDynamicWidgetFactory_Custom_VQMenuBar__::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f8ea8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800a9d80",
+   "name": "?$CDynamicWidgetFactory_Custom_VQScrollArea__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f8ed8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9de0",
+   "name": "?$CDynamicWidgetFactory_Custom_VQScrollArea__::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f8ed8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800a9e30",
+   "name": "QGroupBox::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f8f08 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a9e70",
+   "name": "?$CDynamicWidgetFactory_Custom_VQTabWidget__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f90b8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9ed0",
+   "name": "?$CDynamicWidgetFactory_Custom_VQTabWidget__::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f90b8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800a9f20",
+   "name": "QHeaderView::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f90d8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800a9f60",
+   "name": "?$CDynamicWidgetFactory_Custom_VQDockWidget__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f93f8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800a9fc0",
+   "name": "?$CDynamicWidgetFactory_Custom_VQDockWidget__::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f93f8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800aa010",
+   "name": "?$CDynamicWidgetFactory_Custom_VQTableWidget__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f9428 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800aa070",
+   "name": "?$CDynamicWidgetFactory_Custom_VQTableWidget__::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f9428 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800aa0c0",
+   "name": "?$CDynamicWidgetFactory_VQListWidget__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f9458 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800aa120",
+   "name": "QTextBrowser::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f9488 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800aa160",
+   "name": "?$CDynamicWidgetFactory_Custom_VCQBindableCommandToolButton__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f96a8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800aa190",
+   "name": "?$CDynamicWidgetFactory_Custom_VCQBindableCommandToolButton__::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f96a8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800aa210",
+   "name": "?$CDynamicWidgetFactory_Custom_VCQBindableCommandPushButton__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f96e8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800aa240",
+   "name": "?$CDynamicWidgetFactory_Custom_VCQBindableCommandPushButton__::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f96e8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800aa2e0",
+   "name": "?$CDynamicWidgetFactory_Custom_VQToolBar__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f9728 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800aa340",
+   "name": "?$CDynamicWidgetFactory_Custom_VQToolBar__::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800f9728 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800aa390",
+   "name": "QMainWindow::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f9770 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800aaca0",
+   "name": "QStackedLayout::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800f9970 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800aceb0",
+   "name": "Folded_CVNotifyErrorForwarder::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800f9c38 slot 1; shared by 4 unrelated classes at slots [1]"
+  },
+  {
+   "addr": "1800ad010",
+   "name": "CVNotifyErrorForwarder::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800f9c38 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800b3f60",
+   "name": "CQDraggableWidgetList::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800fa720 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800b4010",
+   "name": "CQScrollableWidgetList::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800fa550 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800b40b0",
+   "name": "Folded_CQDraggableWidgetList::vf34",
+   "source": "rtti",
+   "evidence": "vtable 1800fa720 slot 34; shared by 1 unrelated classes at slots [34, 35]"
+  },
+  {
+   "addr": "1800b4210",
+   "name": "CQDraggableWidgetList::vf36",
+   "source": "rtti",
+   "evidence": "vtable 1800fa720 slot 36; held by 1 classes"
+  },
+  {
+   "addr": "1800b4240",
+   "name": "CQDraggableWidgetList::vf37",
+   "source": "rtti",
+   "evidence": "vtable 1800fa720 slot 37; held by 1 classes"
+  },
+  {
+   "addr": "1800b43d0",
+   "name": "CQFlowingLayout::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800fa8f0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800b4520",
+   "name": "CQFlowingLayout::vf11",
+   "source": "rtti",
+   "evidence": "vtable 1800fa8f0 slot 11; held by 1 classes"
+  },
+  {
+   "addr": "1800b4630",
+   "name": "CQFlowingLayout::vf9",
+   "source": "rtti",
+   "evidence": "vtable 1800fa978 slot 9; held by 1 classes"
+  },
+  {
+   "addr": "1800b4760",
+   "name": "CQFlowingLayout::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800fa978 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800b4780",
+   "name": "CQFlowingLayout::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800fa978 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800b47a0",
+   "name": "CQFlowingLayout::vf5",
+   "source": "rtti",
+   "evidence": "vtable 1800fa978 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "1800b48f0",
+   "name": "CQFlowingLayout::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800fa978 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800b4910",
+   "name": "CQFlowingLayout::vf13",
+   "source": "rtti",
+   "evidence": "vtable 1800fa8f0 slot 13; held by 1 classes"
+  },
+  {
+   "addr": "1800b49d0",
+   "name": "CQDraggableWidgetList::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800fa720 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800bf450",
+   "name": "Inl_CKeyValues3Array::EnsureElementCapacity",
+   "source": "inlined",
+   "evidence": "CKeyValues3Array::EnsureElementCapacity (referenced by 2)"
+  },
+  {
+   "addr": "1800bf540",
+   "name": "CKeyValues3Table::EnsureMemberCapacity",
+   "source": "qualified",
+   "evidence": "CKeyValues3Table::EnsureMemberCapacity"
+  },
+  {
+   "addr": "1800c2560",
+   "name": "CKeyValues3Array::InsertMultipleBefore",
+   "source": "qualified",
+   "evidence": "CKeyValues3Array::InsertMultipleBefore"
+  },
+  {
+   "addr": "1800c53d0",
+   "name": "Inl_CKeyValues3Array::EnsureElementCapacity",
+   "source": "inlined",
+   "evidence": "CKeyValues3Array::EnsureElementCapacity (referenced by 2)"
+  },
+  {
+   "addr": "1800c5760",
+   "name": "CKV3Arena::Root",
+   "source": "qualified",
+   "evidence": "CKV3Arena::Root"
+  },
+  {
+   "addr": "1800c6850",
+   "name": "CreateInterface",
+   "source": "export",
+   "evidence": ""
+  },
+  {
+   "addr": "1800c6b60",
+   "name": "CKV3TransferLoadContext::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800fc1a8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800c6cc0",
+   "name": "CKV3TransferContextBase::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800fc138 slot 0; held by 3 classes"
+  },
+  {
+   "addr": "1800cc100",
+   "name": "CSchemaInstallCallback::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800fca40 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800cc2c0",
+   "name": "CP4File::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800fca58 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800cc3d0",
+   "name": "CP4File::vf10",
+   "source": "rtti",
+   "evidence": "vtable 1800fca58 slot 10; held by 1 classes"
+  },
+  {
+   "addr": "1800cc480",
+   "name": "CP4File::vf5",
+   "source": "rtti",
+   "evidence": "vtable 1800fca58 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "1800cc6c0",
+   "name": "CP4File::vf9",
+   "source": "rtti",
+   "evidence": "vtable 1800fca58 slot 9; held by 1 classes"
+  },
+  {
+   "addr": "1800cc740",
+   "name": "CP4File::vf6",
+   "source": "rtti",
+   "evidence": "vtable 1800fca58 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "1800cc7d0",
+   "name": "CModuleMetadataProvider_ResourceManifests::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800fcac0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800ccb90",
+   "name": "GetResourceManifestCount",
+   "source": "export",
+   "evidence": ""
+  },
+  {
+   "addr": "1800ccba0",
+   "name": "GetResourceManifests",
+   "source": "export",
+   "evidence": ""
+  },
+  {
+   "addr": "1800ccdf0",
+   "name": "InstallSchemaBindings",
+   "source": "export",
+   "evidence": ""
+  },
+  {
+   "addr": "1800ccff0",
+   "name": "CQAttributeEditor_Base::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800fcde0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800cd060",
+   "name": "CQAttributeEditor_DomainAgnosticPlural::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1800fcfc8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800cd220",
+   "name": "CQAttributeEditor_DomainAgnosticPlural::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800fcfc8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800cd4e0",
+   "name": "CQAttributeEditor_Base::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1800fcde0 slot 3; held by 2 classes"
+  },
+  {
+   "addr": "1800cd570",
+   "name": "CQAttributeEditor_Base::InitIncrementalOperation",
+   "source": "qualified",
+   "evidence": "CQAttributeEditor_Base::InitIncrementalOperation"
+  },
+  {
+   "addr": "1800cd610",
+   "name": "CQAttributeEditor_Base::vf51",
+   "source": "rtti",
+   "evidence": "vtable 1800fcde0 slot 51; held by 3 classes"
+  },
+  {
+   "addr": "1800cd830",
+   "name": "CQAttributeEditor_Base::TermIncrementalOperation",
+   "source": "qualified",
+   "evidence": "CQAttributeEditor_Base::TermIncrementalOperation"
+  },
+  {
+   "addr": "1800cd8f0",
+   "name": "Folded_CQAttributeEditor_TextBlock::vf48",
+   "source": "rtti",
+   "evidence": "vtable 180108498 slot 48; shared by 11 unrelated classes at slots [48]"
+  },
+  {
+   "addr": "1800cd970",
+   "name": "CQAttributeEditor_Gradient::vf48",
+   "source": "rtti",
+   "evidence": "vtable 18010d948 slot 48; held by 2 classes"
+  },
+  {
+   "addr": "1800cdae0",
+   "name": "CQAttributeEditor_DomainAgnosticPlural::vf48",
+   "source": "rtti",
+   "evidence": "vtable 1800fcfc8 slot 48; held by 3 classes"
+  },
+  {
+   "addr": "1800cdb90",
+   "name": "Inl_CQAttributeEditor_Base::UpdateAttributesFromEditor_OneShot_IfModified",
+   "source": "inlined",
+   "evidence": "CQAttributeEditor_Base::UpdateAttributesFromEditor_OneShot_IfModified (referenced by 4)"
+  },
+  {
+   "addr": "1800cdc40",
+   "name": "Inl_CQAttributeEditor_Base::UpdateAttributesFromEditor_OneShot_IfModified",
+   "source": "inlined",
+   "evidence": "CQAttributeEditor_Base::UpdateAttributesFromEditor_OneShot_IfModified (referenced by 4)"
+  },
+  {
+   "addr": "1800cdcf0",
+   "name": "CQAttributeEditor_Base::UpdateAttributesFromEditor_Incremental",
+   "source": "qualified",
+   "evidence": "CQAttributeEditor_Base::UpdateAttributesFromEditor_Incremental"
+  },
+  {
+   "addr": "1800cddc0",
+   "name": "Inl_CQAttributeEditor_Base::UpdateAttributesFromEditor_OneShot_IfModified",
+   "source": "inlined",
+   "evidence": "CQAttributeEditor_Base::UpdateAttributesFromEditor_OneShot_IfModified (referenced by 4)"
+  },
+  {
+   "addr": "1800cde60",
+   "name": "Inl_CQAttributeEditor_Base::UpdateAttributesFromEditor_OneShot_IfModified",
+   "source": "inlined",
+   "evidence": "CQAttributeEditor_Base::UpdateAttributesFromEditor_OneShot_IfModified (referenced by 4)"
+  },
+  {
+   "addr": "1800cdf00",
+   "name": "Folded_CQAttributeEditor_DomainAgnosticPlural::vf47",
+   "source": "rtti",
+   "evidence": "vtable 1800fcfc8 slot 47; shared by 14 unrelated classes at slots [47]"
+  },
+  {
+   "addr": "1800cdfc0",
+   "name": "CQAttributeEditor_Gradient::vf47",
+   "source": "rtti",
+   "evidence": "vtable 18010d948 slot 47; held by 2 classes"
+  },
+  {
+   "addr": "1800cec00",
+   "name": "std::exception::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800fd338 slot 0; held by 12 classes"
+  },
+  {
+   "addr": "1800ceea4",
+   "name": "type_info::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1800fd428 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800cfcac",
+   "name": "Folded_IQtImageCache::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1800e9a30 slot 1; shared by 21 unrelated classes at slots [0, 1, 2, 3, 4, 5]"
+  },
+  {
+   "addr": "1800de700",
+   "name": "std::_System_error::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801048e8 slot 0; held by 2 classes"
+  },
+  {
+   "addr": "1800de9b0",
+   "name": "std::error_category::vf5",
+   "source": "rtti",
+   "evidence": "vtable 180104940 slot 5; held by 2 classes"
+  },
+  {
+   "addr": "1800deb30",
+   "name": "std::error_category::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180104940 slot 0; held by 2 classes"
+  },
+  {
+   "addr": "1800df0a0",
+   "name": "std::_Generic_error_category::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180104978 slot 2; held by 1 classes"
+  }
+ ]
+}

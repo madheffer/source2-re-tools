@@ -1,0 +1,820 @@
+{
+ "functions": [
+  {
+   "addr": "0x1800cea30",
+   "name": "CBaseSelectionTool::CmdHeld_Select",
+   "kind": "f",
+   "note": "[D] Select phase 4 (held 0.2 s): if state(+0x104)==0 -> state 1, +0x108 = now+500ms, SelectAtCursor"
+  },
+  {
+   "addr": "0x1800cea70",
+   "name": "CBaseSelectionTool::CmdEnd_Select",
+   "kind": "f",
+   "note": "[D] Select phase 6: if state==0 SelectAtCursor; state=0"
+  },
+  {
+   "addr": "0x1800ceab0",
+   "name": "CBaseSelectionTool::CmdCancel_Select",
+   "kind": "f",
+   "note": "[D] Select phase 7: state 1 -> 0"
+  },
+  {
+   "addr": "0x1800ce930",
+   "name": "CBaseSelectionTool::SelectAtCursor",
+   "kind": "f",
+   "note": "[D] hot view, cursor pos, op from add(1)/remove(2) modifiers (1/2/3/4), CMapView::SelectObjectsAtPoint(view,pos,op,0)"
+  },
+  {
+   "addr": "0x18016fd50",
+   "name": "CMapView::SelectObjectsAtPoint",
+   "kind": "f",
+   "note": "[D] (pos, op, bPathNode): HitTest radius 1 flags=SelectBackfacing; roots via vf94; empty+op1+no non-node hit -> Clear Selection; else pick candidates, applies candidate 0; undo Select:/Deselect:/Toggle Select:"
+  },
+  {
+   "addr": "0x1800cead0",
+   "name": "CBaseSelectionTool::CmdPress_BoxSelect",
+   "kind": "f",
+   "note": "[D] phase 0 of BoxSelect/LassoSelect (bound LassoMode 2 box / 1 free-hand): state=0; CLasso::Begin if view byte +0xd7"
+  },
+  {
+   "addr": "0x1800ceba0",
+   "name": "CBaseSelectionTool::CmdDrag_BoxSelect",
+   "kind": "f",
+   "note": "[D] phase 2: state 0->2 (else return unless 2); TranslateLasso (+0x360) moves points, else CLasso::AddPoint"
+  },
+  {
+   "addr": "0x1800cecf0",
+   "name": "CBaseSelectionTool::CmdEnd_BoxSelect",
+   "kind": "f",
+   "note": "[D] phase 6: CLasso::End; if state==2 ApplyBoxSelect(op, lasso, LassoSelectIntersecting); state=0"
+  },
+  {
+   "addr": "0x1800cdea0",
+   "name": "CBaseSelectionTool::ApplyBoxSelect",
+   "kind": "f",
+   "note": "[D] CollectNodesInLasso, filter tool vf60, count==0 && op!=1 -> nothing; else undo 'Box Select %d Objects' + apply op"
+  },
+  {
+   "addr": "0x1800cd870",
+   "name": "CollectNodesInLasso",
+   "kind": "f",
+   "note": "[D] (doc, mode, lasso, out, intersecting): post-order world walk; skips hidden/world/instance targets/!CanLassoSelect/other world/outside edit ctx; AABB touch, fully-inside accept else MapNode_TestInLasso; GetSelectionRoot(mode)"
+  },
+  {
+   "addr": "0x18015e160",
+   "name": "MapNode_TestInLasso",
+   "kind": "f",
+   "note": "[D] (node, xform, lasso, bFull): static overlay OBB, mesh triangles (0x18015da60), model helper (0x18015dd40), instance -> target, vf45 children all pass, else local OBB"
+  },
+  {
+   "addr": "0x1800cd720",
+   "name": "CBaseSelectionTool::GetSelectOpFromModifiers",
+   "kind": "f",
+   "note": "[D] add(1)/remove(2) modifiers -> op 1/2/3/4"
+  },
+  {
+   "addr": "0x1800ce0f0",
+   "name": "CBaseSelectionTool::OnMouseMove",
+   "kind": "f",
+   "note": "[D] vf44: collects selected roots under cursor (+0x118), +0x100 = first hit's root selected; gizmo vf3 move"
+  },
+  {
+   "addr": "0x1803a0270",
+   "name": "CToolSelection::OnMouseMove",
+   "kind": "f",
+   "note": "[D] vf44: base, then first hit node vf 0x4d0(1,hits) + vf 0x4d8(op) hover; previous node unhovered"
+  },
+  {
+   "addr": "0x1803a0150",
+   "name": "CToolSelection::GetBindFlags",
+   "kind": "f",
+   "note": "[D] IBindTarget slot 4: 1 or 2 (cursor over selected && bMoveSelectedEnabled), 4 2D view / 8 3D, 0x10 manip mode 4, 0x20 box in progress"
+  },
+  {
+   "addr": "0x1803a8dd0",
+   "name": "CToolSelection::HitTest",
+   "kind": "f",
+   "note": "[D] IHitTestable vf0: gizmo manipulator hit-testable, then tool renderable if no hits"
+  },
+  {
+   "addr": "0x1803a6820",
+   "name": "CToolSelection::CmdPress_MoveSelected",
+   "kind": "f",
+   "note": "[D] needs bMoveSelectedEnabled and set vf24; stores press pos +0x3c4"
+  },
+  {
+   "addr": "0x1803a6740",
+   "name": "CToolSelection::CmdPress_SelectAndMove2D",
+   "kind": "f",
+   "note": "[D] 2D only, bMoveSelectedEnabled: remembers press pos, flags select-on-first-drag (+0x3ba)"
+  },
+  {
+   "addr": "0x1803a68e0",
+   "name": "CToolSelection::CmdDrag_MoveSelected",
+   "kind": "f",
+   "note": "[D] (MoveSelected/SelectAndMove2D drag) optional SelectObjectsAtPoint at press pos, begins move (state 3) after >=0.01 delta, updates gizmo drag"
+  },
+  {
+   "addr": "0x1803a6af0",
+   "name": "CToolSelection::CmdEnd_MoveSelected",
+   "kind": "f",
+   "note": "[D] if state==3 end gizmo drag (vf 0xd8), commit; state=0"
+  },
+  {
+   "addr": "0x1803a6c50",
+   "name": "CToolSelection::Cmd_SelectionModifierChanged",
+   "kind": "f",
+   "note": "[D] Add/RemoveObjectFromSelection press/end: invalidate, hovered node vf 0x4d8(op)"
+  },
+  {
+   "addr": "0x1803a6d50",
+   "name": "CToolSelection::Cmd_ActivateObject",
+   "kind": "f",
+   "note": "[D] double-click: HitTest flags 8 radius 1, root mode (0->1), OnActivate list; workplane marker / saved camera / ActivateNode, or select list with op"
+  },
+  {
+   "addr": "0x180138b20",
+   "name": "CHammerEditorSession::ActivateNode",
+   "kind": "f",
+   "note": "[D] lattice point->parent; mesh: nothing; DotaTileGrid -> tool 25; vf230 sub-editor (0x180138c40); else ShowObjectProperties 0x1800ce7a0"
+  },
+  {
+   "addr": "0x180888910",
+   "name": "CMapDoc::SelectNextPickCandidate",
+   "kind": "f",
+   "note": "[D] candidates>1: SelectPickCandidate(-1 = next, op = shift+1)"
+  },
+  {
+   "addr": "0x180888960",
+   "name": "CMapDoc::SelectPrevPickCandidate",
+   "kind": "f",
+   "note": "[D] candidates>1: SelectPickCandidate(-2 = prev, op = shift+1)"
+  },
+  {
+   "addr": "0x18089d450",
+   "name": "CSelection::CSelection",
+   "kind": "f",
+   "note": "[D] doc selection manager (doc+0x120): +0x10 mode, +0x30 pick candidates, +0x48 index, +0x50+8*mode sets (3 object sets, vertex, edge, face, mixed(6), dota(7))"
+  },
+  {
+   "addr": "0x180089690",
+   "name": "CSelection::GetSelectionMode",
+   "kind": "f",
+   "note": "[D] returns +0x10"
+  },
+  {
+   "addr": "0x18089e1c0",
+   "name": "CSelection::ClearPickCandidates",
+   "kind": "f",
+   "note": "[D] clears +0x30, index +0x48 = -1"
+  },
+  {
+   "addr": "0x18089de60",
+   "name": "CSelection::AddPickCandidate",
+   "kind": "f",
+   "note": "[D] appends a node list to +0x30"
+  },
+  {
+   "addr": "0x1808a3580",
+   "name": "CSelection::SelectPickCandidate",
+   "kind": "f",
+   "note": "[D] (index | -1 next | -2 prev, op): wraps index, re-applies previous then applies candidate[index]"
+  },
+  {
+   "addr": "0x1808a3060",
+   "name": "CSelection::ApplyToActiveSet",
+   "kind": "f",
+   "note": "[D] (list, op, bNotify): bracket, lattice point adds remove parent (op 2/4), op1 -> Clear + op2, set vf7"
+  },
+  {
+   "addr": "0x1808a0120",
+   "name": "CSelection::IsActiveSetEmpty",
+   "kind": "f",
+   "note": "[D] sets[mode]->vf27"
+  },
+  {
+   "addr": "0x1808a3620",
+   "name": "CSelection::SetSelectionMode",
+   "kind": "f",
+   "note": "[D] (mode, convertKind): new->vf29 ConvertFrom(old, kind), old->vf18(0), mode=, event, new->vf18(1)"
+  },
+  {
+   "addr": "0x1808a2f10",
+   "name": "CSelection::SelectNode",
+   "kind": "f",
+   "note": "[D] (node, op, notify): one-item list -> active set vf7"
+  },
+  {
+   "addr": "0x180890cb0",
+   "name": "CMapDoc::SelectNode",
+   "kind": "f",
+   "note": "[D] -> CSelection::SelectNode (doc+0x120); (0,1,1) clears"
+  },
+  {
+   "addr": "0x18089f430",
+   "name": "CSelection::GetPickCandidateCount",
+   "kind": "f",
+   "note": "[I] count of +0x30, gates SelectNext/Prev (>1)"
+  },
+  {
+   "addr": "0x180933040",
+   "name": "CObjectSelectionSet::CObjectSelectionSet",
+   "kind": "f",
+   "note": "[D] (.., owner, mode) mode at +0x54"
+  },
+  {
+   "addr": "0x1809378a0",
+   "name": "CObjectSelectionSet::SelectItems",
+   "kind": "f",
+   "note": "[D] vf7: flags=2 -> CSelectionSet<CMapNode*>::SelectItems"
+  },
+  {
+   "addr": "0x1801e0540",
+   "name": "CSelectionSet<CMapNode*>::SelectItems",
+   "kind": "f",
+   "note": "[D] (list, op, flags): op5 replace-unless-all-selected, op1 clear+add, then ModifyItems"
+  },
+  {
+   "addr": "0x1801e15e0",
+   "name": "CSelectionSet<CMapNode*>::ModifyItems",
+   "kind": "f",
+   "note": "[D] add appends (single already-selected + flag2 -> moves to index 0), remove single = swap-with-last, toggle XOR, CanSelect vf89 unless flag1"
+  },
+  {
+   "addr": "0x1809369b0",
+   "name": "CObjectSelectionSet::CanSelect",
+   "kind": "f",
+   "note": "[D] vf89: no ancestor already selected, parent/world checks"
+  },
+  {
+   "addr": "0x180936b30",
+   "name": "CObjectSelectionSet::AllItemsMovable",
+   "kind": "f",
+   "note": "[I name] vf24: non-empty and no item passes 0x180866b60; gates MoveSelected"
+  },
+  {
+   "addr": "0x180933ae0",
+   "name": "CObjectSelectionSet::ConvertFrom",
+   "kind": "f",
+   "note": "[D] vf29: mode 0 none; from component set -> roots(newMode) of owning meshes; from object set (mode 1/2) -> roots of items+descendants; always replaces"
+  },
+  {
+   "addr": "0x180937da0",
+   "name": "CObjectSelectionSet::SetActive",
+   "kind": "f",
+   "note": "[D] vf18: on -> item flags; off -> clear flags and Clear()"
+  },
+  {
+   "addr": "0x18091cc80",
+   "name": "CPolyFaceSelectionSet::ConvertFrom",
+   "kind": "f",
+   "note": "[D] vf29(old, kind): kind 1 faces with all verts/edges selected, 2 touching; from objects (1/2) all faces; kinds 0/3 keep"
+  },
+  {
+   "addr": "0x1809150e0",
+   "name": "CPolyEdgeSelectionSet::ConvertFrom",
+   "kind": "f",
+   "note": "[D] vf29: from verts 1 both ends / 2 touching; from faces 1/2 all edges, 3 boundary; from objects all edges; kind 0 keep"
+  },
+  {
+   "addr": "0x18090e0e0",
+   "name": "CPolyVertexSelectionSet::ConvertFrom",
+   "kind": "f",
+   "note": "[D] vf29: from edges/faces vertices (faces kind 3 boundary); from objects all vertices; kind 0 keep"
+  },
+  {
+   "addr": "0x1800bb570",
+   "name": "CSelectionSet<CMeshFace>::PruneInvalid",
+   "kind": "f",
+   "note": "[D] vf19 (also vertex sets): removes items failing vf89 CanSelect (op 3)"
+  },
+  {
+   "addr": "0x18091f530",
+   "name": "CPolyFaceSelectionSet::CanSelect",
+   "kind": "f",
+   "note": "[D] vf89: valid face handle, mesh has parent, mesh vf 0x7f0"
+  },
+  {
+   "addr": "0x180910760",
+   "name": "CPolyVertexSelectionSet::CanSelect",
+   "kind": "f",
+   "note": "[D] vf89: valid vertex handle, mesh has parent, mesh vf 0x7f0"
+  },
+  {
+   "addr": "0x18091fad0",
+   "name": "CPolyFaceSelectionSet::SelectConnected",
+   "kind": "f",
+   "note": "[D] vf37: grows each mesh's selection to its connected face island"
+  },
+  {
+   "addr": "0x180920900",
+   "name": "CPolyFaceSelectionSet::FloodFillFromFace",
+   "kind": "f",
+   "note": "[D] BFS from a face over adjacent faces, skipping already-selected faces; add"
+  },
+  {
+   "addr": "0x18091fec0",
+   "name": "CPolyFaceSelectionSet::SelectContiguousFiltered",
+   "kind": "f",
+   "note": "[I] (face, useMaterial, useUVIsland, useNormal, normalThresholdDeg)"
+  },
+  {
+   "addr": "0x1809ebc90",
+   "name": "CMapGroup::CapturesChildSelection",
+   "kind": "f",
+   "note": "[D] vf95: mode==0 && no referrers (not instance target); shared by group family + world layer"
+  },
+  {
+   "addr": "0x18080e600",
+   "name": "CMapPath::CapturesChildSelection",
+   "kind": "f",
+   "note": "[D] vf95 (Path, Cable, NavLink): mode == 0"
+  },
+  {
+   "addr": "0x180896ac0",
+   "name": "CMapEntity::CapturesChildSelection",
+   "kind": "f",
+   "note": "[D] vf95 (Entity, ChoreoAnchor, PathNode): GD class type 5 (solidclass) ? mode != 2 : mode == 0"
+  },
+  {
+   "addr": "0x1809db880",
+   "name": "CMapDeformer::CapturesChildSelection",
+   "kind": "f",
+   "note": "[D] vf95: byte +0x4b0 == 0"
+  },
+  {
+   "addr": "0x180a28680",
+   "name": "CMapDeformerLattice::CapturesChildSelection",
+   "kind": "f",
+   "note": "[D] vf95: never for CMapLatticeControlPointLocator, else deformer rule"
+  },
+  {
+   "addr": "0x180aa0ff0",
+   "name": "CMapProxyInstance::GetSelectionRoot",
+   "kind": "f",
+   "note": "[D] vf94: climbs proxy-instance parents, asks first non-proxy ancestor"
+  },
+  {
+   "addr": "0x180866bc0",
+   "name": "CMapNode_HasReferrers",
+   "kind": "f",
+   "note": "[D] FUN_180864c00(node, flags) > 0"
+  },
+  {
+   "addr": "0x18098f390",
+   "name": "CMapInstance_GetFlag55f",
+   "kind": "f",
+   "note": "[D body, I meaning] returns byte +0x55f"
+  },
+  {
+   "addr": "0x18017ecf0",
+   "name": "HitResult_Less",
+   "kind": "f",
+   "note": "[D] sort: IHitTestable vf7 priority desc, +0x10 asc, distance +0x14 asc"
+  },
+  {
+   "addr": "0x18142a280",
+   "name": "CHitTestContext_RemoveFlaggedHits",
+   "kind": "f",
+   "note": "[D] flag 0x800: drops hits whose object vf3 is true"
+  },
+  {
+   "addr": "0x18142a170",
+   "name": "CHitTestContext_CullNearHits",
+   "kind": "f",
+   "note": "[D] drops hits nearer than near/|dir| unless class -5000"
+  },
+  {
+   "addr": "0x1808edf50",
+   "name": "CMapMeshBase::HitTest",
+   "kind": "f",
+   "note": "[D] IHitTestable vf0: bounds+1 ray test, local transform, CMapMesh_TraceFaces"
+  },
+  {
+   "addr": "0x1808e8c30",
+   "name": "CMapMesh_TraceFaces",
+   "kind": "f",
+   "note": "[D] cull: flags&1 none, &2 mode1, else back-cull; 1 ray: all faces on ray; N rays: per-face nearest, flag 0x20 stops at first hitting ray"
+  },
+  {
+   "addr": "0x18092f920",
+   "name": "CMapWorld::HitTest",
+   "kind": "f",
+   "note": "[D] -> CMapNode_HitTestRecursive"
+  },
+  {
+   "addr": "0x18086ca90",
+   "name": "CMapNode_HitTestRecursive",
+   "kind": "f",
+   "note": "[D] skips referenced nodes; flag 0x40 meshes/instances only; needs +0x371 unless 0x80; bounds (vf 0x710 pad) then node+0xd8 IHitTestable"
+  },
+  {
+   "addr": "0x1800b3f10",
+   "name": "CBaseMeshSelectionTool::CmdPress_Select",
+   "kind": "f",
+   "note": "[D] hover; undo 'Select components'; 3D: SelectComponentAtCursor on press (paint); 2D: CLasso::Begin box; extrude mode: vf68 drag"
+  },
+  {
+   "addr": "0x1800b4160",
+   "name": "CBaseMeshSelectionTool::CmdDrag_Select",
+   "kind": "f",
+   "note": "[D] gizmo drag / lasso point / 3D paint SelectComponentAtCursor(op==1?2:op)"
+  },
+  {
+   "addr": "0x1800b42f0",
+   "name": "CBaseMeshSelectionTool::CmdEnd_Select",
+   "kind": "f",
+   "note": "[D] empty lasso -> click at press pos; else SelectComponentsInRect(op, lasso, occlude, cullBack, intersecting)"
+  },
+  {
+   "addr": "0x1800b4500",
+   "name": "CBaseMeshSelectionTool::CmdPress_LassoSelect",
+   "kind": "f",
+   "note": "[D] CLasso::Begin free-hand (mode 1), bracket"
+  },
+  {
+   "addr": "0x1800b45d0",
+   "name": "CBaseMeshSelectionTool::CmdDrag_LassoSelect",
+   "kind": "f",
+   "note": "[D] add point or translate (+0x3e8)"
+  },
+  {
+   "addr": "0x1800b4700",
+   "name": "CBaseMeshSelectionTool::CmdEnd_LassoSelect",
+   "kind": "f",
+   "note": "[D] undo 'Lasso select components'; vf64 with occlude = 3D && !selectThrough, cullBack = occlude && !backfacing"
+  },
+  {
+   "addr": "0x1800b5340",
+   "name": "CBaseMeshSelectionTool::Cmd_SelectionModifierChanged",
+   "kind": "f",
+   "note": "[D] modifier press/end -> slot 73"
+  },
+  {
+   "addr": "0x18037f330",
+   "name": "CToolPolyFaceSelection::UpdateSelectionModeFromModifiers",
+   "kind": "f",
+   "note": "[D] slot 73: op 1..4 at +0x148, then face-UI refresh"
+  },
+  {
+   "addr": "0x1800b2190",
+   "name": "CBaseMeshSelectionTool::OnMouseMove",
+   "kind": "f",
+   "note": "[D] vf44: active tool only; manipulator under cursor clears hover; else UpdateHoverComponent(filter 2D?0:(backfacing?0:2))"
+  },
+  {
+   "addr": "0x1800b2390",
+   "name": "CBaseMeshSelectionTool::GetBindFlags",
+   "kind": "f",
+   "note": "[D] slot 4: 1 manip mode 4, 2 lasso active"
+  },
+  {
+   "addr": "0x1800b3ae0",
+   "name": "CBaseMeshSelectionTool::RefreshDrawnMeshes",
+   "kind": "f",
+   "note": "[I] rebuilds component-overlay mesh list: slot 66 meshes + hover mesh"
+  },
+  {
+   "addr": "0x1800b5fc0",
+   "name": "CBaseMeshSelectionTool::ClearHoverComponent_Base",
+   "kind": "f",
+   "note": "[I] base slot 60"
+  },
+  {
+   "addr": "0x1800b6340",
+   "name": "PickMeshFace",
+   "kind": "f",
+   "note": "[D] (out, view, pos, radius, filter, onlyMeshes, keepDeformed, meshFilter, outPt, outDist): HitTest flags 0x28(|0x4000)|0x40|1/2, first mesh-face result"
+  },
+  {
+   "addr": "0x1800b66b0",
+   "name": "PickMeshFacesAll",
+   "kind": "f",
+   "note": "[D] HitTest(filter 0->1,1->2,2->0, radius): all mesh-face hits with points and distances"
+  },
+  {
+   "addr": "0x1800b6aa0",
+   "name": "FindNearestFaceEdgeOnScreen",
+   "kind": "f",
+   "note": "[D] (face, hitPt, view, maxPx, openOnly, edgeFilter): closest 3D point on edge to hitPt, screen distance < maxPx"
+  },
+  {
+   "addr": "0x1800b6e50",
+   "name": "PickMeshEdge",
+   "kind": "f",
+   "note": "[D] face pick + nearest edge < r; fallback nearer faces < r+1; front-only pass for open edges of back faces"
+  },
+  {
+   "addr": "0x1800b7660",
+   "name": "FindNearestFaceVertexOnScreen",
+   "kind": "f",
+   "note": "[D] (face, hitPt, view, maxPx): smallest |proj(v)-proj(hit)| < maxPx"
+  },
+  {
+   "addr": "0x1800b78c0",
+   "name": "PickMeshVertex",
+   "kind": "f",
+   "note": "[D] face pick + nearest vertex < r+1; fallback HitTest flags 0 radius r"
+  },
+  {
+   "addr": "0x180392210",
+   "name": "CToolPolyVertexSelection::PickVertex",
+   "kind": "f",
+   "note": "[D] PickMeshVertex(r=+0x488=8) then PickSelectedVertexNear(d+1) priority"
+  },
+  {
+   "addr": "0x180391ec0",
+   "name": "CToolPolyVertexSelection::PickSelectedVertexNear",
+   "kind": "f",
+   "note": "[D] among selected vertices, screen dist^2 to cursor <= r^2, nearest (ties later)"
+  },
+  {
+   "addr": "0x180392420",
+   "name": "CToolPolyVertexSelection::ClearHoverIfSet",
+   "kind": "f",
+   "note": "[D] slot 61"
+  },
+  {
+   "addr": "0x180392360",
+   "name": "CToolPolyVertexSelection::UpdateHoverComponent",
+   "kind": "f",
+   "note": "[D] slot 62: PickVertex(keepDeformed 1)"
+  },
+  {
+   "addr": "0x180392460",
+   "name": "CToolPolyVertexSelection::SelectComponentAtCursor",
+   "kind": "f",
+   "note": "[D] slot 63: PickVertex(filter backfacing?0:2); op 5/1/2/3/4"
+  },
+  {
+   "addr": "0x1803925b0",
+   "name": "CToolPolyVertexSelection::SelectComponentsInRect",
+   "kind": "f",
+   "note": "[D] slot 64: candidate meshes, per vertex TestPoint(+occlusion), cullBack incident face front-facing"
+  },
+  {
+   "addr": "0x18037f130",
+   "name": "CToolPolyFaceSelection::ClearHoverComponent",
+   "kind": "f",
+   "note": "[D] slot 60: clears hover face (+0x488) highlight"
+  },
+  {
+   "addr": "0x18037f1b0",
+   "name": "CToolPolyFaceSelection::ClearHoverIfSet",
+   "kind": "f",
+   "note": "[D] slot 61"
+  },
+  {
+   "addr": "0x18037f200",
+   "name": "CToolPolyFaceSelection::UpdateHoverComponent",
+   "kind": "f",
+   "note": "[D] slot 62: PickMeshFace radius 1 keepDeformed 1; mesh face highlight 0x1809b6080"
+  },
+  {
+   "addr": "0x18037efc0",
+   "name": "CToolPolyFaceSelection::SelectComponentAtCursor",
+   "kind": "f",
+   "note": "[D] slot 63: PickMeshFace radius 1 filter backfacing?0:2"
+  },
+  {
+   "addr": "0x18037f510",
+   "name": "CToolPolyFaceSelection::SelectComponentsInRect",
+   "kind": "f",
+   "note": "[D] slot 64: face polygon TestPolygon full/intersecting, cullBack face plane"
+  },
+  {
+   "addr": "0x180384350",
+   "name": "CToolPolyFaceSelection::Cmd_SelectContiguous_etc",
+   "kind": "f",
+   "note": "[D] double-click / Alt: flood fill (op2 + setting) or connected island, filtered variant; undo 'Select Contiguous Faces'"
+  },
+  {
+   "addr": "0x180395610",
+   "name": "CToolPolyVertexSelection::Cmd_SelectContiguous",
+   "kind": "f",
+   "note": "[D] front-only face pick, first vertex, connected vertices, merge op; undo 'Select Contiguous Vertices'"
+  },
+  {
+   "addr": "0x1800b4bf0",
+   "name": "CBaseMeshSelectionTool::Cmd_SelectSingleLoop",
+   "kind": "f",
+   "note": "[D] edge double-click: needs selection; add edge at cursor; set vf42 SelectLoop(1, op)"
+  },
+  {
+   "addr": "0x180925500",
+   "name": "MeshComponent_IsOnDeformedMesh",
+   "kind": "f",
+   "note": "[D] CMapMesh_GetActiveDeformer(mesh) != 0"
+  },
+  {
+   "addr": "0x181427970",
+   "name": "CLasso::Begin",
+   "kind": "f",
+   "note": "[D] (view, pos, mode 1 free-hand / 2 box)"
+  },
+  {
+   "addr": "0x1814291a0",
+   "name": "CLasso::AddPoint",
+   "kind": "f",
+   "note": "[D] clamp [1, size-2]; box keeps 4 corners; free-hand appends distinct points"
+  },
+  {
+   "addr": "0x181429160",
+   "name": "CLasso::Translate",
+   "kind": "f",
+   "note": "[D] offsets all points"
+  },
+  {
+   "addr": "0x181425700",
+   "name": "CLasso::End",
+   "kind": "f",
+   "note": "[D] closes polygon (>=3 pts), bbox +2 px, edge table, mask/depth buffer, sub-frustum"
+  },
+  {
+   "addr": "0x181426250",
+   "name": "CLasso::IsEmpty",
+   "kind": "f",
+   "note": "[D] pts<=2 || w<=0 || h<=0"
+  },
+  {
+   "addr": "0x181425e60",
+   "name": "CLasso::IsActive",
+   "kind": "f",
+   "note": "[D] view +0x38 != 0"
+  },
+  {
+   "addr": "0x1814256c0",
+   "name": "CLasso::Cancel",
+   "kind": "f",
+   "note": "[I] Esc path"
+  },
+  {
+   "addr": "0x181425f30",
+   "name": "CLasso::TestPoint",
+   "kind": "f",
+   "note": "[D] (pt, occlude): nudge 1 unit to camera, project, inside + depth (5-tap, then 3x3)"
+  },
+  {
+   "addr": "0x181428620",
+   "name": "CLasso::TestSpan",
+   "kind": "f",
+   "note": "[D] row span vs polygon: bit0 overlap, bit1 fully inside, bit2 depth visible"
+  },
+  {
+   "addr": "0x1814284f0",
+   "name": "CLasso::TestSpanDepth",
+   "kind": "f",
+   "note": "[D] depth buffer <= z + 1e-5 at pixel or 4-neighbours"
+  },
+  {
+   "addr": "0x1814280d0",
+   "name": "CLasso::TestSegment",
+   "kind": "f",
+   "note": "[D] (a, b, bFull, occlude): clip to lasso frustum, scan rows"
+  },
+  {
+   "addr": "0x181425e70",
+   "name": "CLasso::SegmentInside",
+   "kind": "f",
+   "note": "[D] TestSegment bFull=1"
+  },
+  {
+   "addr": "0x181425e90",
+   "name": "CLasso::SegmentIntersects",
+   "kind": "f",
+   "note": "[D] TestSegment bFull=0"
+  },
+  {
+   "addr": "0x181428ca0",
+   "name": "CLasso::TestPolygon",
+   "kind": "f",
+   "note": "[D] (pts, n, cullBack, bFull, occlude): plane cull, triangulate, clip, scan rows"
+  },
+  {
+   "addr": "0x181425ef0",
+   "name": "CLasso::PolygonInside",
+   "kind": "f",
+   "note": "[D] TestPolygon bFull=1"
+  },
+  {
+   "addr": "0x181425f10",
+   "name": "CLasso::PolygonIntersects",
+   "kind": "f",
+   "note": "[D] TestPolygon bFull=0"
+  },
+  {
+   "addr": "0x181426a00",
+   "name": "CLasso::Draw",
+   "kind": "f",
+   "note": "[D] screen-pass polyline, mode 9 box / 3 lasso"
+  },
+  {
+   "addr": "0x18015c8c0",
+   "name": "CollectMeshesInLasso",
+   "kind": "f",
+   "note": "[D] visible (+0x370) CMapMesh nodes whose bounds touch the lasso"
+  },
+  {
+   "addr": "0x18015ccb0",
+   "name": "CollectMeshesInLassoWithDepth",
+   "kind": "f",
+   "note": "[D] same, plus 0x18015d140 per mesh (depth raster)"
+  },
+  {
+   "addr": "0x18015d140",
+   "name": "Lasso_RasterizeMeshDepth",
+   "kind": "f",
+   "note": "[I] rasterizes a mesh into the lasso depth buffer"
+  },
+  {
+   "addr": "0x1808478d0",
+   "name": "HammerSettings::GetLassoSelectIntersecting",
+   "kind": "f",
+   "note": "[D] +0x3d"
+  },
+  {
+   "addr": "0x1808478e0",
+   "name": "HammerSettings::GetLassoSelectThrough",
+   "kind": "f",
+   "note": "[D] +0x3c"
+  },
+  {
+   "addr": "0x1808479d0",
+   "name": "HammerSettings::GetSelectBackfacing",
+   "kind": "f",
+   "note": "[D] +0x3e"
+  },
+  {
+   "addr": "0x180848e30",
+   "name": "HammerSettings::LoadGeneral",
+   "kind": "f",
+   "note": "[D] KV loader: Lasso select through +0x3c, Lasso select intersecting +0x3d, Select Backfacing +0x3e, bMoveSelectedEnabled +0x1e, SelectionOverlayAlpha_2 +0xfc, ContigousSelectFloodFill +0x280, SelectContiguousNormalThreshold +0x284"
+  },
+  {
+   "addr": "0x180848450",
+   "name": "HammerSettings::LoadColors",
+   "kind": "f",
+   "note": "[D] Custom2DColors/* keys; UseCustom copies to active colours +0x120.."
+  },
+  {
+   "addr": "0x180847d60",
+   "name": "HammerSettings::SetDefaultColors",
+   "kind": "f",
+   "note": "[D] Selection 0xff00ffff, SelectionOverlay 0xff2db7ff, SelectionAdd 0xff40ff40, SelectionRemove 0xffff4040 (byte0=R)"
+  },
+  {
+   "addr": "0x180847530",
+   "name": "HammerSettings::ColorToRGBA",
+   "kind": "f",
+   "note": "[D] byte0 R, byte1 G, byte2 B, A=255"
+  },
+  {
+   "addr": "0x180847550",
+   "name": "HammerSettings::ColorToRGBAWithAlpha",
+   "kind": "f",
+   "note": "[D] A = round(a*255)"
+  },
+  {
+   "addr": "0x1801e4e50",
+   "name": "CQOptionsDialog_ApplyGeneral",
+   "kind": "f",
+   "note": "[I] copies dialog fields into g_HammerSettings (bMoveSelectedEnabled from +0x102)"
+  },
+  {
+   "addr": "0x180124090",
+   "name": "CHammerApp::Cmd_ToggleSelectIntersecting",
+   "kind": "f",
+   "note": "[D] toggles +0x3d; status 'Select intersecting enabled' or 'Select intersecting disabled'"
+  },
+  {
+   "addr": "0x180392f80",
+   "name": "CToolPolyVertexSelection::Render",
+   "kind": "f",
+   "note": "[D] lasso colour by op (Selection / Add / Remove), then DrawVertices"
+  },
+  {
+   "addr": "0x180393050",
+   "name": "CToolPolyVertexSelection::DrawVertices",
+   "kind": "f",
+   "note": "[D] hovered vertex 6 px SelectionAdd (Remove in op 3); selected vertices 6 px Selection"
+  },
+  {
+   "addr": "0x18036b230",
+   "name": "CToolPolyEdgeSelection::Render",
+   "kind": "f",
+   "note": "[D] lasso, DrawSelectedEdges, hovered edge SelectionAdd/Remove, edge length label"
+  },
+  {
+   "addr": "0x18036ba10",
+   "name": "CToolPolyEdgeSelection::DrawSelectedEdges",
+   "kind": "f",
+   "note": "[D] Selection colour; two-edge angle when ShowSelectedEdgesAngles"
+  },
+  {
+   "addr": "0x180380370",
+   "name": "CToolPolyFaceSelection::Render",
+   "kind": "f",
+   "note": "[D] selected faces SelectionOverlay alpha SelectionOverlayAlpha_2; hover face SelectionAdd/Remove alpha 64/255"
+  }
+ ]
+}

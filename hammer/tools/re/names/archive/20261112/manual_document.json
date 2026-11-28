@@ -1,0 +1,1792 @@
+{
+ "functions": [
+  {
+   "addr": "0x18080d8e0",
+   "name": "CMapNode::IsA",
+   "kind": "f",
+   "note": "vf4: true for the type symbols CMapNode/CMapPoint/CMapAtom/CDmElement (1824ca300, 1824e14d0, 182502d68, 1824bc0c8); decompiled"
+  },
+  {
+   "addr": "0x18080d920",
+   "name": "CMapNode::GetInheritanceDepth",
+   "kind": "f",
+   "note": "vf5: 0 CMapNode, 1 CMapPoint, 2 CMapAtom, 3 CDmElement, else -1; decompiled"
+  },
+  {
+   "addr": "0x18080da30",
+   "name": "CMapNode::GetAllocSize",
+   "kind": "f",
+   "note": "vf8 and vf30: returns 0x498 (= sizeof CMapNode, matches the deleting dtor's free size); decompiled"
+  },
+  {
+   "addr": "0x18080d350",
+   "name": "CMapNode::DeletingDestructor",
+   "kind": "f",
+   "note": "vf9: dtor body then free(this,0x498) when flag&1; decompiled"
+  },
+  {
+   "addr": "0x18080d970",
+   "name": "CMapNode::OnConstruction",
+   "kind": "f",
+   "note": "vf10: CMapAtom/ToolAttr init (180b1d220), CMapPoint_InitTransform, CMapNode_InitAttributes; per-class vf10 append their own attribute inits; decompiled"
+  },
+  {
+   "addr": "0x18080d9a0",
+   "name": "CMapNode::OnDestruction",
+   "kind": "f",
+   "note": "vf11: 180867a50 then CDmElement teardown (1805c9320); decompiled"
+  },
+  {
+   "addr": "0x180867800",
+   "name": "CMapNode_InitAttributes",
+   "kind": "f",
+   "note": "adds nodeID(int,+0x300) referenceID(uint64,+0x348) children(element_array,+0x1f8, flag 0x2000) variableTargetKeys(+0x3f8) variableNames(+0x418); randomSeed=RandomInt(0,0x7fffffff) at +0x360; visibility +0x370=0x101; decompiled"
+  },
+  {
+   "addr": "0x1809eb730",
+   "name": "CMapPoint_InitTransform",
+   "kind": "f",
+   "note": "origin +0xa0 = 0, angles +0xac = 0, scales +0xb8 = (1,1,1); decompiled"
+  },
+  {
+   "addr": "0x180989300",
+   "name": "CMapEntityIONode::OnConstruction",
+   "kind": "f",
+   "note": "relayPlugData (element DmePlugList, +0x4d0) and connectionsData (element_array, +0x4e8); +0x498 = -1; decompiled"
+  },
+  {
+   "addr": "0x18080c9f0",
+   "name": "CMapGameDataNode::OnConstruction",
+   "kind": "f",
+   "note": "vf10: node init + CMapEntityIONode_InitAttributes + 18083b580 (entity_properties); decompiled"
+  },
+  {
+   "addr": "0x18098a340",
+   "name": "CMapInstance::OnConstruction",
+   "kind": "f",
+   "note": "vf10: node + IO attrs, then 'target' element attr at +0x538 (type CMapNode, flag 0x2000), +0x550 resolved target = 0, +0x55c = 0x10101; decompiled"
+  },
+  {
+   "addr": "0x1809907e0",
+   "name": "CMapPrefab::OnConstruction",
+   "kind": "f",
+   "note": "vf10: node + IO attrs + 18098f6e0 + variableOverrideNames (+0x588) / variableOverrideValues (+0x5a8) string arrays; +0x5c8 loaded map = 0; decompiled"
+  },
+  {
+   "addr": "0x180888220",
+   "name": "CMapRootElement_InitAttributes",
+   "kind": "f",
+   "note": "isprefab(+0x110) editorbuild(+0x100) editorversion(+0xf0) itemFile defaultcamera(CStoredCamera) 3dcameras world(CMapWorld,+0x180) visbility(CVisibilityMgr) mapVariables rootSelectionSet m_ReferencedMeshSnapshots m_bIsCordoning m_bCordonsVisible nodeInstanceData; creates two 0x4b8 CMapDocHistory at +0x240/+0x248; called from CMapRootElement::vf10 (18086ee20); decompiled"
+  },
+  {
+   "addr": "0x180851510",
+   "name": "CMapNode::OnTransformChanged",
+   "kind": "f",
+   "note": "vf16(reason): invalidates bounds/scene (vf 0x760/0x768), notifies parent vf 0x320 and listeners; SetOrigin/SetAngles/SetScales call it with 3; inferred from decompile"
+  },
+  {
+   "addr": "0x180851660",
+   "name": "CMapNode::SetOrigin",
+   "kind": "f",
+   "note": "vf17: CMapPoint set (1809eb1a0), forwards to the +0x180 listener list (slot 0x60), then vf16(3); decompiled"
+  },
+  {
+   "addr": "0x1808516e0",
+   "name": "CMapNode::SetAngles",
+   "kind": "f",
+   "note": "vf18: CMapPoint::vf18 then listeners slot 0x68, vf16(3); matches resourcecompiler CMapNode::vf18 SetAngles (180f770a0)"
+  },
+  {
+   "addr": "0x180851760",
+   "name": "CMapNode::SetScales",
+   "kind": "f",
+   "note": "vf19: 1809eb260 then listeners slot 0x70, vf16(3); decompiled"
+  },
+  {
+   "addr": "0x1809eb280",
+   "name": "CMapPoint::GetLocalTransform",
+   "kind": "f",
+   "note": "vf20: matrix3x4 from angles (+0xac) and origin (+0xa0) via 180bf51f0; decompiled"
+  },
+  {
+   "addr": "0x180856bb0",
+   "name": "CMapNode::Transform",
+   "kind": "f",
+   "note": "vf25(matrix, flags): CMapPoint::vf25 then children (+0x1f8) and listeners (vf 0x58/0x60/0x68) unless flag 0x100; inferred"
+  },
+  {
+   "addr": "0x18084f510",
+   "name": "CMapNode::SetName",
+   "kind": "f",
+   "note": "vf31: compares with the element name (+0x18); if different, world name-bucket remove (18092f0a0), CUtlString set, re-add (180929110); decompiled"
+  },
+  {
+   "addr": "0x18084f650",
+   "name": "CMapNode::AddChild",
+   "kind": "f",
+   "note": "vf57(child): rejects ancestors (1808667c0); removes child from its old world's lists (18092f420) when worlds differ; child->SetParent(this); used by CHammerClipboard_AddNode and (RC) CMapInstance_Collapse; decompiled"
+  },
+  {
+   "addr": "0x18084f760",
+   "name": "CMapNode::RemoveChild",
+   "kind": "f",
+   "note": "vf58(child, notify): finds the handle in children (+0x1f8), world list removal, child->SetParent(0), vf16(2) when notify; decompiled"
+  },
+  {
+   "addr": "0x18084f850",
+   "name": "CMapNode::CanReparentTo",
+   "kind": "f",
+   "note": "vf60 (vtable 18175b2c8 +0x1e0); the outliner drop handler 0x18022c3e0 checks it before re-parenting under undo; CMapGameDataNode::vf60 asks the new parent's vf61 child by child; [D]"
+  },
+  {
+   "addr": "0x18084f8e0",
+   "name": "CMapNode::SetParent",
+   "kind": "f",
+   "note": "vf63(parent): removes from old parent's children (1805f3d60), old parent vf 0x2a0 notified, +0x198 = parent; decompiled"
+  },
+  {
+   "addr": "0x18084fd50",
+   "name": "CMapNode::OnAddedToWorld",
+   "kind": "f",
+   "note": "vf69: forwards to +0x180 listeners slot 0x38; resourcecompiler CMapInstance::vf69 chains to it on joining a world; inferred"
+  },
+  {
+   "addr": "0x18084fed0",
+   "name": "CMapNode::OnRemovedFromWorld",
+   "kind": "f",
+   "note": "vf70: doc lists cleanup (180887bd0, selection +0x120), listeners slot 0x40; inferred"
+  },
+  {
+   "addr": "0x180852f90",
+   "name": "CMapNode::GetMapDoc",
+   "kind": "f",
+   "note": "vf159(bool): parent (+0x198)->vf159; decompiled"
+  },
+  {
+   "addr": "0x180925d70",
+   "name": "CMapWorld::GetMapDoc",
+   "kind": "f",
+   "note": "vf159: parent's doc, else world +0x2e08 (doc pointer) when asked or +0x2e14 set; decompiled"
+  },
+  {
+   "addr": "0x180852fb0",
+   "name": "CMapNode::GetWorldVf160",
+   "kind": "f",
+   "note": "vf160: walks to the first IsWorld (vf32) ancestor and calls its vf160; decompiled (meaning of the world slot not settled)"
+  },
+  {
+   "addr": "0x180865200",
+   "name": "CMapNode_GetParent",
+   "kind": "f",
+   "note": "non-virtual: returns +0x198; decompiled"
+  },
+  {
+   "addr": "0x180865210",
+   "name": "CMapNode_GetParentWorld",
+   "kind": "f",
+   "note": "non-virtual: first ancestor whose vf32 (IsWorld) is true; decompiled"
+  },
+  {
+   "addr": "0x1809eb9f0",
+   "name": "CMapGroup::IsClassName",
+   "kind": "f",
+   "note": "vf238(const char* classname ptr): pointer-compares with the interned 'CMapGroup' (RC: flag 8 IsA by vf 0x770); decompiled"
+  },
+  {
+   "addr": "0x18080d750",
+   "name": "CMapEntity::IsClassName",
+   "kind": "f",
+   "note": "vf238: CMapEntity / CMapGameDataNode / CMapEntityIONode; decompiled"
+  },
+  {
+   "addr": "0x180925cc0",
+   "name": "CMapWorld::IsClassName",
+   "kind": "f",
+   "note": "vf238: CMapWorld / CMapGameDataNode / CMapEntityIONode; decompiled"
+  },
+  {
+   "addr": "0x18098a480",
+   "name": "CMapInstance::IsClassName",
+   "kind": "f",
+   "note": "vf238: CMapInstance / CMapEntityIONode; decompiled"
+  },
+  {
+   "addr": "0x180810380",
+   "name": "CMapNode::GetEmbeddedPropertyTable",
+   "kind": "f",
+   "note": "vf28: returns the static table 1821dec68; inferred"
+  },
+  {
+   "addr": "0x180810390",
+   "name": "CMapNode::RegisterEmbeddedProperties",
+   "kind": "f",
+   "note": "vf29(table): calls 180861b30; decompiled"
+  },
+  {
+   "addr": "0x180861b30",
+   "name": "CMapNode::AddBaseToolAttrs",
+   "kind": "f",
+   "note": "hammer_embedded_properties of CMapNode in order: origin, angles, scales, uniformScale (serialization_disabled), transform locked (serialization_name transformLocked), transformPin, force hidden, ... (editorOnly, customVisGroup, randomSeed); these become the DMX attributes after the class's own; decompiled"
+  },
+  {
+   "addr": "0x1805c5f60",
+   "name": "CDmElement::AddExternalAttribute",
+   "kind": "f",
+   "note": "(elem, name, type, pMemory) -> CDmAttribute*; every map class init uses it (nodeID type 2, referenceID 0xf, children 0x21); inferred from usage"
+  },
+  {
+   "addr": "0x1805e2360",
+   "name": "CDmaStringArray::Init",
+   "kind": "f",
+   "note": "(field, owner, name, flags): string_array attribute (variableNames, variableOverrideNames); inferred"
+  },
+  {
+   "addr": "0x1805fd090",
+   "name": "CDmAttribute::SetElementTypeSymbol",
+   "kind": "f",
+   "note": "sets the allowed element type of an element/element_array attribute; inferred"
+  },
+  {
+   "addr": "0x1805c74d0",
+   "name": "CDmElement::FindAttribute",
+   "kind": "f",
+   "note": "(elem, symbol) -> CDmAttribute*; used by undo elements and updaters; inferred"
+  },
+  {
+   "addr": "0x1805ce9d0",
+   "name": "CDmAttribute::SetValue_float",
+   "kind": "f",
+   "note": "called by CUndoAttributeSetValueElement<float> Undo/Redo; inferred"
+  },
+  {
+   "addr": "0x1800897a0",
+   "name": "CDmElement::GetHandle",
+   "kind": "f",
+   "note": "returns +0x28 (DmElementHandle_t); decompiled"
+  },
+  {
+   "addr": "0x1805bbb50",
+   "name": "CDataModel::CreateElement",
+   "kind": "f",
+   "note": "'Unable to create unknown element %s!', records CUndoCreateElement; string evidence"
+  },
+  {
+   "addr": "0x1805c5ab0",
+   "name": "CUndoAttributeAddRemove::CUndoAttributeAddRemove",
+   "kind": "f",
+   "note": "ctor; string 'CUndoAttributeAddRemove'"
+  },
+  {
+   "addr": "0x180600e90",
+   "name": "CDmElement_RenameWithUndo",
+   "kind": "f",
+   "note": "records CUndoAttributeRenameElement; string evidence, inferred"
+  },
+  {
+   "addr": "0x180609df0",
+   "name": "CUndoAttributeSetValueElement<float>::Undo",
+   "kind": "f",
+   "note": "vf0: element by handle (+0x30), attribute by name (+0x28), not read-only (flag 0x40) -> set old value (+0x34); decompiled"
+  },
+  {
+   "addr": "0x1805f1da0",
+   "name": "CUndoAttributeSetValueElement<float>::Redo",
+   "kind": "f",
+   "note": "vf1: same, new value (+0x38); decompiled"
+  },
+  {
+   "addr": "0x1805c3500",
+   "name": "CUndoElement::UndoDesc",
+   "kind": "f",
+   "note": "vf2: symbol +0x10 to string; decompiled"
+  },
+  {
+   "addr": "0x1805c16b0",
+   "name": "CUndoElement::RedoDesc",
+   "kind": "f",
+   "note": "vf3: symbol +0x18 to string; decompiled"
+  },
+  {
+   "addr": "0x1805c0310",
+   "name": "CUndoElement::IsEndOfStream",
+   "kind": "f",
+   "note": "vf6: byte +0x20; decompiled"
+  },
+  {
+   "addr": "0x1805c2f20",
+   "name": "CUndoElement::SetEndOfStream",
+   "kind": "f",
+   "note": "vf7: byte +0x20; decompiled"
+  },
+  {
+   "addr": "0x18060ee60",
+   "name": "CUndoManager::AddUndoElement",
+   "kind": "f",
+   "note": "appends to the element vector; when the stream-start flag (+0x84 bit0, set by the outermost PushUndo) is set, marks this first element SetEndOfStream(1) and clears the flag; string 'AddUndoElement'; decompiled"
+  },
+  {
+   "addr": "0x18060f6d0",
+   "name": "CUndoManager::PushUndo",
+   "kind": "f",
+   "note": "(desc, redoDesc, chainId): nesting depth +0x54; outermost push stores desc symbols (+0x60/+0x68) and chain (+0x88, previous at +0x8c); string 'Pushing undo'"
+  },
+  {
+   "addr": "0x18060f5e0",
+   "name": "CUndoManager::PopUndo",
+   "kind": "f",
+   "note": "depth-- ; at 0 with elements and chain id == previous chain id (nonzero), clears the boundary marker on the stream's first element so consecutive streams merge; string 'Popping undo'; decompiled"
+  },
+  {
+   "addr": "0x18060fa70",
+   "name": "CUndoManager::WipeUndo",
+   "kind": "f",
+   "note": "string \"WipeUndo '%s'\""
+  },
+  {
+   "addr": "0x18060ff40",
+   "name": "CUndoManager::WipeRedo",
+   "kind": "f",
+   "note": "second WipeUndo-logging routine (redo stack); inferred"
+  },
+  {
+   "addr": "0x18152acf0",
+   "name": "CUndoHistory::AddUndoElement",
+   "kind": "f",
+   "note": "vf1: into the open group (creates a 0x50 group record), ignored when disabled (+0x8c/+0x90); decompiled"
+  },
+  {
+   "addr": "0x18152bcb0",
+   "name": "CUndoHistory::Undo",
+   "kind": "f",
+   "note": "vf2: pops the top group and undoes its elements last to first; decompiled"
+  },
+  {
+   "addr": "0x18152ab70",
+   "name": "CUndoHistory::CanUndo",
+   "kind": "f",
+   "note": "non-empty stack top and enabled (+0x90); decompiled"
+  },
+  {
+   "addr": "0x18086e0b0",
+   "name": "CMapDocHistory::AddUndoElement",
+   "kind": "f",
+   "note": "vf1: routes the element to the history of the doc that owns the changed node (prefab docs are separate root +0x240/+0x248 histories); decompiled"
+  },
+  {
+   "addr": "0x18086e610",
+   "name": "CMapDocHistory::Undo",
+   "kind": "f",
+   "note": "vf2: undoes here and in the linked history +0x4b0; decompiled"
+  },
+  {
+   "addr": "0x18086dcd0",
+   "name": "CMapDocHistory::CanUndo",
+   "kind": "f",
+   "note": "vf3; decompiled"
+  },
+  {
+   "addr": "0x18086dc40",
+   "name": "CMapDocHistory::CMapDocHistory",
+   "kind": "f",
+   "note": "ctor (0x4b8 bytes, allocated twice by CMapRootElement_InitAttributes); inferred"
+  },
+  {
+   "addr": "0x180628da0",
+   "name": "CDmFormatUpdater_vmap::GetName",
+   "kind": "f",
+   "note": "vf0/vf2: 'vmap'; decompiled"
+  },
+  {
+   "addr": "0x180628db0",
+   "name": "CDmFormatUpdater_vmap::GetDescription",
+   "kind": "f",
+   "note": "vf1: 'Valve Map File'; decompiled"
+  },
+  {
+   "addr": "0x180628dc0",
+   "name": "CDmFormatUpdater_vmap::GetCurrentVersion",
+   "kind": "f",
+   "note": "vf3: 0x28 = 40; decompiled"
+  },
+  {
+   "addr": "0x180628dd0",
+   "name": "CDmFormatUpdater_vmap::Update",
+   "kind": "f",
+   "note": "vf5(root, fileVersion): runs g_VmapUpdateSteps[fileVersion-1 ..] until null; stops on a false return; decompiled"
+  },
+  {
+   "addr": "0x1821b73f0",
+   "name": "g_VmapUpdateSteps",
+   "kind": "l",
+   "note": "data: 39 step fn pointers + null; entry i upgrades version i+1 -> i+2"
+  },
+  {
+   "addr": "0x180640fd0",
+   "name": "DmxUpdate_VisitAllElements",
+   "kind": "f",
+   "note": "(visitor, root, visitedSet): calls visitor on every reachable element; used by every generic step; decompiled"
+  },
+  {
+   "addr": "0x1806428c0",
+   "name": "DmxUpdate_RenameElementType",
+   "kind": "f",
+   "note": "(root, from, to): v2->v3 renames MapClass to MapNode; inferred"
+  },
+  {
+   "addr": "0x18062cbe0",
+   "name": "DmxUpdate_GetElementAttr",
+   "kind": "f",
+   "note": "(elem, name) -> element; used with 'world' by steps 18/21; inferred"
+  },
+  {
+   "addr": "0x180643ac0",
+   "name": "VmapUpdate_v2_to_v3",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[1]: DmxUpdate_RenameElementType(root,'MapClass','MapNode'); decompiled"
+  },
+  {
+   "addr": "0x180644340",
+   "name": "VmapUpdate_v3_to_v4",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[2]; strings: "
+  },
+  {
+   "addr": "0x18062a6b0",
+   "name": "VmapUpdate_v4_to_v5",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[3] visitor 0x18064c4a0; strings: CVisibilityMgr, hiddenFlags, nodes"
+  },
+  {
+   "addr": "0x18064c4a0",
+   "name": "VmapUpdate_v4_to_v5_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v4->v5 step"
+  },
+  {
+   "addr": "0x18062a770",
+   "name": "VmapUpdate_v5_to_v6",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[4] visitor 0x18064c910; strings: CHammerMesh, CMapMesh, CMapSolid, baseStates, dmemesh, flipVCoordinates"
+  },
+  {
+   "addr": "0x18064c910",
+   "name": "VmapUpdate_v5_to_v6_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v5->v6 step"
+  },
+  {
+   "addr": "0x18062a830",
+   "name": "VmapUpdate_v6_to_v7",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[5] visitor 0x18064cc40; strings: CMapRootElement, CMapSelectionSet, RootSelectionSet, children, rootSelectionSet, world"
+  },
+  {
+   "addr": "0x18064cc40",
+   "name": "VmapUpdate_v6_to_v7_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v6->v7 step"
+  },
+  {
+   "addr": "0x18062a8f0",
+   "name": "VmapUpdate_v7_to_v8",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[6] visitor 0x18064d0a0; strings: CDmExtraVertexStream, CDmePolygonMeshDataStream, VertexPaintBlendParams, m_pVertexData, semanticName"
+  },
+  {
+   "addr": "0x18064d0a0",
+   "name": "VmapUpdate_v7_to_v8_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v7->v8 step"
+  },
+  {
+   "addr": "0x18062a9b0",
+   "name": "VmapUpdate_v8_to_v9",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[7] visitor 0x18064d420; strings: CImagePlaneNode, CManifestInstance, CMapCordon, CMapEntity, CMapGameDataNode, CMapGroup, CMapMesh, CMapPrefab, CMapTerrain, CMapTerrainCell"
+  },
+  {
+   "addr": "0x18064d420",
+   "name": "VmapUpdate_v8_to_v9_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v8->v9 step"
+  },
+  {
+   "addr": "0x18062aa70",
+   "name": "VmapUpdate_v9_to_v10",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[8] visitor 0x18064d810; strings: CMapEntity, CMapPrefab, CMapWorld, connections, connectionsData, entity_properties, variableOverrideKeys, variableOverrideNames, variableOverrideValues"
+  },
+  {
+   "addr": "0x18064d810",
+   "name": "VmapUpdate_v9_to_v10_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v9->v10 step"
+  },
+  {
+   "addr": "0x18062ab30",
+   "name": "VmapUpdate_v10_to_v11",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[9] visitor 0x180644600; strings: %d %d %d %d, CMapEntity, bouncescale, classname, entity_properties, light, light_directional, light_omni, light_sun"
+  },
+  {
+   "addr": "0x180644600",
+   "name": "VmapUpdate_v10_to_v11_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v10->v11 step"
+  },
+  {
+   "addr": "0x18062abf0",
+   "name": "VmapUpdate_v11_to_v12",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[10] visitor 0x180644a10; strings: .vmat, CMapEntity, classname, entity_properties, env_sky, skyname"
+  },
+  {
+   "addr": "0x180644a10",
+   "name": "VmapUpdate_v11_to_v12_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v11->v12 step"
+  },
+  {
+   "addr": "0x18062acb0",
+   "name": "VmapUpdate_v12_to_v13",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[11] visitor 0x180644c40; strings: %d %d %d, %d %d %d %d, CMapEntity, _light, brightness, classname, color, entity_properties, light_directional, light_omni"
+  },
+  {
+   "addr": "0x180644c40",
+   "name": "VmapUpdate_v12_to_v13_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v12->v13 step"
+  },
+  {
+   "addr": "0x18062ad70",
+   "name": "VmapUpdate_v13_to_v14",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[12] visitor 0x180645040; strings: CMapEntity, CMapRootElement, entity_properties, gridspacing, spawnFlags"
+  },
+  {
+   "addr": "0x180645040",
+   "name": "VmapUpdate_v13_to_v14_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v13->v14 step"
+  },
+  {
+   "addr": "0x18062ae30",
+   "name": "VmapUpdate_v14_to_v15",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[13] visitor 0x180645280; strings: CDmeDotaTileGrid, cellConfiguration, cellsNodeID"
+  },
+  {
+   "addr": "0x180645280",
+   "name": "VmapUpdate_v14_to_v15_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v14->v15 step"
+  },
+  {
+   "addr": "0x18062aef0",
+   "name": "VmapUpdate_v15_to_v16",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[14] visitor 0x180645710; strings: CMapGroupProxy, CMapTileProxy, nodeID, targetGroup, targetGroupNodeID, targetTileSet, targetTileSetNodeID"
+  },
+  {
+   "addr": "0x180645710",
+   "name": "VmapUpdate_v15_to_v16_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v15->v16 step"
+  },
+  {
+   "addr": "0x18062afb0",
+   "name": "VmapUpdate_v16_to_v17",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[15] visitor 0x180645a00; strings: CDmeDotaTileGrid, CDmePolygonMeshDataStream, VertexPaintTintColor, baseLayer, blendColor, defaultLayer, semanticName"
+  },
+  {
+   "addr": "0x180645a00",
+   "name": "VmapUpdate_v16_to_v17_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v16->v17 step"
+  },
+  {
+   "addr": "0x18062b070",
+   "name": "VmapUpdate_v17_to_v18",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[16] visitor 0x180645ea0; strings: CDmeDotaTileGrid, blendMaxPathOpacity, blendTransition, blendTransitionAndPath"
+  },
+  {
+   "addr": "0x180645ea0",
+   "name": "VmapUpdate_v17_to_v18_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v17->v18 step"
+  },
+  {
+   "addr": "0x180642aa0",
+   "name": "VmapUpdate_v18_to_v19",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[17]; strings: world"
+  },
+  {
+   "addr": "0x18062b130",
+   "name": "VmapUpdate_v19_to_v20",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[18] visitor 0x1806460d0; strings: CMapEntity, box_maxs, box_mins, boxproject_maxs, boxproject_mins, classname, entity_properties, env_cubemap_box"
+  },
+  {
+   "addr": "0x1806460d0",
+   "name": "VmapUpdate_v19_to_v20_EnvCubemapBoxKeys",
+   "kind": "f",
+   "note": "per-element visitor of the v19->v20 step"
+  },
+  {
+   "addr": "0x180642f50",
+   "name": "VmapUpdate_v20_to_v21",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[19]; strings: CMapProxyInstance, hiddenFlags, nodes, visbility"
+  },
+  {
+   "addr": "0x180643170",
+   "name": "VmapUpdate_v21_to_v22",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[20]; strings: children, world"
+  },
+  {
+   "addr": "0x18062b1f0",
+   "name": "VmapUpdate_v22_to_v23",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[21] visitor 0x1806462a0; strings: %s:%s, CMapVariableSet, variableSubTypes, variableTypeNames, variableTypes"
+  },
+  {
+   "addr": "0x1806462a0",
+   "name": "VmapUpdate_v22_to_v23_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v22->v23 step"
+  },
+  {
+   "addr": "0x18062b2b0",
+   "name": "VmapUpdate_v23_to_v24",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[22] visitor 0x180646630; strings: CMapEntity, castshadows, classname, entity_properties, fog_lighting, light_environment, light_omni, light_ortho, light_spot, volumefogenabled"
+  },
+  {
+   "addr": "0x180646630",
+   "name": "VmapUpdate_v23_to_v24_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v23->v24 step"
+  },
+  {
+   "addr": "0x18062b370",
+   "name": "VmapUpdate_v24_to_v25",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[23] visitor 0x180646990; strings: CMapEntity, classname, entity_properties, info_particle_system, snapshot_file, vsnap"
+  },
+  {
+   "addr": "0x180646990",
+   "name": "VmapUpdate_v24_to_v25_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v24->v25 step"
+  },
+  {
+   "addr": "0x18062b430",
+   "name": "VmapUpdate_v25_to_v26",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[24] visitor 0x180646bb0; strings: CMapEntity, CMapPrefab, CMapWorld, connectionsData, targetType"
+  },
+  {
+   "addr": "0x180646bb0",
+   "name": "VmapUpdate_v25_to_v26_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v25->v26 step"
+  },
+  {
+   "addr": "0x18062b4f0",
+   "name": "VmapUpdate_v26_to_v27",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[25] visitor 0x180646e70; strings: CMapEntity, ambientcolor2, ambientcolor3, classname, ent_dota_lightinfo, entity_properties, env_global_light, shadow_color_day, shadow_color_night, shadow_secondary_color_day"
+  },
+  {
+   "addr": "0x180646e70",
+   "name": "VmapUpdate_v26_to_v27_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v26->v27 step"
+  },
+  {
+   "addr": "0x180643560",
+   "name": "VmapUpdate_v27_to_v28",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[26]; strings: "
+  },
+  {
+   "addr": "0x18062b5b0",
+   "name": "VmapUpdate_v28_to_v29",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[27] visitor 0x1806470c0; strings: CMapMesh, physicsSimplificationError, physicsSimplificationOverride"
+  },
+  {
+   "addr": "0x1806470c0",
+   "name": "VmapUpdate_v28_to_v29_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v28->v29 step"
+  },
+  {
+   "addr": "0x18062b670",
+   "name": "VmapUpdate_v29_to_v30",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[28] visitor 0x180647280; strings: CMapCable, CMapPath, CMapPathNode, CTrajectoryPath, CTrajectoryPathNode, autoTime, auto_time, cable_static, classname, constrainVelocity"
+  },
+  {
+   "addr": "0x180647280",
+   "name": "VmapUpdate_v29_to_v30_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v29->v30 step"
+  },
+  {
+   "addr": "0x18062b730",
+   "name": "VmapUpdate_v30_to_v31",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[29] visitor 0x180648630; strings: CMapMesh, CMapMeshBase, CMapStaticOverlay, CMapTileMesh, disableShadows, disableShadows2"
+  },
+  {
+   "addr": "0x180648630",
+   "name": "VmapUpdate_v30_to_v31_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v30->v31 step"
+  },
+  {
+   "addr": "0x18062b7f0",
+   "name": "VmapUpdate_v31_to_v32",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[30] visitor 0x1806488f0; strings: CMapEntity, cannotgravitygrab, cannotgravitypunt, classname, enablemotionongravitygrab, enableuseoutput, entity_properties, func_physbox, spawnflags"
+  },
+  {
+   "addr": "0x1806488f0",
+   "name": "VmapUpdate_v31_to_v32_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v31->v32 step"
+  },
+  {
+   "addr": "0x18062b8b0",
+   "name": "VmapUpdate_v32_to_v33",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[31] visitor 0x180648c90; strings: CMapEntity, cannotgravitygrab, classname, disablemultiplegravitygrab, enablemotionongravitygrab, enableuseoutput, entity_properties, gravity_grab_priority, gravitygrabignoremassandsize, spawnflags"
+  },
+  {
+   "addr": "0x180648c90",
+   "name": "VmapUpdate_v32_to_v33_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v32->v33 step"
+  },
+  {
+   "addr": "0x18062b970",
+   "name": "VmapUpdate_v33_to_v34",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[32] visitor 0x180649280; strings: CMapEntity, cannotgravitygrab, classname, disablemultiplegravitygrab, enablemotionongravitygrab, enableuseoutput, entity_properties, gravity_grab_priority, gravitygrabignoremassandsize, spawnflags"
+  },
+  {
+   "addr": "0x180649280",
+   "name": "VmapUpdate_v33_to_v34_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v33->v34 step"
+  },
+  {
+   "addr": "0x18062ba30",
+   "name": "VmapUpdate_v34_to_v35",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[33] visitor 0x180649720; strings: CMapEntity, disableinlowquality, entity_properties"
+  },
+  {
+   "addr": "0x180649720",
+   "name": "VmapUpdate_v34_to_v35_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v34->v35 step"
+  },
+  {
+   "addr": "0x18062baf0",
+   "name": "VmapUpdate_v35_to_v36",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[34] visitor 0x1806498e0; strings: CMapEntity, can_override_npc_state, classname, continue_on_death, entity_properties, hide_debug_complaints, high_priority, no_interrupts, no_teleport_at_end, repeatable"
+  },
+  {
+   "addr": "0x1806498e0",
+   "name": "VmapUpdate_v35_to_v36_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v35->v36 step"
+  },
+  {
+   "addr": "0x18062bbb0",
+   "name": "VmapUpdate_v36_to_v37",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[35] visitor 0x180649ef0; strings: CMapEntity, classname, eFast, eMoveWithGait, eSlow, eTeleport, eWait, eWaitFacing, entity_properties, m_fMoveTo"
+  },
+  {
+   "addr": "0x180649ef0",
+   "name": "VmapUpdate_v36_to_v37_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v36->v37 step"
+  },
+  {
+   "addr": "0x18062bc70",
+   "name": "VmapUpdate_v37_to_v38",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[36] visitor 0x18064a100; strings: %d %d %d %d, attenuation0, attenuation1, attenuation2, brightness, brightnessscale, classname, color, entity_properties, light_spot"
+  },
+  {
+   "addr": "0x18064a100",
+   "name": "VmapUpdate_v37_to_v38_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v37->v38 step"
+  },
+  {
+   "addr": "0x180643af0",
+   "name": "VmapUpdate_v38_to_v39",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[37] (runs for files <= v38): worldspawn entity_properties gets targetname 'prefab_root' and prefab_has_runtime_entity_by_default; CMapWorld/DmeConnectionData targetName fixups; decompiled. resourcecompiler counterpart MapDoc_UpgradeTo38 (180d7c3f0)"
+  },
+  {
+   "addr": "0x18062bd30",
+   "name": "VmapUpdate_v39_to_v40",
+   "kind": "f",
+   "note": "g_VmapUpdateSteps[38] visitor 0x18064c300; strings: CMapPathNode, classname, entity_properties, node_name, pathNodeName, path_node_particle_rope"
+  },
+  {
+   "addr": "0x18064c300",
+   "name": "VmapUpdate_v39_to_v40_Visitor",
+   "kind": "f",
+   "note": "per-element visitor of the v39->v40 step"
+  },
+  {
+   "addr": "0x18097fc00",
+   "name": "CMapFileManager::LoadFile",
+   "kind": "f",
+   "note": "(index): copies from an already loaded reference (CopyMapDataFromReference) else g_pDataModel RestoreFromFile (vf 0x190); rejects .vmf ('Do not load vmf files in hammer'); root must IsA CMapRootElement with a world; warns when the header format is not 'vmap'; decompiled"
+  },
+  {
+   "addr": "0x180980a00",
+   "name": "CMapFileManager::SaveFile",
+   "kind": "f",
+   "note": "(ref, encoding 0 binary/1 text, pathOverride, arg): content-relative path override, WriteDmxFile, marks saved serial (+0x28 = +0x20); decompiled"
+  },
+  {
+   "addr": "0x180981ad0",
+   "name": "CMapFileManager::WriteDmxFile",
+   "kind": "f",
+   "note": "owner->vf0 PreSave, create dirs, g_pDataModel SaveToFile(path, 0, 'keyvalues2'|'binary', 'vmap', root) (vf 0x188), owner->vf1 PostSave; returns 2 when the written file is >= 2 GiB; decompiled"
+  },
+  {
+   "addr": "0x18097faa0",
+   "name": "CMapFileManager::OpenReference",
+   "kind": "f",
+   "note": "(fileRef, path): find or add the file entry, LoadFile, else drop the entry; called by Step_LoadingMap, Step_LoadingPrefab, smart props, tile sets; decompiled"
+  },
+  {
+   "addr": "0x180980cf0",
+   "name": "CMapFileManager::ReloadFile",
+   "kind": "f",
+   "note": "'Updating references to file', destroys loaded copies then LoadFile again; decompiled"
+  },
+  {
+   "addr": "0x18097e690",
+   "name": "CMapFileManager::FindFile",
+   "kind": "f",
+   "note": "(path) -> entry index; inferred from OpenReference"
+  },
+  {
+   "addr": "0x18097e2c0",
+   "name": "CMapFileManager::AddFile",
+   "kind": "f",
+   "note": "(path) -> new entry index; inferred from OpenReference"
+  },
+  {
+   "addr": "0x18097f9a0",
+   "name": "CMapFileManager::IsModified",
+   "kind": "f",
+   "note": "used by the save-all loop to skip unchanged references; inferred"
+  },
+  {
+   "addr": "0x18097f410",
+   "name": "CMapFileManager::GetFilePath",
+   "kind": "f",
+   "note": "(ref, out CUtlString); inferred"
+  },
+  {
+   "addr": "0x180890c90",
+   "name": "CMapDoc_SaveReferenceAs",
+   "kind": "f",
+   "note": "(fileRef, encoding, path) -> CMapFileManager::SaveFile; SaveAsText calls it with encoding 1; decompiled"
+  },
+  {
+   "addr": "0x180163b80",
+   "name": "Hammer_SaveMapFiles",
+   "kind": "f",
+   "note": "collects modified references, autosave bookkeeping (1814950c0), P4 auto-checkout dialog, then CMapFileManager::SaveFile per file; string evidence"
+  },
+  {
+   "addr": "0x180128600",
+   "name": "CHammerApp_AutosaveTick",
+   "kind": "f",
+   "note": "runs the tools autosave manager (181497950) and logs 'Autosave took %llums'; decompiled"
+  },
+  {
+   "addr": "0x18087f610",
+   "name": "CMapDoc_CreatePrefabMapFromNodes",
+   "kind": "f",
+   "note": "creates a CMapPrefab (mapdoc.cpp:0x1063), moves nodes into a new map document and saves it through CMapFileManager; inferred"
+  },
+  {
+   "addr": "0x18099a200",
+   "name": "CMapPrefab::LoadTargetMap",
+   "kind": "f",
+   "note": "Step_LoadingPrefab: skipped when already loaded (+0x5c8), empty targetMapPath (+0x570), or nested without loadIfNested (+0x582); OpenReference(prefab+0x568, path) with maps/error.vmap fallback; decompiled"
+  },
+  {
+   "addr": "0x1824d9538",
+   "name": "g_pMapNodeFactoryList",
+   "kind": "l",
+   "note": "data: singly-linked list of {descFn, next} pushed by static initialisers (173 refs)"
+  },
+  {
+   "addr": "0x18099d070",
+   "name": "CMapNodeFactory::BuildRegistry",
+   "kind": "f",
+   "note": "walks g_pMapNodeFactoryList once, dedups by type token, resolves each descriptor's parent (+0x10 token -> +0x20 pointer); decompiled"
+  },
+  {
+   "addr": "0x18099ce70",
+   "name": "CMapNodeFactoryDesc::Init",
+   "kind": "f",
+   "note": "(desc, type token, parent token, createFn): +0 type, +0x10 parent, +0x40 createFn, +0x50 display name; decompiled"
+  },
+  {
+   "addr": "0x18099d7d0",
+   "name": "CMapNodeFactoryDesc::SetDisplayName",
+   "kind": "f",
+   "note": "+0x50 = name (CMapPath: 'Path'); decompiled"
+  },
+  {
+   "addr": "0x18099cf60",
+   "name": "CMapNodeFactoryDesc::AddTag",
+   "kind": "f",
+   "note": "appends an int to +0x58 count/+0x5c list; inferred"
+  },
+  {
+   "addr": "0x18081a760",
+   "name": "MapNodeFactoryDesc_CMapPath",
+   "kind": "f",
+   "note": "static descriptor: type CMapPath, parent CMapEntity, create 1808186d0, name 'Path', tag 10; decompiled"
+  },
+  {
+   "addr": "0x1808186d0",
+   "name": "CMapPath_FactoryCreate",
+   "kind": "f",
+   "note": "g_pDataModel CreateElement(CMapPath symbol, name, fileId), IsA check, 18086a910 init; decompiled"
+  },
+  {
+   "addr": "0x1814d6f50",
+   "name": "MakeLowercaseStringToken",
+   "kind": "f",
+   "note": "lower-cases then hashes a name into a 16-byte token (node factory type keys); inferred"
+  },
+  {
+   "addr": "0x1809f1860",
+   "name": "CHammerClipboard::DeletingDestructor",
+   "kind": "f",
+   "note": "vf0, size 0x50; decompiled"
+  },
+  {
+   "addr": "0x1809f1e10",
+   "name": "CHammerClipboard::SetData",
+   "kind": "f",
+   "note": "vf2(selection, sourceWorld, bounds[0x30]): stores bounds at +8..+0x34, source world handle +0x40 (must be CMapWorld), copies the selection into a private clipboard world (+0x3c, created lazily via 18092ae40 in fileId +0x44); decompiled"
+  },
+  {
+   "addr": "0x1809f1930",
+   "name": "CHammerClipboard_AddNode",
+   "kind": "f",
+   "note": "creates the clipboard world if needed (marks +0x364), then world->AddChild(node); decompiled"
+  },
+  {
+   "addr": "0x1808888b0",
+   "name": "CMapDoc::Paste",
+   "kind": "f",
+   "note": "calls 18088a790 (the 'Paste' undo scope); xref evidence"
+  },
+  {
+   "addr": "0x18088a790",
+   "name": "CMapDoc_PasteFromClipboard",
+   "kind": "f",
+   "note": "'Paste' undo; 'Clipboard does not contain any objects that can be pasted into the map.'; string evidence"
+  },
+  {
+   "addr": "0x18088b7b0",
+   "name": "CMapDoc::PasteSpecial",
+   "kind": "f",
+   "note": "'Paste Special'; string evidence"
+  },
+  {
+   "addr": "0x180133ca0",
+   "name": "CHammerEditorSession::OpenDocument",
+   "kind": "f",
+   "note": "vf6(path): 'Begin loading file', 'Importing %s' for VMF through CVMFtoVMAP (181531350), 'Failed to open document'; string evidence"
+  },
+  {
+   "addr": "0x181531350",
+   "name": "CVMFtoVMAP::ConvertFile",
+   "kind": "f",
+   "note": "VMF import entry: builds the map document, 'Failed to construct map document from provided vmf data.'; string evidence"
+  },
+  {
+   "addr": "0x181531730",
+   "name": "CVMFtoVMAP::ConvertTopLevel",
+   "kind": "f",
+   "note": "requires versioninfo, viewsettings, cameras, visgroups, world; string evidence"
+  },
+  {
+   "addr": "0x180851dc0",
+   "name": "CMapNode::OnElementUnserialized",
+   "kind": "f",
+   "note": "vf6 (vtable 18175b2c8 +0x30); base thunk 180869380 rebuilds the children list keeping only same-file CMapNode children (+0x58 file id); CMapWeightedGroup converts an old int 'selectionWeight' to float; CVisibilityMgr re-validates nodes/hiddenFlags; [D]"
+  },
+  {
+   "addr": "0x1809eb2a0",
+   "name": "CMapPoint::GetLocalTransformVariant21",
+   "kind": "f",
+   "note": "vf21 (vtable 18175b2c8 +0xa8); (existing) CMapPoint 21-23; [D]"
+  },
+  {
+   "addr": "0x1809eb2d0",
+   "name": "CMapPoint::GetLocalTransformVariant22",
+   "kind": "f",
+   "note": "vf22 (vtable 18175b2c8 +0xb0); (existing); [D]"
+  },
+  {
+   "addr": "0x1809eb320",
+   "name": "CMapPoint::GetLocalTransformVariant23",
+   "kind": "f",
+   "note": "vf23 (vtable 18175b2c8 +0xb8); (existing); [D]"
+  },
+  {
+   "addr": "0x180856de0",
+   "name": "CMapNode::TransformFromRecord",
+   "kind": "f",
+   "note": "vf26 (vtable 18175b2c8 +0xd0); (existing); [I]"
+  },
+  {
+   "addr": "0x18084f630",
+   "name": "CMapNode::GetEntityLumpName",
+   "kind": "f",
+   "note": "vf40/41 (vtable 18175b2c8 +0x140); base clears, false; CMapGameDataNode uses the class's create_entity_template_lumps; CMapSpawnGroup 'map_sg_%s'; CMapWorldLayer 'world_layer_%s'; [D]"
+  },
+  {
+   "addr": "0x18084fb10",
+   "name": "CMapNode::BroadcastKeyValue",
+   "kind": "f",
+   "note": "vf65 (vtable 18175b2c8 +0x208); base recurses into CMapNode children (vf65); CMapEntity override handles the key itself (512-char buffer); [I]"
+  },
+  {
+   "addr": "0x18084fbc0",
+   "name": "CMapNode::RemapReferences",
+   "kind": "f",
+   "note": "vf66 (vtable 18175b2c8 +0x210); each node reference (+0x2d8) whose id the remap table holds gets the new referenceID; RC CMapNode_RemapReferences vf 0x210; [D/RC]"
+  },
+  {
+   "addr": "0x18084ffc0",
+   "name": "CMapNode::OnAddedToDocument",
+   "kind": "f",
+   "note": "vf71 (vtable 18175b2c8 +0x238); CMapDoc_AttachLoadedNodes 0x18088c530 adds the node to doc +0x160, calls vf71(doc), then doc+0x730 and 180894ca0; base attaches the scene objects (+0x220); [D]"
+  },
+  {
+   "addr": "0x1808500c0",
+   "name": "CMapNode::OnRemovedFromDocument",
+   "kind": "f",
+   "note": "vf72 (vtable 18175b2c8 +0x240); CMapDoc_DetachNode 0x180887ef0 removes it from doc +0x160, calls vf72(doc), then the selection manager and doc+0x730; base detaches scene objects (+0x220); [D]"
+  },
+  {
+   "addr": "0x1808500f0",
+   "name": "CMapNode::CloneFixupPass2",
+   "kind": "f",
+   "note": "vf76 (vtable 18175b2c8 +0x260); CMapDoc_CloneObjects 0x18087cf50 ('CloneObjects' undo bracket) calls it after the copies exist; base recurses child by child with the old->new node map; entity re-targets path_corner/path_track/info_blob_spit_path; [D]"
+  },
+  {
+   "addr": "0x1808502e0",
+   "name": "CMapNode::CloneFixupPass1",
+   "kind": "f",
+   "note": "vf77 (vtable 18175b2c8 +0x268); CMapDoc_CloneObjects calls it on every clone with its source and the target world; base recurses with the node map; DotaTileGrid copies its grid; [D]"
+  },
+  {
+   "addr": "0x1808504d0",
+   "name": "CMapNode::OnPastedFrom",
+   "kind": "f",
+   "note": "vf78 (vtable 18175b2c8 +0x270); CMapDoc_PasteNodes 0x18088ad30 ('Cannot paste an instance inside of itself.') calls it per pasted node with its clipboard source; base pairs children by index and recurses; entity checks 'info_node'; [D]"
+  },
+  {
+   "addr": "0x1808505f0",
+   "name": "CMapNode::OnPastedFromPass2",
+   "kind": "f",
+   "note": "vf79 (vtable 18175b2c8 +0x278); the same paste worker calls it after vf78, then records undo; base pairs children by index; entity checks 'info_node'; [D]"
+  },
+  {
+   "addr": "0x180850740",
+   "name": "CMapNode::ForEachHelper_vf26",
+   "kind": "f",
+   "note": "vf80 (vtable 18175b2c8 +0x280); base: every helper (+0x180/+0x188) gets helper vf26 (0xd0); no override; [D]"
+  },
+  {
+   "addr": "0x1808507c0",
+   "name": "CMapNode::SetHeldByUndoHistory",
+   "kind": "f",
+   "note": "vf81 (vtable 18175b2c8 +0x288); +0x37a = flag, recursively into children; called by IUndoable::SetHeldByUndoHistory (180856180); [D]"
+  },
+  {
+   "addr": "0x1808508f0",
+   "name": "CMapNode::OnChildAddedOrRemoved",
+   "kind": "f",
+   "note": "vf83 and vf84 share this body (vtable 18175b2c8 +0x298/+0x2a0): helpers vf21 (0xa8); CMapNode::SetParent calls newParent->vf83(child) and oldParent->vf84(child); [D]"
+  },
+  {
+   "addr": "0x180850940",
+   "name": "CMapNode::InvalidateGeometry",
+   "kind": "f",
+   "note": "vf87 (vtable 18175b2c8 +0x2b8); helpers vf20 (0xa0); +0x118 state = 1, parent chain and instance referrers marked (1808670d0); mesh: polymesh invalidate when arg 0; SmartProp re-evaluates; [D]"
+  },
+  {
+   "addr": "0x180850c80",
+   "name": "CMapNode::OnMaterialsChanged",
+   "kind": "f",
+   "note": "vf88 (vtable 18175b2c8 +0x2c0); helpers vf28 (0xe0) then doc->180887380 (+0x658 renderer refresh); SmartProp/TerrainDetail/TileMesh extend; [I]"
+  },
+  {
+   "addr": "0x180850d20",
+   "name": "CMapNode::OnResourceChanged",
+   "kind": "f",
+   "note": "vf89 (vtable 18175b2c8 +0x2c8); helpers vf29 (0xe8) then the same doc refresh; instances walk their target; [I]"
+  },
+  {
+   "addr": "0x180850ec0",
+   "name": "CMapNode::GetBounds",
+   "kind": "f",
+   "note": "vf91 (vtable 18175b2c8 +0x2d8); base: if local bounds (+0x14c/+0x158) valid, transform them by xform*local (180bf88a0, 180bfc8d0); mesh/deformer compute their own; [D]"
+  },
+  {
+   "addr": "0x180850f60",
+   "name": "CMapNode::OnActivate",
+   "kind": "f",
+   "note": "vf93 (vtable 18175b2c8 +0x2e8); CToolSelection Cmd_ActivateObject (0x1803a6d50) and the view (0x18016fd50) call it; the list it fills becomes the selection; base adds the node itself, CMapDeformerLattice adds its control points; [D]"
+  },
+  {
+   "addr": "0x180851060",
+   "name": "CMapNode::GetSelectionRoot",
+   "kind": "f",
+   "note": "vf94 (vtable 18175b2c8 +0x2f0); null unless selectable (+0x371); walks up the parent chain (+0x198) to the node the click selects; MeshLocator returns this, TileObject 0, ProxyInstance climbs proxy chains; [D]"
+  },
+  {
+   "addr": "0x1808515c0",
+   "name": "CMapNode::OnDescendantChanged",
+   "kind": "f",
+   "note": "vf100 (vtable 18175b2c8 +0x320); base forwards to helpers (vf34); called by vf16 OnTransformChanged on the parent; prefab reacts to CMapPrefabVariableLocator children, ChoreoAnchor to its locators ('TargetEntry'); [D]"
+  },
+  {
+   "addr": "0x180851630",
+   "name": "CMapNode::HasIsoSurfaceAncestor",
+   "kind": "f",
+   "note": "vf101 (vtable 18175b2c8 +0x328); base asks the parent (+0x198) recursively; CMapIsoSurface true; [D]"
+  },
+  {
+   "addr": "0x1808517e0",
+   "name": "CMapNode::SetOriginAndAngles",
+   "kind": "f",
+   "note": "vf106 (vtable 18175b2c8 +0x350); CMapPoint origin + angles, helpers vf12/vf13, then vf16(3); RC 'collapse group's origin and angles through vf 0x350'; [D/RC]"
+  },
+  {
+   "addr": "0x180851880",
+   "name": "CMapNode::PassesVisibilityFilter",
+   "kind": "f",
+   "note": "vf107 (vtable 18175b2c8 +0x358); force_hidden (+0x366) fails; vf129 under bits 1/5/(4 w/o 0); editorOnly (vf136 or +0x365) under bits 1/2/(4 w/o 0); bit 10 needs vf130, bit 9 fails on vf42, bit 3 needs vf135; then, unless vf128, any ancestor that is an instance target fails. RC CMapNode_PassesFilter; [D/RC]"
+  },
+  {
+   "addr": "0x18080c8d0",
+   "name": "CMapNode::IsNotSelectable",
+   "kind": "f",
+   "note": "vf115 (vtable 18175b2c8 +0x398); !vf117(); no override; [D]"
+  },
+  {
+   "addr": "0x18080c8f0",
+   "name": "CMapNode::IsSelectable",
+   "kind": "f",
+   "note": "vf117/118 (vtable 18175b2c8 +0x3a8); base = vf51; MeshLocator/PathLocator false; ChoreoAnchorLocator also needs its anchor; [D]"
+  },
+  {
+   "addr": "0x1808519e0",
+   "name": "CMapNode::GetClassName",
+   "kind": "f",
+   "note": "vf119 (vtable 18175b2c8 +0x3b8); base 'MAPCLASS_ERROR'; each class returns its class-name string (e.g. CMapBox); [D]"
+  },
+  {
+   "addr": "0x1808519f0",
+   "name": "CMapNode::GetClassToken",
+   "kind": "f",
+   "note": "vf121/122 (vtable 18175b2c8 +0x3c8); lazy static MakeLowercaseStringToken(class name) object (CMapNodeFactory token); vf122 shares the body in every class; [D]"
+  },
+  {
+   "addr": "0x180851a90",
+   "name": "CMapNode::CopyFrom",
+   "kind": "f",
+   "note": "vf123 (vtable 18175b2c8 +0x3d8); copies transform (+0xa0..+0xc0), properties and children per flags; IUndoable::CopyFrom (180855fb0) calls it with 1; RC CMapMesh_CopyFrom vf 0x3d8; [D/RC]"
+  },
+  {
+   "addr": "0x180851dd0",
+   "name": "CMapNode::PreSave",
+   "kind": "f",
+   "note": "vf125 (vtable 18175b2c8 +0x3e8); walks vf29 property list into the element's attributes; GameDataNode writes KV3 'nestedKeys'; instances skip unless vf271; [D]"
+  },
+  {
+   "addr": "0x180852140",
+   "name": "CMapNode::PostSave",
+   "kind": "f",
+   "note": "vf126 (vtable 18175b2c8 +0x3f0); recurses children; GameDataNode removes 'nestedKeys' (180868d90); [D]"
+  },
+  {
+   "addr": "0x180852430",
+   "name": "CMapNode::PostLoad",
+   "kind": "f",
+   "note": "vf127 (vtable 18175b2c8 +0x3f8); sets +0x39c, applies vf29's list, 'nodeData', 'Stack depth limit hit (%d)'; entity parses 'origin'/'angles' keys; RC CMapNode_LoadEmbeddedProperties; [D/RC]"
+  },
+  {
+   "addr": "0x180852720",
+   "name": "CMapNode::IntersectRay",
+   "kind": "f",
+   "note": "vf132 (vtable 18175b2c8 +0x420); base: 180c38f30 on +0x134/+0x140 extents; entity iterates helpers; [I]"
+  },
+  {
+   "addr": "0x180852790",
+   "name": "CMapNode::CanScale",
+   "kind": "f",
+   "note": "vf137 (vtable 18175b2c8 +0x448); base false if any helper's vf53 (CEditBoxHelper/CRectangleHelper); WorkplaneMarker false; [D]"
+  },
+  {
+   "addr": "0x180852810",
+   "name": "CMapNode::HasEditableBounds",
+   "kind": "f",
+   "note": "vf138 (vtable 18175b2c8 +0x450); any helper vf39 (CEditBoxHelper); groups/meshes/instances true; locators false; entity: children or helpers; [D]"
+  },
+  {
+   "addr": "0x180852890",
+   "name": "CMapNode::AutoUpdateOriginFromPivot",
+   "kind": "f",
+   "note": "vf139 (vtable 18175b2c8 +0x458); any helper vf40; entity class flag 'auto_update_origin_from_pivot'; [D]"
+  },
+  {
+   "addr": "0x180852910",
+   "name": "CMapNode::UpdateOriginFromHelpers",
+   "kind": "f",
+   "note": "vf140 (vtable 18175b2c8 +0x460); each helper with vf39 && vf40 gets vf41(arg); entity re-centres via SetOrigin; groups jmp SetOrigin; [D]"
+  },
+  {
+   "addr": "0x1808529b0",
+   "name": "CMapNode::GetPivotPoint",
+   "kind": "f",
+   "note": "vf141 (vtable 18175b2c8 +0x468); first helper vf54 point, floor(x*8+0.5)/8; DeformerLattice bounds centre; [D]"
+  },
+  {
+   "addr": "0x180852b00",
+   "name": "CMapNode::GetTransformLockFlags",
+   "kind": "f",
+   "note": "vf144 (vtable 18175b2c8 +0x480); walks to the world (vf32) and reads lock state; 0 for terrain/ProxyInstance; physics pin/instances &3; [D]"
+  },
+  {
+   "addr": "0x18080c900",
+   "name": "CMapNode::IsVisible",
+   "kind": "f",
+   "note": "vf150 (vtable 18175b2c8 +0x4b0); returns visibility state +0x370; LatticeControlPointLocator asks its lattice; [D]"
+  },
+  {
+   "addr": "0x180852d20",
+   "name": "CMapNode::FindNodeByKeyValue",
+   "kind": "f",
+   "note": "vf156 (vtable 18175b2c8 +0x4e0); depth-first over CMapNode children; entity compares its key; CMapWorld answers 'targetname' from its name buckets; [D]"
+  },
+  {
+   "addr": "0x180852df0",
+   "name": "CMapNode::ApplyNameFixup",
+   "kind": "f",
+   "note": "vf157 (vtable 18175b2c8 +0x4e8); recurses children except worlds; CMapGameDataNode: entity_name_fixup_persist/_entname_fixup_prefix; CMapEntityIONode::ApplyNameFixup; [D]"
+  },
+  {
+   "addr": "0x180852ec0",
+   "name": "CMapNode::RenameTargetReferences",
+   "kind": "f",
+   "note": "vf158 (vtable 18175b2c8 +0x4f0); CMapGameDataNode::vf244 (a 'targetname' change) calls it on every referrer; base recurses into non-world children; CMapGameDataNode rewrites its target-typed class variables (+0x550 +0x30); [D]"
+  },
+  {
+   "addr": "0x180853000",
+   "name": "CMapNode::GetNodeIdPath",
+   "kind": "f",
+   "note": "vf161 (vtable 18175b2c8 +0x508); id path from +0x358 up the tree; PrefabSubInstance prepends its source; RC 'vf 0x508 id path'; [D/RC]"
+  },
+  {
+   "addr": "0x1808535e0",
+   "name": "CMapNode::ForEachHelper_vf35",
+   "kind": "f",
+   "note": "vf163 (vtable 18175b2c8 +0x518); helpers vf35 (0x118); mesh override; [D]"
+  },
+  {
+   "addr": "0x180853670",
+   "name": "CMapNode::CollectMaterials",
+   "kind": "f",
+   "note": "vf165 (vtable 18175b2c8 +0x528); recurses children; instances add the target; mesh adds face materials unless bShallow; [I]"
+  },
+  {
+   "addr": "0x180853790",
+   "name": "CMapNode::EnumerateResources",
+   "kind": "f",
+   "note": "vf167 (vtable 18175b2c8 +0x538); 0x180865530 calls it with a CMapResourceRegistrationProxy; base asks the helpers (vf52); mesh/cable add triangulated geometry and materials; GameDataNode adds class assets; TileMesh forwards to its instances; [D]"
+  },
+  {
+   "addr": "0x180853990",
+   "name": "CMapNode::CollectIdPaths",
+   "kind": "f",
+   "note": "vf171 (vtable 18175b2c8 +0x558); recurses children with id ints; instances also their target; [I]"
+  },
+  {
+   "addr": "0x180853c70",
+   "name": "CMapNode::BuildIdPathTable",
+   "kind": "f",
+   "note": "vf172 (vtable 18175b2c8 +0x560); same shape as vf171; [I]"
+  },
+  {
+   "addr": "0x180854190",
+   "name": "CMapNode::FindNodeByIdPath",
+   "kind": "f",
+   "note": "vf173 (vtable 18175b2c8 +0x568); walks the inline-0x16-int id path (+0x60 depth, +0x68 heap); instances follow the target; [D]"
+  },
+  {
+   "addr": "0x1808542a0",
+   "name": "CMapNode::ComputeBounds",
+   "kind": "f",
+   "note": "vf174 (vtable 18175b2c8 +0x570); children (vf174) union; mesh from its transform; path refresh vf 0x8b8; [D]"
+  },
+  {
+   "addr": "0x1808546c0",
+   "name": "CMapNode::CanSaveParticleSnapshot",
+   "kind": "f",
+   "note": "vf176 (vtable 18175b2c8 +0x580); helpers vf37; true Cable/Mesh/Path; PathNode asks its CMapPath; [D/RC]"
+  },
+  {
+   "addr": "0x180854740",
+   "name": "CMapNode::FillParticleSnapshot",
+   "kind": "f",
+   "note": "vf177 (vtable 18175b2c8 +0x588); helpers vf38; RC CMapMesh/CMapPath_FillParticleSnapshot vf 0x588; [D/RC]"
+  },
+  {
+   "addr": "0x180854830",
+   "name": "CMapNode::RefreshResources",
+   "kind": "f",
+   "note": "vf178 (vtable 18175b2c8 +0x590); recurses children; instance target; SmartProp sets +0x818|2; [I]"
+  },
+  {
+   "addr": "0x180854930",
+   "name": "CMapNode::GetDisplayName",
+   "kind": "f",
+   "note": "vf187 (vtable 18175b2c8 +0x5d8); base: class token name or vf122; entity 'Entity: %s' / ' <%s>' / 'Entity: Unknown'; locators 'Locator'; terrain '%s: %s'; [D]"
+  },
+  {
+   "addr": "0x18080c910",
+   "name": "CMapNode::GetParent",
+   "kind": "f",
+   "note": "vf192 (vtable 18175b2c8 +0x600); (existing); [D]"
+  },
+  {
+   "addr": "0x180854990",
+   "name": "CMapNode::SetVisibilityState",
+   "kind": "f",
+   "note": "vf193 (vtable 18175b2c8 +0x608); +0x370; renderables +0x220 enable; vf236(1), parent marked, vf235, vf237(3); RC 'stored through vf 0x608 at +0x370'; [D/RC]"
+  },
+  {
+   "addr": "0x180854b30",
+   "name": "CMapNode::GetTintColor",
+   "kind": "f",
+   "note": "vf195 (vtable 18175b2c8 +0x618); base 0xffffffff; entity +0x1828 flag; instance +0x564; RC CMapPathNode::vf195 color_tint; [D/RC]"
+  },
+  {
+   "addr": "0x180854b40",
+   "name": "CMapNode::GetDisplayColor",
+   "kind": "f",
+   "note": "vf197 (vtable 18175b2c8 +0x628); base 0xffdcdcdc; entity 0xff000000 / class colour; [D]"
+  },
+  {
+   "addr": "0x180854b50",
+   "name": "CMapNode::ForEachHelper_vf18",
+   "kind": "f",
+   "note": "vf198 (vtable 18175b2c8 +0x630); helpers vf18 (0x90); no override; [D]"
+  },
+  {
+   "addr": "0x180854ba0",
+   "name": "CMapNode::SetChildrenEditorFlag",
+   "kind": "f",
+   "note": "vf199 (vtable 18175b2c8 +0x638); recurses children; TileMesh compares 180864bf0 before/after; [I]"
+  },
+  {
+   "addr": "0x180854ca0",
+   "name": "CMapNode::ExportChildrenForBuilder",
+   "kind": "f",
+   "note": "vf201 (vtable 18175b2c8 +0x648); visible children's vf200 records; RC MapNode_ExportChildren; [RC]"
+  },
+  {
+   "addr": "0x180855070",
+   "name": "CMapNode::WriteAuxiliaryData",
+   "kind": "f",
+   "note": "vf205 (vtable 18175b2c8 +0x668); base uses +0x448 path and warns; CMapOpaqueDataBlob writes its blob (+0x498); [I]"
+  },
+  {
+   "addr": "0x18080cae0",
+   "name": "CMapNode::GetLightingOrigin",
+   "kind": "f",
+   "note": "vf206 (vtable 18175b2c8 +0x670); base FLT_MAX; entity/mesh/SmartProp look up the vf207 entity in the world; [D]"
+  },
+  {
+   "addr": "0x180855330",
+   "name": "CMapNode::ExportEntityKeys",
+   "kind": "f",
+   "note": "vf217 (vtable 18175b2c8 +0x6c8); base 180b6cbf0(kv, this, 0) then helpers vf36; entity adds 'editor_only'..; cable 'rendercolor' '%i %i %i' (RC CMapCable::vf217); [D/RC]"
+  },
+  {
+   "addr": "0x1808553b0",
+   "name": "CMapNode::FreeExportStrings",
+   "kind": "f",
+   "note": "vf220 (vtable 18175b2c8 +0x6e0); frees a CUtlString vector; cable override; [D]"
+  },
+  {
+   "addr": "0x180855480",
+   "name": "CMapNode::SetRenderAttribute",
+   "kind": "f",
+   "note": "vf225 (vtable 18175b2c8 +0x708); scene object set +0x220 (181420c70) and helpers vf57; [D]"
+  },
+  {
+   "addr": "0x180855510",
+   "name": "CMapNode::GetHelperIconScale",
+   "kind": "f",
+   "note": "vf226 (vtable 18175b2c8 +0x710); base 16.0f; CMapPathNode its own constant; [D]"
+  },
+  {
+   "addr": "0x180855520",
+   "name": "CMapNode::CollectRenderables",
+   "kind": "f",
+   "note": "vf227 (vtable 18175b2c8 +0x718); visible (+0x370) and not vf42; instance/tile/SmartProp variants; [D]"
+  },
+  {
+   "addr": "0x180855c30",
+   "name": "CMapNode::IsRenderEnabled",
+   "kind": "f",
+   "note": "vf228 (vtable 18175b2c8 +0x720); +0x378 then doc +0x67c bits; StaticOverlay false; [D]"
+  },
+  {
+   "addr": "0x180855d90",
+   "name": "CMapNode::ForEachHelper_vf25",
+   "kind": "f",
+   "note": "vf234 (vtable 18175b2c8 +0x750); helpers vf25 (0xc8); ChoreoAnchor also its children; [D]"
+  },
+  {
+   "addr": "0x180855df0",
+   "name": "CMapNode::UpdateRenderState",
+   "kind": "f",
+   "note": "vf235 (vtable 18175b2c8 +0x758); if vf228: finds the world ancestor and refreshes; instance/SmartProp extend; [D]"
+  },
+  {
+   "addr": "0x180855ec0",
+   "name": "CMapNode::InvalidateRender",
+   "kind": "f",
+   "note": "vf236 (vtable 18175b2c8 +0x760); scene objects +0x220 dirty (181420500(...,0,0xff,flags)), helpers vf64; [D]"
+  },
+  {
+   "addr": "0x180855f40",
+   "name": "CMapNode::NotifyDocumentChanged",
+   "kind": "f",
+   "note": "vf237 (vtable 18175b2c8 +0x768); doc (vf159) -> 180887390(doc, this, flags); instances also their copies; [D]"
+  },
+  {
+   "addr": "0x1808568b0",
+   "name": "CMapNode::SaveMarkupAttributes",
+   "kind": "f",
+   "note": "vf245 (vtable 18175b2c8 +0x7a8); 'markupAttributes' KV3 block; deformers/ChoreoAnchorLocator add their fields; [D]"
+  },
+  {
+   "addr": "0x180856a50",
+   "name": "CMapNode::LoadMarkupAttributes",
+   "kind": "f",
+   "note": "vf246 (vtable 18175b2c8 +0x7b0); reads 'markupAttributes', 'Stack depth limit hit (%d)'; [D]"
+  },
+  {
+   "addr": "0x180856ba0",
+   "name": "CMapNode::GetClassStaticData",
+   "kind": "f",
+   "note": "vf249 (vtable 18175b2c8 +0x7c8); per-class static block right after the class-name pointer (e.g. 1821e3118 for CMapBox); [D]"
+  },
+  {
+   "addr": "0x180856ee0",
+   "name": "CMapNode::ApplyPropertyEdit",
+   "kind": "f",
+   "note": "vf251 (vtable 18175b2c8 +0x7d8); vf29 property list + vf247 tool attrs over a node list; [D]"
+  },
+  {
+   "addr": "0x180869380",
+   "name": "CMapNode_OnElementUnserializedImpl",
+   "kind": "f",
+   "note": "target of the CMapNode vf6 thunk 180851dc0: rebuilds the children element array keeping only CMapNode children from the same DmFileId (+0x58); decompiled"
+  },
+  {
+   "addr": "0x18085f930",
+   "name": "MapNode_Clone",
+   "kind": "f",
+   "note": "(node, flags): new node of the same class via the vf121 class token, then CopyFrom (vf123); IUndoable::Clone uses flags 3; decompiled"
+  },
+  {
+   "addr": "0x180855f80",
+   "name": "CMapNode_IUndoable::Clone",
+   "kind": "f",
+   "note": "IUndoable vtbl 18175bab0 slot 0 (subobject at node+0xc8): MapNode_Clone(node, 3); decompiled"
+  },
+  {
+   "addr": "0x180855fb0",
+   "name": "CMapNode_IUndoable::CopyFrom",
+   "kind": "f",
+   "note": "slot 1: node->vf123(src, 1); decompiled"
+  },
+  {
+   "addr": "0x180855fe0",
+   "name": "CMapNode_IUndoable::DeleteThis",
+   "kind": "f",
+   "note": "slot 2: releases the held DM handle (+0x3c0), g_pDataModel vf 0xa0 DestroyElement; decompiled"
+  },
+  {
+   "addr": "0x180856070",
+   "name": "CMapNode_IUndoable::AddRef",
+   "kind": "f",
+   "note": "slot 3: holds a DM handle to the node (+0x3c0); decompiled"
+  },
+  {
+   "addr": "0x180856120",
+   "name": "CMapNode_IUndoable::Release",
+   "kind": "f",
+   "note": "slot 4: count +0x3c4, drops the handle at 0; decompiled"
+  },
+  {
+   "addr": "0x180856180",
+   "name": "CMapNode_IUndoable::SetHeldByUndoHistory",
+   "kind": "f",
+   "note": "slot 5: node->vf81 (+0x37a flag, recursive); decompiled"
+  },
+  {
+   "addr": "0x1808561a0",
+   "name": "CMapNode_IUndoable::OnUndoApplied",
+   "kind": "f",
+   "note": "slot 6: doc re-attach 180869070, helpers vf24, vf250(1), vf16(0); decompiled"
+  },
+  {
+   "addr": "0x180856240",
+   "name": "CMapNode_IUndoable::ShouldRecord",
+   "kind": "f",
+   "note": "slot 7: node byte +0x364 == 0; decompiled"
+  },
+  {
+   "addr": "0x180856250",
+   "name": "CMapNode_IUndoable::GetParent",
+   "kind": "f",
+   "note": "slot 8: the parent's (+0x198) IUndoable; decompiled"
+  },
+  {
+   "addr": "0x180856270",
+   "name": "CMapNode_IUndoable::SetParent",
+   "kind": "f",
+   "note": "slot 9: dynamic_cast owner to CMapNode, owner->AddChild(node); decompiled"
+  },
+  {
+   "addr": "0x1808562c0",
+   "name": "CMapNode_IUndoable::OnNotRecorded",
+   "kind": "f",
+   "note": "slot 11: 180891230(node->vf160()) marks the doc modified; decompiled"
+  },
+  {
+   "addr": "0x18175bab0",
+   "name": "CMapNode_IUndoable::vftable",
+   "kind": "l",
+   "note": "13 slots; CMapNode's first secondary vtable (subobject +0xc8)"
+  },
+  {
+   "addr": "0x1809926a0",
+   "name": "CMapPrefab::OnBeingDestroyed",
+   "kind": "f",
+   "note": "CDmElement vf14 override (CMapPrefab, CMapTileObject): if +0x5c8 is loaded, CMapFileManager::CloseReference(prefab+0x568); decompiled"
+  },
+  {
+   "addr": "0x180980110",
+   "name": "CMapFileManager::CloseReference",
+   "kind": "f",
+   "note": "(mgr, ref): finds the entry holding ref, swap-removes its 0x20-byte record, drops the entry when empty (180980310), ref->vf6(0,3), destroys the loaded root and calls g_pDataModel vf 0x318 (unload file); decompiled"
+  },
+  {
+   "addr": "0x180864c00",
+   "name": "CMapNode_InstanceReferrerCount",
+   "kind": "f",
+   "note": "(node, kind): referrers through the 'target' attribute (g_pDataModel vf 0x3b8/0x2e0) counted by their vf 0x858 kind 0/1, 3 = sum; cached +0x388/+0x38c; decompiled; RC MapNode_ReferrerCount"
+  },
+  {
+   "addr": "0x1808670d0",
+   "name": "CMapNode_MarkDirtyUp",
+   "kind": "f",
+   "note": "(node, b): +0x118 = b+1 unless already 1, then the parent and the instance referrers; decompiled"
+  },
+  {
+   "addr": "0x1805bef80",
+   "name": "CDataModel::UpdateFormat",
+   "kind": "f",
+   "note": "CDataModel vf34: FindFormatUpdater (vf 0x180) -> Update with the arguments passed through; decompiled"
+  },
+  {
+   "addr": "0x1805c3280",
+   "name": "CDataModel::SetUndoEnabled",
+   "kind": "f",
+   "note": "vf63: CUndoManager (+0xf0) enable 18060ef60 / disable 18060ef00; disasm"
+  },
+  {
+   "addr": "0x1805c0660",
+   "name": "CDataModel::IsUndoEnabled",
+   "kind": "f",
+   "note": "vf64: byte +0x174 bit 3; disasm"
+  },
+  {
+   "addr": "0x1805c3530",
+   "name": "CDataModel::UndoEnabledForElement",
+   "kind": "f",
+   "note": "vf65: IsUndoEnabled && elem && elem fileId (+0x58) != -1; disasm"
+  },
+  {
+   "addr": "0x1805bb640",
+   "name": "CDataModel::CanUndo",
+   "kind": "f",
+   "note": "vf66 and vf67: CUndoManager 18060f290; disasm"
+  },
+  {
+   "addr": "0x1805bb630",
+   "name": "CDataModel::CanRedo",
+   "kind": "f",
+   "note": "vf68: CUndoManager 18060f280; disasm"
+  },
+  {
+   "addr": "0x1805c3440",
+   "name": "CDataModel::StartUndo",
+   "kind": "f",
+   "note": "vf69: CUndoManager::PushUndo; disasm"
+  },
+  {
+   "addr": "0x1805be8e0",
+   "name": "CDataModel::FinishUndo",
+   "kind": "f",
+   "note": "vf70: CUndoManager::PopUndo, then a notify; disasm"
+  },
+  {
+   "addr": "0x1805ba430",
+   "name": "CDataModel::AbortUndoableOperation",
+   "kind": "f",
+   "note": "vf71: inlined CUndoManager::Undo of the open stream; disasm"
+  },
+  {
+   "addr": "0x1805c34c0",
+   "name": "CDataModel::Undo",
+   "kind": "f",
+   "note": "vf75: if CanUndo; disasm"
+  },
+  {
+   "addr": "0x1805c1540",
+   "name": "CDataModel::Redo",
+   "kind": "f",
+   "note": "vf76: if CanRedo; disasm"
+  },
+  {
+   "addr": "0x1805bbaa0",
+   "name": "CDataModel::ClearRedo",
+   "kind": "f",
+   "note": "vf78: WipeRedo, 18060fdd0, +0x188 |= 0x10; disasm"
+  },
+  {
+   "addr": "0x1805bb070",
+   "name": "CDataModel::AddUndoElement",
+   "kind": "f",
+   "note": "vf82: CUndoManager::AddUndoElement; disasm"
+  },
+  {
+   "addr": "0x18060ef60",
+   "name": "CUndoManager::EnableUndo",
+   "kind": "f",
+   "note": "+0x84 |= 8; disasm"
+  },
+  {
+   "addr": "0x18060ef00",
+   "name": "CUndoManager::DisableUndo",
+   "kind": "f",
+   "note": "+0x84 &= ~8; disasm"
+  },
+  {
+   "addr": "0x18060f290",
+   "name": "CUndoManager::CanUndo",
+   "kind": "f",
+   "note": "called by CDataModel vf66/67/75; inferred"
+  },
+  {
+   "addr": "0x18060f280",
+   "name": "CUndoManager::CanRedo",
+   "kind": "f",
+   "note": "called by CDataModel vf68/76; inferred"
+  },
+  {
+   "addr": "0x1805c1580",
+   "name": "CUndoCreateElement::Redo",
+   "kind": "f",
+   "note": "IUndoElement slot 1 (also CUndoDestroyElement::Undo): recreates the element, then element vf12; disasm"
+  },
+  {
+   "addr": "0x1805c1610",
+   "name": "CUndoCreateElement::Undo",
+   "kind": "f",
+   "note": "IUndoElement slot 0 (also CUndoDestroyElement::Redo): destroys the element, element vf13; disasm"
+  },
+  {
+   "addr": "0x180614fb0",
+   "name": "CDmSerializerBinary::Unserialize",
+   "kind": "f",
+   "note": "vtbl 1816ca8b0 slot 6: (buf, encoding, encVersion, formatName, formatVersion, fileId, conflict, &root, ...); ends in g_pDataModel vf44 with formatName/formatVersion; decompiled"
+  },
+  {
+   "addr": "0x1805c4ea0",
+   "name": "CDataModel::UpdateUnserializedElements",
+   "kind": "f",
+   "note": "vf44: encoding-style names (binary_v, sfm_v, keyvalues2_v, keyvalues2_flat_v) go to the legacy updater (vf 0x178); otherwise FindFormatUpdater (vf 0x180)->slot +0x28 Update(ppRoot, formatVersion); decompiled"
+  },
+  {
+   "addr": "0x1805c1370",
+   "name": "CDataModel_ReadDmxHeader",
+   "kind": "f",
+   "note": "fills {encoding[64], encVersion, format[64], formatVersion} from '<!-- dmx encoding %s %d format %s %d -->'; used by Unserialize 1805c39e0; inferred from the record layout"
+  },
+  {
+   "addr": "0x18088ad30",
+   "name": "CMapDoc_PasteNodes",
+   "kind": "f",
+   "note": "paste worker ('Cannot paste an instance inside of itself.'); per pasted node calls vf78(src, ..) and vf79(src, ..); decompiled"
+  },
+  {
+   "addr": "0x18087cf50",
+   "name": "CMapDoc_CloneObjects",
+   "kind": "f",
+   "note": "StartUndo/FinishUndo 'CloneObjects'; per clone vf77(src, ..., &world) and vf76(clone, map, ...); decompiled"
+  },
+  {
+   "addr": "0x18088c530",
+   "name": "CMapDoc_AttachLoadedNodes",
+   "kind": "f",
+   "note": "adds each node to doc +0x160 set, node->vf71(doc), doc+0x730 add, 180894ca0; refs Hammer/ModelStateAutoConversionEntities; decompiled"
+  },
+  {
+   "addr": "0x180887ef0",
+   "name": "CMapDoc_DetachNode",
+   "kind": "f",
+   "note": "(doc, node, flags): removes from doc +0x160, node->vf72(doc), selection manager (doc+0x120) remove 1808a2520, doc+0x730 remove; decompiled"
+  }
+ ]
+}

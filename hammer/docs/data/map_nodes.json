@@ -1,0 +1,2943 @@
+[
+ {
+  "class": "CMapAssetTypeInfo",
+  "bases": [
+   "CResourceAssetTypeInfo",
+   "CSimpleAssetTypeInfo"
+  ],
+  "vtable": "0x181a59d40",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "CMapAtom",
+  "bases": [
+   "CDmElement"
+  ],
+  "vtable": "0x18175b150",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CMapBox",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x18178fc48",
+  "slots": 252,
+  "secondary": [
+   "0x181790430",
+   "0x181790498",
+   "0x1817904d0",
+   "0x181790518",
+   "0x181790540",
+   "0x1817905a8",
+   "0x1817905e0"
+  ]
+ },
+ {
+  "class": "CMapCable",
+  "bases": [
+   "CMapPath",
+   "CMapEntity",
+   "CMapGameDataNode",
+   "CMapEntityIONode",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IVDataLookupListener",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181796d30",
+  "slots": 280,
+  "secondary": [
+   "0x1817975f8",
+   "0x181797660",
+   "0x181797698",
+   "0x1817976e0",
+   "0x181797708",
+   "0x181797770",
+   "0x1817977a8",
+   "0x1817977e8",
+   "0x1817977f8"
+  ]
+ },
+ {
+  "class": "CMapCableRaytraceEnvironmentUpdateJob",
+  "bases": [
+   "IProceduralUpdateJob"
+  ],
+  "vtable": "0x18179aea8",
+  "slots": 4,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssueInfo",
+  "bases": [
+   "IMapCheckIssueInfo"
+  ],
+  "vtable": "0x1817c5098",
+  "slots": 5,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_BoundingBoxes",
+  "bases": [
+   "CMapCheckIssue",
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817fbde8",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_Duplicates",
+  "bases": [
+   "CMapCheckIssue",
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817fb8d0",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_EmptyEntities",
+  "bases": [
+   "CMapCheckIssue",
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817fc2f0",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_FixedStrings",
+  "bases": [
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817c5060",
+  "slots": 6,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_InvalidMaterial",
+  "bases": [
+   "CMapCheckIssue",
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817fc0d8",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_InvalidOutput",
+  "bases": [
+   "CMapCheckIssue",
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817fc4a0",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_InvalidParent",
+  "bases": [
+   "CMapCheckIssue",
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817fb6f8",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_MissingReference",
+  "bases": [
+   "CMapCheckIssue",
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817fb7f8",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_MissingTarget",
+  "bases": [
+   "CMapCheckIssue",
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817fbfb8",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_MovableNavMesh",
+  "bases": [
+   "CMapCheckIssue",
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817fba28",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_NavLinks",
+  "bases": [
+   "CMapCheckIssue",
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817fb990",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_NonPathNodePathClass",
+  "bases": [
+   "CMapCheckIssue",
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817fbd10",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_PlayerStart",
+  "bases": [
+   "CMapCheckIssue",
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817fbe88",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_ProxyCycle",
+  "bases": [
+   "CMapCheckIssue",
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817fc3f8",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckIssue_UnusedKeyValues",
+  "bases": [
+   "CMapCheckIssue",
+   "IMapCheckIssue"
+  ],
+  "vtable": "0x1817fc200",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CMapCheckProgresDialog",
+  "bases": [
+   "IMapCheckProgressListener"
+  ],
+  "vtable": "0x181e13250",
+  "slots": 1,
+  "secondary": []
+ },
+ {
+  "class": "CMapChoreoAnchor",
+  "bases": [
+   "CMapEntity",
+   "CMapGameDataNode",
+   "CMapEntityIONode",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IVDataLookupListener",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181805aa0",
+  "slots": 274,
+  "secondary": [
+   "0x181806338",
+   "0x1818063a0",
+   "0x1818063d8",
+   "0x181806420",
+   "0x181806448",
+   "0x1818064b0",
+   "0x1818064e8",
+   "0x181806528",
+   "0x181806538"
+  ]
+ },
+ {
+  "class": "CMapChoreoAnchorLocator",
+  "bases": [
+   "CMapProceduralLocator",
+   "CMapLocator",
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x181805018",
+  "slots": 259,
+  "secondary": [
+   "0x181805838",
+   "0x1818058a0",
+   "0x1818058d8",
+   "0x181805920",
+   "0x181805948",
+   "0x1818059b0",
+   "0x1818059e8"
+  ]
+ },
+ {
+  "class": "CMapCordon",
+  "bases": [
+   "CMapBox",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817c1500",
+  "slots": 252,
+  "secondary": [
+   "0x1817c1ce8",
+   "0x1817c1d50",
+   "0x1817c1d88",
+   "0x1817c1dd0",
+   "0x1817c1df8",
+   "0x1817c1e60",
+   "0x1817c1e98"
+  ]
+ },
+ {
+  "class": "CMapDataProvider",
+  "bases": [
+   "IMapDataProvider"
+  ],
+  "vtable": "0x1817cbe30",
+  "slots": 10,
+  "secondary": []
+ },
+ {
+  "class": "CMapDeformer",
+  "bases": [
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IMapEditScope"
+  ],
+  "vtable": "0x18178cce8",
+  "slots": 258,
+  "secondary": [
+   "0x18178d500",
+   "0x18178d568",
+   "0x18178d5a0",
+   "0x18178d5e8",
+   "0x18178d610",
+   "0x18178d678",
+   "0x18178d6b0",
+   "0x18178d6f0"
+  ]
+ },
+ {
+  "class": "CMapDeformerLattice",
+  "bases": [
+   "CMapDeformer",
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IMapEditScope"
+  ],
+  "vtable": "0x1817a1098",
+  "slots": 258,
+  "secondary": [
+   "0x1817a18b0",
+   "0x1817a1918",
+   "0x1817a1950",
+   "0x1817a1998",
+   "0x1817a19c0",
+   "0x1817a1a28",
+   "0x1817a1a60",
+   "0x1817a1aa0"
+  ]
+ },
+ {
+  "class": "CMapDeformerPath",
+  "bases": [
+   "CMapDeformer",
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IMapEditScope",
+   "IMapPathOwner"
+  ],
+  "vtable": "0x1817a5150",
+  "slots": 258,
+  "secondary": [
+   "0x1817a5968",
+   "0x1817a59d0",
+   "0x1817a5a08",
+   "0x1817a5a50",
+   "0x1817a5a78",
+   "0x1817a5ae0",
+   "0x1817a5b18",
+   "0x1817a5b58",
+   "0x1817a5bc8"
+  ]
+ },
+ {
+  "class": "CMapDeformerSimple",
+  "bases": [
+   "CMapDeformer",
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IMapEditScope"
+  ],
+  "vtable": "0x1817a32b8",
+  "slots": 258,
+  "secondary": [
+   "0x1817a3ad0",
+   "0x1817a3b38",
+   "0x1817a3b70",
+   "0x1817a3bb8",
+   "0x1817a3be0",
+   "0x1817a3c48",
+   "0x1817a3c80",
+   "0x1817a3cc0"
+  ]
+ },
+ {
+  "class": "CMapDoc",
+  "bases": [
+   "IMapFileReference",
+   "IUndoDoc",
+   "IUndoListener"
+  ],
+  "vtable": "0x181767188",
+  "slots": 7,
+  "secondary": [
+   "0x1817671c8",
+   "0x1817671e8"
+  ]
+ },
+ {
+  "class": "CMapDocExternalToolReference",
+  "bases": [
+   "IMapDocSession",
+   "IMapDocExternalToolReference"
+  ],
+  "vtable": "0x18178fbf8",
+  "slots": 4,
+  "secondary": [
+   "0x18178fc20"
+  ]
+ },
+ {
+  "class": "CMapDocHistory",
+  "bases": [
+   "CUndoHistory"
+  ],
+  "vtable": "0x181766e00",
+  "slots": 4,
+  "secondary": []
+ },
+ {
+  "class": "CMapDocMaterialAdjustStruct",
+  "bases": [],
+  "vtable": "0x18176fed0",
+  "slots": 2,
+  "secondary": []
+ },
+ {
+  "class": "CMapDocSession",
+  "bases": [
+   "IMapDocSession"
+  ],
+  "vtable": "0x181dfb830",
+  "slots": 5,
+  "secondary": []
+ },
+ {
+  "class": "CMapDocSmartPropEvaluationEvironment",
+  "bases": [
+   "ISmartPropEvaluationEnvironment"
+  ],
+  "vtable": "0x18178e2f8",
+  "slots": 2,
+  "secondary": []
+ },
+ {
+  "class": "CMapDocTestStruct",
+  "bases": [],
+  "vtable": "0x1817a7da8",
+  "slots": 2,
+  "secondary": []
+ },
+ {
+  "class": "CMapDotaGridnavMarkup",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817f62b0",
+  "slots": 252,
+  "secondary": [
+   "0x1817f6a98",
+   "0x1817f6b00",
+   "0x1817f6b38",
+   "0x1817f6b80",
+   "0x1817f6ba8",
+   "0x1817f6c10",
+   "0x1817f6c48"
+  ]
+ },
+ {
+  "class": "CMapDotaTileGrid",
+  "bases": [
+   "CMapTileGrid",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IGridData",
+   "IMapReferenceOwner"
+  ],
+  "vtable": "0x181778230",
+  "slots": 256,
+  "secondary": [
+   "0x181778a38",
+   "0x181778aa0",
+   "0x181778ad8",
+   "0x181778b20",
+   "0x181778b48",
+   "0x181778bb0",
+   "0x181778be8",
+   "0x181778c28",
+   "0x181778c60"
+  ]
+ },
+ {
+  "class": "CMapEntity",
+  "bases": [
+   "CMapGameDataNode",
+   "CMapEntityIONode",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IVDataLookupListener",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x18175bd00",
+  "slots": 274,
+  "secondary": [
+   "0x18175c598",
+   "0x18175c600",
+   "0x18175c638",
+   "0x18175c680",
+   "0x18175c6a8",
+   "0x18175c710",
+   "0x18175c748",
+   "0x18175c788",
+   "0x18175c798"
+  ]
+ },
+ {
+  "class": "CMapEntityIONode",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x18175c7b0",
+  "slots": 267,
+  "secondary": [
+   "0x18175d010",
+   "0x18175d078",
+   "0x18175d0b0",
+   "0x18175d0f8",
+   "0x18175d120",
+   "0x18175d188",
+   "0x18175d1c0"
+  ]
+ },
+ {
+  "class": "CMapGameDataNode",
+  "bases": [
+   "CMapEntityIONode",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IVDataLookupListener",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x18175a6a8",
+  "slots": 273,
+  "secondary": [
+   "0x18175af38",
+   "0x18175afa0",
+   "0x18175afd8",
+   "0x18175b020",
+   "0x18175b048",
+   "0x18175b0b0",
+   "0x18175b0e8",
+   "0x18175b128",
+   "0x18175b138"
+  ]
+ },
+ {
+  "class": "CMapGameDataNodeLocator",
+  "bases": [
+   "CMapProceduralLocator",
+   "CMapLocator",
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817be078",
+  "slots": 259,
+  "secondary": [
+   "0x1817be898",
+   "0x1817be900",
+   "0x1817be938",
+   "0x1817be980",
+   "0x1817be9a8",
+   "0x1817bea10",
+   "0x1817bea48"
+  ]
+ },
+ {
+  "class": "CMapGameDataNode_AssetKV3FGDProvider",
+  "bases": [
+   "IKV3FGDTargetResolver"
+  ],
+  "vtable": "0x181761d90",
+  "slots": 5,
+  "secondary": []
+ },
+ {
+  "class": "CMapGameDataNode_UnknownKV3FGDProvider",
+  "bases": [
+   "IKV3FGDTargetResolver"
+  ],
+  "vtable": "0x181761dc0",
+  "slots": 5,
+  "secondary": []
+ },
+ {
+  "class": "CMapGlobalTileGridMaps",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817f6d50",
+  "slots": 252,
+  "secondary": [
+   "0x1817f7538",
+   "0x1817f75a0",
+   "0x1817f75d8",
+   "0x1817f7620",
+   "0x1817f7648",
+   "0x1817f76b0",
+   "0x1817f76e8"
+  ]
+ },
+ {
+  "class": "CMapGrassTile",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x18180c1c8",
+  "slots": 252,
+  "secondary": [
+   "0x18180c9b0",
+   "0x18180ca18",
+   "0x18180ca50",
+   "0x18180ca98",
+   "0x18180cac0",
+   "0x18180cb28",
+   "0x18180cb60"
+  ]
+ },
+ {
+  "class": "CMapGrassTileCollection",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x18180cc10",
+  "slots": 252,
+  "secondary": [
+   "0x18180d3f8",
+   "0x18180d460",
+   "0x18180d498",
+   "0x18180d4e0",
+   "0x18180d508",
+   "0x18180d570",
+   "0x18180d5a8"
+  ]
+ },
+ {
+  "class": "CMapGroup",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x18178e4a8",
+  "slots": 252,
+  "secondary": [
+   "0x18178ec90",
+   "0x18178ecf8",
+   "0x18178ed30",
+   "0x18178ed78",
+   "0x18178eda0",
+   "0x18178ee08",
+   "0x18178ee40"
+  ]
+ },
+ {
+  "class": "CMapGroupProxy",
+  "bases": [
+   "CMapProxy",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "ITilePropertyNode"
+  ],
+  "vtable": "0x1817d47c8",
+  "slots": 254,
+  "secondary": [
+   "0x1817d4fc0",
+   "0x1817d5028",
+   "0x1817d5060",
+   "0x1817d50a8",
+   "0x1817d50d0",
+   "0x1817d5138",
+   "0x1817d5170",
+   "0x1817d51b0"
+  ]
+ },
+ {
+  "class": "CMapInstance",
+  "bases": [
+   "CMapEntityIONode",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IMapEditScope"
+  ],
+  "vtable": "0x18177cf50",
+  "slots": 276,
+  "secondary": [
+   "0x18177d7f8",
+   "0x18177d860",
+   "0x18177d898",
+   "0x18177d8e0",
+   "0x18177d908",
+   "0x18177d970",
+   "0x18177d9a8",
+   "0x18177d9e8"
+  ]
+ },
+ {
+  "class": "CMapIsoSurface",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817efba8",
+  "slots": 252,
+  "secondary": [
+   "0x1817f0390",
+   "0x1817f03f8",
+   "0x1817f0430",
+   "0x1817f0478",
+   "0x1817f04a0",
+   "0x1817f0508",
+   "0x1817f0540"
+  ]
+ },
+ {
+  "class": "CMapLatticeControlPointLocator",
+  "bases": [
+   "CMapProceduralLocator",
+   "CMapLocator",
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817a0688",
+  "slots": 259,
+  "secondary": [
+   "0x1817a0ea8",
+   "0x1817a0f10",
+   "0x1817a0f48",
+   "0x1817a0f90",
+   "0x1817a0fb8",
+   "0x1817a1020",
+   "0x1817a1058"
+  ]
+ },
+ {
+  "class": "CMapLocator",
+  "bases": [
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x18179f268",
+  "slots": 259,
+  "secondary": [
+   "0x18179fa88",
+   "0x18179faf0",
+   "0x18179fb28",
+   "0x18179fb70",
+   "0x18179fb98",
+   "0x18179fc00",
+   "0x18179fc38"
+  ]
+ },
+ {
+  "class": "CMapMesh",
+  "bases": [
+   "CMapMeshBase",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IHammerMeshChangeListener"
+  ],
+  "vtable": "0x18176e8e0",
+  "slots": 263,
+  "secondary": [
+   "0x18176f120",
+   "0x18176f188",
+   "0x18176f1c0",
+   "0x18176f208",
+   "0x18176f230",
+   "0x18176f298",
+   "0x18176f2d0",
+   "0x18176f310"
+  ]
+ },
+ {
+  "class": "CMapMeshBase",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x18176a3d0",
+  "slots": 257,
+  "secondary": [
+   "0x18176abe0",
+   "0x18176ac48",
+   "0x18176ac80",
+   "0x18176acc8",
+   "0x18176acf0",
+   "0x18176ad58",
+   "0x18176ad90"
+  ]
+ },
+ {
+  "class": "CMapMeshLocator",
+  "bases": [
+   "CMapLocator",
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817da7d8",
+  "slots": 259,
+  "secondary": [
+   "0x1817daff8",
+   "0x1817db060",
+   "0x1817db098",
+   "0x1817db0e0",
+   "0x1817db108",
+   "0x1817db170",
+   "0x1817db1a8"
+  ]
+ },
+ {
+  "class": "CMapNavData",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817db4a8",
+  "slots": 252,
+  "secondary": [
+   "0x1817dbc90",
+   "0x1817dbcf8",
+   "0x1817dbd30",
+   "0x1817dbd78",
+   "0x1817dbda0",
+   "0x1817dbe08",
+   "0x1817dbe40"
+  ]
+ },
+ {
+  "class": "CMapNavLink",
+  "bases": [
+   "CMapEntity",
+   "CMapGameDataNode",
+   "CMapEntityIONode",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IVDataLookupListener",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x1818012a0",
+  "slots": 274,
+  "secondary": [
+   "0x181801b38",
+   "0x181801ba0",
+   "0x181801bd8",
+   "0x181801c20",
+   "0x181801c48",
+   "0x181801cb0",
+   "0x181801ce8",
+   "0x181801d28",
+   "0x181801d38"
+  ]
+ },
+ {
+  "class": "CMapNavLinkLocator",
+  "bases": [
+   "CMapProceduralLocator",
+   "CMapLocator",
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x181800890",
+  "slots": 259,
+  "secondary": [
+   "0x1818010b0",
+   "0x181801118",
+   "0x181801150",
+   "0x181801198",
+   "0x1818011c0",
+   "0x181801228",
+   "0x181801260"
+  ]
+ },
+ {
+  "class": "CMapNode",
+  "bases": [
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x18175b2c8",
+  "slots": 252,
+  "secondary": [
+   "0x18175bab0",
+   "0x18175bb18",
+   "0x18175bb50",
+   "0x18175bb98",
+   "0x18175bbc0",
+   "0x18175bc28",
+   "0x18175bc60"
+  ]
+ },
+ {
+  "class": "CMapNodeDataProvider",
+  "bases": [
+   "IMapNodeDataProvider"
+  ],
+  "vtable": "0x18175a3e0",
+  "slots": 64,
+  "secondary": []
+ },
+ {
+  "class": "CMapNodeReference",
+  "bases": [],
+  "vtable": "0x1817eccf8",
+  "slots": 8,
+  "secondary": []
+ },
+ {
+  "class": "CMapNodeTransformPin",
+  "bases": [
+   "CMapNodeReference"
+  ],
+  "vtable": "0x18175a600",
+  "slots": 8,
+  "secondary": []
+ },
+ {
+  "class": "CMapNodeTransformationBaseline",
+  "bases": [
+   "ITransformationBaseline"
+  ],
+  "vtable": "0x181763ae8",
+  "slots": 2,
+  "secondary": []
+ },
+ {
+  "class": "CMapOpaqueDataBlob",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x18180dcb0",
+  "slots": 252,
+  "secondary": [
+   "0x18180e498",
+   "0x18180e500",
+   "0x18180e538",
+   "0x18180e580",
+   "0x18180e5a8",
+   "0x18180e610",
+   "0x18180e648"
+  ]
+ },
+ {
+  "class": "CMapPath",
+  "bases": [
+   "CMapEntity",
+   "CMapGameDataNode",
+   "CMapEntityIONode",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IVDataLookupListener",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x18175d200",
+  "slots": 280,
+  "secondary": [
+   "0x18175dac8",
+   "0x18175db30",
+   "0x18175db68",
+   "0x18175dbb0",
+   "0x18175dbd8",
+   "0x18175dc40",
+   "0x18175dc78",
+   "0x18175dcb8",
+   "0x18175dcc8"
+  ]
+ },
+ {
+  "class": "CMapPathLocator",
+  "bases": [
+   "CMapLocator",
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817edf10",
+  "slots": 259,
+  "secondary": [
+   "0x1817ee730",
+   "0x1817ee798",
+   "0x1817ee7d0",
+   "0x1817ee818",
+   "0x1817ee840",
+   "0x1817ee8a8",
+   "0x1817ee8e0"
+  ]
+ },
+ {
+  "class": "CMapPathNode",
+  "bases": [
+   "CMapEntity",
+   "CMapGameDataNode",
+   "CMapEntityIONode",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IVDataLookupListener",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x18175f6c8",
+  "slots": 274,
+  "secondary": [
+   "0x18175ff60",
+   "0x18175ffc8",
+   "0x181760000",
+   "0x181760048",
+   "0x181760070",
+   "0x1817600d8",
+   "0x181760110",
+   "0x181760150",
+   "0x181760160"
+  ]
+ },
+ {
+  "class": "CMapPhysicsPin",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817dc718",
+  "slots": 252,
+  "secondary": [
+   "0x1817dcf00",
+   "0x1817dcf68",
+   "0x1817dcfa0",
+   "0x1817dcfe8",
+   "0x1817dd010",
+   "0x1817dd078",
+   "0x1817dd0b0"
+  ]
+ },
+ {
+  "class": "CMapPoint",
+  "bases": [
+   "CMapAtom",
+   "CDmElement"
+  ],
+  "vtable": "0x18175b1e0",
+  "slots": 28,
+  "secondary": []
+ },
+ {
+  "class": "CMapPrefab",
+  "bases": [
+   "CMapInstance",
+   "CMapEntityIONode",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IMapEditScope",
+   "IMapFileReference"
+  ],
+  "vtable": "0x18177e800",
+  "slots": 276,
+  "secondary": [
+   "0x18177f0a8",
+   "0x18177f110",
+   "0x18177f148",
+   "0x18177f190",
+   "0x18177f1b8",
+   "0x18177f220",
+   "0x18177f258",
+   "0x18177f298",
+   "0x18177f308"
+  ]
+ },
+ {
+  "class": "CMapPrefabSubInstance",
+  "bases": [
+   "CMapInstance",
+   "CMapEntityIONode",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IMapEditScope"
+  ],
+  "vtable": "0x1817f5698",
+  "slots": 276,
+  "secondary": [
+   "0x1817f5f40",
+   "0x1817f5fa8",
+   "0x1817f5fe0",
+   "0x1817f6028",
+   "0x1817f6050",
+   "0x1817f60b8",
+   "0x1817f60f0",
+   "0x1817f6130"
+  ]
+ },
+ {
+  "class": "CMapPrefabVariableLocator",
+  "bases": [
+   "CMapProceduralLocator",
+   "CMapLocator",
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817bd4d8",
+  "slots": 259,
+  "secondary": [
+   "0x1817bdcf8",
+   "0x1817bdd60",
+   "0x1817bdd98",
+   "0x1817bdde0",
+   "0x1817bde08",
+   "0x1817bde70",
+   "0x1817bdea8"
+  ]
+ },
+ {
+  "class": "CMapProceduralLocator",
+  "bases": [
+   "CMapLocator",
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x18179fc78",
+  "slots": 259,
+  "secondary": [
+   "0x1817a0498",
+   "0x1817a0500",
+   "0x1817a0538",
+   "0x1817a0580",
+   "0x1817a05a8",
+   "0x1817a0610",
+   "0x1817a0648"
+  ]
+ },
+ {
+  "class": "CMapProxy",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "ITilePropertyNode"
+  ],
+  "vtable": "0x1817d3d50",
+  "slots": 254,
+  "secondary": [
+   "0x1817d4548",
+   "0x1817d45b0",
+   "0x1817d45e8",
+   "0x1817d4630",
+   "0x1817d4658",
+   "0x1817d46c0",
+   "0x1817d46f8",
+   "0x1817d4738"
+  ]
+ },
+ {
+  "class": "CMapProxyInstance",
+  "bases": [
+   "CMapInstance",
+   "CMapEntityIONode",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IMapEditScope"
+  ],
+  "vtable": "0x1817c0710",
+  "slots": 276,
+  "secondary": [
+   "0x1817c0fb8",
+   "0x1817c1020",
+   "0x1817c1058",
+   "0x1817c10a0",
+   "0x1817c10c8",
+   "0x1817c1130",
+   "0x1817c1168",
+   "0x1817c11a8"
+  ]
+ },
+ {
+  "class": "CMapReference",
+  "bases": [
+   "IMapFileReference"
+  ],
+  "vtable": "0x1817f6208",
+  "slots": 7,
+  "secondary": []
+ },
+ {
+  "class": "CMapResourceRegistrationProxy",
+  "bases": [
+   "IMapResourceReplacementTable",
+   "IMapResourceRegistrationTable"
+  ],
+  "vtable": "0x181766be0",
+  "slots": 5,
+  "secondary": []
+ },
+ {
+  "class": "CMapResourceRegistrationTable",
+  "bases": [
+   "IMapResourceRegistrationTable"
+  ],
+  "vtable": "0x181781578",
+  "slots": 3,
+  "secondary": []
+ },
+ {
+  "class": "CMapRootElement",
+  "bases": [
+   "CDmElement"
+  ],
+  "vtable": "0x181767058",
+  "slots": 15,
+  "secondary": []
+ },
+ {
+  "class": "CMapSavedCamera",
+  "bases": [
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817af6a8",
+  "slots": 254,
+  "secondary": [
+   "0x1817afea0",
+   "0x1817aff08",
+   "0x1817aff40",
+   "0x1817aff88",
+   "0x1817affb0",
+   "0x1817b0018",
+   "0x1817b0050"
+  ]
+ },
+ {
+  "class": "CMapScreenshotRenderCallback",
+  "bases": [
+   "ITiledScreenshotRenderer"
+  ],
+  "vtable": "0x181e17050",
+  "slots": 2,
+  "secondary": []
+ },
+ {
+  "class": "CMapSelectionSet",
+  "bases": [
+   "CDmElement",
+   "IUndoable"
+  ],
+  "vtable": "0x1817c5728",
+  "slots": 15,
+  "secondary": [
+   "0x1817c57a8"
+  ]
+ },
+ {
+  "class": "CMapSmartProp",
+  "bases": [
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x1817858f0",
+  "slots": 254,
+  "secondary": [
+   "0x1817860e8",
+   "0x181786150",
+   "0x181786188",
+   "0x1817861d0",
+   "0x1817861f8",
+   "0x181786260",
+   "0x181786298",
+   "0x1817862d8"
+  ]
+ },
+ {
+  "class": "CMapSmartPropInstance",
+  "bases": [
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x18178e258",
+  "slots": 7,
+  "secondary": []
+ },
+ {
+  "class": "CMapSmartPropLocator",
+  "bases": [
+   "CMapProceduralLocator",
+   "CMapLocator",
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817f7890",
+  "slots": 259,
+  "secondary": [
+   "0x1817f80b0",
+   "0x1817f8118",
+   "0x1817f8150",
+   "0x1817f8198",
+   "0x1817f81c0",
+   "0x1817f8228",
+   "0x1817f8260"
+  ]
+ },
+ {
+  "class": "CMapSmartPropParameter",
+  "bases": [
+   "IBaseToolAttr",
+   "IToolAttr_Value"
+  ],
+  "vtable": "0x181786ea0",
+  "slots": 51,
+  "secondary": [
+   "0x181787040"
+  ]
+ },
+ {
+  "class": "CMapSmartPropShapeMesh",
+  "bases": [
+   "IMapSmartPropShape",
+   "ISmartPropShapeMesh",
+   "ISmartPropShape"
+  ],
+  "vtable": "0x181786e18",
+  "slots": 3,
+  "secondary": [
+   "0x181786e38"
+  ]
+ },
+ {
+  "class": "CMapSmartPropShapePath",
+  "bases": [
+   "IMapSmartPropShape",
+   "ISmartPropShapePath",
+   "ISmartPropShape"
+  ],
+  "vtable": "0x181786dd8",
+  "slots": 3,
+  "secondary": [
+   "0x181786df8"
+  ]
+ },
+ {
+  "class": "CMapSmartPropUpdateJob",
+  "bases": [
+   "IProceduralUpdateJob"
+  ],
+  "vtable": "0x18178c680",
+  "slots": 4,
+  "secondary": []
+ },
+ {
+  "class": "CMapSpawnGroup",
+  "bases": [
+   "CMapGroup",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817f28e8",
+  "slots": 252,
+  "secondary": [
+   "0x1817f30d0",
+   "0x1817f3138",
+   "0x1817f3170",
+   "0x1817f31b8",
+   "0x1817f31e0",
+   "0x1817f3248",
+   "0x1817f3280"
+  ]
+ },
+ {
+  "class": "CMapStaticOverlay",
+  "bases": [
+   "CMapMesh",
+   "CMapMeshBase",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IHammerMeshChangeListener",
+   "IBoundingBoxChangeListener"
+  ],
+  "vtable": "0x18176f3e0",
+  "slots": 263,
+  "secondary": [
+   "0x18176fc20",
+   "0x18176fc88",
+   "0x18176fcc0",
+   "0x18176fd08",
+   "0x18176fd30",
+   "0x18176fd98",
+   "0x18176fdd0",
+   "0x18176fe10",
+   "0x18176fe30"
+  ]
+ },
+ {
+  "class": "CMapTerrain",
+  "bases": [
+   "CMapBox",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "ITerrainElementSet"
+  ],
+  "vtable": "0x1817c7ea0",
+  "slots": 252,
+  "secondary": [
+   "0x1817c8688",
+   "0x1817c86f0",
+   "0x1817c8728",
+   "0x1817c8770",
+   "0x1817c8798",
+   "0x1817c8800",
+   "0x1817c8838",
+   "0x1817c8878"
+  ]
+ },
+ {
+  "class": "CMapTerrainDetail",
+  "bases": [
+   "CMapTerrainFeature",
+   "CMapTerrainElement",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x18180e820",
+  "slots": 267,
+  "secondary": [
+   "0x18180f080",
+   "0x18180f0e8",
+   "0x18180f120",
+   "0x18180f168",
+   "0x18180f190",
+   "0x18180f1f8",
+   "0x18180f230"
+  ]
+ },
+ {
+  "class": "CMapTerrainElement",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817c5960",
+  "slots": 266,
+  "secondary": [
+   "0x1817c61b8",
+   "0x1817c6220",
+   "0x1817c6258",
+   "0x1817c62a0",
+   "0x1817c62c8",
+   "0x1817c6330",
+   "0x1817c6368"
+  ]
+ },
+ {
+  "class": "CMapTerrainFeature",
+  "bases": [
+   "CMapTerrainElement",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817e08f0",
+  "slots": 267,
+  "secondary": [
+   "0x1817e1150",
+   "0x1817e11b8",
+   "0x1817e11f0",
+   "0x1817e1238",
+   "0x1817e1260",
+   "0x1817e12c8",
+   "0x1817e1300"
+  ]
+ },
+ {
+  "class": "CMapTerrainGrass",
+  "bases": [
+   "CMapTerrainFeature",
+   "CMapTerrainElement",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817e70a0",
+  "slots": 267,
+  "secondary": [
+   "0x1817e7900",
+   "0x1817e7968",
+   "0x1817e79a0",
+   "0x1817e79e8",
+   "0x1817e7a10",
+   "0x1817e7a78",
+   "0x1817e7ab0"
+  ]
+ },
+ {
+  "class": "CMapTerrainGround",
+  "bases": [
+   "CMapTerrainFeature",
+   "CMapTerrainElement",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817e31c8",
+  "slots": 267,
+  "secondary": [
+   "0x1817e3a28",
+   "0x1817e3a90",
+   "0x1817e3ac8",
+   "0x1817e3b10",
+   "0x1817e3b38",
+   "0x1817e3ba0",
+   "0x1817e3bd8"
+  ]
+ },
+ {
+  "class": "CMapTerrainGroup",
+  "bases": [
+   "CMapTerrainGroupBase",
+   "CMapTerrainElement",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "ITerrainElementSet"
+  ],
+  "vtable": "0x1817fc6f8",
+  "slots": 266,
+  "secondary": [
+   "0x1817fcf50",
+   "0x1817fcfb8",
+   "0x1817fcff0",
+   "0x1817fd038",
+   "0x1817fd060",
+   "0x1817fd0c8",
+   "0x1817fd100",
+   "0x1817fd140"
+  ]
+ },
+ {
+  "class": "CMapTerrainGroupBase",
+  "bases": [
+   "CMapTerrainElement",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817c94e8",
+  "slots": 266,
+  "secondary": [
+   "0x1817c9d40",
+   "0x1817c9da8",
+   "0x1817c9de0",
+   "0x1817c9e28",
+   "0x1817c9e50",
+   "0x1817c9eb8",
+   "0x1817c9ef0"
+  ]
+ },
+ {
+  "class": "CMapTerrainGroupInputs",
+  "bases": [
+   "CMapTerrainElement",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817fd158",
+  "slots": 266,
+  "secondary": [
+   "0x1817fd9b0",
+   "0x1817fda18",
+   "0x1817fda50",
+   "0x1817fda98",
+   "0x1817fdac0",
+   "0x1817fdb28",
+   "0x1817fdb60"
+  ]
+ },
+ {
+  "class": "CMapTerrainGroupOutputs",
+  "bases": [
+   "CMapTerrainElement",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817fdc18",
+  "slots": 266,
+  "secondary": [
+   "0x1817fe470",
+   "0x1817fe4d8",
+   "0x1817fe510",
+   "0x1817fe558",
+   "0x1817fe580",
+   "0x1817fe5e8",
+   "0x1817fe620"
+  ]
+ },
+ {
+  "class": "CMapTerrainLayer",
+  "bases": [
+   "CMapTerrainElement",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "ITerrainDataSource"
+  ],
+  "vtable": "0x1817cb268",
+  "slots": 272,
+  "secondary": [
+   "0x1817cbaf0",
+   "0x1817cbb58",
+   "0x1817cbb90",
+   "0x1817cbbd8",
+   "0x1817cbc00",
+   "0x1817cbc68",
+   "0x1817cbca0",
+   "0x1817cbce0"
+  ]
+ },
+ {
+  "class": "CMapTerrainLayerComposite",
+  "bases": [
+   "CMapTerrainLayer",
+   "CMapTerrainElement",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "ITerrainDataSource"
+  ],
+  "vtable": "0x1817ea5a0",
+  "slots": 272,
+  "secondary": [
+   "0x1817eae28",
+   "0x1817eae90",
+   "0x1817eaec8",
+   "0x1817eaf10",
+   "0x1817eaf38",
+   "0x1817eafa0",
+   "0x1817eafd8",
+   "0x1817eb018"
+  ]
+ },
+ {
+  "class": "CMapTerrainLayerImage",
+  "bases": [
+   "CMapTerrainLayer",
+   "CMapTerrainElement",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "ITerrainDataSource"
+  ],
+  "vtable": "0x1817e8d58",
+  "slots": 272,
+  "secondary": [
+   "0x1817e95e0",
+   "0x1817e9648",
+   "0x1817e9680",
+   "0x1817e96c8",
+   "0x1817e96f0",
+   "0x1817e9758",
+   "0x1817e9790",
+   "0x1817e97d0"
+  ]
+ },
+ {
+  "class": "CMapTerrainLayerPaintable",
+  "bases": [
+   "CMapTerrainLayer",
+   "CMapTerrainElement",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "ITerrainDataSource"
+  ],
+  "vtable": "0x1817e1408",
+  "slots": 272,
+  "secondary": [
+   "0x1817e1c90",
+   "0x1817e1cf8",
+   "0x1817e1d30",
+   "0x1817e1d78",
+   "0x1817e1da0",
+   "0x1817e1e08",
+   "0x1817e1e40",
+   "0x1817e1e80"
+  ]
+ },
+ {
+  "class": "CMapTerrainLayerWorldHeight",
+  "bases": [
+   "CMapTerrainLayer",
+   "CMapTerrainElement",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "ITerrainDataSource",
+   "IBoundingBoxChangeListener"
+  ],
+  "vtable": "0x1817e54f8",
+  "slots": 272,
+  "secondary": [
+   "0x1817e5d80",
+   "0x1817e5de8",
+   "0x1817e5e20",
+   "0x1817e5e68",
+   "0x1817e5e90",
+   "0x1817e5ef8",
+   "0x1817e5f30",
+   "0x1817e5f70",
+   "0x1817e5fb8"
+  ]
+ },
+ {
+  "class": "CMapTerrainPrefab",
+  "bases": [
+   "CMapTerrainGroupBase",
+   "CMapTerrainElement",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IMapFileReference",
+   "IMapEditScope"
+  ],
+  "vtable": "0x1817c8928",
+  "slots": 266,
+  "secondary": [
+   "0x1817c9180",
+   "0x1817c91e8",
+   "0x1817c9220",
+   "0x1817c9268",
+   "0x1817c9290",
+   "0x1817c92f8",
+   "0x1817c9330",
+   "0x1817c9370",
+   "0x1817c93b0"
+  ]
+ },
+ {
+  "class": "CMapTestNode",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817a72e8",
+  "slots": 252,
+  "secondary": [
+   "0x1817a7ad0",
+   "0x1817a7b38",
+   "0x1817a7b70",
+   "0x1817a7bb8",
+   "0x1817a7be0",
+   "0x1817a7c48",
+   "0x1817a7c80"
+  ]
+ },
+ {
+  "class": "CMapTile",
+  "bases": [
+   "CMapGroup",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "ITilePropertyNode"
+  ],
+  "vtable": "0x1817d0e58",
+  "slots": 252,
+  "secondary": [
+   "0x1817d1640",
+   "0x1817d16a8",
+   "0x1817d16e0",
+   "0x1817d1728",
+   "0x1817d1750",
+   "0x1817d17b8",
+   "0x1817d17f0",
+   "0x1817d1830"
+  ]
+ },
+ {
+  "class": "CMapTileGrid",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IGridData"
+  ],
+  "vtable": "0x181777670",
+  "slots": 256,
+  "secondary": [
+   "0x181777e78",
+   "0x181777ee0",
+   "0x181777f18",
+   "0x181777f60",
+   "0x181777f88",
+   "0x181777ff0",
+   "0x181778028",
+   "0x181778068"
+  ]
+ },
+ {
+  "class": "CMapTileMesh",
+  "bases": [
+   "CMapMesh",
+   "CMapMeshBase",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IHammerMeshChangeListener",
+   "ITileSetMapReference"
+  ],
+  "vtable": "0x1817921a0",
+  "slots": 263,
+  "secondary": [
+   "0x1817929e0",
+   "0x181792a48",
+   "0x181792a80",
+   "0x181792ac8",
+   "0x181792af0",
+   "0x181792b58",
+   "0x181792b90",
+   "0x181792bd0",
+   "0x181792bf0"
+  ]
+ },
+ {
+  "class": "CMapTileMeshGroup",
+  "bases": [
+   "CMapGroup",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817d6958",
+  "slots": 252,
+  "secondary": [
+   "0x1817d7140",
+   "0x1817d71a8",
+   "0x1817d71e0",
+   "0x1817d7228",
+   "0x1817d7250",
+   "0x1817d72b8",
+   "0x1817d72f0"
+  ]
+ },
+ {
+  "class": "CMapTileObject",
+  "bases": [
+   "CMapPrefab",
+   "CMapInstance",
+   "CMapEntityIONode",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IMapEditScope",
+   "IMapFileReference"
+  ],
+  "vtable": "0x1817de748",
+  "slots": 276,
+  "secondary": [
+   "0x1817deff0",
+   "0x1817df058",
+   "0x1817df090",
+   "0x1817df0d8",
+   "0x1817df100",
+   "0x1817df168",
+   "0x1817df1a0",
+   "0x1817df1e0",
+   "0x1817df250"
+  ]
+ },
+ {
+  "class": "CMapTileProxy",
+  "bases": [
+   "CMapProxy",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "ITilePropertyNode"
+  ],
+  "vtable": "0x1817d7390",
+  "slots": 254,
+  "secondary": [
+   "0x1817d7b88",
+   "0x1817d7bf0",
+   "0x1817d7c28",
+   "0x1817d7c70",
+   "0x1817d7c98",
+   "0x1817d7d00",
+   "0x1817d7d38",
+   "0x1817d7d78"
+  ]
+ },
+ {
+  "class": "CMapTileSet",
+  "bases": [
+   "CMapGroup",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817c2f58",
+  "slots": 252,
+  "secondary": [
+   "0x1817c3740",
+   "0x1817c37a8",
+   "0x1817c37e0",
+   "0x1817c3828",
+   "0x1817c3850",
+   "0x1817c38b8",
+   "0x1817c38f0"
+  ]
+ },
+ {
+  "class": "CMapTransform",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817863b8",
+  "slots": 254,
+  "secondary": [
+   "0x181786bb0",
+   "0x181786c18",
+   "0x181786c50",
+   "0x181786c98",
+   "0x181786cc0",
+   "0x181786d28",
+   "0x181786d60"
+  ]
+ },
+ {
+  "class": "CMapVariableChoiceGroupStorage",
+  "bases": [
+   "CDmElement"
+  ],
+  "vtable": "0x1817f43b8",
+  "slots": 15,
+  "secondary": []
+ },
+ {
+  "class": "CMapVariableChoiceStorage",
+  "bases": [
+   "CDmElement"
+  ],
+  "vtable": "0x1817f4338",
+  "slots": 15,
+  "secondary": []
+ },
+ {
+  "class": "CMapVariableSet",
+  "bases": [
+   "IUndoable"
+  ],
+  "vtable": "0x1817beb00",
+  "slots": 12,
+  "secondary": []
+ },
+ {
+  "class": "CMapVariableSetStorage",
+  "bases": [
+   "CDmElement"
+  ],
+  "vtable": "0x1817f4438",
+  "slots": 15,
+  "secondary": []
+ },
+ {
+  "class": "CMapVariableToolAttrs",
+  "bases": [
+   "IToolAttr_Table"
+  ],
+  "vtable": "0x181dfbfa0",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "CMapView",
+  "bases": [
+   "IToolRenderableViewHost",
+   "IBindTarget",
+   "IBindableCameraScene"
+  ],
+  "vtable": "0x181dfd638",
+  "slots": 18,
+  "secondary": [
+   "0x181dfd6d0",
+   "0x181dfd720"
+  ]
+ },
+ {
+  "class": "CMapViewDropTarget",
+  "bases": [
+   "IToolRenderCallbacks",
+   "CToolRenderable"
+  ],
+  "vtable": "0x181dfd8f0",
+  "slots": 6,
+  "secondary": []
+ },
+ {
+  "class": "CMapViewHUD",
+  "bases": [
+   "IToolRenderCallbacks",
+   "CToolRenderable"
+  ],
+  "vtable": "0x181dfd7b8",
+  "slots": 6,
+  "secondary": []
+ },
+ {
+  "class": "CMapViewMgr",
+  "bases": [
+   "ITagVisualizationListener",
+   "IShaderReloadListener",
+   "IBoundingBoxChangeListener"
+  ],
+  "vtable": "0x181dfdb38",
+  "slots": 1,
+  "secondary": [
+   "0x181dfdb48",
+   "0x181dfdb20"
+  ]
+ },
+ {
+  "class": "CMapVisCluster",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817fa658",
+  "slots": 252,
+  "secondary": [
+   "0x1817fae40",
+   "0x1817faea8",
+   "0x1817faee0",
+   "0x1817faf28",
+   "0x1817faf50",
+   "0x1817fafb8",
+   "0x1817faff0"
+  ]
+ },
+ {
+  "class": "CMapVisData",
+  "bases": [
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x181796270",
+  "slots": 252,
+  "secondary": [
+   "0x181796a58",
+   "0x181796ac0",
+   "0x181796af8",
+   "0x181796b40",
+   "0x181796b68",
+   "0x181796bd0",
+   "0x181796c08"
+  ]
+ },
+ {
+  "class": "CMapWeightedGroup",
+  "bases": [
+   "CMapGroup",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817d5860",
+  "slots": 252,
+  "secondary": [
+   "0x1817d6048",
+   "0x1817d60b0",
+   "0x1817d60e8",
+   "0x1817d6130",
+   "0x1817d6158",
+   "0x1817d61c0",
+   "0x1817d61f8"
+  ]
+ },
+ {
+  "class": "CMapWorkplaneMarker",
+  "bases": [
+   "CMapLocator",
+   "CMapTransform",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817bec40",
+  "slots": 259,
+  "secondary": [
+   "0x1817bf460",
+   "0x1817bf4c8",
+   "0x1817bf500",
+   "0x1817bf548",
+   "0x1817bf570",
+   "0x1817bf5d8",
+   "0x1817bf610"
+  ]
+ },
+ {
+  "class": "CMapWorld",
+  "bases": [
+   "CMapGameDataNode",
+   "CMapEntityIONode",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner",
+   "IVDataLookupListener",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181775920",
+  "slots": 273,
+  "secondary": [
+   "0x1817761b0",
+   "0x181776218",
+   "0x181776250",
+   "0x181776298",
+   "0x1817762c0",
+   "0x181776328",
+   "0x181776360",
+   "0x1817763a0",
+   "0x1817763b0"
+  ]
+ },
+ {
+  "class": "CMapWorldCheckContext",
+  "bases": [
+   "IMapWorldCheckContext"
+  ],
+  "vtable": "0x1817c50c8",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "CMapWorldLayer",
+  "bases": [
+   "CMapSpawnGroup",
+   "CMapGroup",
+   "CMapNode",
+   "CMapPoint",
+   "CMapAtom",
+   "CDmElement",
+   "IUndoable",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "ITransformable",
+   "IMapNodeToolAttrRoot",
+   "IToolAttr_Table",
+   "IToolAttrNotifyRoot",
+   "IRaytraceEnvironmentOwner"
+  ],
+  "vtable": "0x1817f32c0",
+  "slots": 252,
+  "secondary": [
+   "0x1817f3aa8",
+   "0x1817f3b10",
+   "0x1817f3b48",
+   "0x1817f3b90",
+   "0x1817f3bb8",
+   "0x1817f3c20",
+   "0x1817f3c58"
+  ]
+ }
+]

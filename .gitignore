@@ -9,3 +9,7 @@ tools/re/game/*-oracle.json
 tools/re/game/*-native.json
 __pycache__/
 *.pyc
+
+# hammer/ (its own root: Valve binaries and tool output, never committed)
+hammer/tools/re/binaries/
+hammer/tools/re/out/

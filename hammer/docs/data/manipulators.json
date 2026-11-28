@@ -1,0 +1,111 @@
+[
+ {
+  "class": "CAxisRotatorManipulator",
+  "bases": [
+   "CBaseManipulator",
+   "IBindTarget"
+  ],
+  "vtable": "0x181dddb18",
+  "slots": 14,
+  "secondary": []
+ },
+ {
+  "class": "CBarnLightManipulator",
+  "bases": [
+   "CBaseManipulator",
+   "IBindTarget"
+  ],
+  "vtable": "0x181ddebb8",
+  "slots": 14,
+  "secondary": []
+ },
+ {
+  "class": "CBaseManipulator",
+  "bases": [
+   "IBindTarget"
+  ],
+  "vtable": "0x181dded50",
+  "slots": 14,
+  "secondary": []
+ },
+ {
+  "class": "CEditBoxManipulator",
+  "bases": [
+   "CBaseManipulator",
+   "IBindTarget"
+  ],
+  "vtable": "0x181dee358",
+  "slots": 14,
+  "secondary": []
+ },
+ {
+  "class": "CGizmoManipulator",
+  "bases": [
+   "CBaseManipulator",
+   "IBindTarget"
+  ],
+  "vtable": "0x181df1ae8",
+  "slots": 14,
+  "secondary": []
+ },
+ {
+  "class": "CPathPointManipulator",
+  "bases": [
+   "CBaseManipulator",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e01290",
+  "slots": 14,
+  "secondary": []
+ },
+ {
+  "class": "CPointManipulator",
+  "bases": [
+   "CBaseManipulator",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e02a18",
+  "slots": 14,
+  "secondary": []
+ },
+ {
+  "class": "CPointOnLineManipulator",
+  "bases": [
+   "CBaseManipulator",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e02c88",
+  "slots": 14,
+  "secondary": []
+ },
+ {
+  "class": "CRectangleManipulator",
+  "bases": [
+   "CBaseManipulator",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e2e728",
+  "slots": 14,
+  "secondary": []
+ },
+ {
+  "class": "CSphereManipulator",
+  "bases": [
+   "CBaseManipulator",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e2f678",
+  "slots": 14,
+  "secondary": []
+ },
+ {
+  "class": "CStaticPointManipulator",
+  "bases": [
+   "CBaseManipulator",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e2f7f8",
+  "slots": 14,
+  "secondary": []
+ }
+]

@@ -1,0 +1,4347 @@
+﻿[
+    {
+        "context":  "HammerApp",
+        "command":  "FileOpen",
+        "input":  "Ctrl+O"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "FileSave",
+        "input":  "Ctrl+S"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "FileSaveAs",
+        "input":  "Ctrl+Shift+S"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "SaveActivePrefab",
+        "input":  "Shift+Alt+S"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "FileReload",
+        "input":  "Ctrl+Shift+F12"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "FileNew",
+        "input":  "Ctrl+N"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "NextSession",
+        "input":  "Ctrl+Tab"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "PreviousSession",
+        "input":  "Ctrl+Shift+Tab"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "BuildMap",
+        "input":  "F9"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ToggleShowHelpers",
+        "input":  "Ctrl+Shift+H"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ToggleTextureLockScale",
+        "input":  "Ctrl+Shift+Y"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "TogglePropertiesPopup",
+        "input":  "Alt+Enter"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "TogglePropertiesPopup",
+        "input":  "Alt+NumEnter"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ShowMapVariablesPopup",
+        "input":  "Ctrl+Shift+M"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ShowMapPropertiesPopup",
+        "input":  "Ctrl+Shift+P"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ToggleShowGameObjectsOnly",
+        "input":  "Shift+O"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ToggleSelectThrough",
+        "input":  "Ctrl+Shift+L"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ViewDistanceNext",
+        "input":  "Alt+MWheelUp"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ViewDistancePrev",
+        "input":  "Alt+MWheelDn"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ShowMapManifestWidget",
+        "input":  "Ctrl+Alt+M"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ToggleGridNav",
+        "input":  "Ctrl+Q"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ToggleToolsMaterials",
+        "input":  "Ctrl+Shift+F2"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ToggleSelectionOverlay",
+        "input":  "Ctrl+Shift+F4"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ToggleInstanceOverlay",
+        "input":  "Ctrl+Shift+F5"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ToggleMeshSubdivision",
+        "input":  "Ctrl+Shift+F6"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ToggleMeshTiles3D",
+        "input":  "Ctrl+Shift+F7"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ToggleMeshTiles2D",
+        "input":  "Ctrl+Shift+F8"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ToggleSelectBackfacing",
+        "input":  "Ctrl+Shift+F9"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ToggleFullscreenLayout",
+        "input":  "Shift+Alt+Z"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ToggleTransformPins",
+        "input":  "Shift+Alt+P"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "ShowEntityReport",
+        "input":  "Ctrl+Alt+R"
+    },
+    {
+        "context":  "HammerApp",
+        "command":  "CycleEditUVSet",
+        "input":  "Alt+Y"
+    },
+    {
+        "context":  "SessionCycleWidget",
+        "command":  "KeepActive",
+        "input":  "Ctrl"
+    },
+    {
+        "context":  "SessionCycleWidget",
+        "command":  "NextSession",
+        "input":  "Ctrl+Tab"
+    },
+    {
+        "context":  "SessionCycleWidget",
+        "command":  "PreviousSession",
+        "input":  "Ctrl+Shift+Tab"
+    },
+    {
+        "context":  "MapManifestWidget",
+        "command":  "RefreshView",
+        "input":  "F5"
+    },
+    {
+        "context":  "HammerObjectPropertyPopup",
+        "command":  "HidePropertyWindow",
+        "input":  "Alt+Enter"
+    },
+    {
+        "context":  "HammerObjectPropertyPopup",
+        "command":  "HidePropertyWindow",
+        "input":  "Alt+NumEnter"
+    },
+    {
+        "context":  "HammerObjectPropertyPopup",
+        "command":  "HidePropertyWindow",
+        "input":  "Esc"
+    },
+    {
+        "context":  "MapView",
+        "command":  "ShowContextMenu",
+        "input":  "RMouse"
+    },
+    {
+        "context":  "MapView",
+        "command":  "MaterialTraceLift",
+        "input":  "Shift+RMouse"
+    },
+    {
+        "context":  "MapView",
+        "command":  "MaterialTraceLift",
+        "input":  "Ctrl+M"
+    },
+    {
+        "context":  "MapView",
+        "command":  "SnapCameraToTargetUnderMouse",
+        "input":  "Shift+Alt+A"
+    },
+    {
+        "context":  "MapView",
+        "command":  "DetachViewFromObject",
+        "input":  "Ctrl+Backspace"
+    },
+    {
+        "context":  "PaneContainer",
+        "command":  "2D_Top",
+        "input":  "F2"
+    },
+    {
+        "context":  "PaneContainer",
+        "command":  "2D_Front",
+        "input":  "F3"
+    },
+    {
+        "context":  "PaneContainer",
+        "command":  "2D_Side",
+        "input":  "F4"
+    },
+    {
+        "context":  "PaneContainer",
+        "command":  "3D_FullBrightNoLighting",
+        "input":  "F5"
+    },
+    {
+        "context":  "PaneContainer",
+        "command":  "3D_AllLighting",
+        "input":  "F6"
+    },
+    {
+        "context":  "PaneContainer",
+        "command":  "Rtx_PreviewLighting",
+        "input":  "Alt+F6"
+    },
+    {
+        "context":  "PaneContainer",
+        "command":  "3D_ToolsVis",
+        "input":  "F7"
+    },
+    {
+        "context":  "PaneContainer",
+        "command":  "ToggleWireframeOverlay",
+        "input":  "F8"
+    },
+    {
+        "context":  "PaneContainer",
+        "command":  "ToggleShadows",
+        "input":  "F10"
+    },
+    {
+        "context":  "PaneContainer",
+        "command":  "ToggleMeshEdges",
+        "input":  "F11"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SelectionModeVertices",
+        "input":  "1"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SelectionModeEdges",
+        "input":  "2"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SelectionModeFaces",
+        "input":  "3"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SelectionModeMeshes",
+        "input":  "4"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SelectionModeObjects",
+        "input":  "5"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SelectionModeGroups",
+        "input":  "6"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SelectionModeNav",
+        "input":  "8"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CycleSelectionModes",
+        "input":  "Space"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CycleSelectionTopLevelModes",
+        "input":  "Shift+Space"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ClearSelection",
+        "input":  "Esc"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SelectAll",
+        "input":  "Ctrl+A"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "InvertSelection",
+        "input":  "Ctrl+I"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SelectParent",
+        "input":  "Ctrl+PgUp"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "DeleteSelection",
+        "input":  "Del"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "Cut",
+        "input":  "Ctrl+X"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "Copy",
+        "input":  "Ctrl+C"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "Paste",
+        "input":  "Ctrl+V"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "PasteSpecial",
+        "input":  "Ctrl+Shift+V"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "GroupSelection",
+        "input":  "Ctrl+G"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "UngroupSelection",
+        "input":  "Ctrl+U"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "UngroupSelectionRecursive",
+        "input":  "Ctrl+Alt+U"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ReparentSelection",
+        "input":  "P"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "UnparentSelection",
+        "input":  "Ctrl+P"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CreateInstanceFromSelection",
+        "input":  "Ctrl+Shift+G"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "BakeSelectedInstances",
+        "input":  "Ctrl+Shift+U"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "MovePropsToWorld",
+        "input":  "Ctrl+Shift+T"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CreateTile",
+        "input":  "Ctrl+Shift+O"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CreateTileMesh",
+        "input":  "Ctrl+Shift+I"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "MirrorHorizontal",
+        "input":  "Ctrl+Shift+J"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "MirrorVertical",
+        "input":  "Ctrl+Shift+K"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SelectSimilar",
+        "input":  "Ctrl+Alt+O"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CreateLatticeDeformer",
+        "input":  "Ctrl+Alt+L"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CreateSimpleDeformer",
+        "input":  "Ctrl+Alt+D"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CreatePathDeformer",
+        "input":  "Ctrl+Alt+P"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CreateBoundingMesh",
+        "input":  "Ctrl+Alt+C"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "Undo",
+        "input":  "Ctrl+Z"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "Undo",
+        "input":  "Alt+Backspace"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "Redo",
+        "input":  "Ctrl+Y"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "Redo",
+        "input":  "Ctrl+Shift+Z"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "Redo",
+        "input":  "Shift+Alt+Backspace"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "FindEntities",
+        "input":  "Ctrl+Shift+F"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "TieToEntity",
+        "input":  "Ctrl+T"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "MoveToWorld",
+        "input":  "Ctrl+Shift+W"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SnapToGrid",
+        "input":  "Ctrl+B"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SnapToGridIndividually",
+        "input":  "Ctrl+Shift+B"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "QuickHideSelection",
+        "input":  "H"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "QuickHideUnselected",
+        "input":  "Ctrl+H"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ShowQuickHide",
+        "input":  "U"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SelectionSetFromQuickHide",
+        "input":  "Shift+R"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToggleSnapping",
+        "input":  "Shift+W"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToggleSnapToVertices",
+        "input":  "Ctrl+Shift+X"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToggleSnapToGrid",
+        "input":  "Ctrl+Shift+Q"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "MapGridLower",
+        "input":  "["
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "MapGridHigher",
+        "input":  "]"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "DecreaseRotationSnapping",
+        "input":  "Ctrl+["
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "IncreaseRotationSnapping",
+        "input":  "Ctrl+]"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CenterViews",
+        "input":  "Ctrl+Shift+E"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "Center2DViews",
+        "input":  "Ctrl+E"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "FrameAllViews",
+        "input":  "Ctrl+Shift+A"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToggleSingleView",
+        "input":  "Shift+Z"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CycleViews",
+        "input":  "Ctrl+Space"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CycleAndFrameViews",
+        "input":  "Ctrl+Shift+Space"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ActivateViewUnderCursor",
+        "input":  "Alt+LMouse"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToggleNavMarkupVisibility",
+        "input":  "Ctrl+Shift+D"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToggleOverlayShapes",
+        "input":  "Shift+N"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SetManipulationModeSelection",
+        "input":  "Shift+S"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ManipulationModeSelection",
+        "input":  "Q"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ManipulationModeTranslate",
+        "input":  "T"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ManipulationModeRotate",
+        "input":  "R"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ManipulationModeScale",
+        "input":  "E"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ManipulationModePivot",
+        "input":  "Ins"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToolPivotPicker",
+        "input":  "TAB"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToolBlock",
+        "input":  "Shift+B"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToolPhysics",
+        "input":  "Shift+C"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToolEntity",
+        "input":  "Shift+E"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToolDisplacement",
+        "input":  "Shift+D"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToolClipper",
+        "input":  "Shift+X"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToolPath",
+        "input":  "Shift+P"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToolPaint",
+        "input":  "Shift+V"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToolMirror",
+        "input":  "Shift+F"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToolMeshProjection",
+        "input":  "Shift+Y"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToolWorkPlane",
+        "input":  "Shift+Q"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToolLocator",
+        "input":  "Shift+L"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ResetWorkPlaneAndCamera",
+        "input":  "Shift+Alt+Q"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CreateSelectionSet",
+        "input":  "Ctrl+R"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "HideUnselected",
+        "input":  "Ctrl+Shift+R"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SelectionConvert",
+        "input":  "Alt"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SelectionConnected",
+        "input":  "Shift"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "SelectionBoundry",
+        "input":  "Ctrl"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToggleCordoning",
+        "input":  "Ctrl+Shift+C"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "NewCordon",
+        "input":  "Ctrl+Shift+N"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "RepeatCommand",
+        "input":  "Shift+G"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ExitActiveEditScope",
+        "input":  "Ctrl+Backspace"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ToggleCollisionModels",
+        "input":  "Ctrl+Shift+F3"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "RestartParticleEffects",
+        "input":  "Ctrl+Shift+F11"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "UpdateAllIsoSurfaces",
+        "input":  "Ctrl+Alt+I"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "AttachViewToObject",
+        "input":  "Ctrl+Shift+Ins"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "RandomizeChoices",
+        "input":  "Alt+G"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "BakeLightingOnSelection",
+        "input":  "Ctrl+Alt+B"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "ReorientCameraToWorkplane",
+        "input":  "Shift+Alt+W"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CreateSavedCamera",
+        "input":  "Ctrl+Alt+K"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "JumpToSavedCamera1",
+        "input":  "Shift+F1"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "JumpToSavedCamera2",
+        "input":  "Shift+F2"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "JumpToSavedCamera3",
+        "input":  "Shift+F3"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "JumpToSavedCamera4",
+        "input":  "Shift+F4"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "JumpToSavedCamera5",
+        "input":  "Shift+F5"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "JumpToSavedCamera6",
+        "input":  "Shift+F6"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "JumpToSavedCamera7",
+        "input":  "Shift+F7"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "JumpToSavedCamera8",
+        "input":  "Shift+F8"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "JumpToSavedCamera9",
+        "input":  "Shift+F9"
+    },
+    {
+        "context":  "HammerEditorSession",
+        "command":  "CycleAllSavedCameras",
+        "input":  "Shift+F12"
+    },
+    {
+        "context":  "ToolPivotPicker",
+        "command":  "PlacePivot",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolPivotPicker",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "SelectionSetEditor",
+        "command":  "DeleteSelectionSet",
+        "input":  "Del"
+    },
+    {
+        "context":  "SelectionSetEditor",
+        "command":  "SelectionAddModifier",
+        "input":  "SELECTION_ADD_KEY"
+    },
+    {
+        "context":  "SelectionSetEditor",
+        "command":  "SelectionRemoveModifier",
+        "input":  "SELECTION_REMOVE_KEY"
+    },
+    {
+        "context":  "SelectionSetEditor",
+        "command":  "RenameSelectionSet",
+        "input":  "F2"
+    },
+    {
+        "context":  "MapVariablesEditor",
+        "command":  "DeleteSelected",
+        "input":  "Del"
+    },
+    {
+        "context":  "ToolBlock",
+        "command":  "DragBlock",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolBlock",
+        "command":  "Finish",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolBlock",
+        "command":  "Finish",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolBlock",
+        "command":  "Apply",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolBlock",
+        "command":  "CancelCreate",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolBlock",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolBlock",
+        "command":  "AlignToSurface",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolPolygon",
+        "command":  "AddPoint",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolPolygon",
+        "command":  "Finish",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolPolygon",
+        "command":  "Finish",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolPolygon",
+        "command":  "Apply",
+        "input":  "LMouseDoubleClick"
+    },
+    {
+        "context":  "ToolPolygon",
+        "command":  "Apply",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolPolygon",
+        "command":  "Cancel",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolClipper",
+        "command":  "DragClip",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolClipper",
+        "command":  "FinishClip",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolClipper",
+        "command":  "FinishClip",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolClipper",
+        "command":  "DoClip",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolClipper",
+        "command":  "CancelClip",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolClipper",
+        "command":  "ToggleCreateCaps",
+        "input":  "Ctrl+Shift+X"
+    },
+    {
+        "context":  "ToolClipper",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolClipper",
+        "command":  "RotatePlaneCW",
+        "input":  "G"
+    },
+    {
+        "context":  "ToolClipper",
+        "command":  "RotatePlaneCCW",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolTextureProjection",
+        "command":  "Finish",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolTextureProjection",
+        "command":  "Finish",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolTextureProjection",
+        "command":  "Finish",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolTextureProjection",
+        "command":  "Cancel",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolTextureProjection",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolTextureProjection",
+        "command":  "Translate",
+        "input":  "Shift+T"
+    },
+    {
+        "context":  "ToolTextureProjection",
+        "command":  "Rotate",
+        "input":  "Shift+R"
+    },
+    {
+        "context":  "ToolMirror",
+        "command":  "DragPlane",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolMirror",
+        "command":  "Finish",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolMirror",
+        "command":  "Finish",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolMirror",
+        "command":  "Apply",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolMirror",
+        "command":  "Cancel",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolMirror",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolEntity",
+        "command":  "DragCreatePoint",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolEntity",
+        "command":  "TraceAndCreate",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolEntity",
+        "command":  "TraceAndCreateOriented",
+        "input":  "Alt+LMouse"
+    },
+    {
+        "context":  "ToolEntity",
+        "command":  "Create",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolEntity",
+        "command":  "Create",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolEntity",
+        "command":  "CancelCreate",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolEntity",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "GizmoManipulator",
+        "command":  "Drag",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "GizmoManipulator",
+        "command":  "AbortDrag",
+        "input":  "Esc"
+    },
+    {
+        "context":  "GizmoManipulator",
+        "command":  "StampClone",
+        "input":  "Shift"
+    },
+    {
+        "context":  "GizmoManipulator",
+        "command":  "SetBoxManipulateAboutCenter",
+        "input":  "K"
+    },
+    {
+        "context":  "GizmoManipulator",
+        "command":  "SetBoxManipulateApplyUniformScaling",
+        "input":  "J"
+    },
+    {
+        "context":  "GizmoManipulator",
+        "command":  "LockedManipulation",
+        "input":  "Shift"
+    },
+    {
+        "context":  "GizmoManipulator",
+        "command":  "AlternateManipulation",
+        "input":  "Alt"
+    },
+    {
+        "context":  "GizmoManipulator",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "GizmoManipulator",
+        "command":  "GizmoApplyValue",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "SphereManipulator",
+        "command":  "Drag",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "AxisRotatorManipulator",
+        "command":  "Drag",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "AxisRotatorManipulator",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "BoxManipulator",
+        "command":  "Drag",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "BoxManipulator",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "BoxManipulator",
+        "command":  "ToggleEditEdgeFades",
+        "input":  "Shift"
+    },
+    {
+        "context":  "RectangleManipulator",
+        "command":  "Drag",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "RectangleManipulator",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "PointManipulator",
+        "command":  "SelectPoint",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "PointOnLineManipulator",
+        "command":  "Drag",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "StaticPointManipulator",
+        "command":  "Click",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "StaticPointManipulator",
+        "command":  "MouseWheelUp",
+        "input":  "MWheelUp"
+    },
+    {
+        "context":  "StaticPointManipulator",
+        "command":  "MouseWheelDown",
+        "input":  "MWheelDn"
+    },
+    {
+        "context":  "BarnLightManipulator",
+        "command":  "Drag",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "BarnLightManipulator",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "BarnLightManipulator",
+        "command":  "ResizeNear",
+        "input":  "Shift"
+    },
+    {
+        "context":  "BarnLightManipulator",
+        "command":  "ConstrainProportions",
+        "input":  "Alt"
+    },
+    {
+        "context":  "PathPointManipulator",
+        "command":  "Drag",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "PathPointManipulator",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "ShrinkSelection",
+        "input":  "NumSub"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "ShrinkSelection",
+        "input":  "-"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GrowSelection",
+        "input":  "NumAdd"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GrowSelection",
+        "input":  "="
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "AddToSelection",
+        "input":  "Ctrl+Up"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "RemoveFromSelection",
+        "input":  "Ctrl+Down"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "RemoveFromSelectionOldest",
+        "input":  "Ctrl+Alt+Down"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "FlipNormals",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "SelectLoop",
+        "input":  "L"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "CutTool",
+        "input":  "C"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "QuadSlice",
+        "input":  "Ctrl+D"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "JustifyCenter",
+        "input":  "Ctrl+Shift+Ins"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "JustifyLeft",
+        "input":  "Ctrl+Shift+Home"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "JustifyRight",
+        "input":  "Ctrl+Shift+End"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "JustifyTop",
+        "input":  "Ctrl+Shift+PgUp"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "JustifyBottom",
+        "input":  "Ctrl+Shift+PgDn"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "JustifyFit",
+        "input":  "Ctrl+Shift+Del"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "AlignWorld",
+        "input":  "Ctrl+Shift+T"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "AlignFace",
+        "input":  "Ctrl+Shift+F"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "AlignView",
+        "input":  "V"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "Select",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "LassoSelect",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "TranslateLasso",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "SelectionAddModifier",
+        "input":  "SELECTION_ADD_KEY"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "SelectionRemoveModifier",
+        "input":  "SELECTION_REMOVE_KEY"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "Extrude",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "Constrain",
+        "input":  "Alt"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "SelectContiguous",
+        "input":  "LMouseDoubleClick"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "SelectContiguousFiltered",
+        "input":  "Alt+LMouseDoubleClick"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "WrapTexture",
+        "input":  "Alt+RMouse"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "WrapTextureToSelection",
+        "input":  "Shift+Alt+RMouse"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "TraceAndLiftMaterial",
+        "input":  "Shift+RMouse"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "PaintMaterial",
+        "input":  "Ctrl+RMouse"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "NudgeUp",
+        "input":  "Up"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "NudgeRotateUp",
+        "input":  "Alt+Up"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "NudgeDown",
+        "input":  "Down"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "NudgeRotateDown",
+        "input":  "Alt+Down"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "NudgeLeft",
+        "input":  "Left"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "NudgeRotateLeft",
+        "input":  "Alt+Left"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "NudgeRight",
+        "input":  "Right"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "NudgeRotateRight",
+        "input":  "Alt+Right"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "ApplyMaterialToSelection",
+        "input":  "Shift+T"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "Bridge",
+        "input":  "B"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "BridgeTool",
+        "input":  "Alt+B"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "ThickenTool",
+        "input":  "G"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "FaceBevelTool",
+        "input":  "Ctrl+F"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "MoveToFurthestFace",
+        "input":  "Alt+W"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "Mirror",
+        "input":  "M"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "NudgeTextureRight",
+        "input":  "Mouse5"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "NudgeTextureLeft",
+        "input":  "Mouse4"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "NudgeTextureUp",
+        "input":  "Shift+Mouse5"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "NudgeTextureDown",
+        "input":  "Shift+Mouse4"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "JustifyRight",
+        "input":  "Ctrl+Mouse5"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "JustifyLeft",
+        "input":  "Ctrl+Mouse4"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "JustifyTop",
+        "input":  "Ctrl+Shift+Mouse5"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "JustifyBottom",
+        "input":  "Ctrl+Shift+Mouse4"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "Combine",
+        "input":  "Backspace"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "Collapse",
+        "input":  "O"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "Detach",
+        "input":  "N"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "Extract",
+        "input":  "Alt+N"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "ClearPivot",
+        "input":  "Home"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "CenterPivotInView",
+        "input":  "Ctrl+Home"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "SetPivotToWorldOrigin",
+        "input":  "Ctrl+End"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "EndPivotManipulation",
+        "input":  "Ins"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "IncreaseSubdivisionLevel",
+        "input":  ","
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "DecreaseSubdivisionLevel",
+        "input":  "."
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "MoveObjectDownByTraceLocal",
+        "input":  "Ctrl+Num1"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "MoveObjectDownByTrace",
+        "input":  "Ctrl+Num2"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "NextTile",
+        "input":  "Alt+F"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "PreviousTile",
+        "input":  "Alt+V"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "RandomTile",
+        "input":  "Alt+G"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "RotateTexture90CCW",
+        "input":  "Alt+Q"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "RotateTexture90CW",
+        "input":  "Alt+A"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "FlipTextureHorizontal",
+        "input":  "Alt+D"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "FlipTextureVertical",
+        "input":  "Alt+E"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "FlipUVsHorizontal",
+        "input":  "Alt+R"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "FlipUVsVertical",
+        "input":  "Alt+T"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "ApplyMaterialByHotspot",
+        "input":  "Alt+H"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "FastTextureTool",
+        "input":  "Ctrl+G"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "ToggleHotspotApplyMaterial",
+        "input":  "Shift+Alt+G"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "ToggleHotspotTilingMode",
+        "input":  "Shift+Alt+T"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "ToggleHotspotAllowRandom",
+        "input":  "Shift+Alt+R"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "ToggleHotspotPerFace",
+        "input":  "Shift+Alt+F"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "ToggleHotspotMappingMode",
+        "input":  "Shift+Alt+D"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "RadialAlign",
+        "input":  "Alt+S"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "ReflectPie",
+        "input":  "Ctrl+Alt+W"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoNumKey0",
+        "input":  "Num0"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoNumKey1",
+        "input":  "Num1"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoNumKey2",
+        "input":  "Num2"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoNumKey3",
+        "input":  "Num3"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoNumKey4",
+        "input":  "Num4"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoNumKey5",
+        "input":  "Num5"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoNumKey6",
+        "input":  "Num6"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoNumKey7",
+        "input":  "Num7"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoNumKey8",
+        "input":  "Num8"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoNumKey9",
+        "input":  "Num9"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoNumKeyDecimal",
+        "input":  "NumDec"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoComma",
+        "input":  ","
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoNumKeyMinus",
+        "input":  "NumSub"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoClearValue",
+        "input":  "Backspace"
+    },
+    {
+        "context":  "ToolFaceSelection",
+        "command":  "GizmoApplyValue",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "Select",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "LassoSelect",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "TranslateLasso",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "SelectionAddModifier",
+        "input":  "SELECTION_ADD_KEY"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "SelectionRemoveModifier",
+        "input":  "SELECTION_REMOVE_KEY"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GrowSelection",
+        "input":  "NumAdd"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GrowSelection",
+        "input":  "="
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "ShrinkSelection",
+        "input":  "NumSub"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "ShrinkSelection",
+        "input":  "-"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "AddToSelection",
+        "input":  "Ctrl+Up"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "RemoveFromSelection",
+        "input":  "Ctrl+Down"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "RemoveFromSelectionOldest",
+        "input":  "Ctrl+Alt+Down"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "SelectLoop",
+        "input":  "L"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "SelectContiguous",
+        "input":  "LMouseDoubleClick"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "CutTool",
+        "input":  "C"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "CreateNewEdge",
+        "input":  "V"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "Merge",
+        "input":  "M"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "MergeTarget",
+        "input":  "Ctrl+M"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "MergeFixed",
+        "input":  "Shift+M"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "MoveToFurthestVertex",
+        "input":  "Alt+W"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "SnapToVertex",
+        "input":  "B"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "NudgeUp",
+        "input":  "Up"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "NudgeRotateUp",
+        "input":  "Alt+Up"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "NudgeDown",
+        "input":  "Down"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "NudgeRotateDown",
+        "input":  "Alt+Down"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "NudgeLeft",
+        "input":  "Left"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "NudgeRotateLeft",
+        "input":  "Alt+Left"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "NudgeRight",
+        "input":  "Right"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "NudgeRotateRight",
+        "input":  "Alt+Right"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "ClearPivot",
+        "input":  "Home"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "CenterPivotInView",
+        "input":  "Ctrl+Home"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "SetPivotToWorldOrigin",
+        "input":  "Ctrl+End"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "EndPivotManipulation",
+        "input":  "Ins"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "Bevel",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "Extrude",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "Constrain",
+        "input":  "Alt"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "MoveObjectDownByTraceLocal",
+        "input":  "Ctrl+Num1"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "MoveObjectDownByTrace",
+        "input":  "Ctrl+Num2"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "WeldUVs",
+        "input":  "Ctrl+F"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "ToggleShowBounds",
+        "input":  "/"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoNumKey0",
+        "input":  "Num0"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoNumKey1",
+        "input":  "Num1"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoNumKey2",
+        "input":  "Num2"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoNumKey3",
+        "input":  "Num3"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoNumKey4",
+        "input":  "Num4"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoNumKey5",
+        "input":  "Num5"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoNumKey6",
+        "input":  "Num6"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoNumKey7",
+        "input":  "Num7"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoNumKey8",
+        "input":  "Num8"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoNumKey9",
+        "input":  "Num9"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoNumKeyDecimal",
+        "input":  "NumDec"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoComma",
+        "input":  ","
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoNumKeyMinus",
+        "input":  "NumSub"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoClearValue",
+        "input":  "Backspace"
+    },
+    {
+        "context":  "ToolVertexSelection",
+        "command":  "GizmoApplyValue",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "Select",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "LassoSelect",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "TranslateLasso",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "SelectionAddModifier",
+        "input":  "SELECTION_ADD_KEY"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "SelectionRemoveModifier",
+        "input":  "SELECTION_REMOVE_KEY"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "ShrinkSelection",
+        "input":  "NumSub"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "ShrinkSelection",
+        "input":  "-"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GrowSelection",
+        "input":  "NumAdd"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GrowSelection",
+        "input":  "="
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "AddToSelection",
+        "input":  "Ctrl+Up"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "RemoveFromSelection",
+        "input":  "Ctrl+Down"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "RemoveFromSelectionOldest",
+        "input":  "Ctrl+Alt+Down"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "CutTool",
+        "input":  "C"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "ArcTool",
+        "input":  "Y"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "SelectSingleLoop",
+        "input":  "LMouseDoubleClick"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "SelectLoop",
+        "input":  "L"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "SelectRing",
+        "input":  "G"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "SelectRibs",
+        "input":  "Ctrl+G"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "CreatePolygonFromEdges",
+        "input":  "P"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "Dissolve",
+        "input":  "Backspace"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "DissolveAgressive",
+        "input":  "Shift+Backspace"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "Bridge",
+        "input":  "B"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "BridgeTool",
+        "input":  "Alt+B"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "Merge",
+        "input":  "M"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "Split",
+        "input":  "Alt+N"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "SnapEdgeToEdge",
+        "input":  "I"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "MoveToFurthestEdge",
+        "input":  "Alt+W"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "Extrude",
+        "input":  "X"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "Extend",
+        "input":  "N"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "Connect",
+        "input":  "V"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "ConnectSmooth",
+        "input":  "Alt+V"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "Smooth",
+        "input":  "Ctrl+D"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "Bevel",
+        "input":  "Alt+F"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "BevelTool",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "Collapse",
+        "input":  "O"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "SetNormalsHard",
+        "input":  "H"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "SetNormalsSoft",
+        "input":  "J"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "SetNormalsDefault",
+        "input":  "K"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "TransformExtrude",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "Constrain",
+        "input":  "Alt"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "ClearPivot",
+        "input":  "Home"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "CenterPivotInView",
+        "input":  "Ctrl+Home"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "SetPivotToWorldOrigin",
+        "input":  "Ctrl+End"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "EndPivotManipulation",
+        "input":  "Ins"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "MoveObjectDownByTraceLocal",
+        "input":  "Ctrl+Num1"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "MoveObjectDownByTrace",
+        "input":  "Ctrl+Num2"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "WeldUVs",
+        "input":  "Ctrl+F"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "RadialAlign",
+        "input":  "Alt+S"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "ExtrudeAlongEdges",
+        "input":  "Alt+X"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "ToggleShowBounds",
+        "input":  "/"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "SnapEdgesToCorner",
+        "input":  "Alt+L"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "NudgeUp",
+        "input":  "Up"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "NudgeRotateUp",
+        "input":  "Alt+Up"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "NudgeDown",
+        "input":  "Down"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "NudgeRotateDown",
+        "input":  "Alt+Down"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "NudgeLeft",
+        "input":  "Left"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "NudgeRotateLeft",
+        "input":  "Alt+Left"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "NudgeRight",
+        "input":  "Right"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "NudgeRotateRight",
+        "input":  "Alt+Right"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoNumKey0",
+        "input":  "Num0"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoNumKey1",
+        "input":  "Num1"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoNumKey2",
+        "input":  "Num2"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoNumKey3",
+        "input":  "Num3"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoNumKey4",
+        "input":  "Num4"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoNumKey5",
+        "input":  "Num5"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoNumKey6",
+        "input":  "Num6"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoNumKey7",
+        "input":  "Num7"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoNumKey8",
+        "input":  "Num8"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoNumKey9",
+        "input":  "Num9"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoNumKeyDecimal",
+        "input":  "NumDec"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoComma",
+        "input":  ","
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoNumKeyMinus",
+        "input":  "NumSub"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoClearValue",
+        "input":  "Backspace"
+    },
+    {
+        "context":  "ToolEdgeSelection",
+        "command":  "GizmoApplyValue",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolEdgeCut",
+        "command":  "CutEdge",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolEdgeCut",
+        "command":  "Finish",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolEdgeCut",
+        "command":  "Finish",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolEdgeCut",
+        "command":  "Apply",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolEdgeCut",
+        "command":  "Cancel",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolEdgeCut",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolEdgeCut",
+        "command":  "AlignedSnap",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolEdgeCut",
+        "command":  "PlaceCut",
+        "input":  "B"
+    },
+    {
+        "context":  "ToolEdgeCut",
+        "command":  "PlaceCut",
+        "input":  "Ctrl+B"
+    },
+    {
+        "context":  "ToolEdgeCut",
+        "command":  "ToggleLoopCut",
+        "input":  "V"
+    },
+    {
+        "context":  "ToolEdgeCut",
+        "command":  "ToggleSelectionCut",
+        "input":  "G"
+    },
+    {
+        "context":  "ToolEdgeCut",
+        "command":  "ToggleLoopCutEven",
+        "input":  "E"
+    },
+    {
+        "context":  "ToolEdgeCut",
+        "command":  "ToggleLoopCutFlip",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolVertexNormalPaint",
+        "command":  "Paint",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolVertexNormalPaint",
+        "command":  "Erase",
+        "input":  "Ctrl"
+    },
+    {
+        "context":  "ToolVertexNormalPaint",
+        "command":  "ScaleBrush",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolVertexNormalPaint",
+        "command":  "FreezeNormal",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolEdgeArc",
+        "command":  "AdjustParameters",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolEdgeArc",
+        "command":  "Finish",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolEdgeArc",
+        "command":  "Finish",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolEdgeArc",
+        "command":  "Apply",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolEdgeArc",
+        "command":  "Cancel",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolEdgeArc",
+        "command":  "LockToAxis",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolEdgeArc",
+        "command":  "IncreaseNumSteps",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolEdgeArc",
+        "command":  "DecreaseNumSteps",
+        "input":  "V"
+    },
+    {
+        "context":  "ToolEdgeArc",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "Finish",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "Finish",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "Finish",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "Finish",
+        "input":  "Ctrl+G"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "Cancel",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "ToggleFlipHorizontal",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "ToggleFlipVertical",
+        "input":  "V"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "TogglePrimaryAxis",
+        "input":  "X"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "MappingUnwrapSquare",
+        "input":  "1"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "MappingUnwrapConforming",
+        "input":  "2"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "MappingUnwrapQuads",
+        "input":  "3"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "MappingPlanar",
+        "input":  "4"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "MappingUseExisting",
+        "input":  "5"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "SmallerGrid",
+        "input":  "["
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "BiggerGrid",
+        "input":  "]"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "DecreaseInset",
+        "input":  "NumSub"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "IncreaseInset",
+        "input":  "NumAdd"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "DecreaseInset",
+        "input":  "-"
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "IncreaseInset",
+        "input":  "="
+    },
+    {
+        "context":  "ToolFastTexture",
+        "command":  "FitSelectionInView",
+        "input":  "Shift+A"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "ResetMappingBounds",
+        "input":  "Shift+LMouseDoubleClick"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "PickRectangle",
+        "input":  "LMouseDoubleClick"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "Drag",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "Drag",
+        "input":  "Alt+LMouse"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "Noop",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "NudgeUp",
+        "input":  "Up"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "NudgeDown",
+        "input":  "Down"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "NudgeLeft",
+        "input":  "Left"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "NudgeRight",
+        "input":  "Right"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "BeginPickEdge",
+        "input":  "E"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "CancelPickEdge",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "PickEdge",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "DrawRectangle",
+        "input":  "Alt"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "DisableSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolFastTexture_UVWidget",
+        "command":  "ResetView",
+        "input":  "Home"
+    },
+    {
+        "context":  "ToolBridge",
+        "command":  "AdjustParameters",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolBridge",
+        "command":  "Finish",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolBridge",
+        "command":  "Finish",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolBridge",
+        "command":  "Apply",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolBridge",
+        "command":  "Cancel",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolBridge",
+        "command":  "IncreaseNumSteps",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolBridge",
+        "command":  "DecreaseNumSteps",
+        "input":  "V"
+    },
+    {
+        "context":  "ToolBridge",
+        "command":  "FreeDrag",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolBridge",
+        "command":  "LockPoints",
+        "input":  "Ctrl"
+    },
+    {
+        "context":  "ToolBevel",
+        "command":  "Finish",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolBevel",
+        "command":  "Finish",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolBevel",
+        "command":  "Finish",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolBevel",
+        "command":  "Apply",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolBevel",
+        "command":  "Cancel",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolBevel",
+        "command":  "AdjustSteps",
+        "input":  "C"
+    },
+    {
+        "context":  "ToolBevel",
+        "command":  "AdjustWidth",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolBevel",
+        "command":  "AdjustShape",
+        "input":  "V"
+    },
+    {
+        "context":  "ToolBevel",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolFaceBevel",
+        "command":  "Finish",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolFaceBevel",
+        "command":  "Finish",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolFaceBevel",
+        "command":  "Finish",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolFaceBevel",
+        "command":  "Apply",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolFaceBevel",
+        "command":  "Cancel",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolFaceBevel",
+        "command":  "AdjustExtrude",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolFaceBevel",
+        "command":  "AdjustInset",
+        "input":  "V"
+    },
+    {
+        "context":  "ToolFaceBevel",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolFaceBevel",
+        "command":  "ToggleEachFace",
+        "input":  "X"
+    },
+    {
+        "context":  "ToolThicken",
+        "command":  "Finish",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolThicken",
+        "command":  "Finish",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolThicken",
+        "command":  "Finish",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolThicken",
+        "command":  "Apply",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolThicken",
+        "command":  "Cancel",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolThicken",
+        "command":  "AdjustThickness",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolThicken",
+        "command":  "ToggleFromCenter",
+        "input":  "X"
+    },
+    {
+        "context":  "ToolThicken",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "CycleChannelsForward",
+        "input":  "C"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "CycleChannelsBackward",
+        "input":  "Alt+C"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "CycleChannelsForward",
+        "input":  "Mouse5"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "CycleChannelsBackward",
+        "input":  "Mouse4"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "CycleModeForward",
+        "input":  "M"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "CycleModeForward",
+        "input":  "Alt+M"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "OpenColorPicker",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "PaintSecondaryBlend",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "Erase",
+        "input":  "Ctrl"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "Paint",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "ScaleBrush",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "AdjustHardness",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "TraceAndLiftMaterial",
+        "input":  "Shift+RMouse"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "DropTool",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "NoOpDoubleClick",
+        "input":  "LMouseDoubleClick"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "FloodFill",
+        "input":  "Backspace"
+    },
+    {
+        "context":  "ToolPainting",
+        "command":  "SampleVertexColor",
+        "input":  "V"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "BrushScaleUp",
+        "input":  "MWheelUp"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "BrushScaleDn",
+        "input":  "MWheelDn"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "BrushRotCW",
+        "input":  "Ctrl+MWheelUp"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "BrushRotCCW",
+        "input":  "Ctrl+MWheelDn"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "BrushDepthUp",
+        "input":  "Shift+MWheelUp"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "BrushDepthDn",
+        "input":  "Shift+MWheelDn"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "BrushAspectUp",
+        "input":  "Ctrl+Shift+MWheelUp"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "BrushAspectDn",
+        "input":  "Ctrl+Shift+MWheelDn"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "PosOffsetUp",
+        "input":  "Up"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "PosOffsetDn",
+        "input":  "Down"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "ResetTransforms",
+        "input":  "Ctrl+R"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "CreateMode",
+        "input":  "1"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "DeleteMode",
+        "input":  "2"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "LocalizeMode",
+        "input":  "3"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "CycleHotspotUp",
+        "input":  "Alt+MWheelLeft"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "CycleHotspotDn",
+        "input":  "Alt+MWheelRight"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "ApplyTool",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "ApplyAndCloseTool",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "DropTool",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "LMouse",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "LMouseAdd",
+        "input":  "Shift+LMouse"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "LMouseRemove",
+        "input":  "Ctrl+LMouse"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "IncrementRenderOrder",
+        "input":  "Ctrl+Up"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "DecrementRenderOrder",
+        "input":  "Ctrl+Down"
+    },
+    {
+        "context":  "ToolStaticOverlay",
+        "command":  "ToggleAspect",
+        "input":  "X"
+    },
+    {
+        "context":  "ToolAssetSpray",
+        "command":  "Spray",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolAssetSpray",
+        "command":  "Erase",
+        "input":  "Alt+LMouse"
+    },
+    {
+        "context":  "ToolAssetSpray",
+        "command":  "ScaleBrush",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "Select",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "Select",
+        "input":  "LMouseDoubleClick"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "Grab",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "BoxSelect",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "LassoSelect",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "TranslateLasso",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "AddObjectToSelection",
+        "input":  "SELECTION_ADD_KEY"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "RemoveObjectFromSelection",
+        "input":  "SELECTION_REMOVE_KEY"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "ToggleSimulation",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "SnapshotSimulation",
+        "input":  "G"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "ClearSelection",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "BeginPinPlacement",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "AbortPinPlacement",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "PlacePin",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "TranslateMode",
+        "input":  "T"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "RotateMode",
+        "input":  "R"
+    },
+    {
+        "context":  "ToolPhysics",
+        "command":  "ScaleMode",
+        "input":  "E"
+    },
+    {
+        "context":  "ToolPath",
+        "command":  "PlacePathNode",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolPath",
+        "command":  "Finish",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolPath",
+        "command":  "Finish",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolPath",
+        "command":  "Apply",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolPath",
+        "command":  "Cancel",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolPath",
+        "command":  "AdjustRadiusScale",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "Select",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "BoxSelect",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "ActivateObject",
+        "input":  "LMouseDoubleClick"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "LassoSelect",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "TranslateLasso",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "MoveSelected",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "SelectAndMove2D",
+        "input":  "Alt+LMouse"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "AddObjectToSelection",
+        "input":  "SELECTION_ADD_KEY"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "RemoveObjectFromSelection",
+        "input":  "SELECTION_REMOVE_KEY"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "StampClone",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "CloneSelection",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "ToggleAlignToSurface",
+        "input":  "Alt"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "SelectNext",
+        "input":  "PgUp"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "SelectPrev",
+        "input":  "PgDn"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "CancelSelectOperation",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "ShrinkGizmo",
+        "input":  "Ctrl+NumSub"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "EnlargeGizmo",
+        "input":  "Ctrl+NumAdd"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "NextPivotTap",
+        "input":  "N"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "NextPivotCycle",
+        "input":  "N+MWheelUp"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "PrevPivotCycle",
+        "input":  "N+MWheelDn"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "ClearPivot",
+        "input":  "Home"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "CenterPivotInView",
+        "input":  "Ctrl+Home"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "SetPivotToWorldOrigin",
+        "input":  "Ctrl+End"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "SetPivotToSelectionCenter",
+        "input":  "Alt+Home"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "EndPivotManipulation",
+        "input":  "Ins"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "FlipNormals",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "MergeSelectedMeshes",
+        "input":  "M"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "SeparateMeshComponents",
+        "input":  "Alt+N"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "NudgeUp",
+        "input":  "Up"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "NudgeRotateUp",
+        "input":  "Alt+Up"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "NudgeDown",
+        "input":  "Down"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "NudgeRotateDown",
+        "input":  "Alt+Down"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "NudgeLeft",
+        "input":  "Left"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "NudgeRotateLeft",
+        "input":  "Alt+Left"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "NudgeRight",
+        "input":  "Right"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "NudgeRotateRight",
+        "input":  "Alt+Right"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "ApplyMaterial",
+        "input":  "Shift+T"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoDebugHook",
+        "input":  "\\\\"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "SetOriginToCenter",
+        "input":  "End"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "ClearRotationAndScale",
+        "input":  "Ctrl+Num0"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "MoveObjectDownByTraceLocal",
+        "input":  "Ctrl+Num1"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "MoveObjectDownByTrace",
+        "input":  "Ctrl+Num2"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "ShowObjectProperties",
+        "input":  "Alt+Enter"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GrowSelection",
+        "input":  "NumAdd"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GrowSelection",
+        "input":  "="
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "ShrinkSelection",
+        "input":  "NumSub"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "ShrinkSelection",
+        "input":  "-"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "SetOriginToPivot",
+        "input":  "Ctrl+D"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "AlignOriginToObject",
+        "input":  "Alt+O"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "AlignObjects",
+        "input":  "Alt+T"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "AlignObjectsRotation",
+        "input":  "Alt+R"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "AlignObjectsToWorkplane",
+        "input":  "Alt+E"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "AlignWorkplaneToObject",
+        "input":  "Alt+Q"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "PinToObject",
+        "input":  "Alt+X"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "PinSelectedObjects",
+        "input":  "X"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "UnpinSelectedObjects",
+        "input":  "Ctrl+Alt+X"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "ClearPinOffset",
+        "input":  "Alt+C"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "NextVariation",
+        "input":  "Alt+F"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "PreviousVariation",
+        "input":  "Alt+V"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "HideElement",
+        "input":  "Alt+H"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "ResetConfiguration",
+        "input":  "Alt+M"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "ReevaluateConfiguration",
+        "input":  "Ctrl+F"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "BakeMeshDeformers",
+        "input":  "Ctrl+L"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "ToggleDeformation",
+        "input":  "Alt+D"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "SnapToObjectPosition",
+        "input":  "B"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "SnapToObject",
+        "input":  "Alt+B"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoNumKey0",
+        "input":  "Num0"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoNumKey1",
+        "input":  "Num1"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoNumKey2",
+        "input":  "Num2"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoNumKey3",
+        "input":  "Num3"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoNumKey4",
+        "input":  "Num4"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoNumKey5",
+        "input":  "Num5"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoNumKey6",
+        "input":  "Num6"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoNumKey7",
+        "input":  "Num7"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoNumKey8",
+        "input":  "Num8"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoNumKey9",
+        "input":  "Num9"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoNumKeyDecimal",
+        "input":  "NumDec"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoComma",
+        "input":  ","
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoNumKeyMinus",
+        "input":  "NumSub"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoClearValue",
+        "input":  "Backspace"
+    },
+    {
+        "context":  "ToolSelection",
+        "command":  "GizmoApplyValue",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "ModePushPull",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "ModeFlatten",
+        "input":  "G"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "ModeMove",
+        "input":  "H"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "ModeInflate",
+        "input":  "Z"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "ModeClay",
+        "input":  "C"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "ModePinch",
+        "input":  "V"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "ModeErase",
+        "input":  "X"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "ModeSmooth",
+        "input":  "B"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "PickNormal",
+        "input":  "Ctrl+RMouse"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "ResetNormal",
+        "input":  "Ctrl+Alt+RMouse"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "Paint",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "AdjustRadius",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "SmoothModifier",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "EraseModifer",
+        "input":  "Ctrl+Shift"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "ReverseModifier",
+        "input":  "Ctrl"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "DropTool",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolmeshDisplacement",
+        "command":  "DropTool",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolPickEntity",
+        "command":  "Pick",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolPickEntity",
+        "command":  "SelectionAddModifier",
+        "input":  "SELECTION_ADD_KEY"
+    },
+    {
+        "context":  "ToolPickEntity",
+        "command":  "SelectionRemoveModifier",
+        "input":  "SELECTION_REMOVE_KEY"
+    },
+    {
+        "context":  "ToolPickEntity",
+        "command":  "CancelTool",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolPickEntity",
+        "command":  "FinishTool",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolPlaceNavWalkable",
+        "command":  "Place",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolPlaceNavWalkable",
+        "command":  "CancelTool",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolWorkPlane",
+        "command":  "PickWorkPlaneFromSurface",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolWorkPlane",
+        "command":  "PickWorkPlaneFromObject",
+        "input":  "Shift+LMouse"
+    },
+    {
+        "context":  "ToolWorkPlane",
+        "command":  "WorkPlaneModeTranslate",
+        "input":  "Shift+T"
+    },
+    {
+        "context":  "ToolWorkPlane",
+        "command":  "WorkPlaneModeRotate",
+        "input":  "Shift+R"
+    },
+    {
+        "context":  "ToolWorkPlane",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "ToolWorkPlane",
+        "command":  "ResetWorkPlaneAndDropTool",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolWorkPlane",
+        "command":  "DropTool",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolWorkPlane",
+        "command":  "DropTool",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolWorkPlane",
+        "command":  "CreateWorkplaneMarker",
+        "input":  "Ctrl+D"
+    },
+    {
+        "context":  "ToolTerrain",
+        "command":  "AdjustBrush",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolTerrain",
+        "command":  "AdjustBrushPressure",
+        "input":  "Ctrl"
+    },
+    {
+        "context":  "ToolTerrain",
+        "command":  "ApplyBrush",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolTerrain",
+        "command":  "ApplyBrushErase",
+        "input":  "Ctrl"
+    },
+    {
+        "context":  "ToolTerrain",
+        "command":  "ApplyBrushSmooth",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolTerrain",
+        "command":  "ApplyBrushAlternate",
+        "input":  "Alt"
+    },
+    {
+        "context":  "TerrainGraphEditor",
+        "command":  "DeleteSelected",
+        "input":  "Del"
+    },
+    {
+        "context":  "TerrainGraphEditorView",
+        "command":  "PanView",
+        "input":  "RMouse"
+    },
+    {
+        "context":  "TerrainGraphEditorView",
+        "command":  "PanView",
+        "input":  "Alt+MMouse"
+    },
+    {
+        "context":  "TerrainGraphEditorView",
+        "command":  "ZoomView",
+        "input":  "Alt+RMouse"
+    },
+    {
+        "context":  "TerrainGraphEditorView",
+        "command":  "ZoomViewInStep",
+        "input":  "MWheelUp"
+    },
+    {
+        "context":  "TerrainGraphEditorView",
+        "command":  "ZoomViewOutStep",
+        "input":  "MWheelDn"
+    },
+    {
+        "context":  "TerrainGraphEditorView",
+        "command":  "FitSelectionInView",
+        "input":  "Shift+A"
+    },
+    {
+        "context":  "TerrainGraphEditorView",
+        "command":  "FitSelectionInView",
+        "input":  "F"
+    },
+    {
+        "context":  "TerrainGraphEditorView",
+        "command":  "FitAllInView",
+        "input":  "A"
+    },
+    {
+        "context":  "ToolMeshProjection",
+        "command":  "Finish",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolMeshProjection",
+        "command":  "Finish",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolMeshProjection",
+        "command":  "UpdateProjection",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolMeshProjection",
+        "command":  "Cancel",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolLocator",
+        "command":  "Finish",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolLocator",
+        "command":  "Finish",
+        "input":  "NumEnter"
+    },
+    {
+        "context":  "ToolLocator",
+        "command":  "Cancel",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolLocator",
+        "command":  "PlaceLocator",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolLocator",
+        "command":  "PlaceLocator",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolLocator",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    },
+    {
+        "context":  "EntityOutputWidget",
+        "command":  "Delete",
+        "input":  "Del"
+    },
+    {
+        "context":  "EntityOutputWidget",
+        "command":  "Copy",
+        "input":  "Ctrl+C"
+    },
+    {
+        "context":  "EntityOutputWidget",
+        "command":  "Paste",
+        "input":  "Ctrl+V"
+    },
+    {
+        "context":  "EntityOutputWidget",
+        "command":  "CreateNew",
+        "input":  "Ctrl+N"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ModeBrushHeight",
+        "input":  "Q"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ModeBrushWater",
+        "input":  "E"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ModeBrushPath",
+        "input":  "R"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ModeBrushTrees",
+        "input":  "T"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ModeBrushPlants",
+        "input":  "Y"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ModeBrushBlends",
+        "input":  "O"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ModeEditObjects",
+        "input":  "U"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ModeSelect",
+        "input":  "I"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ModeEnableDisableTiles",
+        "input":  "H"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "CycleModeForward",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "CycleModeBack",
+        "input":  "Shift+Space"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "NextVariation",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "PreviousVariation",
+        "input":  "V"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "SelectNextTileSet",
+        "input":  "N"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "AssignCurrentTileSet",
+        "input":  "Shift+C"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "AssignNextTileSet",
+        "input":  "Ctrl+D"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "AssignPreviousTileSet",
+        "input":  "Ctrl+Shift+D"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "DeleteObject",
+        "input":  "Del"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "Select",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "LassoSelect",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BoxSelect",
+        "input":  "X+MMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ClearSelection",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "RandomVariation",
+        "input":  "C"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "CollapseTiles",
+        "input":  "Ctrl+F"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "RaiseTiles",
+        "input":  "G"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "LowerTiles",
+        "input":  "B"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "SelectionAddModifier",
+        "input":  "SELECTION_ADD_KEY"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "SelectionRemoveModifier",
+        "input":  "SELECTION_REMOVE_KEY"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "CopyItems",
+        "input":  "Ctrl+C"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "PasteItems",
+        "input":  "Ctrl+V"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BeginPaste",
+        "input":  "Ctrl+Shift+V"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ApplyPaste",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ApplyPaste",
+        "input":  "Ctrl+V"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ApplyPaste",
+        "input":  "Space"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "FinishPaste",
+        "input":  "Enter"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "CancelPaste",
+        "input":  "Esc"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "EnableDisableTile",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "EnableTileModifier",
+        "input":  "Ctrl"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "LassoEnableDisable",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BoxEnableDisable",
+        "input":  "X+MMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "EnableDisableCutDummy",
+        "input":  "Ctrl+X"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "AdjustRadius",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ApplyBrush",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "StampBrush",
+        "input":  "LMouseDoubleClick"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "RaiseVertex",
+        "input":  "G"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "LowerVertex",
+        "input":  "B"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "EraseBrush",
+        "input":  "Ctrl"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BrushAlternateMode",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BrushHeightOffsetMode",
+        "input":  "X"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BrushTilesetMode",
+        "input":  "C"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BrushAdjustDensity",
+        "input":  "Ctrl"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BrushIncreaseTreeHeight",
+        "input":  "G"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BrushDecreaseTreeHeight",
+        "input":  "B"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BrushChangeObjectType",
+        "input":  "C"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BrushChangeTreePitch",
+        "input":  "X"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BrushCutDummy",
+        "input":  "Ctrl+X"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BrushRotateObjects",
+        "input":  "Shift+MMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BlendAdjustRadius",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BlendApplyBrush",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BlendStampBrush",
+        "input":  "LMouseDoubleClick"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BlendEraseBrush",
+        "input":  "Ctrl"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BlendBrushAdjustPressure",
+        "input":  "Ctrl"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BlendBrushSharpness",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BlendBrushSmooth",
+        "input":  "X"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "BlendBrushMaterialSet",
+        "input":  "C"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "SelectNextMaterialSet",
+        "input":  "N"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "SetBlendModeLayer0",
+        "input":  "F"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "SetBlendModeLayer1",
+        "input":  "G"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "SetBlendModeLayer2",
+        "input":  "V"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "SetBlendModeLayer3",
+        "input":  "B"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "SetBlendModeColor",
+        "input":  "Alt+C"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "AddObject",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "AddObject",
+        "input":  "LMouseDoubleClick"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ToggleRemoveObject",
+        "input":  "Ctrl"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ModifyObject",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ModifyObject",
+        "input":  "LMouseDoubleClick"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "RandomObjectVariation",
+        "input":  "C"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "DragObject",
+        "input":  "LMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "RotateObject",
+        "input":  "X+LMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "RotateObject",
+        "input":  "MMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "PitchObject",
+        "input":  "B+LMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "PitchObject",
+        "input":  "Shift+MMouse"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "DragClone",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "StampObject",
+        "input":  "Shift"
+    },
+    {
+        "context":  "ToolDotaTileEditor",
+        "command":  "ToggleSnapping",
+        "input":  "TOGGLE_SNAPPING_KEY"
+    }
+]

@@ -1,0 +1,721 @@
+{
+ "dll": "hammer_20261112.dll + assetbrowser_20261112.dll",
+ "image_base": "0x180000000",
+ "doc": "docs/re/ASSETBROWSER.md",
+ "tags": "[D] decompile/disassembly, [T] data table or shipped file, [I] inferred; AB: = assetbrowser.dll address, AS: = assetsystem.dll address",
+ "filter_descriptor": {
+  "source": "AB:0x18004e8a0 (IEmbeddedAssetBrowser vf3 AB:0x18004e370 -> AddPreset)",
+  "fields": [
+   {
+    "off": "0x00",
+    "type": "CUtlString",
+    "field": "tab_name",
+    "tag": "D"
+   },
+   {
+    "off": "0x10",
+    "type": "CUtlString",
+    "field": "filter_text",
+    "tag": "D"
+   },
+   {
+    "off": "0x18",
+    "type": "int",
+    "field": "view_mode",
+    "values": {
+     "0": "List",
+     "1": "Grid"
+    },
+    "tag": "D"
+   },
+   {
+    "off": "0x20",
+    "type": "CUtlVector<AssetType*>",
+    "field": "asset_types",
+    "tag": "D"
+   },
+   {
+    "off": "0x48",
+    "type": "IWorkingSet*",
+    "field": "working_set",
+    "note": "null = global all-assets set",
+    "tag": "D"
+   },
+   {
+    "off": "0x50",
+    "type": "const char*",
+    "field": "extra_filter",
+    "note": "applied via the page filter bar (AB:0x18013c010); tool-context extra filter",
+    "tag": "D/I"
+   },
+   {
+    "off": "0x58",
+    "type": "object*",
+    "field": "context",
+    "note": "Hammer: session+0x260; vf 0x210 -> int to page+0x268 and preview",
+    "tag": "D/I"
+   },
+   {
+    "off": "0x62",
+    "type": "byte",
+    "field": "page_flag",
+    "tag": "D/I"
+   },
+   {
+    "off": "0x64",
+    "type": "int",
+    "field": "unknown_int",
+    "hammer": -1,
+    "tag": "D"
+   },
+   {
+    "off": "0x68",
+    "type": "ptr",
+    "field": "host",
+    "hammer": "g_pHammerApp+0x1e8",
+    "tag": "D/I"
+   }
+  ]
+ },
+ "hammer_tabs": {
+  "builder": "0x1801be8c0 CQHammerAssetPane::SetupFilterPresets",
+  "initial_tab": "Used in Map",
+  "view_mode_all": 1,
+  "common": {
+   "context": "session+0x260",
+   "host": "g_pHammerApp+0x1e8"
+  },
+  "tabs": [
+   {
+    "order": 1,
+    "name": "Materials",
+    "types": [
+     "vmat"
+    ],
+    "query": "decal!=1 tools.hide_in_hammer!=1",
+    "query_dota": "decal!=1 shader!=hero.vfx shader!=projected_dota.vfx shader!=ui.vfx shader!=colorcorrection.vfx shader!=unlit.vfx tools.hide_in_hammer!=1",
+    "dota_gate": "HammerGameSettings_IsFeatureEnabled mask 4",
+    "handle": "pane+0x68",
+    "tag": "D"
+   },
+   {
+    "order": 2,
+    "name": "Decals",
+    "alt_name": "Overlays",
+    "types": [
+     "vmat"
+    ],
+    "query": "decal=1",
+    "alt_query": "overlay=1",
+    "gate": "feature mask 0xcc (Dota, HalfLife, Citadel, CounterStrike) -> Decals, else Overlays",
+    "cs2": "Decals",
+    "handle": "pane+0x78",
+    "tag": "D"
+   },
+   {
+    "order": 3,
+    "name": "Models",
+    "types": [
+     "vmdl"
+    ],
+    "query": "",
+    "extra_filter": "props",
+    "handle": "pane+0x70",
+    "tag": "D"
+   },
+   {
+    "order": 4,
+    "name": "Particles",
+    "types": [
+     "vpcf"
+    ],
+    "query": "",
+    "handle": "pane+0x80",
+    "tag": "D"
+   },
+   {
+    "order": 5,
+    "name": "Prefabs",
+    "types": [
+     "vmap"
+    ],
+    "query": "/prefabs/",
+    "handle": "pane+0x88",
+    "tag": "D"
+   },
+   {
+    "order": 6,
+    "name": "Smart Props",
+    "types": [
+     "vsmart"
+    ],
+    "query": "",
+    "gate": "0x18097c860 (mask 0x82: Generic Internal, CounterStrike) and asset type vsmart registered",
+    "handle": "pane+0x90",
+    "tag": "D"
+   },
+   {
+    "order": 7,
+    "name": "Used in Map",
+    "types": [
+     "vmat",
+     "vmdl",
+     "vpcf",
+     "vmap",
+     "vsmart (when registered)"
+    ],
+    "query": "",
+    "working_set": "CProceduralWorkingSet_MapReferences 'Map References: <map>'",
+    "gate": "map working set exists",
+    "handle": "pane+0x98",
+    "tag": "D"
+   },
+   {
+    "order": 8,
+    "name": "Selection",
+    "types": [],
+    "query": "",
+    "working_set": "CProceduralWorkingSet_Selection 'Hammer Selection: <map>' (type vmat)",
+    "gate": "selection working set exists",
+    "handle": "pane+0xa0",
+    "tag": "D"
+   }
+  ],
+  "active_material_picker": {
+   "desc": {
+    "name": "Materials",
+    "types": [
+     "vmat"
+    ],
+    "query": ""
+   },
+   "label": "Hammer Active Material",
+   "tag": "D"
+  }
+ },
+ "page_ui": {
+  "builder": "AB:0x180042870",
+  "top_bar": [
+   "Toggle Folder Tree",
+   "Type selector",
+   "Tags selector",
+   "Mod selector",
+   "Saved Search",
+   "Filter bar (filter_lineedit, clear_filter, edit_filter, filter_label)"
+  ],
+  "filter_delay_convar": "assetbrowser_name_filter_delay",
+  "views": [
+   {
+    "index": 0,
+    "name": "List",
+    "class": "CQAssetTable",
+    "ctor": "AB:0x18002f560"
+   },
+   {
+    "index": 1,
+    "name": "Grid",
+    "class": "CQAssetGridView",
+    "ctor": "AB:0x18002cec0",
+    "default": true
+   }
+  ],
+  "view_name_table": "AB:0x180355080",
+  "bottom_bar": [
+   "List/Grid radios",
+   "Live (live grid preview)",
+   "Grid zoom slider",
+   "Lock Cam"
+  ],
+  "dir_tree_menu": [
+   "Show Assets In Child Folders",
+   "Locate Selection In Tree",
+   "Expand All",
+   "Collapse All"
+  ],
+  "tab_menu": [
+   "Rename tab",
+   "Duplicate tab",
+   "Switch to 'All Assets'"
+  ],
+  "working_sets_dock": [
+   "New Set",
+   "Clone Set",
+   "Rename Set",
+   "Delete Set",
+   "Copy Set To Clipboard",
+   "Create Set From Clipboard",
+   "Open In Tools",
+   "Show Dependencies",
+   "Show Depending on Me",
+   "Include Sub-Folders"
+  ],
+  "persisted_tab_keys": [
+   "hidden_types",
+   "shown_types",
+   "view_mode_name",
+   "grid_icon_scale_name",
+   "filter_text",
+   "dir_tree_splitter",
+   "mod_selection",
+   "tag_selection",
+   "set_name",
+   "user_tab_name"
+  ],
+  "list_columns": {
+   "saved_as": "column_%d_width",
+   "titles": "runtime, from asset properties [I]",
+   "optional": "RefCount (refby_count), off by default"
+  },
+  "favourites": null,
+  "recent": {
+   "mru": true,
+   "icon": "tools/images/assetbrowser/recently_used_asset.png",
+   "menu": "Remove From Most Recently Used"
+  },
+  "saved_searches": {
+   "file": "AssetBrowserSavedSearches.kv3",
+   "keys": [
+    "saved_search_name",
+    "saved_search_string",
+    "saved_search_data",
+    "saved_search_preview_image"
+   ]
+  }
+ },
+ "thumbnail_sizes": {
+  "slider": {
+   "min": 0,
+   "max": 4,
+   "tick_interval": 1,
+   "single_step": 1,
+   "page_step": 1,
+   "default": 2,
+   "tag": "D"
+  },
+  "levels": [
+   {
+    "value": 0,
+    "name": "Smaller"
+   },
+   {
+    "value": 1,
+    "name": "Small"
+   },
+   {
+    "value": 2,
+    "name": "Medium"
+   },
+   {
+    "value": 3,
+    "name": "Large"
+   },
+   {
+    "value": 4,
+    "name": "ExtraLarge",
+    "friendly": "Extra Large"
+   }
+  ],
+  "table": "AB:0x180355090",
+  "pixels": "not settled"
+ },
+ "sort": {
+  "shared_model": "CQAssetListModel",
+  "signals": [
+   "ModelSortOrderChanged",
+   "sortIndicatorChanged(int,Qt::SortOrder)"
+  ],
+  "grid_has_sort_indicator": true,
+  "keys": "columns (runtime)",
+  "tag": "D/I"
+ },
+ "query_syntax": {
+  "serializer": "AB:0x180141a40",
+  "parser": "AB:0x180140620..0x1801414cd",
+  "and": " ",
+  "or": " | ",
+  "group": "( )",
+  "negate": "-",
+  "name_term": "bare text (matches part of name/path)",
+  "empty": "\"\"",
+  "relations": {
+   "1": "=",
+   "2": "!=",
+   "3": "<",
+   "4": ">",
+   "5": "<=",
+   "6": ">="
+  },
+  "relation_jump_table": "AB:0x180141ebc",
+  "value_kinds": {
+   "string": "kinds 0,1,3,4,6",
+   "number": "kind 2 (double)",
+   "timestamp": "kind 5 (Y/M/D)",
+   "range": "a:b"
+  },
+  "errors": [
+   "Unexpected trailing tokens",
+   "Expected filter value",
+   "Expected '%s'",
+   "Expected closing ')'",
+   "Expected filter term"
+  ],
+  "rows": [
+   "Name",
+   "List (AND/OR)",
+   "KeyValue_String",
+   "KeyValue_Number",
+   "KeyValue_Asset",
+   "KeyValue_Subasset",
+   "KeyValue_Timestamp"
+  ],
+  "timestamp_labels": [
+   "= (During)",
+   "!= (Not During)",
+   "< (Before)",
+   "> (After)",
+   "<= (Before)",
+   ">= (After)"
+  ],
+  "completer": {
+   "Automatic Popup": [
+    "Never",
+    "Values Only",
+    "Always"
+   ],
+   "Show All Keys": "bool"
+  },
+  "attribute_editor_options": [
+   "*showassetpreview",
+   "*requiredoubleclick",
+   "*extraFilterString",
+   "*initialFilterString",
+   "*filterProcedural:"
+  ],
+  "examples": [
+   "decal!=1",
+   "decal=1",
+   "overlay=1",
+   "shader!=unlit.vfx",
+   "tools.hide_in_hammer!=1",
+   "/prefabs/",
+   "AssetBrowse( vmat, *filterProcedural:overlay=1 )"
+  ]
+ },
+ "menus": {
+  "asset_menu": {
+   "fn": "AB:0x1800654d0",
+   "items": [
+    "Asset Info",
+    "Copy Asset Name",
+    {
+     "Asset Tools": [
+      "Copy Asset...",
+      "Move Asset...",
+      "Delete Asset...",
+      "Replace Asset...",
+      "Statistics...",
+      "Visualize References && Dependencies",
+      "Export Model to FBX..."
+     ]
+    },
+    {
+     "Add Tag": "tag list"
+    },
+    {
+     "Remove Tag": [
+      "tags",
+      "Remove All"
+     ]
+    },
+    {
+     "Copy/Paste Tags": [
+      "Copy Tags",
+      "Paste Tags (append)",
+      "Paste Tags (replace)"
+     ]
+    },
+    "Push To Global Browser"
+   ]
+  },
+  "file_helper": {
+   "fn": "AB:0x180060f63",
+   "items": [
+    "Copy Path To Clipboard",
+    "Open Containing Folder"
+   ]
+  },
+  "revision": {
+   "fn": "AB:0x1800687d0",
+   "items": [
+    "History",
+    "Checkout",
+    "Revision Helper"
+   ]
+  },
+  "open_in_tool": {
+   "fn": "AB:0x1800698be",
+   "items": [
+    "Open '%1' in %2",
+    "Checkout and open '%1' in %2",
+    "Open all %1 %2%3 in %4",
+    "Related Files"
+   ]
+  },
+  "recompile": {
+   "fn": "AB:0x18006b150",
+   "items": [
+    {
+     "Recompile": [
+      "Full (Asset and ALL associates)",
+      "Shallow (Asset and out-of-date associates)"
+     ]
+    },
+    "Reload",
+    "Append to forcedirty.txt"
+   ]
+  },
+  "selected_assets": {
+   "fn": "AB:0x1800487b1",
+   "items": [
+    "Create New Working Set",
+    "Remove From Working Set",
+    "Add implicit assets to working set",
+    "Remove From Most Recently Used",
+    {
+     "External Tools": [
+      "Push Material to Blender (vmat)",
+      "Push Model to Blender (vmdl)"
+     ]
+    },
+    "Set Name Filter",
+    "Refresh Thumbnail(s)"
+   ]
+  },
+  "main_window": {
+   "File": [
+    "Options...",
+    "Show Rejected Assets",
+    "Show Hidden Assets",
+    "Asset Cleanup...",
+    "Import Loose FBX Files...",
+    "Asset Warning Scan",
+    "Reset All Tool Settings...",
+    "Exit Asset Browser (Ctrl+Q)",
+    "Exit Tools"
+   ],
+   "Thumbnails": [
+    "Reload Thumbnail Config",
+    "Manage Thumbnail Cache...",
+    "Clear Thumbnail Cache",
+    "Prune Stale Thumbnails"
+   ],
+   "Tools": [
+    "VConsole",
+    "BuildWatch",
+    "Open the %1 tool (per engine tool)"
+   ],
+   "View": [],
+   "Help": [
+    "&Help...",
+    "&About...",
+    "About &Qt..."
+   ]
+  },
+  "keybindings": [
+   {
+    "context": "AssetBrowserMainWnd",
+    "command": "ExploreToSelectedAsset",
+    "input": "Ctrl+Shift+S"
+   }
+  ]
+ },
+ "embedded_picker": {
+  "ctor": "AB:0x18006e4c0",
+  "class": "CQEmbeddedAssetPicker",
+  "layout": [
+   {
+    "widget": "preview",
+    "field": "+0x40"
+   },
+   {
+    "widget": "label",
+    "text": "[AssetName]",
+    "shows": "V_UnqualifiedFileName + V_StripExtension, or [None]",
+    "field": "+0x48"
+   },
+   {
+    "row": [
+     {
+      "widget": "QPushButton",
+      "text": "Browse",
+      "stretch": 1,
+      "slot": "OnBrowse",
+      "fn": "AB:0x18006f3b0",
+      "visible": true
+     },
+     {
+      "widget": "QToolButton",
+      "icon": "game:tools/images/common/remove_sm.png",
+      "tooltip": "Remove",
+      "slot": "OnClear",
+      "visible": false
+     },
+     {
+      "widget": "QPushButton",
+      "icon": "game:tools/images/assetbrowser/pull_asset.png",
+      "tooltip": "Pull From Global Browser",
+      "size": [
+       20,
+       20
+      ],
+      "slot": "OnPull",
+      "visible": true
+     },
+     {
+      "widget": "QPushButton",
+      "icon": "game:tools/images/assetbrowser/push_asset.png",
+      "tooltip": "Push To Global Browser",
+      "size": [
+       20,
+       20
+      ],
+      "slot": "OnPush",
+      "visible": true
+     },
+     {
+      "widget": "QPushButton",
+      "icon": "game:tools/images/common/dropdown_menu.png",
+      "tooltip": "Show Asset Menu",
+      "size": [
+       20,
+       20
+      ],
+      "slot": "OnMenu",
+      "visible": false
+     }
+    ]
+   }
+  ],
+  "accept_drops": true,
+  "drag_mime": "text/plain",
+  "drag_hover_style": "background-color: #22b14c",
+  "browse": "AB:0x18001a5b0 -> new CQAssetBrowserMainWnd with the picker's descriptor"
+ },
+ "drag_source": {
+  "mime_types": [
+   "text/plain",
+   "text/uri-list"
+  ],
+  "mime_data": {
+   "application/x-source2-assetname": "utf8 names",
+   "text": "names",
+   "urls": "file: urls"
+  },
+  "fn": "AB:0x180078084"
+ },
+ "hammer_material_commands": [
+  {
+   "context": "MapView",
+   "command": "MaterialTraceLift",
+   "inputs": [
+    "Shift+RMouse",
+    "Ctrl+M"
+   ],
+   "fn": "0x180179ab0",
+   "effect": "first vmat under cursor -> EventHammerAssetSelected_t -> SetActiveMaterial; beep on miss"
+  },
+  {
+   "context": "ToolFaceSelection",
+   "command": "TraceAndLiftMaterial",
+   "inputs": [
+    "Shift+RMouse"
+   ],
+   "fn": "0x1803848e0",
+   "effect": "SetActiveMaterial directly"
+  },
+  {
+   "context": "ToolPainting",
+   "command": "TraceAndLiftMaterial",
+   "inputs": [
+    "Shift+RMouse"
+   ],
+   "fn": "0x18034a2a0"
+  },
+  {
+   "context": "ToolFaceSelection",
+   "command": "LiftMaterialFromSelection",
+   "inputs": [],
+   "fn": "0x180382810"
+  },
+  {
+   "context": "ToolSelection",
+   "command": "ApplyMaterial",
+   "inputs": [
+    "Shift+T"
+   ],
+   "fn": "0x1803a1100",
+   "undo": "Apply Material To Selected Objects",
+   "effect": "whole CMapMesh, recursive"
+  },
+  {
+   "context": "ToolFaceSelection",
+   "command": "ApplyMaterialToSelection",
+   "inputs": [
+    "Shift+T"
+   ],
+   "fn": "0x180381d20",
+   "undo": "Apply Material To Selection",
+   "effect": "selected faces; beep when none"
+  },
+  {
+   "context": "ToolFaceSelection",
+   "command": "PaintMaterial",
+   "inputs": [
+    "Ctrl+RMouse"
+   ],
+   "fn": "0x1803824c0",
+   "undo": "Paint Material"
+  },
+  {
+   "context": "MapView (drop)",
+   "command": "drag-and-drop vmat",
+   "fn": "0x180180b60",
+   "undo": "Drag and Drop Material",
+   "effect": "3D view only; face under cursor in mode 5, else whole mesh; preview then commit; active material unchanged"
+  }
+ ],
+ "events": [
+  "EventHammerAssetSelected_t",
+  "EventSessionActiveMaterialChanged_t",
+  "EventDocumentAssetReferencesChanged_t"
+ ],
+ "asset_sources": {
+  "asset_types_file": "game/bin/assettypes_common.txt (+ assettypes_internal.txt)",
+  "cache_file": "<mod>/[readonly_|publiccontent_]tools_asset_info.bin",
+  "cache_fns": [
+   "AS:0x180062440",
+   "AS:0x180064826"
+  ],
+  "mod_registration": "AS:0x18008a350",
+  "searchable_keys": "compile-time (resourcecompiler AddSearchableData_*)",
+  "hide_in_hammer": "vmat attribute surfaced as searchable key [I]; absent from shipped core/csgo caches [T]"
+ },
+ "material_editor": {
+  "dll": "game/bin/win64/tools/met.dll",
+  "registry": "game/bin/sdkenginetools.txt",
+  "m_Name": "met",
+  "m_FriendlyName": "Material Editor",
+  "asset_types": [
+   "material_asset"
+  ],
+  "launch_from_hammer": "asset menu 'Open '%1' in %2' (AB:0x1800698be) [I]",
+  "panels": [
+   "Shader selection",
+   "Material layers",
+   "Features / Variables (splitter)",
+   "Attributes",
+   "Preview",
+   "Texture Browser"
+  ]
+ }
+}

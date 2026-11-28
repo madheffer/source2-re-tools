@@ -1,0 +1,2796 @@
+{
+ "dll": "smartprops_20261112.dll",
+ "imageBase": "0x180000000",
+ "counts": {
+  "inlined": 2,
+  "qualified": 3,
+  "export": 6,
+  "rtti": 453
+ },
+ "functions": [
+  {
+   "addr": "180005ab0",
+   "name": "ISmartProp::vf14",
+   "source": "rtti",
+   "evidence": "vtable 180122c08 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "180006370",
+   "name": "CSmartProp::vf14",
+   "source": "rtti",
+   "evidence": "vtable 180122b88 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "180006b20",
+   "name": "CSmartProp::vf10",
+   "source": "rtti",
+   "evidence": "vtable 180122b88 slot 10; held by 1 classes"
+  },
+  {
+   "addr": "180006d70",
+   "name": "CSmartProp::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180122b88 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180007800",
+   "name": "CSmartProp::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180122b88 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180007cb0",
+   "name": "CSmartProp::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180122b88 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "1800082e0",
+   "name": "CSmartProp::vf6",
+   "source": "rtti",
+   "evidence": "vtable 180122b88 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "1800084a0",
+   "name": "CSmartProp::vf7",
+   "source": "rtti",
+   "evidence": "vtable 180122b88 slot 7; held by 1 classes"
+  },
+  {
+   "addr": "180008630",
+   "name": "CSmartProp::vf8",
+   "source": "rtti",
+   "evidence": "vtable 180122b88 slot 8; held by 1 classes"
+  },
+  {
+   "addr": "180008d60",
+   "name": "CSmartProp::vf11",
+   "source": "rtti",
+   "evidence": "vtable 180122b88 slot 11; held by 1 classes"
+  },
+  {
+   "addr": "180008dd0",
+   "name": "CSmartProp::vf12",
+   "source": "rtti",
+   "evidence": "vtable 180122b88 slot 12; held by 1 classes"
+  },
+  {
+   "addr": "18000b780",
+   "name": "CSmartPropElement::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180122e78 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18000b8e0",
+   "name": "CSmartPropElement::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180122e78 slot 4; held by 2 classes"
+  },
+  {
+   "addr": "18000b920",
+   "name": "CSmartPropElement_Model::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180122d80 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18000bc40",
+   "name": "CSmartPropElement_Model::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180122d80 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18000bd70",
+   "name": "CSmartPropElement_Model::vf14",
+   "source": "rtti",
+   "evidence": "vtable 180122d80 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "18000c420",
+   "name": "Folded_CSmartPropElement_Model::vf10",
+   "source": "rtti",
+   "evidence": "vtable 180122d80 slot 10; shared by 4 unrelated classes at slots [10]"
+  },
+  {
+   "addr": "18000c7a0",
+   "name": "CSmartPropElement_SmartProp::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180122f70 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18000c8c0",
+   "name": "CSmartPropElement_SmartProp::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180122f70 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18000c910",
+   "name": "CSmartPropElement_SmartProp::vf11",
+   "source": "rtti",
+   "evidence": "vtable 180122f70 slot 11; held by 1 classes"
+  },
+  {
+   "addr": "18000ca40",
+   "name": "CSmartPropElement_SmartProp::vf14",
+   "source": "rtti",
+   "evidence": "vtable 180122f70 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "18000cb50",
+   "name": "CSmartPropElement::vf6",
+   "source": "rtti",
+   "evidence": "vtable 180122e78 slot 6; held by 17 classes"
+  },
+  {
+   "addr": "18000cba0",
+   "name": "CSmartPropElement::vf7",
+   "source": "rtti",
+   "evidence": "vtable 180122e78 slot 7; held by 17 classes"
+  },
+  {
+   "addr": "18000cbf0",
+   "name": "CSmartPropElement::vf8",
+   "source": "rtti",
+   "evidence": "vtable 180122e78 slot 8; held by 17 classes"
+  },
+  {
+   "addr": "18000cc40",
+   "name": "CSmartPropElement::vf10",
+   "source": "rtti",
+   "evidence": "vtable 180122e78 slot 10; held by 13 classes"
+  },
+  {
+   "addr": "18000cca0",
+   "name": "CSmartPropElement::vf12",
+   "source": "rtti",
+   "evidence": "vtable 180122e78 slot 12; held by 7 classes"
+  },
+  {
+   "addr": "18000ce60",
+   "name": "CSmartPropElement_Group::vf12",
+   "source": "rtti",
+   "evidence": "vtable 180124588 slot 12; held by 10 classes"
+  },
+  {
+   "addr": "18000cf70",
+   "name": "CSmartPropElement_Group::vf5",
+   "source": "rtti",
+   "evidence": "vtable 180124588 slot 5; held by 10 classes"
+  },
+  {
+   "addr": "180011160",
+   "name": "CSmartPropEvaluationContext::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180123068 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800111f0",
+   "name": "CSmartPropEvaluationContext::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180123068 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180011280",
+   "name": "CSmartPropEvaluationContext::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180123068 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800113c0",
+   "name": "CSmartPropEvaluationContext::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180123068 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180011450",
+   "name": "CSmartPropEvaluationContext::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180123068 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "1800114f0",
+   "name": "CSmartPropEvaluationContext::vf5",
+   "source": "rtti",
+   "evidence": "vtable 180123068 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "180011590",
+   "name": "CSmartPropEvaluationContext::vf6",
+   "source": "rtti",
+   "evidence": "vtable 180123068 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "180011630",
+   "name": "CSmartPropEvaluationContext::vf7",
+   "source": "rtti",
+   "evidence": "vtable 180123068 slot 7; held by 1 classes"
+  },
+  {
+   "addr": "1800116d0",
+   "name": "CSmartPropEvaluationContext::vf8",
+   "source": "rtti",
+   "evidence": "vtable 180123068 slot 8; held by 1 classes"
+  },
+  {
+   "addr": "180011770",
+   "name": "CSmartPropEvaluationContext::vf9",
+   "source": "rtti",
+   "evidence": "vtable 180123068 slot 9; held by 1 classes"
+  },
+  {
+   "addr": "180011800",
+   "name": "CSmartPropEvaluationContext::vf10",
+   "source": "rtti",
+   "evidence": "vtable 180123068 slot 10; held by 1 classes"
+  },
+  {
+   "addr": "1800169c0",
+   "name": "CSmartPropFilter_Probability::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012f4b8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180016ae0",
+   "name": "CSmartPropFilter_SurfaceAngle::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012f458 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180016d10",
+   "name": "CSmartPropFilter_VariableValue::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012f708 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180016ea0",
+   "name": "CSmartPropFilter_Expression::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012f6b8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180017230",
+   "name": "CSmartPropFilter_SurfaceProperties::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012f360 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "1800176c0",
+   "name": "CSmartPropFilter_MaterialAttributes::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012f548 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180017910",
+   "name": "CSmartPropOperation_CreateLocator::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180134b08 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180017c00",
+   "name": "CSmartPropOperation_CreateRotator::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180134ca8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180018460",
+   "name": "CSmartPropOperation_CreateSizer::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180135d28 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180018800",
+   "name": "CSmartPropOperation_ResetRotation::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180134548 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180018910",
+   "name": "CSmartPropOperation_SetOrientation::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180134e88 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180018aa0",
+   "name": "CSmartPropOperation_ResetScale::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801368e0 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180018b10",
+   "name": "CSmartPropOperation_SetPosition::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801349a8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180018c00",
+   "name": "CSmartPropOperation_Translate::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801232c8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180018cf0",
+   "name": "CSmartPropOperation_Rotate::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801233d8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180018d50",
+   "name": "CSmartPropOperation_RotateTowards::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180136950 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180019410",
+   "name": "CSmartPropOperation_Scale::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180123340 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180019470",
+   "name": "CSmartPropOperation_RandomOffset::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801348b8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180019660",
+   "name": "CSmartPropOperation_RandomRotation::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801355d8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180019860",
+   "name": "CSmartPropOperation_RandomScale::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180135078 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180019960",
+   "name": "CSmartPropOperation_RigidDeformation::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801346a8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001a400",
+   "name": "CSmartPropOperation_TraceInDirection::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801359f8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001a570",
+   "name": "CSmartPropOperation_TraceToPoint::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180134dd8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001a770",
+   "name": "CSmartPropOperation_TraceToLine::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180136ab0 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001aae0",
+   "name": "CSmartPropOperation_SetTintColor::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801351e8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001af00",
+   "name": "CSmartPropOperation_RandomColorTintColor::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180135348 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001b0b0",
+   "name": "CSmartPropOperation_SaveState::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180136438 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001b0e0",
+   "name": "CSmartPropOperation_RestoreState::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180135ec8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001b1c0",
+   "name": "CSmartPropOperation_SavePosition::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180136810 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001b330",
+   "name": "CSmartPropOperation_SaveDirection::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180135918 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001b4b0",
+   "name": "CSmartPropOperation_SaveScale::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180136498 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001b5b0",
+   "name": "CSmartPropOperation_SaveSurfaceNormal::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801363a8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001b6f0",
+   "name": "CSmartPropOperation_SaveColor::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180135398 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001b7c0",
+   "name": "CSmartPropOperation_SetVariable::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180136790 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001b890",
+   "name": "CSmartPropOperation_SetVariable::vf8",
+   "source": "rtti",
+   "evidence": "vtable 180136790 slot 8; held by 1 classes"
+  },
+  {
+   "addr": "18001ba20",
+   "name": "CSmartPropOperation_ComputeDotProduct3D::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801360a8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001bba0",
+   "name": "CSmartPropOperation_ComputeCrossProduct3D::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180135268 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001bd20",
+   "name": "CSmartPropOperation_ComputeDistance3D::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180135018 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001c030",
+   "name": "CSmartPropOperation_ComputeVectorBetweenPoints3D::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801356d8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001c3f0",
+   "name": "CSmartPropOperation_ComputeNormalizedVector3D::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180135ca8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001c5e0",
+   "name": "CSmartPropOperation_ComputeProjectVector3D::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180134d88 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001ca10",
+   "name": "CSmartPropOperation_MaterialOverride::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180135f58 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001cb80",
+   "name": "CSmartPropOperation_MaterialOverride::vf8",
+   "source": "rtti",
+   "evidence": "vtable 180135f58 slot 8; held by 1 classes"
+  },
+  {
+   "addr": "18001cd50",
+   "name": "CSmartPropOperation_SetMateraialGroupChoice::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180135888 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001d130",
+   "name": "CSmartPropOperation_MaterialTint::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801345b8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001d550",
+   "name": "CSmartPropModifier::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180123278 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18001d590",
+   "name": "CSmartPropAttributeCoordinateSpace::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180123390 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001d5c0",
+   "name": "CSmartPropOperation_Translate::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801232c8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18001d6d0",
+   "name": "CSmartPropOperation_Rotate::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801233d8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18001d790",
+   "name": "CSmartPropOperation_Scale::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180123340 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18001ec30",
+   "name": "CSmartPropAttributeCoordinateSpace::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180123390 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18001ec70",
+   "name": "CSmartPropAttributeCoordinateSpace::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180123390 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18001eca0",
+   "name": "Folded_?$CEvaluatedAttributeEnum_W4SmartPropSpace_t__::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180123318 slot 1; shared by 28 unrelated classes at slots [1]"
+  },
+  {
+   "addr": "18001ecf0",
+   "name": "Folded_?$CEvaluatedAttributeEnum_W4SmartPropSpace_t__::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180123318 slot 0; shared by 28 unrelated classes at slots [0]"
+  },
+  {
+   "addr": "18001f5c0",
+   "name": "CSmartPropSystem::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1801234d8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18001f610",
+   "name": "CSmartPropSystem::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801234d8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18001f650",
+   "name": "CSmartPropSystem::vf11",
+   "source": "rtti",
+   "evidence": "vtable 1801234d8 slot 11; held by 1 classes"
+  },
+  {
+   "addr": "18001f6b0",
+   "name": "CSmartPropSystem::vf13",
+   "source": "rtti",
+   "evidence": "vtable 1801234d8 slot 13; held by 1 classes"
+  },
+  {
+   "addr": "18001f720",
+   "name": "CSmartPropSystem::vf15",
+   "source": "rtti",
+   "evidence": "vtable 1801234d8 slot 15; held by 1 classes"
+  },
+  {
+   "addr": "18001f8b0",
+   "name": "CSmartPropSystem::vf16",
+   "source": "rtti",
+   "evidence": "vtable 1801234d8 slot 16; held by 1 classes"
+  },
+  {
+   "addr": "18001f960",
+   "name": "CSmartPropSystem::vf17",
+   "source": "rtti",
+   "evidence": "vtable 1801234d8 slot 17; held by 1 classes"
+  },
+  {
+   "addr": "18001fa60",
+   "name": "CSmartPropSystem::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801234d8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18001fab0",
+   "name": "CSmartPropSystem::vf8",
+   "source": "rtti",
+   "evidence": "vtable 1801234d8 slot 8; held by 1 classes"
+  },
+  {
+   "addr": "18001faf0",
+   "name": "CSmartPropSystem::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801234d8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180020000",
+   "name": "CKV3ResourceBlockHelper::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801237a8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180020080",
+   "name": "CSmartPropTypeManager::vf24",
+   "source": "rtti",
+   "evidence": "vtable 1801236c0 slot 24; held by 1 classes"
+  },
+  {
+   "addr": "180020310",
+   "name": "CSmartPropTypeManager::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801236c0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800204b0",
+   "name": "CSmartPropTypeManager::vf19",
+   "source": "rtti",
+   "evidence": "vtable 1801236c0 slot 19; held by 1 classes"
+  },
+  {
+   "addr": "180020560",
+   "name": "CSmartPropTypeManager::vf14",
+   "source": "rtti",
+   "evidence": "vtable 1801236c0 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "1800205a0",
+   "name": "CSmartPropTypeManager::vf13",
+   "source": "rtti",
+   "evidence": "vtable 1801236c0 slot 13; held by 1 classes"
+  },
+  {
+   "addr": "180020780",
+   "name": "CSmartPropTypeManager::vf26",
+   "source": "rtti",
+   "evidence": "vtable 1801236c0 slot 26; held by 1 classes"
+  },
+  {
+   "addr": "1800209a0",
+   "name": "Folded_CKV3TransferContextBase::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180117ce8 slot 1; shared by 4 unrelated classes at slots [1]"
+  },
+  {
+   "addr": "180021b00",
+   "name": "CSmartPropVariable::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012c808 slot 4; held by 11 classes"
+  },
+  {
+   "addr": "180021bf0",
+   "name": "CSmartPropVariable_Int::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180138300 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180021cb0",
+   "name": "CSmartPropVariable_Float::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801385b8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180021d50",
+   "name": "CSmartPropVariable_MaterialGroup::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180138610 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180021df0",
+   "name": "CSmartPropChoice::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801381b8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180022690",
+   "name": "BinaryProperties_GetValue",
+   "source": "export",
+   "evidence": ""
+  },
+  {
+   "addr": "180022ae0",
+   "name": "ExtractModuleMetadata",
+   "source": "export",
+   "evidence": ""
+  },
+  {
+   "addr": "180022ee0",
+   "name": "CSmartPropElement_Group::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180124588 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180022f20",
+   "name": "CSmartPropElement_BendDeformer::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180124678 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180022f60",
+   "name": "CSmartPropElement_BendDeformer::vf14",
+   "source": "rtti",
+   "evidence": "vtable 180124678 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "180023820",
+   "name": "CSmartPropElement_BendDeformer::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180124678 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180023930",
+   "name": "CSmartPropElement_Group::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180124588 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180024840",
+   "name": "CSmartPropSelectionCriteria::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180125638 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180024880",
+   "name": "CSmartPropAttributeScaleMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180125560 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "1800248b0",
+   "name": "CSmartPropAttributePickMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180125400 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "1800248f0",
+   "name": "CSmartPropSelectionCriteria_LinearLength::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801252e8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180024930",
+   "name": "CSmartPropSelectionCriteria_EndCap::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801253d0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180024960",
+   "name": "CSmartPropElement_FitOnLine::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801255b8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180026230",
+   "name": "CSmartPropElement_FitOnLine::vf14",
+   "source": "rtti",
+   "evidence": "vtable 1801255b8 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "180026bb0",
+   "name": "CSmartPropSelectionCriteria_LinearLength::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801252e8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180027460",
+   "name": "CSmartPropSelectionCriteria_EndCap::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801253d0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180027550",
+   "name": "CSmartPropSelectionCriteria_EndCap::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801253d0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180027e70",
+   "name": "CSmartPropElement_FitOnLine::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801255b8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180028f50",
+   "name": "CSmartPropAttributePickMode::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180125400 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180028f90",
+   "name": "CSmartPropAttributePickMode::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180125400 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180028fc0",
+   "name": "CSmartPropAttributeScaleMode::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180125560 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180029000",
+   "name": "CSmartPropAttributeScaleMode::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180125560 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180029030",
+   "name": "CSmartPropAttributeGridPlacementMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180125e58 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180029060",
+   "name": "CSmartPropAttributeGridOriginMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180125db0 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180029090",
+   "name": "CSmartPropElement_Layout2DGrid::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180125c68 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800290d0",
+   "name": "CSmartPropElement_Layout2DGrid::vf14",
+   "source": "rtti",
+   "evidence": "vtable 180125c68 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "18002a4c0",
+   "name": "CSmartPropElement_Layout2DGrid::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180125c68 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18002b750",
+   "name": "CSmartPropAttributeGridOriginMode::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180125db0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18002b790",
+   "name": "CSmartPropAttributeGridOriginMode::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180125db0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18002b7c0",
+   "name": "CSmartPropAttributeGridPlacementMode::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180125e58 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18002b800",
+   "name": "CSmartPropAttributeGridPlacementMode::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180125e58 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18002b910",
+   "name": "CSmartPropElement_MidpointDeformer::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180126420 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18002b950",
+   "name": "CSmartPropElement_MidpointDeformer::vf14",
+   "source": "rtti",
+   "evidence": "vtable 180126420 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "18002c4d0",
+   "name": "CSmartPropElement_MidpointDeformer::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180126420 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18002e920",
+   "name": "CSmartPropElement_ModelEntity::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180127ca8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18002e960",
+   "name": "CSmartPropElement_ModelEntity::vf14",
+   "source": "rtti",
+   "evidence": "vtable 180127ca8 slot 14; held by 3 classes"
+  },
+  {
+   "addr": "18002ee10",
+   "name": "CSmartPropElement_PropPhysics::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180127b68 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18002ee50",
+   "name": "CSmartPropElement_PropPhysics::vf15",
+   "source": "rtti",
+   "evidence": "vtable 180127b68 slot 15; held by 1 classes"
+  },
+  {
+   "addr": "18002eed0",
+   "name": "CSmartPropElement_PropDynamic::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180127bf0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18002ef10",
+   "name": "CSmartPropElement_PropDynamic::vf15",
+   "source": "rtti",
+   "evidence": "vtable 180127bf0 slot 15; held by 1 classes"
+  },
+  {
+   "addr": "18002fb50",
+   "name": "CSmartPropElement_PropPhysics::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180127b68 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18002fbd0",
+   "name": "CSmartPropElement_ModelEntity::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180127ca8 slot 4; held by 2 classes"
+  },
+  {
+   "addr": "18002fc40",
+   "name": "CSmartPropElement_PropPhysics::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180127b68 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18002fcb0",
+   "name": "CSmartPropElement_PropPhysics::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180127b68 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800309e0",
+   "name": "CSmartPropAttributeChoiceSelectionMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801288e8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180030a20",
+   "name": "CSmartPropSelectionCriteria_ChoiceWeight::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180128810 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180030a60",
+   "name": "CSmartPropSelectionCriteria_IsValid::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801286d8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180030a90",
+   "name": "CSmartPropElement_PickOne::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180128790 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180030ad0",
+   "name": "CSmartPropElement_PickOne::vf14",
+   "source": "rtti",
+   "evidence": "vtable 180128790 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "1800313a0",
+   "name": "CSmartPropSelectionCriteria_ChoiceWeight::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180128810 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180031450",
+   "name": "CSmartPropSelectionCriteria_ChoiceWeight::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180128810 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180031940",
+   "name": "CSmartPropSelectionCriteria_IsValid::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801286d8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180031a00",
+   "name": "CSmartPropSelectionCriteria_IsValid::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801286d8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180032100",
+   "name": "CSmartPropElement_PickOne::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180128790 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180032f10",
+   "name": "CSmartPropAttributeChoiceSelectionMode::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1801288e8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180032f50",
+   "name": "CSmartPropAttributeChoiceSelectionMode::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801288e8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800331d0",
+   "name": "CSmartPropAttributeDistributionMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180129078 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180033200",
+   "name": "CSmartPropAttributeRadiusPlacementMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180128f68 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180033250",
+   "name": "CSmartPropElement_PlaceInSphere::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180128ff8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180035290",
+   "name": "CSmartPropElement_PlaceInSphere::vf14",
+   "source": "rtti",
+   "evidence": "vtable 180128ff8 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "180035f00",
+   "name": "CSmartPropElement_PlaceInSphere::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180128ff8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180036fe0",
+   "name": "CSmartPropAttributeRadiusPlacementMode::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180128f68 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180037020",
+   "name": "CSmartPropAttributeRadiusPlacementMode::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180128f68 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180037050",
+   "name": "CSmartPropAttributeDistributionMode::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180129078 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180037090",
+   "name": "CSmartPropAttributeDistributionMode::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180129078 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180037290",
+   "name": "CSmartPropElement_PlaceMultiple::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180129148 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800372d0",
+   "name": "CSmartPropElement_PlaceMultiple::vf14",
+   "source": "rtti",
+   "evidence": "vtable 180129148 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "1800375f0",
+   "name": "Folded_CSmartPropElement_PlaceMultiple::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180129148 slot 4; shared by 2 unrelated classes at slots [4]"
+  },
+  {
+   "addr": "1800376d0",
+   "name": "CSmartPropElement_PlaceMultiple::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180129148 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180037800",
+   "name": "CSmartPropElement_PlaceMultiple::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180129148 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180037c30",
+   "name": "CSmartPropAttributeOrientationMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180129988 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180037c70",
+   "name": "CSmartPropSelectionCriteria_VertexCountCriteria::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180129a68 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180037cb0",
+   "name": "CSmartPropSelectionCriteria_TopoEdgeCountCriteria::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180129898 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180037cf0",
+   "name": "CSmartPropSelectionCriteria_MaterialCriteria::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180129b38 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180037d30",
+   "name": "CSmartPropSelectionCriteria_EdgeAngleCriteria::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180129a38 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180037d60",
+   "name": "CSmartPropElement_PlaceOnMesh::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801299b8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180037da0",
+   "name": "CSmartPropElement_PlaceOnMesh::vf9",
+   "source": "rtti",
+   "evidence": "vtable 1801299b8 slot 9; held by 1 classes"
+  },
+  {
+   "addr": "180037e40",
+   "name": "CSmartPropElement_PlaceOnMesh::vf14",
+   "source": "rtti",
+   "evidence": "vtable 1801299b8 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "180039130",
+   "name": "CSmartPropSelectionCriteria_VertexCountCriteria::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180129a68 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800391e0",
+   "name": "CSmartPropSelectionCriteria_VertexCountCriteria::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180129a68 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800397a0",
+   "name": "CSmartPropSelectionCriteria_TopoEdgeCountCriteria::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180129898 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800398e0",
+   "name": "CSmartPropSelectionCriteria_TopoEdgeCountCriteria::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180129898 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180039fc0",
+   "name": "CSmartPropSelectionCriteria_MaterialCriteria::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180129b38 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18003a0b0",
+   "name": "CSmartPropSelectionCriteria_MaterialCriteria::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180129b38 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18003a780",
+   "name": "CSmartPropSelectionCriteria_EdgeAngleCriteria::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180129a38 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18003a8c0",
+   "name": "CSmartPropSelectionCriteria_EdgeAngleCriteria::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180129a38 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18003b840",
+   "name": "CSmartPropAttributeOrientationMode::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180129988 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "18003b880",
+   "name": "CSmartPropAttributeOrientationMode::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180129988 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18003bbc0",
+   "name": "CSmartPropAttributePathPositions::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012af28 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "18003bc00",
+   "name": "CSmartPropSelectionCriteria_PathPosition::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012adb0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18003bc30",
+   "name": "CSmartPropElement_PlaceOnPath::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012af98 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18003bc70",
+   "name": "CSmartPropElement_PlaceOnPath::vf9",
+   "source": "rtti",
+   "evidence": "vtable 18012af98 slot 9; held by 1 classes"
+  },
+  {
+   "addr": "18003d2b0",
+   "name": "CSmartPropElement_PlaceOnPath::vf14",
+   "source": "rtti",
+   "evidence": "vtable 18012af98 slot 14; held by 1 classes"
+  },
+  {
+   "addr": "18003f790",
+   "name": "CSmartPropElement_PlaceOnPath::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012af98 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180040810",
+   "name": "CSmartPropAttributePathPositions::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18012af28 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180040850",
+   "name": "CSmartPropAttributePathPositions::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18012af28 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800414a0",
+   "name": "CSmartPropElement_SmartProp::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180122f70 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180041db0",
+   "name": "CSmartPropVariable::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012c808 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180041e00",
+   "name": "CSmartPropVariable::vf5",
+   "source": "rtti",
+   "evidence": "vtable 18012c808 slot 5; held by 23 classes"
+  },
+  {
+   "addr": "180041e90",
+   "name": "CSmartPropVariable_CoordinateSpace::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012bd08 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180041ef0",
+   "name": "CSmartPropVariable_DirectionVector::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012b408 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180041f40",
+   "name": "CSmartPropVariable_DistributionMode::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012c568 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180041f90",
+   "name": "CSmartPropVariable_RadiusPlacementMode::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012b878 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180041fe0",
+   "name": "CSmartPropVariable_ChoiceSelectionMode::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012b608 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180042030",
+   "name": "CSmartPropVariable_ColorSelectionMode::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012b758 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180042080",
+   "name": "CSmartPropElement_ModifyState::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012bbf8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800420c0",
+   "name": "CSmartPropVariable_PathPositions::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012c6b8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180042110",
+   "name": "CSmartPropVariable_ScaleMode::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012c890 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180042160",
+   "name": "CSmartPropVariable_PickMode::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012bb78 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800421b0",
+   "name": "CSmartPropVariable_GridPlacementMode::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012b7b8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180042200",
+   "name": "CSmartPropVariable_GridOriginMode::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012b958 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180042250",
+   "name": "CSmartPropVariable_OrientationMode::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012b4c8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180042320",
+   "name": "Folded_CSmartPropModifier::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180123278 slot 1; shared by 3 unrelated classes at slots [1]"
+  },
+  {
+   "addr": "180042380",
+   "name": "Folded_CSmartPropModifier::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180123278 slot 2; shared by 2 unrelated classes at slots [2]"
+  },
+  {
+   "addr": "1800425e0",
+   "name": "CSmartPropVariable_CoordinateSpace::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012bd08 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180042cf0",
+   "name": "CSmartPropVariable_DirectionVector::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012b408 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180043400",
+   "name": "CSmartPropVariable_DistributionMode::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012c568 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180043b10",
+   "name": "CSmartPropVariable_RadiusPlacementMode::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012b878 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180044220",
+   "name": "CSmartPropVariable_ChoiceSelectionMode::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012b608 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180044930",
+   "name": "CSmartPropVariable_ColorSelectionMode::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012b758 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180045a60",
+   "name": "CSmartPropElement_ModifyState::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18012bbf8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180045f20",
+   "name": "CSmartPropElement_Group::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180124588 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800464f0",
+   "name": "CSmartPropVariable_PathPositions::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012c6b8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180046c00",
+   "name": "CSmartPropVariable_ScaleMode::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012c890 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180047310",
+   "name": "CSmartPropVariable_PickMode::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012bb78 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180047a20",
+   "name": "CSmartPropVariable_GridPlacementMode::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012b7b8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180048130",
+   "name": "CSmartPropVariable_GridOriginMode::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012b958 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180048840",
+   "name": "CSmartPropVariable_OrientationMode::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012b4c8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180048dd0",
+   "name": "CSmartPropVariable_OrientationMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012b4c8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180048e10",
+   "name": "CSmartPropVariable_OrientationMode::vf6",
+   "source": "rtti",
+   "evidence": "vtable 18012b4c8 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "180048e80",
+   "name": "CSmartPropVariable_GridOriginMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012b958 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180048ec0",
+   "name": "CSmartPropVariable_GridOriginMode::vf6",
+   "source": "rtti",
+   "evidence": "vtable 18012b958 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "180048f10",
+   "name": "CSmartPropVariable_GridPlacementMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012b7b8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180048f50",
+   "name": "CSmartPropVariable_GridPlacementMode::vf6",
+   "source": "rtti",
+   "evidence": "vtable 18012b7b8 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "180048fa0",
+   "name": "CSmartPropVariable_PickMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012bb78 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180048fe0",
+   "name": "CSmartPropVariable_PickMode::vf6",
+   "source": "rtti",
+   "evidence": "vtable 18012bb78 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "180049030",
+   "name": "CSmartPropVariable_ScaleMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012c890 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180049070",
+   "name": "CSmartPropVariable_ScaleMode::vf6",
+   "source": "rtti",
+   "evidence": "vtable 18012c890 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "1800490c0",
+   "name": "CSmartPropVariable_PathPositions::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012c6b8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180049100",
+   "name": "CSmartPropVariable_PathPositions::vf6",
+   "source": "rtti",
+   "evidence": "vtable 18012c6b8 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "180049150",
+   "name": "CSmartPropVariable_ColorSelectionMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012b758 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180049190",
+   "name": "CSmartPropVariable_ColorSelectionMode::vf6",
+   "source": "rtti",
+   "evidence": "vtable 18012b758 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "1800491e0",
+   "name": "CSmartPropVariable_ChoiceSelectionMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012b608 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180049220",
+   "name": "CSmartPropVariable_ChoiceSelectionMode::vf6",
+   "source": "rtti",
+   "evidence": "vtable 18012b608 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "180049270",
+   "name": "CSmartPropVariable_RadiusPlacementMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012b878 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "1800492b0",
+   "name": "CSmartPropVariable_RadiusPlacementMode::vf6",
+   "source": "rtti",
+   "evidence": "vtable 18012b878 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "180049300",
+   "name": "CSmartPropVariable_DistributionMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012c568 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180049340",
+   "name": "CSmartPropVariable_DistributionMode::vf6",
+   "source": "rtti",
+   "evidence": "vtable 18012c568 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "180049390",
+   "name": "CSmartPropVariable_DirectionVector::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012b408 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "1800493d0",
+   "name": "CSmartPropVariable_DirectionVector::vf6",
+   "source": "rtti",
+   "evidence": "vtable 18012b408 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "180049420",
+   "name": "CSmartPropVariable_CoordinateSpace::vf4",
+   "source": "rtti",
+   "evidence": "vtable 18012bd08 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180049460",
+   "name": "CSmartPropVariable_CoordinateSpace::vf6",
+   "source": "rtti",
+   "evidence": "vtable 18012bd08 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "18004ce30",
+   "name": "CSmartPropFilter_Probability::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012f4b8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18004ce70",
+   "name": "CSmartPropFilter_SurfaceAngle::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012f458 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18004ceb0",
+   "name": "CSmartPropFilter_VariableValue::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012f708 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18004cef0",
+   "name": "CSmartPropFilter_Expression::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012f6b8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18004cf30",
+   "name": "CSmartPropFilter_SurfaceProperties::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012f360 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18004cf70",
+   "name": "CSmartPropFilter_MaterialAttributes::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18012f548 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18004d150",
+   "name": "CSmartPropFilter_Probability::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012f4b8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18004d200",
+   "name": "CSmartPropFilter_Probability::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18012f4b8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18004d780",
+   "name": "CSmartPropFilter_SurfaceAngle::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012f458 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18004d860",
+   "name": "CSmartPropFilter_SurfaceAngle::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18012f458 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18004e740",
+   "name": "CSmartPropFilter_Expression::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012f6b8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18004e800",
+   "name": "CSmartPropFilter_Expression::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18012f6b8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18004ef30",
+   "name": "CSmartPropFilter_SurfaceProperties::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012f360 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18004f030",
+   "name": "CSmartPropFilter_SurfaceProperties::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18012f360 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18004f650",
+   "name": "CSmartPropFilter_MaterialAttributes::vf1",
+   "source": "rtti",
+   "evidence": "vtable 18012f548 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18004f760",
+   "name": "CSmartPropFilter_MaterialAttributes::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18012f548 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800500f0",
+   "name": "CSmartPropAttributeDirection::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180136048 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180050120",
+   "name": "CSmartPropAttributeColorSelectionMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 1801361c8 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180050150",
+   "name": "CSmartPropOperation_CreateLocator::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180134b08 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050190",
+   "name": "CSmartPropOperation_CreateSizer::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180135d28 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800501d0",
+   "name": "CSmartPropOperation_CreateRotator::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180134ca8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050210",
+   "name": "CSmartPropOperation_ResetRotation::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180134548 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050250",
+   "name": "CSmartPropOperation_SetOrientation::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180134e88 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050290",
+   "name": "CSmartPropOperation_ResetScale::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801368e0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800502d0",
+   "name": "CSmartPropOperation_SetPosition::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801349a8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050310",
+   "name": "CSmartPropOperation_RotateTowards::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180136950 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050350",
+   "name": "CSmartPropOperation_RandomOffset::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801348b8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050390",
+   "name": "CSmartPropOperation_RandomRotation::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801355d8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800503d0",
+   "name": "CSmartPropOperation_RandomScale::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180135078 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050410",
+   "name": "CSmartPropOperation_RigidDeformation::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801346a8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050450",
+   "name": "CSmartPropAttributeTraceNoHit::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180135488 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180050480",
+   "name": "CSmartPropVariable_TraceNoHit::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180135a68 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800504d0",
+   "name": "CSmartPropOperation_Trace::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180135188 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050510",
+   "name": "CSmartPropOperation_TraceInDirection::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801359f8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050550",
+   "name": "CSmartPropOperation_TraceToPoint::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180134dd8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050590",
+   "name": "CSmartPropOperation_TraceToLine::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180136ab0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800505d0",
+   "name": "CSmartPropAttributeApplyColorMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180134c78 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180050600",
+   "name": "CSmartPropVariable_ApplyColorMode::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180134948 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050650",
+   "name": "CSmartPropOperation_SetTintColor::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801351e8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050690",
+   "name": "CSmartPropOperation_RandomColorTintColor::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180135348 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800506d0",
+   "name": "CSmartPropOperation_SetVariable::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180136790 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050710",
+   "name": "CSmartPropOperation_SaveState::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180136438 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050750",
+   "name": "CSmartPropOperation_RestoreState::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180135ec8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050790",
+   "name": "CSmartPropOperation_SavePosition::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180136810 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800507d0",
+   "name": "CSmartPropOperation_SaveDirection::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180135918 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050810",
+   "name": "CSmartPropOperation_SaveScale::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180136498 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050850",
+   "name": "CSmartPropOperation_SaveSurfaceNormal::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801363a8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050890",
+   "name": "CSmartPropOperation_SaveColor::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180135398 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800508d0",
+   "name": "CSmartPropOperation_ComputeDotProduct3D::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801360a8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050910",
+   "name": "CSmartPropOperation_ComputeCrossProduct3D::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180135268 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050950",
+   "name": "CSmartPropOperation_ComputeDistance3D::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180135018 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050990",
+   "name": "CSmartPropOperation_ComputeVectorBetweenPoints3D::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801356d8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800509d0",
+   "name": "CSmartPropOperation_ComputeNormalizedVector3D::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180135ca8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050a10",
+   "name": "CSmartPropOperation_ComputeProjectVector3D::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180134d88 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050a50",
+   "name": "CSmartPropOperation_MaterialOverride::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180135f58 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050a90",
+   "name": "CSmartPropOperation_SetMateraialGroupChoice::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180135888 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "180050ad0",
+   "name": "CSmartPropOperation_MaterialTint::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801345b8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800542f0",
+   "name": "CSmartPropOperation_ResetRotation::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180134548 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180054d60",
+   "name": "CSmartPropOperation_SetOrientation::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180134e88 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800555c0",
+   "name": "CSmartPropOperation_ResetScale::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801368e0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180055670",
+   "name": "CSmartPropOperation_ResetScale::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801368e0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180055c00",
+   "name": "Folded_CSmartPropOperation_Translate::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801232c8 slot 1; shared by 2 unrelated classes at slots [1]"
+  },
+  {
+   "addr": "180055cf0",
+   "name": "CSmartPropOperation_SetPosition::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801349a8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180056310",
+   "name": "CSmartPropOperation_Translate::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801232c8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180056900",
+   "name": "CSmartPropOperation_Rotate::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801233d8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800569a0",
+   "name": "CSmartPropOperation_Rotate::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801233d8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180057b30",
+   "name": "CSmartPropOperation_Scale::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180123340 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180057be0",
+   "name": "CSmartPropOperation_Scale::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180123340 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180058200",
+   "name": "CSmartPropOperation_RandomOffset::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801348b8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180058320",
+   "name": "CSmartPropOperation_RandomOffset::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801348b8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180058990",
+   "name": "CSmartPropOperation_RandomRotation::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801355d8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180058ac0",
+   "name": "CSmartPropOperation_RandomRotation::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801355d8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800590f0",
+   "name": "CSmartPropOperation_RandomScale::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180135078 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180059220",
+   "name": "CSmartPropOperation_RandomScale::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180135078 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180059850",
+   "name": "CSmartPropOperation_RigidDeformation::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801346a8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180059cb0",
+   "name": "CSmartPropVariable_TraceNoHit::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180135a68 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18005b3b0",
+   "name": "CSmartPropOperation_TraceInDirection::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801359f8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18005b4b0",
+   "name": "CSmartPropOperation_TraceInDirection::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801359f8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18005bcc0",
+   "name": "CSmartPropOperation_TraceToPoint::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180134dd8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18005be00",
+   "name": "CSmartPropOperation_TraceToPoint::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180134dd8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18005c760",
+   "name": "CSmartPropOperation_TraceToLine::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180136ab0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18005d780",
+   "name": "CSmartPropVariable_ApplyColorMode::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180134948 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18005d7f0",
+   "name": "CSmartPropVariable_ApplyColorMode::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180134948 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18005ecb0",
+   "name": "CSmartPropOperation_RandomColorTintColor::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180135348 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18005fe00",
+   "name": "CSmartPropOperation_SaveState::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180136438 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18005fec0",
+   "name": "CSmartPropOperation_SaveState::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180136438 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180060dd0",
+   "name": "Folded_CSmartPropOperation_SaveSurfaceNormal::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801363a8 slot 1; shared by 2 unrelated classes at slots [1]"
+  },
+  {
+   "addr": "180060ee0",
+   "name": "CSmartPropOperation_SavePosition::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180136810 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180061ee0",
+   "name": "Folded_CSmartPropOperation_SaveColor::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180135398 slot 1; shared by 2 unrelated classes at slots [1]"
+  },
+  {
+   "addr": "180061fa0",
+   "name": "CSmartPropOperation_SaveScale::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180136498 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800624f0",
+   "name": "CSmartPropOperation_SaveSurfaceNormal::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801363a8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180062b10",
+   "name": "CSmartPropOperation_SaveColor::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180135398 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800630d0",
+   "name": "Folded_CSmartPropOperation_ComputeCrossProduct3D::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180135268 slot 1; shared by 2 unrelated classes at slots [1]"
+  },
+  {
+   "addr": "180063220",
+   "name": "CSmartPropOperation_ComputeDotProduct3D::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801360a8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180063970",
+   "name": "CSmartPropOperation_ComputeCrossProduct3D::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180135268 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800657d0",
+   "name": "CSmartPropOperation_ComputeNormalizedVector3D::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180135ca8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800658e0",
+   "name": "CSmartPropOperation_ComputeNormalizedVector3D::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180135ca8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180067250",
+   "name": "CSmartPropOperation_MaterialOverride::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180135f58 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800681d0",
+   "name": "CSmartPropOperation_SetMateraialGroupChoice::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180135888 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180069720",
+   "name": "CSmartPropVariable_ApplyColorMode::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180134948 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180069760",
+   "name": "CSmartPropVariable_ApplyColorMode::vf6",
+   "source": "rtti",
+   "evidence": "vtable 180134948 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "1800697b0",
+   "name": "CSmartPropAttributeApplyColorMode::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180134c78 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800697f0",
+   "name": "CSmartPropAttributeApplyColorMode::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180134c78 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180069820",
+   "name": "CSmartPropVariable_TraceNoHit::vf4",
+   "source": "rtti",
+   "evidence": "vtable 180135a68 slot 4; held by 1 classes"
+  },
+  {
+   "addr": "180069860",
+   "name": "CSmartPropVariable_TraceNoHit::vf6",
+   "source": "rtti",
+   "evidence": "vtable 180135a68 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "1800698b0",
+   "name": "CSmartPropAttributeTraceNoHit::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180135488 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800698f0",
+   "name": "CSmartPropAttributeTraceNoHit::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180135488 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180069920",
+   "name": "CSmartPropAttributeColorSelectionMode::vf3",
+   "source": "rtti",
+   "evidence": "vtable 1801361c8 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180069960",
+   "name": "CSmartPropAttributeColorSelectionMode::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801361c8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180069990",
+   "name": "CSmartPropAttributeDirection::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180136048 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800699d0",
+   "name": "CSmartPropAttributeDirection::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180136048 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18006d9b0",
+   "name": "CSchemaRegistration_smartprops::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180137240 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006dc60",
+   "name": "CSmartPropVariable_String::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180137fd8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006dcc0",
+   "name": "CSmartPropVariable_Bool::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801384f0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006dd00",
+   "name": "CSmartPropVariable_Bool::vf6",
+   "source": "rtti",
+   "evidence": "vtable 1801384f0 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "18006dd50",
+   "name": "CSmartPropVariable_Int::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180138300 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006dda0",
+   "name": "CSmartPropVariable_Int::vf6",
+   "source": "rtti",
+   "evidence": "vtable 180138300 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "18006dde0",
+   "name": "CSmartPropVariable_Float::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801385b8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006de20",
+   "name": "CSmartPropVariable_Float::vf6",
+   "source": "rtti",
+   "evidence": "vtable 1801385b8 slot 6; held by 1 classes"
+  },
+  {
+   "addr": "18006de70",
+   "name": "CSmartPropVariable_Vector2D::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180138448 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006dee0",
+   "name": "CSmartPropVariable_Vector3D::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180138090 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006df50",
+   "name": "CSmartPropVariable_Vector4D::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180137f70 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006dfc0",
+   "name": "CSmartPropVariable_Color::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180138718 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006e020",
+   "name": "CSmartPropVariable_Angles::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801383d0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006e090",
+   "name": "CSmartPropVariable_MaterialGroup::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180138610 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006e130",
+   "name": "CSmartPropVariable_Material::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180138378 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006e170",
+   "name": "CSmartPropVariable_Model::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801382a8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006e1b0",
+   "name": "CSmartPropVariable_SurfaceProperty::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801381f8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006e1f0",
+   "name": "CSmartPropChoice::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801381b8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18006e7a0",
+   "name": "Folded_CSmartPropVariable_String::vf5",
+   "source": "rtti",
+   "evidence": "vtable 180137fd8 slot 5; shared by 2 unrelated classes at slots [5]"
+  },
+  {
+   "addr": "18006e840",
+   "name": "Folded_CSmartPropVariable_String::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180137fd8 slot 1; shared by 2 unrelated classes at slots [1]"
+  },
+  {
+   "addr": "18006e8c0",
+   "name": "CSmartPropVariable_String::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180137fd8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18006ecf0",
+   "name": "CSmartPropVariable_Bool::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801384f0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18006ed60",
+   "name": "CSmartPropVariable_Bool::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801384f0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18006f1a0",
+   "name": "CSmartPropVariable_Int::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180138300 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18006f290",
+   "name": "CSmartPropVariable_Int::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180138300 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18006f770",
+   "name": "CSmartPropVariable_Float::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801385b8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18006f860",
+   "name": "CSmartPropVariable_Float::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801385b8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18006fd30",
+   "name": "CSmartPropVariable_Vector2D::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180138448 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18006fe20",
+   "name": "CSmartPropVariable_Vector2D::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180138448 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180070340",
+   "name": "Folded_CSmartPropVariable_Vector3D::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180138090 slot 1; shared by 2 unrelated classes at slots [1]"
+  },
+  {
+   "addr": "180070430",
+   "name": "CSmartPropVariable_Vector3D::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180138090 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180070950",
+   "name": "CSmartPropVariable_Vector4D::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180137f70 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180070a40",
+   "name": "CSmartPropVariable_Vector4D::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180137f70 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180070f40",
+   "name": "CSmartPropVariable_Color::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180138718 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180071050",
+   "name": "CSmartPropVariable_Color::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180138718 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180071580",
+   "name": "CSmartPropVariable_Angles::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801383d0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180071bb0",
+   "name": "CSmartPropVariable_MaterialGroup::vf5",
+   "source": "rtti",
+   "evidence": "vtable 180138610 slot 5; held by 1 classes"
+  },
+  {
+   "addr": "180071c60",
+   "name": "CSmartPropVariable_MaterialGroup::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180138610 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "1800724a0",
+   "name": "Folded_CSmartPropVariable_Model::vf5",
+   "source": "rtti",
+   "evidence": "vtable 1801382a8 slot 5; shared by 2 unrelated classes at slots [5]"
+  },
+  {
+   "addr": "180072530",
+   "name": "CSmartPropVariable_Material::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180138378 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180072d30",
+   "name": "CSmartPropVariable_Model::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801382a8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "180072db0",
+   "name": "CSmartPropVariable_Model::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801382a8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180073280",
+   "name": "CSmartPropVariable_SurfaceProperty::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801381f8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180074190",
+   "name": "CSmartPropChoice::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801381b8 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18008b1a0",
+   "name": "CGenericExprPart::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801162b0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18008b1d0",
+   "name": "CGenericExpr_Binary::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180116338 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18008b240",
+   "name": "Folded_CGenericExpr_FloatLiteral::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180116478 slot 0; shared by 3 unrelated classes at slots [0]"
+  },
+  {
+   "addr": "18008b270",
+   "name": "CGenericExpr_FunctionCall::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801165b8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18008b3b0",
+   "name": "CGenericExpr_Property::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180116578 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18008b420",
+   "name": "Folded_CGenericExpr_StringLiteral::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180116438 slot 0; shared by 2 unrelated classes at slots [0]"
+  },
+  {
+   "addr": "18008b470",
+   "name": "CGenericExpr_TernaryConditional::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801163f0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18008b4f0",
+   "name": "CGenericExpr_Unary::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801162e0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "18008b5b0",
+   "name": "CGenericExpr_Binary::vf1",
+   "source": "rtti",
+   "evidence": "vtable 180116338 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18008b990",
+   "name": "CGenericExpr_TernaryConditional::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801163f0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18008b9e0",
+   "name": "CGenericExpr_Unary::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801162e0 slot 1; held by 1 classes"
+  },
+  {
+   "addr": "18008bbf0",
+   "name": "CGenericExpr_Binary::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180116338 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18008bc90",
+   "name": "CGenericExpr_FunctionCall::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801165b8 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18008bda0",
+   "name": "CGenericExpr_Property::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180116578 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18008be60",
+   "name": "CGenericExpr_StringLiteral::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180116438 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18008bf10",
+   "name": "CGenericExpr_TernaryConditional::vf2",
+   "source": "rtti",
+   "evidence": "vtable 1801163f0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "18008bfb0",
+   "name": "CGenericExpr_VariableReference::vf2",
+   "source": "rtti",
+   "evidence": "vtable 180116538 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "180091120",
+   "name": "CEvaluatedAttribute::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801168b0 slot 0; held by 23 classes"
+  },
+  {
+   "addr": "180092b30",
+   "name": "CEvaluatedAttribute::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801168b0 slot 1; held by 23 classes"
+  },
+  {
+   "addr": "180097930",
+   "name": "CKV3TransferLoadContext::vf3",
+   "source": "rtti",
+   "evidence": "vtable 180117d58 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "180097a90",
+   "name": "CKV3TransferContextBase::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180117ce8 slot 0; held by 3 classes"
+  },
+  {
+   "addr": "1800a2340",
+   "name": "Inl_CKeyValues3Array::EnsureElementCapacity",
+   "source": "inlined",
+   "evidence": "CKeyValues3Array::EnsureElementCapacity (referenced by 2)"
+  },
+  {
+   "addr": "1800a2430",
+   "name": "CKeyValues3Table::EnsureMemberCapacity",
+   "source": "qualified",
+   "evidence": "CKeyValues3Table::EnsureMemberCapacity"
+  },
+  {
+   "addr": "1800a4d50",
+   "name": "CKeyValues3Array::InsertMultipleBefore",
+   "source": "qualified",
+   "evidence": "CKeyValues3Array::InsertMultipleBefore"
+  },
+  {
+   "addr": "1800a7c40",
+   "name": "Inl_CKeyValues3Array::EnsureElementCapacity",
+   "source": "inlined",
+   "evidence": "CKeyValues3Array::EnsureElementCapacity (referenced by 2)"
+  },
+  {
+   "addr": "1800a7fd0",
+   "name": "CKV3Arena::Root",
+   "source": "qualified",
+   "evidence": "CKV3Arena::Root"
+  },
+  {
+   "addr": "1800aaf10",
+   "name": "CreateInterface",
+   "source": "export",
+   "evidence": ""
+  },
+  {
+   "addr": "1800ab6e0",
+   "name": "CSchemaInstallCallback::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180118678 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800ab970",
+   "name": "InstallSchemaBindings",
+   "source": "export",
+   "evidence": ""
+  },
+  {
+   "addr": "1800ab9c0",
+   "name": "CModuleMetadataProvider_ResourceManifests::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801186d0 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800abd80",
+   "name": "GetResourceManifestCount",
+   "source": "export",
+   "evidence": ""
+  },
+  {
+   "addr": "1800abd90",
+   "name": "GetResourceManifests",
+   "source": "export",
+   "evidence": ""
+  },
+  {
+   "addr": "1800abec8",
+   "name": "std::exception::vf0",
+   "source": "rtti",
+   "evidence": "vtable 180118738 slot 0; held by 3 classes"
+  },
+  {
+   "addr": "1800abfac",
+   "name": "type_info::vf0",
+   "source": "rtti",
+   "evidence": "vtable 1801197a8 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800aceac",
+   "name": "Folded_CGenericExprPart::vf1",
+   "source": "rtti",
+   "evidence": "vtable 1801162b0 slot 1; shared by 24 unrelated classes at slots [0, 1, 2, 3, 4, 5]"
+  },
+  {
+   "addr": "1800b28b4",
+   "name": "pDNameNode::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18011ab90 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800b28e0",
+   "name": "pairNode::vf2",
+   "source": "rtti",
+   "evidence": "vtable 18011abe0 slot 2; held by 1 classes"
+  },
+  {
+   "addr": "1800b4564",
+   "name": "pDNameNode::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18011ab90 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800b4594",
+   "name": "pairNode::vf3",
+   "source": "rtti",
+   "evidence": "vtable 18011abe0 slot 3; held by 1 classes"
+  },
+  {
+   "addr": "1800b6144",
+   "name": "pDNameNode::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18011ab90 slot 0; held by 1 classes"
+  },
+  {
+   "addr": "1800b616c",
+   "name": "pairNode::vf0",
+   "source": "rtti",
+   "evidence": "vtable 18011abe0 slot 0; held by 1 classes"
+  }
+ ]
+}

@@ -1,0 +1,1037 @@
+# Hammer UI shell: menus, toolbars, docks, status bar, viewport panes
+
+Build: hammer.dll 20261124, image base 0x180000000 (see `docs/REVERSING.md`). Static analysis only:
+ReVa decompiles on :8081 plus PE disassembly (`hdis.py`, `disasm.py`, `strwho.py`).
+Machine-readable result: `docs/data/ui_layout.json`. Names: `tools/re/names/manual_ui.json`.
+
+Tags: **[D]** = read in the decompile/disassembly of that code; **[T]** = read from a data table in the
+binary; **[I]** = inferred from context.
+
+## 0. Mechanisms that everything below uses
+
+**Command actions [D].** Almost every menu item and button is a `CQBindableCommandAction`. The constructor
+is `0x18130af80(action, parent, IBindTarget*, cmdHash, label, textMode)`. It registers with the input bind
+manager and calls `UpdateText` (`0x181312ff0`), which looks up the shortcut for `(target, hash)`:
+
+- textMode 1: text = `label + "\t" + shortcut` (menus);
+- textMode 2: text = label (toolbar buttons: the label shows as icon text);
+- textMode 3: empty text (icon only);
+- the tooltip is always set, by `0x18130ee50`, which appends `" ["`...`"]"` with the shortcut;
+- with no target the text becomes `NO COMMAND TARGET`.
+
+`cmdHash` is MurmurHash2 of the **lower-cased** command name, seed 0x31415926. The inlined hash
+`0x1800a62e0` lower-cases each byte. Every hash in this document was resolved against `bindings.json`
+and `hammer_commands.json`. A few names those files lack were recovered by hashing every identifier string
+in the PE: `LoadVisClusters`, `LoadMapInEngine`, `CreateTestNode`, `ToggleLPVSampleVis`, `LockWorkplane`,
+`3D_HighContrastLighting`, `3D_DirectLightingOnly`, `3D_IndirectLightingOnly`,
+`3D_DirectPlusAmbientLighting` and `3D_TagVis`.
+
+**Bind targets [D].** Two targets are used:
+
+- `g_pHammerApp+0x30` is the HammerApp context.
+- `g_pHammerApp+0x238` is the `CBindTargetProxy` that follows the active session, i.e. the
+  HammerEditorSession context.
+
+The menu helper `0x1801d02b0(menu, hash, label, bCheckable)` always uses the session proxy. Toolbar tables
+carry a 0/1 field that picks app or session. Pane menus bind to the `CQHammerPaneContainer` itself
+(context `PaneContainer`).
+
+**Game feature gating [D].** `HammerGameSettings_IsFeatureEnabled` (`0x18097d780`) decides whether an
+item exists:
+
+```
+mask & 1 -> true                                     (always)
+id >= 2 && (mask & (1 << (id+9))) -> false           (exclude a game)
+mask & 0x1ff -> (mask >> id) & 1                     (only these games)
+else true
+```
+
+The id is game settings `+0x994`. `HammerGameSettings_LoadFromGameInfo` sets it from gameinfo
+`Hammer.GameFeatureSet`, matched against the table at `0x18177bc00` [T]:
+
+| id | name |
+|---|---|
+| 0 | Generic |
+| 1 | Generic Internal |
+| 2 | Dota |
+| 3 | HalfLife |
+| 4 | Left4Dead |
+| 5 | RPG |
+| 6 | Citadel |
+| 7 | CounterStrike |
+| 8 | Tf |
+
+`csgo/gameinfo.gi` has `"GameFeatureSet" "CounterStrike"`, so CS2 runs with **id 7**. The masks that
+occur in the UI code mean:
+
+| mask | meaning | in CS2 |
+|---|---|---|
+| 0x2 | Generic Internal only | no |
+| 0x4 | Dota only | no |
+| 0x8 | HalfLife only | no |
+| 0x40 | Citadel only | no |
+| 0x80 | CounterStrike only | yes |
+| 0xd8 | HL, L4D, Citadel, CS | yes |
+| 0x800 | every game except Dota | yes |
+
+`Plat_IsRunningOnCustomerMachine` is called for mask bit 1, but its result is discarded [D 0x18097d799].
+Other gates read gameinfo `Hammer` keys directly:
+
+| gate | key / field | CS2 value |
+|---|---|---|
+| `0x18097caf0` | UsesBakedLighting (+0x9ad) | 1 |
+| `0x18097c8c0` | SteamAudioEnabled (+0x9c6) | 1 |
+| `0x18097c260` | BakeOnlyCubemaps (+0x9cc) | unset, so 0 |
+| `0x18097c340` | LatticeDeformerEnabled && ComputeShaderSkinning (+0x9e0) | both 1 |
+| SupportsDisplacementMapping (+0x9d9) | | unset |
+| tile helpers `0x18097c9e0`, `0x18097c950`, `0x18097cb10`, `0x18097c8e0` | | false for id 7 |
+
+The `cs2` field in the JSON records the outcome of these gates: true, false, or `runtime` when it depends
+on hardware or config.
+
+**Icons [T].** Paths are `game:tools/images/...`, which is `game/core/tools/images/...` in the install
+(spot-checked: the files exist). Every table adds the plain png as `QIcon::Off` and the `_activated` png
+as `QIcon::On`, both Normal mode.
+
+## 1. Main window and menu bar
+
+`CQHammerMainWnd::SetupUi` (vf48, `0x1801cd120`) does the following, in order [D]:
+
+1. `resize(1580, 900)`.
+2. Creates the 11 dock widgets (§3).
+3. Creates the toolbars: tools bar `+0x538`, select-mode `+0x560`, editing `+0x568`, view `+0x570`.
+4. Creates two hidden popups: the Object Property Popup (`+0x5f0`, `0x1801d8690`) and `+0x5f8`
+   (`0x1801f6e00`).
+5. Calls `ApplyDefaultLayout` (`0x1801ce450`).
+6. Sets the `CQHammerStatusBar` (`+0x578`).
+7. Sets the central widget `CQMdiArea` (`+0x5e8`).
+8. `menuBar()->addMenu(mdi->windowMenu)`.
+9. `CreateMenus` (`0x1801ceee0`) and the seven `Build*Menu` functions.
+10. Registers the window with the bind manager, with the session proxy as target.
+
+**Menu bar order [D].** Window is added first. `CreateMenus` then inserts each menu *before* the Window
+action, and Help is appended last. In CS2 the bar reads:
+
+**File, Edit, Map, View, Tools, Prefabs, Preview Baked Lighting, Steam Audio, Window, Help**
+
+Tiles is absent in CS2 (its gate is `0x18097c9e0 || 0x18097c950`, which is false for id 7).
+
+Every menu except File, Window and Help is built once at startup. Its `aboutToShow` is connected to an
+`Update*Menu()` slot. **[gap]** The bodies of these slots were not traced, because they are reached
+through `qt_static_metacall`. They are expected to only enable and check items, since the builders run
+`QMenu::clear` only at build time. File's `aboutToShow` is vf53 `0x1801ced40`, which enables items
+(traced).
+
+| menu | built by | items in CS2 (excluding separators; submenu headers count as 1) | notes |
+|---|---|---|---|
+| File | `0x18148bd70` → `CQBaseEditorWnd::BuildFileMenu 0x18148cf60` + `CQHammerMainWnd::BuildFileMenu 0x1801ce830` | 17 top-level (incl. &Recent Files and runtime &Version Control submenus) | the Hammer override *inserts* items: New From Template before &Open; Save Copy As Text and Save Active Prefab before &Close; Import File..., Export File..., Export Selected..., Reload .FGD Files and &Build map... before E&xit, with separators before &Build map and E&xit. "Asset" submenu suppressed (slot 56 `0x18009db60` returns 0). "&Version Control" (Add / Check Out / Check In... / Check In All... / Status..., `0x18148de30`) only when version control is available (runtime). Recent Files is rebuilt by vf54 `0x18148d930`: `&%1 - %2` per file or `<No recent files>`, then Clear Recent File List |
+| Edit | `0x1801d03a0` | 17 | Undo/Redo/Repeat/Find/Cut/Copy/... via session; Disable Undo/Redo and Replace... via app |
+| Map | `0x1801d11b0` | 11 | Map &Variables / Map Relays carry icons `hammer/map_variables_tab.png` / `hammer/map_relays_tab.png` |
+| View | `0x1801d1ae0` | 28 top-level (incl. Toolbars submenu of 16) | Water Planes is HL-only (mask 8). Take Large Screenshot... is mask 0x800 (shown) |
+| Tools | `0x1801d4260` | 21 top-level (incl. Deformer Creation Axis submenu of 7) | the deformer block depends on +0x9e0 (shown in CS2). Create Test Node / Create IsoSurface need mask 2 **and** a command-line switch (hashes 0x11207c9d / 0xe6f73aa1): hidden. Ends with &Options... (`ShowOptions()`) |
+| Prefabs | `0x1801d3160` | 5 top-level (incl. Collapse prefabs submenu of 2) | Display Prefabs is checkable |
+| Preview Baked Lighting | `0x1801d3cd0` | 7 | with BakeOnlyCubemaps the lighting items vanish and the Clear items are relabelled "Clear All Cubemaps" / "Clear Selected Cubemaps" |
+| Steam Audio | inline in `0x1801ceee0` | 9 | Preview Scene is checkable |
+| Window | `CQMdiArea` ctor `0x1813157e0`, rebuilt every time by `BuildWindowMenu 0x1813161a0` | 5 + one per session | Tabbed Mode (checkable), Cascade/Tile, Close All, `&%1 %2` per subwindow, &Windows... (CQMdiWindowsList) |
+| Help | `0x18148c1e0` + insert in `0x1801ceee0` | 4 | Show &Key Bindings... (`ShowKeyBindings()`), &Help... (`OnDevHelp()`), About &Qt, &About |
+
+**Toolbars submenu (`+0x230`, built in `0x1801ceee0`) [D].** It holds, in order:
+
+1. Default Layout (ResetLayout).
+2. Fullscreen Layout (ToggleFullscreenLayout, checkable).
+3. Separator.
+4. `QDockWidget::toggleViewAction` for Object Properties, Tool Properties, Outliner, Saved Cameras,
+   Selection Sets, Auto Vis Groups, Undo History, Command History, Active Material, Cordons, Perf Stats.
+5. Separator.
+6. Floating Asset Browser and Floating Map View (session OpenAsset/OpenMapViewPaneDockWidget).
+7. Separator.
+8. Close Floating Windows.
+
+The submenu is the first entry of View. `CreateMenus` also appends separator + Toolbars + separator to the
+Window menu, but `BuildWindowMenu` begins with `QMenu::clear()` on every `aboutToShow`, so those entries
+never show [D]. The toolbars themselves have no toggle entries.
+
+The full item lists, with labels exactly as in the binary (including `&` mnemonics), bound
+`{context, command}`, separators, submenus, checkable state, conditions and icons, are in
+`ui_layout.json > menus`.
+
+## 2. Toolbars
+
+All four toolbars are built in `SetupUi` and placed by `ApplyDefaultLayout` [D]:
+
+- `addToolBar(Left, Tools Bar)`;
+- `addToolBar(Top, Select Mode Bar)`, `(Top, Editing bar)`, `(Top, View bar)`, in that order.
+
+| field | title / objectName | class | builder | data table | look |
+|---|---|---|---|---|---|
+| +0x538 | "Hammer Tools Bar" / HammerToolsBar | CQHammerToolsBar | `0x1801f58f0` with list `0x1801f5650` | `0x18227fbf0` 26 x 0x30 | vertical, 32x32 icons, `QToolBar {  border: 0px; }`, exclusive group, all checkable, disabled until a session exists |
+| +0x560 | "Hammer Select Mode Bar" / HammerSelectModeBar | CQHammerSelectModeBar | `0x1801f0a90` | `0x18227fab0` 8 x 0x28 | 24x24, TextBesideIcon, label "Select:", exclusive group, disabled initially |
+| +0x568 | "Hammer Global Mode Bar" / HammerGlobalModeBar | CQHammerGlobalModeBar | inline + `0x1801c4720` | `0x18227eb00` 15 x 0x30 | 24x24, IconOnly, label "Editing: " |
+| +0x570 | "Hammer Global Mode Bar" / HammerGlobalModeBar | CQHammerGlobalViewBar | `0x1801c6760` + `0x1801c7560` | `0x18227edd0` 29 x 0x38 | 24x24, IconOnly, label "View: " |
+
+The view bar really reuses the editing bar's window title and objectName in this build [D].
+
+**Tool palette [T].** The table has 26 rows: 21 buttons and 5 separators. 3 buttons are hidden in CS2, leaving 18. Order:
+
+- Selection Tool, Translate Tool, Rotate Tool, Scale Tool, Pivot Tool. These are the
+  ManipulationMode* commands, manipulation modes 0–4.
+- Three consecutive separators (exactly as in the table).
+- Entity Tool (6), Block Tool (5), Path Tool (29), Polygon Tool (26), Clipping Tool (8), Mirror Tool (16),
+  Texture Projection Tool (9), Paint Tool (11), Displacement Tool (13), Mesh Projection Tool (34),
+  Physics Tool (28), Place Locator Tool (35), Asset Spray Tool (14). Numbers are tool ids, matching
+  `CreateTools` in APP.md.
+- Hidden in CS2: Tile Editor (25, `0x18097c950`) and Static Overlay Tool (32, mask 2).
+- Separator.
+- Vertex Normal Paint (30), hidden in CS2 (`0x18097cb10`).
+- Separator.
+
+Labels are exact strings such as "Selection Tool". The label is used as icon text and tooltip.
+
+**Select Mode Bar [T].** "Select:", then:
+
+| button | command | selection mode |
+|---|---|---|
+| Vertices | SelectionModeVertices | 3 |
+| Edges | SelectionModeEdges | 4 |
+| Faces | SelectionModeFaces | 5 |
+| Meshes | SelectionModeMeshes | 2 |
+| Objects | SelectionModeObjects | 1 |
+| Groups | SelectionModeGroups | 0 |
+| Navigation | SelectionModeNav | 6 (mask 0xd8, shown) |
+
+The selection-mode numbers agree with the mode→tool table in APP.md. Icons are
+`hammer/selection_mode_*.png`.
+
+**Editing bar [T + D].** In order:
+
+- "Editing: "
+- Use world space axes for gizmo
+- Use selection's local space axes for gizmo (these first two are in their own exclusive group, set up in
+  `0x1801c57a0`)
+- Pick workplane from objects and surfaces
+- Reset the workplane
+- Lock the workplane
+- Enable Transform Pins
+- separator
+- Texture lock
+- Texture lock scale
+- Texture lock component manipulations
+- **UV Set:** QPushButton with a menu: All / UV1 / UV2 (SetEditUVSet_ALL/UV1/UV2). The button and a
+  separator are inserted before id 10.
+- separator
+- Enable lasso select through
+- Enable lasso select partial intersection
+- Enable backface selection
+- separator
+- Run map (BuildMap)
+
+**View bar [T + D].** In order:
+
+- "View: "
+- Show helpers
+- Show editor only objects
+- Show tools materials
+- Force all lights on (mask 0x800)
+- Vis preview
+- **Show collision models** (bindable tool button, 32x32, inserted before id 4)
+- Toggle selection overlay
+- Gray out objects outside instance
+- Toggle displacement mapping (hidden: SupportsDisplacementMapping not set)
+- Toggle mesh subdivision
+- Hidden: Toggle mesh tiles in 3D views / in 2D views
+- Toggle model animation
+- Restart particles
+- Toggle particles
+- Hidden (Dota): Toggle grid navigation preview
+- Toggle grass / detail props
+- Toggle LPV sample grid
+- Toggle Light Overlap
+- Toggle Overlay Shapes
+- Toggle Nav Always Visible
+- Toggle Nav Markup
+- Hidden (Dota): Lock Lighting Preview
+- two separators
+- Toggle Cordoning
+- Set Cordons Visible
+- Create New Cordon
+- two separators
+- Show fog entity far Z
+- **Cycle View Distance** (icon from the current distance, fallback `hammer/view_distance_other.png`)
+- **Tonemap Scale: Auto** push button, shown unless the app config KV `tonemapping` is 0
+
+The bar also owns a QFrame with the "Enclosed Mesh Debug" checkbox. It is not added to the toolbar in the
+constructor. **[gap]** Where it is shown was not traced.
+
+## 3. Dock panes and the default layout
+
+All dock widgets are created in `SetupUi` and parented to the main window. Each connects
+`dockLocationChanged` → `MarkSettingsDirty()` [D].
+
+| field | title | objectName | class | ctor |
+|---|---|---|---|---|
+| +0x540 | Tool Properties | ToolPropertyBar | CQToolPropertyBar (QScrollArea, min width 300) | inline |
+| +0x548 | Selection Sets | SelectionSetEditorDockWidget | CQSelectionSetEditorDockWidget / CQSelectionSetEditor | `0x1801cc900` |
+| +0x550 | Auto Vis Groups | AutoVisGroupDockWidget | CQAutoVisGroupDockWidget | inline |
+| +0x558 | Cordons | CordonEditorDockWidget | CQCordonEditorDockWidget / CQCordonEditor | inline |
+| +0x598 | Object Properties | HammerObjectPropertyDockWidget | CQHammerObjectPropertyDockWidget | `0x1801d7f70` |
+| +0x5a0 | Undo History | HammerUndoHistoryyDockWidget (sic) | CQHammerUndoHistoryDockWidget | `0x1801f6680` |
+| +0x5a8 | Command History | CommandHistoryDockWidget | CQCommandHistoryDockWidget / CQCommandHistoryWidget | `0x1801cc700` |
+| +0x5b0 | Active Material | HammerActiveMaterialDockWidget | CQHammerActiveMaterialDockWidget | `0x1801bd110` |
+| +0x5b8 | Perf Stats | HammerPerfDockWidget | CQHammerPerfDockWidget | `0x1801efcf0` |
+| +0x5c0 | Outliner | HammerMapOutlineDockWidget | CQOutlinerDockWidget | inline |
+| +0x5c8 | Saved Cameras | HammerSavedCamerasDockWidget | CQSavedCameraDockWidget | inline |
+
+There is no "Asset Browser" dock. The asset browser is a **viewport pane type** (§4), and it can also be
+floated with Floating Asset Browser.
+
+**Default layout is built in code** by `ApplyDefaultLayout` (`0x1801ce450`) [D]:
+
+```
+Left : Tool Properties
+       Active Material                      (split vertical)
+Right: [Auto Vis Groups | Cordons*]   [Command History* | Undo History | Outliner | Saved Cameras]
+       [Selection Sets]               (the second column is a horizontal split of Auto Vis Groups)
+       [Object Properties | Perf Stats*]
+* hidden after tabify
+```
+
+The calls, in order:
+
+1. `addDockWidget(Left, ToolProps)`, `split(ToolProps, ActiveMaterial, Vertical)`.
+2. `addDockWidget(Right, AutoVis)`, `split(AutoVis, ObjProps, V)`, `split(AutoVis, CmdHistory, Horizontal)`,
+   `split(AutoVis, SelSets, V)`.
+3. `tabify(CmdHistory, Undo)`, `tabify(Undo, Outliner)`, `tabify(Outliner, SavedCams)`,
+   `tabify(AutoVis, Cordons)`, `tabify(ObjProps, Perf)`.
+4. Hide CmdHistory, Cordons and Perf. Close floating pane docks (`0x1801ce750`).
+5. Add the toolbars.
+
+**Which tab is in front [gap].** Qt raises the last tabified dock, which here is Saved Cameras. The saved
+state normally overrides this anyway.
+
+**Default Layout and saved settings [D].** `CQBaseEditorWnd::RestoreSettings` (`0x18148e170`) first stores
+`saveState()` of this code-built layout in `+0xe8`, then restores the user's `geometry`, `state` and
+`floating` settings. Default Layout (`Cmd_ResetLayout 0x1801233c0`) re-runs `ApplyDefaultLayout`, then
+`restoreState(+0xe8)` (`0x18148e120`). The Hammer override (`0x1801ce0a0`) also restores
+`PaneDockWidgets` (floating panes) and `MdiArea.tabbedMode`. No layout file ships with the game: only
+keybinding files exist under `core/tools`.
+
+## 4. Status bar and viewport panes
+
+### Status bar
+
+`CQHammerStatusBar` ctor is `0x1801f30d0` [D]. Every field is an `addPermanentWidget`, in this order:
+
+1. `+0x60` prompt label (stretch 1). Fed by `EventStatusBarPrompt_t` (`0x1801f4140`): the text is
+   replaced by priority, expires after 10 s, and level 4 calls beep.
+2. `+0x70` 250x32 plain-text label: the selection description, or the active tool's `GetStatusText`
+   (`0x1801f4f30`).
+3. `+0x78` 100x32 label: hovered-view cursor `xy@% 4d, % 4d` / `xz@...` / `yz@...`, with
+   `   [dist: %.1f]` added in 3D views (`0x1801f48b0`).
+4. `+0x80` (min 200): selection bounds ` %dw %dl %dh @(%.0f %.0f %.0f)`.
+5. `+0x88` (min 100): gizmo readout ` Length: ` / ` Angle: ` / ` Scale: ` with Red/Green/Blue values.
+6. `+0x90` (min 60): `%i fps`.
+7. Grid group (min 240):
+   - "Grid:";
+   - a combo with **0.125, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512** (table `0x181e115b0`,
+     `QString::number(v,'g')`);
+   - "Snap:";
+   - a 16px toolbar: Enable Snapping (ToggleSnapping), Grid Snapping (ToggleSnapToGrid), Vertex Snapping
+     (ToggleSnapToVertices), Rotation Snapping (ToggleSnapRotation), all checkable, icons
+     `hammer/toggle_snap*.png`.
+8. Angle group (min 100): "Angle:" and a combo with **0.25°, 0.5°, 1°, 5°, 5.625°, 11.25°, 15°, 22.5°,
+   30°, 45°, 90°** (`0x181761f80`, `"%1%2"` with U+00B0, 11 visible).
+
+The combos are disabled while no session is active. `Update` (`0x1801f4c00`) runs every frame from the
+main-window frame function `0x1801d63d0`.
+
+### Viewport panes
+
+**Pane container.** Each pane is a `CQHammerPaneContainer` (ctor `0x1801e7ff0`, bind context
+`PaneContainer`). Its header is a single **"Pane Type"** QPushButton: 150x21, 10px font, holding a QMenu
+whose `aboutToShow` is `UpdatePaneTypeMenu()`.
+
+**Pane menu [T + D].** The first part comes from the table `0x18227f470` (33 x 0x30, `0x1801e9480`).
+Each row is `{paneMode, viewType, drawMode, featureMask, hash, label, shortLabel, predicate}`. Rows with
+hash 0 receive `MurmurHash2("separator")` (0x4d31b9b0) from the static initialiser at `0x18004bbf0`
+[D] and become separators. Rows with hashes 0xb1c46c36, 0xf968fa8d, 0x6b11ae64, 0x3a047633, 0xdc2e8937 and
+0xc3b2308b are placeholders where `insertMenu` places a submenu. Each sub-builder compares for its own
+hash, which was confirmed in disassembly.
+
+In CS2 the menu reads:
+
+- 2d Top (x/y), 2d Front(y/z), 2d Side(x/z)
+- **2D View Shading** ▸ Wireframe, Fullbright
+- separator
+- 3d Wire, 3d Fullbright, 3d Direct Only, 3d Indirect Only, 3d Direct + Ambient, 3d All Lighting.
+  3d High Contrast is Dota-only.
+- separator
+- 3d Tools Visualization
+- **Tools Visualization Mode** ▸ (runtime list)
+- separator
+- 3d Asset Tag View
+- **Asset Tag View Mode** ▸ (runtime)
+- separator
+- GPU Reference Path Tracer, GPU Path Tracing Options ▸, GPU Preview Lighting, GPU Preview Lighting Debug
+  Mode ▸, separator, GPU Ray Tracing Visualization, GPU Ray Tracing Visualization Mode ▸, separator.
+  All of these need ray-tracing support (render device vf 0x620; runtime).
+- separator
+- Game, Asset Browser, Object Properties, Entity I/O. Terrain Graph is hidden by `0x18097c8e0`.
+- separator
+- Open Floating Window (CreateFloatingCopy)
+- RenderDoc Capture, only when RenderDoc is loaded
+- separator
+- **Wireframe Overlay** ▸ None / With depth / Without depth
+- **Display Options** ▸ Draw Shadows, Draw Mesh Edges, Draw Particles, Draw Reflections, Draw Fog,
+  Draw Skybox, Draw 3D Skybox (CS only), SSAO, Show Worklight, Highlight Deprecated, Draw Hair,
+  Show Shadow Atlas, Show CachedFog Atlas, Show Resolution Gate, Show Grid Of Thirds.
+  Dota/Citadel-only options are listed in the JSON.
+
+**View types and render modes.**
+
+- View type: 0 Top, 1 Front, 2 Side, 3 = 3D, 4 = Game.
+- 3D draw modes (exact long / short labels):
+
+  | draw mode | long label | short label |
+  |---|---|---|
+  | 0 | 3d Wire | Wireframe |
+  | 1 | 3d Fullbright | Fullbright |
+  | 2 | 3d High Contrast | High Contrast |
+  | 3 | 3d Direct Only | Direct |
+  | 4 | 3d Indirect Only | Indirect |
+  | 5 | 3d Direct + Ambient | Direct + |
+  | 6 | 3d All Lighting | All Lighting |
+  | 7 | 3d Tools Visualization | Tools Visualization |
+  | 8 | 3d Asset Tag View | Asset Tag View |
+  | 9 | GPU modes | |
+
+- The commands are the PaneContainer ones: 2D_Top ... 3D_AllLighting, 3D_ToolsVis, 3D_TagVis,
+  Rtx_*, EngineView, AssetView, ObjectProperties, EntityIO, TerrainGraph.
+- Pane modes: PANE_MODE_MAP_VIEW, ASSET_VIEW, OBJECT_PROPERTY, ENTITY_IO, TERRAIN_GRAPH.
+
+**Layouts [T + D].** `CQSplittableMdiFrame`: `SetLayout 0x1813186c0`, `ApplyLayout 0x181317c20`,
+`ShowLayoutMenu 0x1813187b0` (popup at the cursor). Names and icons come from `0x1821ff150`; the slot
+visibility of the 4 pane slots comes from `0x1821ff128`:
+
+| id | layout | slots |
+|---|---|---|
+| 0 | Single View | 0 |
+| 1 | Two-View Horizontal | 0, 2 |
+| 2 | Two-View Vertical | 0, 1 |
+| 3 | Three-View Primary Right | 0, 1, 2 |
+| 4 | Three-View Primary Left | 0, 2, 3 |
+| 5 | Three-View Primary Bottom | 0, 1, 2 |
+| 6 | Three-View Primary Top | 0, 1, 3 |
+| 7 | Four-View Quad | all |
+
+The icons are `qcontrols/split_*.png`.
+
+**Default session layout [D].** `0x1801f1970` sets layout 6, Three-View Primary Top:
+
+- slot 0 = 3D All Lighting, on top;
+- slot 1 = 2d Top, bottom-left;
+- slot 3 = Asset Browser, bottom-right;
+- the nesting is `vertical[ slot0 | horizontal[ slot1 | slot3 ] ]`, both splits at 1/2.
+
+A newly created pane defaults to 3D All Lighting (`CreatePane 0x1801f1820`).
+
+## 5. Session / document windows [D]
+
+- **One window per session.** Each open map is a `CQHammerSplitterFrame` (`QMdiSubWindow`, ctor
+  `0x1801f1690`; it also owns a `CQHammerInstancePathToolbar`), added to the central `CQMdiArea` by
+  `0x1801d5b20`.
+- **Placement.** Each new window is offset 30 px from existing ones. Its size is (mdi width / 2,
+  mdi height * 3/4). The first one is `showMaximized`.
+- **View mode.** The default is QMdiArea's SubWindowView. Window > Tabbed Mode toggles TabbedView
+  (`0x181316910`). The choice is saved as `MdiArea.tabbedMode`.
+- **Tab options.** hammer.dll never calls `setTabsClosable`, `setTabsMovable` or `setDocumentMode`, so
+  tabs use Qt defaults.
+- **Switching.** Ctrl+Tab / Ctrl+Shift+Tab (NextSession/PreviousSession) open the session switcher
+  `0x18148b480`. The Window menu lists the subwindows as `&N title`.
+- **[gap]** The window title format of a subwindow was not traced. The setWindowTitle callers are
+  `0x1801d9010`, `0x1801d939b` and `0x1801d946f`.
+
+## Not determinable statically, or not traced
+
+- **`Update*Menu()` slots.** Enable and check state at show time. Their bodies sit behind
+  `qt_static_metacall` and were not followed.
+- **Runtime lists.** Tools Visualization modes, Asset Tag view modes and the GPU/RTX submenus come from
+  scenesystem or the render device at runtime. RTX availability is hardware-dependent.
+- **Version Control submenu.** Depends on P4/VCS availability at runtime.
+- **Tonemap button.** Depends on the app config KV `tonemapping`.
+- **Command-line gated items.** Create Test Node and Create IsoSurface also need command-line switches
+  whose names are only stored as hashes. They are hidden in CS2 anyway, through mask 2.
+- **Unplaced widgets.** Where the "Enclosed Mesh Debug" frame and the layout-button action
+  (`frame+0x98`) are placed on screen.
+- **Front tab after the first start.** Which tab of each tabified group is in front comes from the
+  restored settings.
+
+## Tool Properties panels
+
+Machine-readable result: `docs/data/tool_panels.json`, keyed by bind context. Names: `tools/re/names/manual_ui.json`.
+
+### How the dock fills [D]
+
+The Tool Properties dock (`CQToolPropertyBar`, objectName `ToolPropertyBar`) holds a `QScrollArea` at `+0x68`
+and remembers the tool whose panel it shows at `+0x70`. `0x1802a1630` subscribes it to the session dispatcher
+and to the tool manager:
+
+- **Active tool changes** (`0x1802a1850` and `EventActiveToolChange_t` `0x1802a19a0`):
+  1. `takeWidget()`;
+  2. the old tool's vf15 `DestroyToolPropertiesPanel(widget)`;
+  3. a new empty `QWidget`;
+  4. the new tool's vf14 `CreateToolPropertiesPanel(widget)`;
+  5. `setWidget`, `show`, and the old widget is deleted.
+- **Manipulation mode changes** (`EventManipulationModeChange_t` `0x1802a1ab0`): when the old and new modes differ,
+  the same rebuild runs for the current tool. So a panel that reads the manipulation mode in vf14 is re-evaluated
+  on every Selection/Translate/Rotate/Scale/Pivot switch.
+- **Tools without a panel.** When vf14 is the CBaseTool nullsub `0x180070df0`, the dock shows an empty widget.
+  This is the case for Polygon (26), Mirror (16) and Place Locator (35).
+
+Two patterns occur:
+
+- The tool keeps one UI widget for its whole life, built in Init or the ctor. vf14 reparents and shows it; vf15
+  does `setParent(0)` and `hide`.
+  - Selection, Face/Edge/Vertex selection, Nav, Block, Entity, Texture Projection.
+- vf14 builds a new widget every time.
+  - Clipper, Path, Physics, Paint, Displacement, Mesh Projection, Asset Spray.
+
+**Key/Operation tables** are `CQHotkeyTable` (`0x18133dcb0`). The table is a `QTableWidget` with these properties:
+
+- NoFocus, NoSelection, alternating rows;
+- the vertical header is hidden and rows are 20 px;
+- 2 columns, `tr("Key")` / `tr("Operation")`, with the last section stretched.
+
+`CQHotkeyTable::AddRow(table, IBindTarget*, command, modifierText, description)` (`0x18133de50`) works like this:
+
+1. It hashes the lower-cased command (MurmurHash2, seed 0x31415926).
+2. It asks `0x18130ea50` for the binding text. That function takes the target's descriptor context hash and returns
+   the **first** entry of the bind manager list (`mgr+0x40`) with that context and command. `0x1813436d0`
+   formats it, joining key names from `0x1822024a0` with `+`.
+3. **No binding, no row.**
+4. Key = `[%s]`, or `[%s+%s]` with modifierText, drawn in colour (225,145,60). Operation = the description.
+
+So the rows a user sees depend on the keybinding file. The JSON's `key` fields come from the shipped
+`hammer_key_bindings.txt`.
+
+**Buttons** are `QToolButton` + `CQBindableCommandAction` (textMode 2, §0). Their visibility never follows the
+command. Only `setEnabled` calls in each UI's update function change them.
+
+### Selection Tool (ToolSelection, tool 0): CQToolSelectionUI
+
+Selection modes Groups, Objects and Meshes all map to tool 0 (`0x181e37980`), so they share this panel [D].
+
+**Construction.** `CToolSelection::Init` (vf9 `0x18039b020`) builds the panel once [D]:
+
+- It creates `CQToolSelectionUI` (a `QGroupBox` titled **"Object Editing"**, vtable `0x181e2aa58`, `+0x30` = tool).
+- It runs `CQToolSelectionUI::Build` (`0x1802a1d60`) and stores the result at `tool+0x4a8`.
+
+**vf14 (`0x1803a8ea0`)** [D]:
+
+1. Creates a `QVBoxLayout(panel)`.
+2. `mode = CBaseTool::GetManipulationMode` (`0x1800cf900`, `toolMgr+0x64`).
+3. If the mode differs from `transformUI+0x30`, it stores it and sets the checkboxes:
+   - "Align To Surface" `setVisible(mode == 1)`;
+   - "Snap to BBox" `setVisible(mode == 4)`.
+4. `transformUI->setVisible(mode is 1, 2 or 4)`.
+5. Reparents and shows the group, `addWidget`, `addStretch`.
+
+vf15 (`0x18039b640`) does `setParent(0)` and `hide`.
+
+**Content in order** (`0x1802a1d60`) [D]:
+
+1. **Key/Operation table** (`+0x38`): fixed height 280, Key column 80. It is filled by
+   `CQToolSelectionUI::FillHotkeyTable(ui, smartPropFlags)` (`0x1802a29a0`), with the tool as bind target unless
+   noted.
+
+   Rows always attempted:
+   - Set origin to pivot position (SetOriginToPivot)
+   - Set origin to object center (SetOriginToCenter)
+   - Set origin to target under cursor (AlignOriginToObject)
+   - Align to target under cursor (AlignObjects)
+   - Rotate to target under cursor (AlignObjectsRotation)
+   - Pin to target under cursor (PinToObject)
+
+   When `smartPropFlags == 0`:
+   - Snap position to last selected object (SnapToObjectPosition)
+   - Align to last selected object (SnapToObject)
+   - Align selected objects to workplane (AlignObjectsToWorkplane)
+   - Align workplane to selected object (AlignWorkplaneToObject)
+   - Move object down by tracing (MoveObjectDownByTrace)
+
+   Otherwise, per bit, in this order:
+   - `&4` Randomize choices (RandomizeChoices). Its target is the session (`session+0x58`), because the binding
+     lives in HammerEditorSession.
+   - `&1` Reset configuration (ResetConfiguration)
+   - `&8` Next choice (NextVariation) and Previous choice (PreviousVariation)
+   - `&0x10` Hide active element (HideElement)
+   - `&2` Re-Evaluate selected (ReevaluateConfiguration)
+
+   Finally:
+   - Toggle show deformation (ToggleDeformation) appears when the last entry of the document list at `doc+0x98`
+     (`0x180885ca0` → `0x180931a50`) has a vf0 object that `IsClassName("CMapDeformer")`. This is the lookup
+     `Cmd_ToggleDeformation` (`0x1803a1e40`) uses. That the entry is the last-selected object is [I].
+
+   `smartPropFlags` is the OR of `GetSmartPropFlags` (node vf179) over the selection: CMapSmartProp gives 0x1f, so
+   every smart-prop row shows; CMapSmartPropLocator gives 1, so only Reset configuration shows. At build time the
+   flags are 0.
+2. Spacing 12.
+3. **Twelve command buttons** (size policy Minimum/Fixed). Enable state comes from
+   `CQToolSelectionUI::UpdateFromSelection` (`0x1802a2cf0`), counted over the selection set:
+
+   | label | command | enabled when |
+   |---|---|---|
+   | Set Origin To Pivot | SetOriginToPivot | any node HasEditableBounds (vf138) |
+   | Center Origin | SetOriginToCenter | same |
+   | Freeze Transform | BakeTransform | any node CanBakeTransform (vf142) |
+   | Freeze Rotation | SetOrientationToWorld | same |
+   | Clear Rotation and Scale | ClearRotationAndScale | selection count > 0 |
+   | Pin Selected | PinSelectedObjects | selection count > 1 |
+   | Unpin Selected | UnpinSelectedObjects | a node has a transform pin (`0x180865580`, node+0x1a0 → +0x28) |
+   | Clear Pin Offset | ClearPinOffset | same |
+   | Merge Meshes | MergeSelectedMeshes | nodes with a map mesh (vf39) > 1 |
+   | Merge Meshes by Edge | MergeMeshesByEdge | meshes > 1 |
+   | Separate Mesh Components | SeparateMeshComponents | meshes > 0 |
+   | Bake Mesh Deformers | BakeMeshDeformers | meshes under an active deformer (`0x1809dcab0`) > 0 |
+
+   - The two Freeze buttons carry tooltips: "Reset the transform (origin, rotation, scale) to identity without
+     modifying the contents of the object." and "Reset the rotation of the object to match the rotation of the
+     active workplane without modifying the contents of the object.".
+   - `0x1809dcab0` also requires the lattice-deformer gameinfo gate (`0x18097c340`, true in CS2).
+   - The update runs on selection changes and when the Translate gizmo is set up (`0x1803a9d80`). It refills the
+     table and sets enable states only. No code path hides any of these buttons: no `setVisible`/`hide` on fields
+     `+0x40..+0x98` and no `QAction::setVisible` in the bindable-action code.
+4. Spacing 8.
+5. **`CQToolTransformUI`** (`+0xa0`, build `0x1802b1a00`), visible only in Translate, Rotate and Pivot. It holds:
+   - a "Pivot" group with Next (NextPivotCycle), Previous (PrevPivotCycle), Clear (ClearPivot), View Center
+     (CenterPivotInView), World Origin (SetPivotToWorldOrigin) and Selection Center (SetPivotToSelectionCenter),
+     each at least 70x22;
+   - the checkbox "Align To Surface" (tool+0x3b6, slot `SetShouldTranslateAlignToSurface(bool)`), visible in
+     Translate only;
+   - the checkbox "Snap to BBox" (tool+0x3b9, slot `SetShouldPivotSnapToBBox(bool)`), visible in Pivot only.
+
+   `SyncFromTool` (`0x1802b21f0`) re-checks both checkboxes with signals blocked.
+6. Stretch.
+
+So in Selection (0) and Scale (3) modes the panel is only the Object Editing box. Translate adds Pivot + Align To
+Surface, Rotate adds Pivot, and Pivot adds Pivot + Snap to BBox.
+
+**Comparison with the reported live panel.** The panel described from real CS2 Hammer does not match this build in
+three places:
+
+- **Rows.** It has no "Pin to target under cursor" row and has an extra "[Ctrl+Num0] Clear rotation and scale" row.
+  This build has no table row for ClearRotationAndScale; its only text is the button label "Clear Rotation and
+  Scale".
+- **Wording.** It reads "Align workplane to object", while the binary string is "Align workplane to selected object".
+- **Buttons.** It lacks the Clear Rotation and Scale, Pin Selected, Unpin Selected and Clear Pin Offset buttons.
+
+The binary has neither the lower-case "Clear rotation and scale" nor "Align workplane to object". This was checked
+in 20261112, in 20261124 and in the hammer.dll currently installed (which is 20261124). PinToObject is bound
+(Alt+X) in the shipped keybindings, so its row is built. The description therefore does not match this code. It may
+come from another build, from a user keybinding file, or from recall. It is not reproduced here.
+
+### Mesh sub-object selection tools (Faces / Edges / Vertices) and Navigation
+
+Selection modes 5 / 4 / 3 / 6 map to tools 1 / 2 / 3 / 22 (table `0x181e37980`). Each tool owns one persistent UI
+widget, built once by the UI constructor. vf14 reparents it into the Tool Properties page and vf15
+(`setParent(0)`, `hide`) takes it out again [D]. None of these vf14s reads the manipulation mode. The mesh
+tools' vf32 (`0x1800b2110`) only stores `+0x25c` and rebuilds the gizmo frame, so **the panel is the same in the
+Translate/Rotate/Scale/Pivot modes** [D]. Buttons are `QToolButton` + `CQBindableCommandAction` with textMode 2:
+the label is the text and the tooltip is `label [binding]`. The bind target is the tool, so the shortcut comes
+from the tool's context [D]. Enable state follows the selection: the update functions run on the document's
+selection-changed events, which the UI constructors register [D].
+
+### ToolFaceSelection (CToolPolyFaceSelection, id 1): CQToolFaceSelectionUI
+
+- `ctor 0x1802834a0`, `BuildUI 0x180283900`, `UpdateFromSelection 0x180287290`, held at tool+0x4d8.
+- Top-level order [D]:
+  1. `CQTextureParametersWidget` (`0x180253110`, UI+0x198), with three collapsible
+     `CQStylizedGroupBoxControllable` sections:
+     - **Texture State**: a grid of Scale X/Y, Shift X/Y and Rotate.
+     - **Modify Texture**: Align, Scale, Shift, Rotate/Flip, Fit, Justify and Treat as one.
+     - **Lightmap Resolution**: only when `HammerGameSettings_IsBuilderEnabled(6)` (bakedlighting, true in CS2).
+       It starts collapsed.
+  2. Section **Operations**: 16 command buttons plus the "Quad Slice" group.
+  3. Section **Subdivision**.
+  4. Section **Settings**: Contiguous Selection, Filtered Selection, Combine Faces, Hotspot texturing and Display.
+- There is no Key/Operation table. The hotspot labels embed their key with `"... [%s]"` from
+  `0x18130ea50(bindMgr, tool, hash)`, which gives `"[]"` when the command is unbound [D].
+- Enable rules, from `0x180287290` [D]:
+  - Slice, Extract, Detach, Clear Pivot, Bevel, Thicken, Radial Align, Collapse and all six Subdivision buttons
+    need at least 1 face.
+  - Merge Meshes, Bridge Faces and Combine Faces need at least 2 faces.
+  - Apply Current Material, Find / Replace Materials, Fast Texture Tool, Apply Material By Hotspot, Remove Bad
+    Faces and Edge Cut Tool are never disabled.
+  - The normal-threshold spin box needs Use Normal (tool+0x4ac).
+  - Allow Mirror H/V need Allow randomization.
+  - Every texture-widget control needs a non-empty face set. Otherwise the spin boxes show the special value
+    `--` [D 0x180256660].
+
+### ToolEdgeSelection (CToolPolyEdgeSelection, id 2): CQToolEdgeSelectionUI
+
+- The UI is a QGroupBox titled "Edge Editing". `ctor 0x18027bec0`, `BuildUI 0x18027c2c0`,
+  `UpdateFromSelection 0x18027e280`, held at tool+0x4b8.
+- Contents, in order [D]:
+  1. 24 command buttons.
+  2. Group "Extrude Along Edges": the button, Profile Origin: Absolute / Object Local (tool+0x4a8 0/1, with
+     tooltips), and Delete Profile Object (tool+0x4ac).
+  3. Group "Display".
+  4. 12 px of spacing.
+  5. Group "UV Peel": U/V Axis, World Space, U/V Repeats, U/V Offset and the UV Peel button.
+- Enable rules, by edge count n, from `0x18027e280` [D]:
+  - n > 0: Dissolve, Collapse, Bevel, Extrude, Smooth, Split, the three Normals buttons, Weld UVs, the three
+    Select buttons, Clear Pivot, Radial Align, Extrude Along Edges and the UV Peel group.
+  - n > 1: Connect and Merge.
+  - n == 2: Snap Edge To Edge and Snap Edges to Corner.
+  - Extend and Fill Hole need at least one edge that passes `0x180925650` (counted by `0x180916b90`).
+  - Bridge and Edge Arc Tool need n > 0 and every edge passing that test.
+  - The test is most likely "open/boundary edge" [I].
+  - Edge Cut Tool is always enabled.
+
+### ToolVertexSelection (CToolPolyVertexSelection, id 3): CQToolVertexSelectionUI
+
+- `ctor 0x1802b24f0`, `BuildUI 0x1802b2730`, `FillHotkeyTable 0x1802b33b0`, `SyncFromTool 0x1802b3640`
+  (called by vf14), `UpdateFromSelection 0x1802b35a0`, held at tool+0x4b0.
+- This is the only mesh panel with a **Key/Operation table**: a `CQHotkeyTable` 300 px high with a Key column of
+  100 px. Its 13 rows are all bound in the shipped keybindings [D + T].
+- Then come:
+  1. Group "Merge":
+     - Range: Infinite/Grid/Fixed (tool+0x4b8).
+     - Distance: 0.01..10000 (tool+0x4bc), enabled only when Fixed.
+     - Merge to Target (checked).
+     - The Merge button.
+  2. The buttons Snap To Vertex, Weld UVs, Bevel, Connect (command CreateNewEdge), Clear Pivot and Edge Cut Tool.
+  3. Group "Display".
+- Enable rules, by vertex count, from `0x1802b35a0` [D]:
+  - At least 1: Merge, Weld UVs, Bevel, Connect and Clear Pivot.
+  - At least 2: Snap To Vertex.
+  - Edge Cut Tool is always enabled.
+
+### ToolNavMesh (CToolNavMeshPolyclip, id 22, selection mode "Navigation"): CQToolNavMeshPolyclipUI
+
+- The UI is a QGroupBox titled "Nav Mesh Editing". `ctor 0x180292670`, `BuildUI 0x180292be0`,
+  `Update 0x180294d00` (vf14 and EventMapLoadStateChanged_t), held at tool+0x150.
+- Contents, in order [D]:
+  1. An untitled group holding a CQStatusWidget "Ready".
+  2. The buttons Load Nav From VPK (LoadNavPolyclip), Nav Preview (GenerateNavPolyclip), Create Walkable Seed
+     and Create Markup Object (CreateMarkupNode).
+  3. Group "Generation Settings": Save Debug Stages (+0x178), Save Recast Debug Stages (+0x179) and a hidden
+     step-parameter widget.
+  4. Group "Draw Settings": Draw Internal Edges, Draw Wireframe, and Depth Bias: 0..1, step 0.005, 4 decimals.
+  5. Group "Debug draw": radio buttons None (checked), Stages and Recast.
+  6. Group "Generation stats": status "No Nav Generated".
+  7. The empty groups "Debug Stages" and "Recast debug Stages", which are filled at runtime.
+- The context ToolNavMesh has no keybindings.
+
+Builders in this address range that belong to other panels:
+- `0x180281840` is CQToolFaceBevelUI.
+- `0x18027b290` is CQToolEdgeCutUI.
+- `0x1802908b0` is called only from the CQToolMeshProjectionUI ctor `0x18033d0a0`, so it belongs to the Mesh
+  Projection panel [D callers].
+
+### Block Tool (CToolBlock, CQToolBlockUI)
+
+The widget is persistent at tool+0x2a0. `CToolBlock::Init` (vf9 `0x1802d32e0`) creates it with the `CQToolBlockUI` ctor `0x18026cf10`, and vf14 `0x1802d6730` only reparents and shows it [D]. There is no Key/Operation table. Content in order [D]:
+
+1. **Status box.** An untitled QGroupBox with a `CQStatusWidget` (`0x181308720`, min 180x36, word wrap), set by `SetStatus(text, level)` `0x181308900`. Its texts:
+   - "Drag out a rectangle to create the geometry." (level 0, on Activate and after create or cancel);
+   - "Press %s to complete the %s." (level 2). The first %s is the first binding of ToolBlock/Finish; the second is "overlay" or "geometry";
+   - "Active material is an overlay, drag out a rectangle to create an overlay." (level 2).
+2. **"Geometry Type:" QComboBox.** Items: quad, block, cylinder, spike, sphere (table `0x18227afa0`). Item data is the index; the default is index 1 (block).
+   - `currentIndexChanged(int)` -> `UpdateTool()` (`0x18026dc40`), which sets tool+0x29a = (index == 0) and rebuilds the pending block.
+   - When the active material is an overlay (`0x1809eb130`), `0x1802d6150` forces index 0 and disables the combo.
+3. **Orient checkbox.** QCheckBox "Orient to the 2D view plane direction.", bound to the file-static bool `0x1824c94f3` (BSS, unchecked by default) through `OrientPrimitivesChanged( int )`.
+4. **Per-type options** (`0x18026d5a0`). Only the current type's widget is visible. Cylinder, spike and sphere each get "Number of sides:" + a QLineEdit "16" (`editingFinished()` -> `UpdateTool()`). Quad and block have none.
+
+`UpdateTool` also runs on `EventSessionActiveMaterialChanged_t`.
+
+### Entity Tool (CToolEntity, CQToolEntityUI)
+
+Confirmed [D]. The widget is persistent at tool+0x170 (`CToolEntity::Init` `0x180327010`, ctor `0x18027ece0`). In order:
+
+1. Spacing 32.
+2. "Entity Class:" + a `CQEntityClassComboBox` (type mask 1, min contents 20, 20 visible items, completer 20).
+3. Spacing 8.
+4. A "Random Yaw" checkbox (unchecked, NoFocus). `CreateEntity` `0x180328730` reads it and randomises the yaw in -180..180.
+5. Spacing 8, the entity-group layout, then a stretch.
+
+**Combo contents.** Built by `CQEntityClassComboBox::Populate` `0x1801b9830`:
+
+- The combo's recent list comes first, then all `g_pGameData` class names, sorted.
+- The mask filters by FGD class type. baseclass is always dropped; bit 0 keeps point/npc/filter/move/keyframe/navlink/choreoanchor; bit 1 solid; bit 2 path; bit 3 pathnode; bit 4 cable. Other kinds are never filtered.
+- `Populate(1)` selects the first name that matches one of the three HammerSettings default-entity names. `Populate(0)` keeps the current class.
+- EventGameConfigChange_t -> Populate(0) + rebuild. EventDefaultEntityChange_t -> Populate(1).
+
+**Groups** (`0x18027f420`). One `CQStylizedGroupBoxControllable` per FGD `@EntityGroup`, in game-data order. Each has a minimize button and no options button, is expanded according to its start flag, and stays hidden until it gets a button.
+
+**Buttons** (`0x18027f680`):
+
+- One for every class whose metadata has a non-empty `entity_tool_name` and `entity_tool_group`, sorted by `entity_tool_sortname` (byte-wise, `0x180280000`).
+- Each is a QPushButton labelled `entity_tool_name` with tooltip `entity_tool_tip`, placed in the group whose title stricmp-equals `entity_tool_group`.
+- Clicking selects that class in the combo (`OnEntityButtonPressed( QString )`).
+
+### Clipping Tool (CToolClipper, CQToolClipperUI)
+
+A new widget is built for each panel: vf14 `0x1802e3cf0` calls the ctor `0x18026ebb0` and stores the result at tool+0x1a0; vf15 clears it [D]. In order:
+
+1. **`CQHotkeyTable`** (height 200, Key column 120), one row per command:
+   - Finish Clip (FinishClip);
+   - Apply Clip (DoClip);
+   - Cancel Clip (CancelClip);
+   - Cycle Clipping Side (HammerEditorSession/ToolClipper, i.e. the tool key; `OnReselected` `0x1802e0e80` checks the next Keep button);
+   - Toggle Create Caps (ToggleCreateCaps);
+   - Rotate Plane CW (RotatePlaneCW);
+   - Rotate Plane CCW (RotatePlaneCCW).
+
+   All seven are bound in CS2, so the keys read [Enter] [Space] [Esc] [Shift+X] [Ctrl+Shift+X] [G] [F]. That each key is the first binding in file order is inferred [I].
+2. **QGroupBox "Keep Mode".** Three exclusive, checkable QToolButtons:
+   - icons `game:tools/images/hammer/clipper_keep_{front,back,both}.png`;
+   - tooltips "Keep Front", "Keep Back", "Keep Both" (names at `0x181e22560`);
+   - checked from tool+0x178 (default 0 = Front); `toggled(bool)` -> `UpdateClipModeFromUI()` (undo "Set Clip Mode").
+3. **QCheckBox "Cap new surfaces"** (NoFocus), bound to tool+0x180 (default false) through `SetCreateCaps(bool)` (undo "Toggle create caps").
+
+**Enable condition.** The Keep buttons and the checkbox are enabled only while the clip type (tool+0x17c) is below 2. The state is applied by vf14, Activate and vf60. `0x1802dffe0` sets the clip type from the selection-set class:
+
+| clip type | selection set |
+|---|---|
+| -1 | none (ctor default) |
+| 0 | CObjectSelectionSet |
+| 1 | CPolyFaceSelectionSet |
+| 2 | CPolyEdgeSelectionSet |
+
+So the controls are disabled for edge clips and until something is selected [D].
+
+### Path Tool (CToolPath, CQToolPathUI)
+
+vf14 `0x18035a0c0` creates a `CQToolPathUI` QGroupBox "Path Tool" (tool+0x3b0), built by `0x18029f500` [D]. In order:
+
+1. **"Path Type:" + a `CQEntityClassComboBox`** (mask 0x14: pathclass and cableclass, plus the unfiltered kinds; min contents 20).
+   - The selection follows tool+0x3c0, the current path class, re-applied after build; otherwise a default entity.
+   - `OnValueChanged(QString)` -> `OnPathTypeChanged( QString )` sets tool+0x3c0.
+2. **`CQHotkeyTable`** (height 180, Key column 140) with one row: "Adjust radius" / AdjustRadiusScale, modifier "Mouse Drag". The key format is `[%s+%s]`, so the cell reads [MMouse+Mouse Drag].
+
+### Physics Tool (CToolPhysics, CQToolPhysicsUI)
+
+vf14 `0x18035df30` creates a `CQToolPhysicsUI` QGroupBox "Physics Simulation" (tool+0x408), built by `0x18029fa60`, then runs `Update` `0x1802a0c50` [D]. In order:
+
+1. **Status box.** An untitled QGroupBox with a `CQStatusWidget` (min width 180):
+   - "Select objects to simulate." (level 3) with no selection;
+   - otherwise "Press [%s] to start simulation." (level 2), or "Simulating, press [%s] to stop." (level 4) while simulating. %s is the first binding of ToolPhysics/ToggleSimulation.
+2. **Command buttons.** `CQBindableCommandPushButton`s (`0x18130b180`, textMode 2):
+   - ToggleSimulation, labelled "Start Simulation" or "Stop Simulation", enabled while simulating or with a selection;
+   - "Snapshot Simulation State" (SnapshotSimulation), enabled only while simulating;
+   - "Reset To Bind Pose" (ResetToBindPose), enabled with a selection.
+3. **QGroupBox "Set Initial Pose"** (grid):
+   - "Animation:" combo with `<bind-pose>` plus the animations of the selected models (`0x180362d00`);
+   - "Frame:" `CQSliderInt`, range 0..frames-1 of the chosen animation, disabled at build and for `<bind-pose>`;
+   - "Reapply" QPushButton at (2,1), enabled with a selection (undo "Re-apply Pose").
+4. **"Place Pin"** (BeginPinPlacement), always enabled.
+5. **QCheckBox "Workplane defines gravity"**, bound to tool+0x3b9 through `OnWorkplaneGravityChanged()`.
+
+### Texture Projection Tool (ToolTextureProjection, tool 9)
+
+- **Widget [D].** `CQToolTextureProjectionUI` (plain QWidget, 0x90 bytes, `+0x30` = tool). `Init` (vf9 `0x1803bbf30`) creates it once and keeps it in `tool+0x148`. `CreateToolPropertiesPanel` (vf14 `0x1803bc1d0`) reparents it into the panel and shows it; vf15 `0x1803bc270` unparents and hides it. Build `0x1802aecb0`, refresh `0x1802aff40`.
+- **No Key/Operation table.** `0x1802b0ba0` is `CQToolThickenUI`, not this tool [D].
+- **Content, in order [D]:**
+  1. Command buttons, made by `0x1802afe30` (QToolButton + CQBindableCommandAction textMode 2 on the tool):
+     - Reset Gizmo to Workplane (TakeWorkplane)
+     - Reset Gizmo to Selection (TakeSelectionSpace)
+     - Translate
+     - Rotate
+     - 5 px spacing, then Finish, then 5 px spacing.
+  2. `Projection:` combo with Plane (0) and Cylinder (1) (`0x181e2be00`), bound to `tool+0x300`.
+  3. Group **Axis Mapping**: radios `Primary = U` and `Primary = V`. `tool+0x304` = 0 for U and 1 for V.
+  4. Group **Settings**:
+     - radios `Auto` and `Manual` (`tool+0x2fc`, slot `SetAutoSettings(bool)`);
+     - `Size` and `Offset` as CQVector3Editor (three line edits with red, dark-green and blue strips), bound to `+0x31c..+0x324` and `+0x310..+0x318`. Both are **enabled only in Manual**.
+  5. Group **Mapping**:
+     - `U Axis Repeats` and `V Axis Repeats`: QLineEdit with QDoubleValidator, bound to `+0x308` and `+0x30c`;
+     - each has a `World` checkbox. World is checked when the value is 0. While World is checked the edit is disabled and shows `1`.
+  6. Stretch.
+- **Defaults [D] (ctor inlined in CreateTools):**
+  - Auto (+0x2fc = 1);
+  - Primary = V (+0x304 = 1);
+  - projection 1 = **Cylinder** (+0x300 = 1);
+  - size 1,1,1 and offset 0.
+  - `+0x308` and `+0x30c` are not written there, so they are presumably zero-initialised (**World checked**) [I].
+- **Conditions.** No visibility conditions. The button enable state comes from the bound commands' own predicates (not traced).
+
+### Displacement Tool (ToolMeshDisplacement, tool 13)
+
+- **Widget [D].** `CQToolMeshDisplacementUI` (QWidget, 0x148 bytes). It is created fresh by vf14 `0x1802ea120` (stored in `tool+0x1128`), built by `0x18026f340` and filled by `0x180270d00`. vf15 `0x1802ea2d0` only clears the pointer.
+- **Mode buttons.** Group **Displacement tool** holds two rows of four 24x24 auto-raise icon-only checkable buttons, from the table `0x182280230`. Each row is gated by `HammerGameSettings_IsFeatureEnabled(mask)`, and mask 1 means all games:
+  - Push Pull (ModePushPull, mode 0), Flatten (1), Move (2), Inflate (7);
+  - Clay (3), Pinch (6), Erase (5), Smooth (4).
+  - The 9th row, Paint Terrain (mask 4, Dota), lies outside both 4-item loops and is never built.
+  - The checked button is the one whose mode id equals `tool+0xf8` (`0x180270b10`).
+- **Group Sculpt.** Labels are 120 px wide.
+
+  | control | type | range | bound to |
+  |---|---|---|---|
+  | Radius | CQSliderLineEditFloat | 4..1000 | per mode |
+  | Strength | slider | 1..100 | per mode, shown x100 |
+  | Offset | slider | 0..100 | per mode, x100 |
+  | Smooth amount | slider | 1..100 | shared `+0x108`, x100 |
+  | Normal mode | combo: Average, Screen, Mouse down, X, Y, Z | | per mode |
+  | Flatten mode | combo: Center(0), Lower(2), Raise(1) | | shared `+0x104` |
+  | Update Plane | checkbox | | per mode |
+  | Save Radius | checkbox | | per mode |
+  | Exclude Backfaces | checkbox | | per mode |
+
+  The per-mode block is `tool + 0x28*mode + 0x110..0x136`.
+- **Group Brush.**
+  - `Preset` combo: Smooth, Linear, Sharp, Round, Hard (`0x181e33dd0`).
+  - `In Weight`, `Out Weight`, `In Slope`, `Out Slope`: CQSpinBoxDouble 0..1, step 0.01.
+  - A falloff-curve QLabel image.
+- **Group Apply Displacement To.** Radios `Everything` (default) and `Selected Objects` (`tool+0x17a4`). Then the checkbox `Highlight Selected Objects` (default on, `+0x17a5`), which is enabled only while Selected Objects is checked.
+- **Enable rules [D] (`0x180270d00`), where mode = `tool+0xf8`:**
+  - Flatten mode and Update Plane: mode == 1;
+  - Strength: mode != 4 (Smooth);
+  - Offset: mode is 3, 6 or 7 (Clay, Pinch, Inflate).
+- **Defaults [D] (ctor `0x1802e9300`, mode-0 block):**
+  - radius 64, strength 0.5, offset 0.5, weights 0.5, slopes 0;
+  - Update Plane 1, Exclude Backfaces 1;
+  - smooth amount 0.5.
+  - `+0xf8` is written as 9, so the starting mode is not settled. Activation may set it.
+
+### Mesh Projection Tool (ToolMeshProjection, tool 34)
+
+- **Widget [D].** `CQToolMeshProjectionUI`, a QGroupBox **Project Mesh** (0x78 bytes, `+0x30` = tool). It is created fresh by vf14 `0x18033d090` (stored in `tool+0x1a8`), built by `0x1802908b0` and filled by `0x180292060` from the settings at `tool+0x138`. vf15 `0x18033d1e0` clears the pointer. The hotkey table in `0x1802908b0` belongs to this tool.
+- **Content, in order [D].** Each slider is a right-aligned 80 px label with a tooltip, plus a CQSliderLineEditFloat (`0x1802906d0`):
+
+  | slider | range | bound to | tooltip |
+  |---|---|---|---|
+  | `Surface Offset: ` | 0..10 | `+0x13c` | "Distance to offset the final position back along the projection direction" |
+  | `Normal Offset: ` | 0..10 | `+0x140` | "Distance to offset the final position along the surface normal at the point of intersection" |
+  | `Start Offset: ` | 0..1000 | `+0x144` | "Distance to offset the trace starting location backwards along the projection direction" |
+  | `Max Distance: ` | 0..10000 | `+0x148` | "Maximum distance the new positions can be from the original position" |
+
+  - The last two also get `0x181326530` with 2.0 and 4.0. That stores slider `+0x38`, whose meaning is **not settled**.
+  - Each slider edits through undoable `Adjust …` / `Set …` slots.
+  - Then `Direction:` combo: View Direction, Surface Normal, Worldspace Down, Object Space Down (`0x18227b7c0`, `+0x138`).
+  - Then `Hit Backfaces: ` label plus a text-less QCheckBox (`+0x14c`).
+- **Key/Operation table.** CQHotkeyTable, height 180, key column 140:
+
+  | key | operation | command |
+  |---|---|---|
+  | [Space] | Update Projection | UpdateProjection |
+  | [Enter] | Apply and close tool | Finish |
+  | [Esc] | Cancel | Cancel |
+
+  The keys come from the first ToolMeshProjection binding of each command. Finish also has NumEnter.
+- **Defaults [D].** Direction 0, offsets 0, max distance 10000, Hit Backfaces off.
+
+### Asset Spray Tool (ToolAssetSpray, tool 14)
+
+- **Widget [D].** vf14 `0x1802cbd50` builds a fresh `CQAssetSprayUI` each time. It is a QGroupBox **Asset Sprayer** (`0x18026b820`), stored in `tool+0x128`, and edits the brush from `0x1802ccb20`. vf15 is a nullsub.
+- **Content, in order [D]:**
+  1. `CQAssetSprayCommonUI` (`0x180266fd0`):
+     - **Reproject All**: CQBindableCommandPushButton for ToolAssetSpray/ReprojectAll. The command has no binding, so the button has no key;
+     - **Select Sprayed Objects**;
+     - row with **Load Preset**, **Save Preset**, **Clear Brush Settings** (`*.spray` file dialogs);
+     - group **Spray**, four label + CQSlider rows, labels set by the slots (`0x180080a80`):
+
+       | label | range |
+       |---|---|
+       | `Count Min: %d` | 0..50 |
+       | `Count Max: %d` | 0..50 |
+       | `Spacing: %.2f` | 0..256 |
+       | `Brush Radius: %.2f` | 0..1024 |
+
+     - checkboxes `Constant density` and `Do not place on models` (slot SetOnlyHitMeshes);
+     - group **Erase**: `%d%%` + slider 0..100 (stored /100).
+  2. `CQSprayedAssetsListUI`: a scroll area with one `CQSprayedAssetElementUI` (`0x180268980`, QGroupBox, max width 360) per brush element. Each element has:
+     - thumbnail, browse button (tooltip `Open Local Browser`), collapse arrow;
+     - asset name, then min/max headers;
+     - slider pairs:
+
+       | label | range |
+       |---|---|
+       | `count mul (%.1f,%.1f)` | 0..500, x100 |
+       | `scale (%.1f,%.1f)` | 0..500, x100 |
+       | `pitch (%.0f,%.0f)` | 0..360 |
+       | `yaw (%.0f,%.0f)` | 0..360 |
+       | `roll (%.0f,%.0f)` | 0..360 |
+
+     - `spacing mul (%.1f)` 0..500;
+     - `Master Up`: three `%.2f` line edits;
+     - `Up Influence: %.2f` 0..100;
+     - a red bold `Disabled` label when the element is disabled;
+     - context menu `elementcontextmenu`: Remove / Disable / Enable.
+
+     The list always ends with a placeholder element (thumbnail, browse button, `Drag asset here to add a new element`).
+  3. `CQSprayedAssetPreviewUI`, a QGroupBox **preview** (max height 300) with a tool-scene preview.
+- **Unsettled.** The initial text of the Spray/Erase value labels. The ctor gives them `empty`, and they are replaced only when the slot runs. It depends on whether `CQSlider::SetValue` (`0x18133d4d0`, called with flag 0) emits valueChanged. Brush default values were not traced.
+
+### Paint Tool (ToolPainting, CToolPainting, tool 11)
+
+`vf14` (`0x18034bd00`) builds a new `CQPaintToolUI` (`0x1802984a0`, 0x140 bytes) into the panel every time, stores it at `tool+0x218`, then runs `UpdateFromSettings` (`0x180299da0`) with the settings block `tool+0x254` and `RebuildPaintTargets` (`0x18034ae00`). `vf15` only clears `tool+0x218` [D]. Settings defaults come from `0x180347c70` [D]. No game-feature gates in any of this code [D].
+
+Panel, top to bottom [D]:
+
+1. **Untitled group** (`+0x118`, hidden at build). `CToolPainting::vf29` (`0x180352db0`) shows it when `0x180a1cb50(tool+0x248,0)` reports that painted models changed. Inside: a `CQStatusWidget` with "Models have been modified, vertex paint data may appear incorrect until remapped.", then **Remap Vertex Paint Data** (`HammerEditorSession/ShowRemapVertexDataDialog`) and **Ignore**. Ignore sets `tool+0x251` and hides the message and itself.
+2. **Paint On**: five radios whose text is set on every update: "Everything", "Selected Objects (%d)", "Selected Faces (%d)", "Selected Edges (%d)", "Selected Vertices (%d)" (limit mode 0-4, default 1). Then **Back-Facing Surfaces** (off), **Limit To Active Material** (on), **Trace Against Bounding Box** (off).
+3. **Visualization**: **Show Verts**, **Highlight Paintable Selection**, then a row with **Debug Mode** and a channel combo "Channel 0 (R)".."Channel 3 (A)". The combo is enabled only while Debug Mode is checked.
+4. **Painting**:
+   - Buttons **Flood Fill**, **Reset to Default**, **Invert** and **Remove Paint Data** (`ToolPainting` FloodFill / FloodDefault / Invert / Remove). Remove Paint Data is enabled only for limit mode < 2.
+   - **Paint Mode:** combo.
+   - The panel for the current mode.
+5. A red error label and a "does not support vertex painting" label, both hidden by default.
+
+**Paint Mode items** (`0x18029a750`, from the active material's compiled vmat) [D]:
+
+| item | data | offered when |
+|---|---|---|
+| Color | 0 | int attr hash 0x643bc8aa is set |
+| Alpha | 1 | int attr hash 0x405db7ef is set |
+| Detail Density | 5 | any string attr in the 4-hash table `0x182217f80` is set |
+| Blend | 2 | kind 1: `VertexPaintHeightBlend` (0x5ab80161, name verified by hash) is unset, and exactly one of `VertexPaintUI2Layer`..`UI5Layer` is 1 (that gives 2-5 layers). `VertexPaintUILayerOrderBGRA` swaps the labels. Also kind 1 when attr 0x27952524 is set, which adds an extra layer "Wetness" at channel 3. |
+| Height Offset | 4 | kind 2: `VertexPaintHeightBlend` is set and `VertexPaintLayerCount` is 1-4; the layer mask comes from `VertexPaintHeightBlend_Layer%i` (default 1) |
+
+Visibility of the Painting group and the two labels [D]:
+
+- The Painting group is hidden, and "The active material does not support vertex painting." shows, when the blend kind is 0xff, or when it is 0 with neither Color nor Alpha (so Detail Density alone is not enough).
+- The red "ERROR: The painting material reported multiple blend states - this is probably a shader bug." label shows for kind 0xff: more than one UI<N>Layer set, or LayerCount out of range.
+
+`RefreshActiveMaterial` (`0x180353060`, run on Activate) keeps the current mode while it is still offered. Otherwise it picks Blend/Height Offset first, then Color, then Alpha, then Detail Density [D]. Only the selected mode's sub-panel is visible (`0x18029a410`). Slot 3 (`+0x60`) is never created [D].
+
+**Sub-panels.** Each is a `CQBaseMaterialPaintParameters`. Brush rows are **Radius:** 10..1000 (default 200), **Strength:** 0..1 (1), **Hardness:** 0..1 (0.5). The labels' tooltips are "[%s] Drag (horizontal)" / "[%s] Drag (vertical)" with the ScaleBrush key, and "[%s + %s] Drag" with AdjustHardness + ScaleBrush [D].
+
+| mode | group title | own controls | brush | Noise | Bake AO |
+|---|---|---|---|---|---|
+| Color | Color Painting | Color: swatch (default black, alpha 1) | yes | yes | yes |
+| Alpha | Alpha Painting | Alpha Value: 0..1 (1) + preview swatch | yes | yes | yes |
+| Blend | (none) | HLine, then channel rows 4..0: checkbox (label from `0x181e29bd0`, RGBA or BGRA, or the extra-layer name), 0..255 slider (hidden for channel 0), 50x50 preview (click = enable this channel only, right-click = disable it). A row is visible when channel < layer count or an extra layer uses it | yes | no | yes |
+| Height Offset | Height Offset | Allow lowering heights (on); four 50x50 previews "Layer 1".."Layer 4", layer i visible when i < LayerCount and its mask bit is set | yes | yes | yes |
+| Detail Density | Detail Density | Value: 0..1 (1) | yes | yes | no |
+
+**Noise** group (`0x180296530`):
+
+| control | range / items | default |
+|---|---|---|
+| Noise Type: | None, Fractal | None |
+| Brush Relative: | checkbox | on |
+| Seed: | -100..100, 0 decimals | 0 |
+| Octaves: | int 1..4 | 1 |
+| Intensity: | 0..3 | 2 |
+| Scale: | 0.1..5, 1 decimal | stored 0.03, shown as -log10 |
+
+A noise preview sits beside these controls.
+
+**Bake Ambient Occlusion** group (`0x180297310`):
+
+| control | range / items | default |
+|---|---|---|
+| Trace Mode: | Trace against selection, Trace against world | first item |
+| Trace Distance: | 16..2048 | 1024 [I] |
+| Trace Offset: | 0.001..1 | 0.01 [I] |
+| AO Strength: | 0..1 | 1/7 [I] |
+| Auto Ground Plane: | checkbox | off |
+| "Sqrt Trace Samples: %d" | int 2..25 | 10 |
+
+The group ends with the **Bake Ambient Occlusion** button (`ToolPainting/BakeAmbientOcclusion`). The three defaults marked [I] are assigned from the settings layout by field order. The decompile drops the setter arguments for those widgets.
+
+### Tools without a panel
+
+Polygon (`CToolPolygon`, vtable `0x181e3d468`), Mirror (`CToolMirror`, `0x181e38ac0`) and Place Locator
+(`CToolLocator`, `0x181e370f8`) keep the CBaseTool nullsub in slots 14 and 15. Their Tool Properties page is an
+empty widget [D].

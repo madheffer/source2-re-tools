@@ -1,0 +1,1720 @@
+{
+ "functions": [
+  {
+   "addr": "0x18004a6b0",
+   "name": "StaticInit_InterfaceReg_ToolSystem2_001",
+   "kind": "f",
+   "note": "only InterfaceReg in hammer.dll: name ToolSystem2_001, factory 0x180122f50, reg object 0x18677ab58"
+  },
+  {
+   "addr": "0x180052c40",
+   "name": "StaticInit_g_DefaultMapDocHistory",
+   "kind": "f",
+   "note": "CUndoHistory(2,50) then vtbl=CMapDocHistory"
+  },
+  {
+   "addr": "0x1800a5d30",
+   "name": "CBindTargetDescriptor::GetCommand",
+   "kind": "f",
+   "note": "slot4 returns (+0x48)[i]"
+  },
+  {
+   "addr": "0x1800a5d40",
+   "name": "CBindTargetDescriptor::GetCommandCount",
+   "kind": "f",
+   "note": "slot3 returns +0x40"
+  },
+  {
+   "addr": "0x1800a5ec0",
+   "name": "CBindableCommand::Execute",
+   "kind": "f",
+   "note": "folded slot0 of all CBindableCommand<T>: this->std::function[phase] at +0x40+phase*0x40 (impl +0x38) called with target->vf7() (cast)"
+  },
+  {
+   "addr": "0x1800a5f20",
+   "name": "CBindableCommand::HasCallback",
+   "kind": "f",
+   "note": "slot1: std::function impl at +0x78+phase*0x40 != 0"
+  },
+  {
+   "addr": "0x1800a6240",
+   "name": "CBindTargetDescriptor::GetContextHash",
+   "kind": "f",
+   "note": "slot2 writes +8 (0x4127cac3 = MurmurHash2('camera'))"
+  },
+  {
+   "addr": "0x1800a6250",
+   "name": "CBindTargetDescriptor::GetClassName",
+   "kind": "f",
+   "note": "slot1 returns +0x18 (e.g. 'CBindableCamera')"
+  },
+  {
+   "addr": "0x1800a6260",
+   "name": "CBindTargetDescriptor::GetContextName",
+   "kind": "f",
+   "note": "slot0 returns +0x10 (e.g. 'Camera'); folded getter (192 refs)"
+  },
+  {
+   "addr": "0x1800b0d40",
+   "name": "CBaseTool::IsSelectionEmpty",
+   "kind": "f",
+   "note": "slot 17 returns +0x95 (name inferred)"
+  },
+  {
+   "addr": "0x1800b0d50",
+   "name": "CBaseTool::ClearSelection",
+   "kind": "f",
+   "note": "slot 18: Invalidate(); +0x95=1; CBaseSelectionTool override records Clear Selection undo"
+  },
+  {
+   "addr": "0x1800b0d70",
+   "name": "CBaseTool::SetToolMode",
+   "kind": "f",
+   "note": "slot 30: +0x90=edx (name inferred)"
+  },
+  {
+   "addr": "0x1800b0d80",
+   "name": "CBaseTool::GetToolMode",
+   "kind": "f",
+   "note": "slot 31: return +0x90 (name inferred)"
+  },
+  {
+   "addr": "0x1800baec0",
+   "name": "CGizmoBasedTool::OnViewCameraUpdate",
+   "kind": "f",
+   "note": "slot 48 override: vf58()->vf7 (name inferred)"
+  },
+  {
+   "addr": "0x1800baee0",
+   "name": "CBaseTool::Invalidate",
+   "kind": "f",
+   "note": "slot 47: renderable(+0x28) mark dirty; called after activate and after undo"
+  },
+  {
+   "addr": "0x1800cd6a0",
+   "name": "CBaseSelectionTool::ClearSelection",
+   "kind": "f",
+   "note": "slot 18 override; UndoRecordStateWithDesc(... Clear Selection)"
+  },
+  {
+   "addr": "0x1800cf650",
+   "name": "CBaseTool::Init",
+   "kind": "f",
+   "note": "slot 9: +0xf0=session, +0x94=0; called by RegisterTool"
+  },
+  {
+   "addr": "0x1800cf6e0",
+   "name": "CBaseTool::Shutdown",
+   "kind": "f",
+   "note": "slot 10: renderable(+0x28) cleanup; called by DestroyTools"
+  },
+  {
+   "addr": "0x1800cf720",
+   "name": "CBaseTool::DeactivateCommon",
+   "kind": "f",
+   "note": "vf23, invalidate views, clear +0x98, +0x94=0, renderable(+0x28).Enable(0); called by SetActiveTool on old tool"
+  },
+  {
+   "addr": "0x1800cf7a0",
+   "name": "CBaseTool::Render",
+   "kind": "f",
+   "note": "IToolRenderCallbacks slot 2 impl (this=tool+0x10): renders manipulator set"
+  },
+  {
+   "addr": "0x1800cf930",
+   "name": "CBaseTool::GetEffectiveSelectThrough",
+   "kind": "f",
+   "note": "slot 54: global option 0x1824c9470 query (name inferred)"
+  },
+  {
+   "addr": "0x1800d0740",
+   "name": "CBaseUndoable::scalar_deleting_dtor",
+   "kind": "f",
+   "note": "IUndoable slot12"
+  },
+  {
+   "addr": "0x1800d28b0",
+   "name": "CBaseUndoable::DeleteThis",
+   "kind": "f",
+   "note": "IUndoable slot2: this->vf12(1)"
+  },
+  {
+   "addr": "0x180122f50",
+   "name": "CreateHammerApp_ToolSystem2_001",
+   "kind": "f",
+   "note": "factory: function-static CHammerApp at 0x18677f400 (vtables at +0,+0x30,+0x1e8,+0x1f0,+0x1f8; CBindTargetProxy at +0x238); stores g_pHammerApp"
+  },
+  {
+   "addr": "0x180123380",
+   "name": "CHammerApp::GetDependencies",
+   "kind": "f",
+   "note": "IAppSystem slot6: returns AppSystemInfo_t table 0x18227e650"
+  },
+  {
+   "addr": "0x1801235a0",
+   "name": "CHammerApp::Cmd_ToggleDisableUndoRedo",
+   "kind": "f",
+   "note": "toggle app+0x2c0; CMapDoc::SetUndoDisabled"
+  },
+  {
+   "addr": "0x180123a50",
+   "name": "CHammerApp::HandleToolMessage",
+   "kind": "f",
+   "note": "slot16: KV message with reveal_hammer_id and map_name -> 0x180123ae0 (reveal object; may SetActiveEditorSession)"
+  },
+  {
+   "addr": "0x180125c90",
+   "name": "CHammerApp::RestoreToolSettings",
+   "kind": "f",
+   "note": "slot42: strings AppRestoreToolSettings / Editor Session Layouts"
+  },
+  {
+   "addr": "0x180125d40",
+   "name": "CHammerApp::SaveToolSettings",
+   "kind": "f",
+   "note": "slot43: string AppSaveToolSettings"
+  },
+  {
+   "addr": "0x180125db0",
+   "name": "CHammerApp::CreateEditorSession",
+   "kind": "f",
+   "note": "slot28: new CHammerEditorSession (0x268)"
+  },
+  {
+   "addr": "0x180125df0",
+   "name": "CHammerApp::DestroyEditorSession",
+   "kind": "f",
+   "note": "slot29: hides session widgets, removes from activation list +0x2d8, main wnd remove"
+  },
+  {
+   "addr": "0x180126000",
+   "name": "CHammerApp::OnActiveEditorSessionChanged",
+   "kind": "f",
+   "note": "slot30(old,new): old Deactivate 0x180137890, app bind proxy +0x238 -> new+0x58, new Activate 0x180137350, activation list move-to-front"
+  },
+  {
+   "addr": "0x180126200",
+   "name": "CHammerApp::Connect",
+   "kind": "f",
+   "note": "slot0 override: CBaseToolSystem2::Connect then ConnectStaticSystems 0x1805c4f90"
+  },
+  {
+   "addr": "0x180126230",
+   "name": "CHammerApp::AppInit",
+   "kind": "f",
+   "note": "slot24: static systems init, settings load (g_HammerSettings 0x1824c9470), CQHammerMainWnd (0x618) at +0x230, LoadKeyBindings, file filters +0x48/+0x80, custom asset commands"
+  },
+  {
+   "addr": "0x180126c30",
+   "name": "CHammerApp::LoadKeyBindings",
+   "kind": "f",
+   "note": "registers help 'hammer_embedded_properties'/'hammer_commands', loads tools/keybindings/hammer_key_bindings.txt via bind manager, strips F11 (ButtonCode 0x62) when RenderDoc attached; called from CHammerApp::vf24 and Cmd_ReloadKeyBindings"
+  },
+  {
+   "addr": "0x180126ec0",
+   "name": "CHammerApp::AppShutdown",
+   "kind": "f",
+   "note": "slot26: unregisters, g_pSceneSystem vf 0xd0, deletes main window +0x230"
+  },
+  {
+   "addr": "0x180127030",
+   "name": "CHammerApp::Disconnect",
+   "kind": "f",
+   "note": "slot1 override: DisconnectStaticSystems then base"
+  },
+  {
+   "addr": "0x180127050",
+   "name": "CHammerApp::AppRunFrame",
+   "kind": "f",
+   "note": "slot25: fps counter +0x29c..+0x2a8, main wnd frame, per-session Think over +0x58/+0x60, active session FrameUpdate"
+  },
+  {
+   "addr": "0x180127270",
+   "name": "CHammerApp::CanProcessEngineInput",
+   "kind": "f",
+   "note": "slot20: returns !activeTool->vf39 (0x138); name inferred"
+  },
+  {
+   "addr": "0x18012c750",
+   "name": "CBaseToolSystem2::Reconnect",
+   "kind": "f",
+   "note": "IAppSystem slot8: ReconnectInterface + tier counter"
+  },
+  {
+   "addr": "0x180132a90",
+   "name": "CHammerEditorSession::CHammerEditorSession",
+   "kind": "f",
+   "note": "0x268 bytes; vtables +0,+0x58,+0x68,+0x70,+0x78; CBindTargetProxy at +0x140; registers resource (+0x68) and asset (+0x78) listeners"
+  },
+  {
+   "addr": "0x1801332a0",
+   "name": "CHammerEditorSession::InitNew",
+   "kind": "f",
+   "note": "vf3(name): new CMapDocSession (0xf20), name %s.vmap, AttachDocument, main wnd add, vf12(1)"
+  },
+  {
+   "addr": "0x180133ca0",
+   "name": "CHammerEditorSession::OpenDocument",
+   "kind": "f",
+   "note": "vf6(path, err): Begin loading file, VMF import or CMapDocSession load 0x180164810, AttachDocument, Completed loading file"
+  },
+  {
+   "addr": "0x180134930",
+   "name": "CHammerEditorSession::QueryClose",
+   "kind": "f",
+   "note": "vf24: save-changes QMessageBox [name inferred]"
+  },
+  {
+   "addr": "0x1801354e0",
+   "name": "CHammerEditorSession::AttachDocument",
+   "kind": "f",
+   "note": "(session, CMapDocSession*): +0x138 doc, CToolManager +0x120, 0x58 object +0x128, CMapViewMgr +0x130 plus a hidden 0x1ac0 CMapView of type 5; doc+0xce0 = session"
+  },
+  {
+   "addr": "0x180137350",
+   "name": "CHammerEditorSession::Activate",
+   "kind": "f",
+   "note": "called on the incoming session by OnActiveEditorSessionChanged"
+  },
+  {
+   "addr": "0x180137890",
+   "name": "CHammerEditorSession::Deactivate",
+   "kind": "f",
+   "note": "called on the outgoing session"
+  },
+  {
+   "addr": "0x180137d10",
+   "name": "CHammerEditorSession::FrameUpdate",
+   "kind": "f",
+   "note": "per-frame: camera Think for each view in viewMgr vector, renders views"
+  },
+  {
+   "addr": "0x180137fb0",
+   "name": "CHammerEditorSession::CmdCb6_SelectToolById",
+   "kind": "f",
+   "note": "shared Tool* command handler (slot 0x1c0): SetActiveTool(boundArg, curMode, 0, 1)"
+  },
+  {
+   "addr": "0x180138410",
+   "name": "CHammerEditorSession::CmdCb4_ToolPivotPicker",
+   "kind": "f",
+   "note": "temp tool: prev->vf26, prev=cur, SetActiveTool(24,mode,0,0)"
+  },
+  {
+   "addr": "0x18013ed90",
+   "name": "CHammerEditorSession::SetFileName",
+   "kind": "f",
+   "note": "vf10(path): fix path, doc 0x180890000 [name inferred]"
+  },
+  {
+   "addr": "0x18013eec0",
+   "name": "CHammerEditorSession::CmdCb6_UndoRedo",
+   "kind": "f",
+   "note": "Undo/Redo slot 0x1c0: DoUndoRedo(arg); tool refresh (slots 47,27); views invalidate"
+  },
+  {
+   "addr": "0x180148a40",
+   "name": "CHammerEditorSession::Reload",
+   "kind": "f",
+   "note": "vf7: deactivate, reload doc file, reactivate [name inferred]"
+  },
+  {
+   "addr": "0x180148ad0",
+   "name": "CHammerEditorSession::GetFileName",
+   "kind": "f",
+   "note": "vf13: returns doc+0x6b0 string"
+  },
+  {
+   "addr": "0x180148bb0",
+   "name": "CHammerEditorSession::SaveAs",
+   "kind": "f",
+   "note": "vf18(old,new,bAuto,..): calls 0x1801363a0 [name inferred]"
+  },
+  {
+   "addr": "0x180149490",
+   "name": "CHammerEditorSession::Think",
+   "kind": "f",
+   "note": "per-session think from AppRunFrame; queries g_pToolService vf 0xc0"
+  },
+  {
+   "addr": "0x180163120",
+   "name": "CMapDocSession::CMapDocSession",
+   "kind": "f",
+   "note": "0xf20 bytes; embedded CMapDoc at +0x10 (init 0x180876750)"
+  },
+  {
+   "addr": "0x18016b340",
+   "name": "CMapView::GetToolCamera",
+   "kind": "f",
+   "note": "slots 5/6 return this+0xdb0 (= camera+0x8b0)"
+  },
+  {
+   "addr": "0x18016b3a0",
+   "name": "CMapView::GetViewportRect",
+   "kind": "f",
+   "note": "slot 9: {0,w(+0xdec),0,h(+0xdf0)}"
+  },
+  {
+   "addr": "0x18016b3c0",
+   "name": "CMapView::GetMapViewFromScene",
+   "kind": "f",
+   "note": "IBindableCameraScene(+0x18) slot 17 returns this-0x18"
+  },
+  {
+   "addr": "0x18016d3b0",
+   "name": "CMapView::CMapView",
+   "kind": "f",
+   "note": "size 0x1ac0; vtables +0 IToolRenderableViewHost, +8 IBindTarget, +0x18 IBindableCameraScene; +0x58 CMapViewMgr*, +0x60 IMapViewWindow*, CBindableCamera at +0x500 (speed 256)"
+  },
+  {
+   "addr": "0x18016df20",
+   "name": "CMapView::Init",
+   "kind": "f",
+   "note": "creates CMapViewDropTarget (+0x17b8, not for type 4/5) and CMapViewHUD (+0x498, not type 5), SetViewType, registers events"
+  },
+  {
+   "addr": "0x18016e4f0",
+   "name": "CMapView::GetViewProperty",
+   "kind": "f",
+   "note": "slot 15: tag 'tagvis' -> mgr+0x90, 'viewopt' -> render options"
+  },
+  {
+   "addr": "0x18016e650",
+   "name": "CMapView::SetViewType",
+   "kind": "f",
+   "note": "+0x84 type (0..2 = 2D ortho axes, 3 = 3D persp, 4/5 special), +0x88 render mode, +0x8c last 3D mode (default 6); per-type camera state at +0x16c0+type*0x28; FOV clamp [5,170]"
+  },
+  {
+   "addr": "0x18016efb0",
+   "name": "CMapView::AddPickRay",
+   "kind": "f",
+   "note": "camera(vf5)->BuildRay(px) appends 0x50-byte ray"
+  },
+  {
+   "addr": "0x18016f1e0",
+   "name": "CMapView::HitTestMapObjects",
+   "kind": "f",
+   "note": "fallback when tool returns no hits; iterates doc world (+0x120) objects (inferred)"
+  },
+  {
+   "addr": "0x18016f600",
+   "name": "CMapView::PickObjectsAtPoint",
+   "kind": "f",
+   "note": "IToolRenderableViewHost slot 13: rays for pixel (+cross pattern for radius), active tool IHitTestable first, then world; results 0xd0 each sorted"
+  },
+  {
+   "addr": "0x18016fc20",
+   "name": "CMapView::PickObjectAtPoint",
+   "kind": "f",
+   "note": "slot 14: calls slot 13 and copies first 0xd0 result"
+  },
+  {
+   "addr": "0x1801786b0",
+   "name": "CMapView::OnResize",
+   "kind": "f",
+   "note": "called by CQMapView::resizeEvent with new size (inferred)"
+  },
+  {
+   "addr": "0x180179310",
+   "name": "CMapView::OnBindTargetActivated",
+   "kind": "f",
+   "note": "IBindTarget(+8) slot 2: mgr+0x38 = this (hot view)"
+  },
+  {
+   "addr": "0x180179320",
+   "name": "CMapView::OnBindTargetDeactivated",
+   "kind": "f",
+   "note": "IBindTarget(+8) slot 3: mgr+0x38 = 0"
+  },
+  {
+   "addr": "0x180179a90",
+   "name": "CMapView::GetBindFlags",
+   "kind": "f",
+   "note": "IBindTarget(+8) slot 4: type>2 ? 2 : 1, |4 when +0xa0 set"
+  },
+  {
+   "addr": "0x180181d00",
+   "name": "CMapViewMgr::~CMapViewMgr",
+   "kind": "f",
+   "note": "unregisters shader reload listener (g_pMaterialSystem2 vf 0x138), destroys views"
+  },
+  {
+   "addr": "0x180181fb0",
+   "name": "CMapViewMgr::CreateView",
+   "kind": "f",
+   "note": "new CMapView(0x1ac0), Init(type,mode), adds to +0x58/+0x60 and +0x40/+0x48 vectors"
+  },
+  {
+   "addr": "0x180183990",
+   "name": "CMapViewMgr::PaintView",
+   "kind": "f",
+   "note": "reentrancy guard app+0x2b8; RenderView then present via g_pRenderDevice vf 0x80; stamps view+0xb4 time"
+  },
+  {
+   "addr": "0x180184810",
+   "name": "CMapViewMgr::RenderView",
+   "kind": "f",
+   "note": "misnamed Step_CreatingRayTracePipelines in harvest; builds scenesystem views 'hammer %llx' and 'Hammer Screen Space View %p', MSAA resolve, HammerViewportFont"
+  },
+  {
+   "addr": "0x1801ccae0",
+   "name": "CQHammerMainWnd::CQHammerMainWnd",
+   "kind": "f",
+   "note": "main window ctor (0x618 bytes), stored at app+0x230"
+  },
+  {
+   "addr": "0x180229c90",
+   "name": "CQMapView::resizeEvent",
+   "kind": "f",
+   "note": "slot 29: CMapView resize (FUN_1801786b0)"
+  },
+  {
+   "addr": "0x180229ce0",
+   "name": "CQMapView::paintEvent",
+   "kind": "f",
+   "note": "slot 27: session frame update then CMapViewMgr::PaintView(view)"
+  },
+  {
+   "addr": "0x18022b430",
+   "name": "CQMapView::mouseMoveEvent",
+   "kind": "f",
+   "note": "QWidget slot 19 override: focus-follows-mouse when option set"
+  },
+  {
+   "addr": "0x18022bae0",
+   "name": "CQMapView::timerEvent",
+   "kind": "f",
+   "note": "slot 6: polls modifiers/right button for drop target"
+  },
+  {
+   "addr": "0x180337900",
+   "name": "CToolManager::CreateTools",
+   "kind": "f",
+   "note": "creates and registers 33 tools (RegisterTool x33); active/prev=-1"
+  },
+  {
+   "addr": "0x18033a0f0",
+   "name": "CToolManager::DestroyTools",
+   "kind": "f",
+   "note": "tool->vf10(session); deleting dtor if id<36; clears count/session"
+  },
+  {
+   "addr": "0x18033a210",
+   "name": "CToolManager::SetActiveTool",
+   "kind": "f",
+   "note": "(id,mode,bForce,bClearPrev): CanDeactivate/CanActivate vetoes, PreActivate/Deactivate/Activate, bind proxy retarget, EventActiveToolChange_t"
+  },
+  {
+   "addr": "0x18033a510",
+   "name": "CToolManager::PushSelectionToolForMode",
+   "kind": "f",
+   "note": "saves cur tool/mode to +0x68/+0x6c then activates the selection-mode tool"
+  },
+  {
+   "addr": "0x18033a5b0",
+   "name": "CToolManager::RegisterTool",
+   "kind": "f",
+   "note": "tool->vf9(session); tool+0x20=id; tools[id]=tool"
+  },
+  {
+   "addr": "0x18033a600",
+   "name": "CToolManager::ActivateSelectionTool",
+   "kind": "f",
+   "note": "SetActiveTool(modeTable[selMode],0,0,1)"
+  },
+  {
+   "addr": "0x18033a660",
+   "name": "CToolManager::SetManipulationMode",
+   "kind": "f",
+   "note": "sets +0x64, tool->vf32(old), EventManipulationModeChange_t"
+  },
+  {
+   "addr": "0x18033a700",
+   "name": "CToolManager::OnSelectionModeChanged",
+   "kind": "f",
+   "note": "event handler: switch to mapped tool, tool->vf33(newMode)"
+  },
+  {
+   "addr": "0x18033a7d0",
+   "name": "CToolManager::ForwardToActiveTool_vf35",
+   "kind": "f",
+   "note": "tail-calls active tool slot 0x118"
+  },
+  {
+   "addr": "0x18033a800",
+   "name": "CToolManager::FireActiveToolChange",
+   "kind": "f",
+   "note": "dispatch {mgr,toolId} to session+0xb8 and (session+0xb0)+8 unless session+0x100>0"
+  },
+  {
+   "addr": "0x18033a8d0",
+   "name": "CToolManager::LoadCursors",
+   "kind": "f",
+   "note": "refs selection_tool_base*.png; fills QCursor[32] at +0x78"
+  },
+  {
+   "addr": "0x18033adf0",
+   "name": "CToolManagerUndoableState::Clone",
+   "kind": "f",
+   "note": "IUndoable slot0: new 0x20 state then CopyFrom"
+  },
+  {
+   "addr": "0x18033ae80",
+   "name": "CToolManagerUndoableState::CopyFrom",
+   "kind": "f",
+   "note": "IUndoable slot1: copy fields; if mgr: SetActiveTool(tool,mode,1,1)"
+  },
+  {
+   "addr": "0x18033b8e0",
+   "name": "DispatchEvent_EventActiveToolChange_t",
+   "kind": "f",
+   "note": "references EventActiveToolChange_t string"
+  },
+  {
+   "addr": "0x18033ba70",
+   "name": "DispatchEvent_EventManipulationModeChange_t",
+   "kind": "f",
+   "note": "references EventManipulationModeChange_t string"
+  },
+  {
+   "addr": "0x1805c4f90",
+   "name": "Hammer::ConnectStaticSystems",
+   "kind": "f",
+   "note": "connects the 3 statically linked app systems (object 0x1824bbdc0, CDmElementFramework, CDmSerializers) once (flag 0x1824bc091)"
+  },
+  {
+   "addr": "0x1805c5040",
+   "name": "Hammer::InitStaticSystems",
+   "kind": "f",
+   "note": "calls vf3 Init of the same 3 static systems; first call in CHammerApp::AppInit"
+  },
+  {
+   "addr": "0x18071b3c0",
+   "name": "CBaseEditorApp::GetActiveEditorSession",
+   "kind": "f",
+   "note": "returns app+0x50; 166 callers"
+  },
+  {
+   "addr": "0x180847570",
+   "name": "CHammerSettings::GridLower",
+   "kind": "f",
+   "note": "grid*0.5 clamped [0.125,512], fires EventGridSizeChanged_t"
+  },
+  {
+   "addr": "0x1808478b0",
+   "name": "CHammerSettings::GetGridSize",
+   "kind": "f",
+   "note": "returns +0x6c"
+  },
+  {
+   "addr": "0x180847a30",
+   "name": "CHammerSettings::GetShow2DGrid",
+   "kind": "f",
+   "note": "+0x96; toggled by Cmd_ToggleShow2DGrid"
+  },
+  {
+   "addr": "0x180847a40",
+   "name": "CHammerSettings::GetShow3DGrid",
+   "kind": "f",
+   "note": "+0x104; toggled by Cmd_ToggleShow3DGrid"
+  },
+  {
+   "addr": "0x180847b20",
+   "name": "CHammerSettings::GetSnapFlags",
+   "kind": "f",
+   "note": "(+0x69?2:0)|(+0x6a?4:0)"
+  },
+  {
+   "addr": "0x180847b80",
+   "name": "CHammerSettings::GridHigher",
+   "kind": "f",
+   "note": "grid*2 clamped [0.125,512]"
+  },
+  {
+   "addr": "0x18086dca0",
+   "name": "GetActiveUndoHistory",
+   "kind": "f",
+   "note": "returns g_pActiveUndoHistory or &g_DefaultMapDocHistory; 1171 refs"
+  },
+  {
+   "addr": "0x18086dcc0",
+   "name": "CMapDocHistory::CanUndo",
+   "kind": "f",
+   "note": "vf3"
+  },
+  {
+   "addr": "0x18086e0a0",
+   "name": "CMapDocHistory::AddUndoElement",
+   "kind": "f",
+   "note": "vf1: map-node-aware RecordCreated"
+  },
+  {
+   "addr": "0x18086e4f0",
+   "name": "UndoRecordStateWithDesc",
+   "kind": "f",
+   "note": "if IsRecording: BeginGroupIfIdle(desc), RecordState(obj)"
+  },
+  {
+   "addr": "0x18086e600",
+   "name": "CMapDocHistory::Undo",
+   "kind": "f",
+   "note": "vf2: defers to +0x4b0 history if empty"
+  },
+  {
+   "addr": "0x180885d20",
+   "name": "GetGridSize",
+   "kind": "f",
+   "note": "wrapper GetGridSize(&g_HammerSettings); 92 callers (tools)"
+  },
+  {
+   "addr": "0x18088a680",
+   "name": "CMapDoc::IUndoListener_OnUndoEvent",
+   "kind": "f",
+   "note": "kind 0 before / 1 after undo (inferred)"
+  },
+  {
+   "addr": "0x180891bc0",
+   "name": "CMapDoc::SetUndoDisabled",
+   "kind": "f",
+   "note": "SetEnabled on +0x240/+0x248 histories of all prefabs and root"
+  },
+  {
+   "addr": "0x1808922c0",
+   "name": "CMapDoc::DoUndoRedo",
+   "kind": "f",
+   "note": "(bUndo): world+0x240 undo / +0x248 redo ->PopAndApply; EventUndoRedo_t"
+  },
+  {
+   "addr": "0x180892550",
+   "name": "CMapDoc::IUndoDoc_RecordState",
+   "kind": "f",
+   "note": "IUndoDoc vf2: RecordState(obj) into doc+0x118 history (inferred)"
+  },
+  {
+   "addr": "0x1808ae600",
+   "name": "CSnapContext::CSnapContext",
+   "kind": "f",
+   "note": "{grid, angle, work plane copy (0xb4), owner}"
+  },
+  {
+   "addr": "0x1808aedb0",
+   "name": "RayNextGridCrossing",
+   "kind": "f",
+   "note": "floor(p/g) per axis, nearest boundary crossing along segment"
+  },
+  {
+   "addr": "0x1808af060",
+   "name": "CSnapContext::SnapPoint",
+   "kind": "f",
+   "note": "flag 2 -> grid snap via CWorkPlane::SnapPointToGrid; other branches vertex snap"
+  },
+  {
+   "addr": "0x18090b5e0",
+   "name": "CToolSnapHelper::Snap",
+   "kind": "f",
+   "note": "tool+0x98 helper; called by CBaseTool helpers with tool->vf58 flags, GetGridSize, angle, doc+0xda8 work plane (inferred)"
+  },
+  {
+   "addr": "0x180924ff0",
+   "name": "CWorkPlane::SnapPointToGrid",
+   "kind": "f",
+   "note": "p=toWorld(floor(toLocal(p)/g+0.5)*g)"
+  },
+  {
+   "addr": "0x180b4c970",
+   "name": "CDataBlockUndoable::CopyFrom",
+   "kind": "f",
+   "note": "slot1"
+  },
+  {
+   "addr": "0x180b4cac0",
+   "name": "CDataBlockUndoable::Clone",
+   "kind": "f",
+   "note": "slot0"
+  },
+  {
+   "addr": "0x180b4cb50",
+   "name": "CDataBlockUndoable::OnNotRecorded",
+   "kind": "f",
+   "note": "slot11: node+0x498=1, doc refresh"
+  },
+  {
+   "addr": "0x180b4cb90",
+   "name": "CDataBlockUndoable::SetHeldByUndoHistory",
+   "kind": "f",
+   "note": "slot5: +8=dl"
+  },
+  {
+   "addr": "0x180b4cba0",
+   "name": "CDataBlockUndoable::Release",
+   "kind": "f",
+   "note": "slot4: delete unless +8 (held by history)"
+  },
+  {
+   "addr": "0x181305710",
+   "name": "CInputBinding::CInputBinding",
+   "kind": "f",
+   "note": "0x50 bytes: +0 CUtlVector<ButtonCode> chord, +0x30 context string, +0x38 ctx hash, +0x40 command string, +0x48 cmd hash (hash of lowercased text)"
+  },
+  {
+   "addr": "0x181305ac0",
+   "name": "CActiveCommand::CActiveCommand",
+   "kind": "f",
+   "note": "copies {binding,command,target,weakref} from resolved binding; state +0x30=-1, +0x3c=-1.0f"
+  },
+  {
+   "addr": "0x1813061e0",
+   "name": "CActiveCommand::Invoke",
+   "kind": "f",
+   "note": "InvokeCommand(mgr, this+0x10 target, this+8 command, phase); constants seen 3,4,5,6,7"
+  },
+  {
+   "addr": "0x181306220",
+   "name": "CInputBindingFile::FindMacro",
+   "kind": "f",
+   "note": "linear CUtlString== search over macro vector (0x10 stride); used to substitute m_Input by macro text"
+  },
+  {
+   "addr": "0x181306400",
+   "name": "IBindTarget::GetBindTargetId",
+   "kind": "f",
+   "note": "vtable slot 8 (0x40): lazily assigns id at +8 from manager"
+  },
+  {
+   "addr": "0x181306550",
+   "name": "CActiveCommand::OnMouseMove",
+   "kind": "f",
+   "note": "accumulates |delta| px at +0x48; drag starts at >=5px (3px if cmd+0x30 set); first move fires phase 1 then phase 2 per move"
+  },
+  {
+   "addr": "0x181306960",
+   "name": "CInputBinding::Matches",
+   "kind": "f",
+   "note": "returns +0x38==ctxHash && +0x48==cmdHash"
+  },
+  {
+   "addr": "0x181306a10",
+   "name": "CInputBindingFile::Deserialize",
+   "kind": "f",
+   "note": "reads KV3 members m_InputMacros (into +0) and m_Bindings (into +0x18)"
+  },
+  {
+   "addr": "0x181306dc0",
+   "name": "CInputBinding::MatchChord",
+   "kind": "f",
+   "note": "last chord element must equal the event button; all earlier ones must be held (state[btn]==1); returns 1 press, 2 autorepeat; never matches release(3)"
+  },
+  {
+   "addr": "0x18130b320",
+   "name": "CQInputBindManager::CQInputBindManager",
+   "kind": "f",
+   "note": "writes CQInputBindManager vftables (+0,+0x10 IToolFrameListener,+0x18 IHelpChangeListener)"
+  },
+  {
+   "addr": "0x18130c320",
+   "name": "CQInputBindManager::ResolveBindings",
+   "kind": "f",
+   "note": "for each target in chain: descriptor=target->vf5, for each command (optional enable fn at cmd+0x38) match loaded bindings by ctxHash/cmdHash"
+  },
+  {
+   "addr": "0x18130c5e0",
+   "name": "CQInputBindManager::CollectFocusChainTargets",
+   "kind": "f",
+   "note": "walks QObject parents reading property (CQBindableWidgetInfo*) and stores {weak ref, widget} entries into +0x50"
+  },
+  {
+   "addr": "0x18130c810",
+   "name": "CQInputBindManager::BeginCommand",
+   "kind": "f",
+   "note": "allocs CActiveCommand (0x50), pushes to +0xa0, logs 'EXEC-BEGIN: %s'/'EXEC-BEGIN_SUPPRESSED', invokes phase 0, phase 5 immediately if not a held command"
+  },
+  {
+   "addr": "0x18130d080",
+   "name": "CQInputBindManager::EndInvalidCommands",
+   "kind": "f",
+   "note": "active commands whose target left the chain end with 'EXEC-INVALID-END: %s'"
+  },
+  {
+   "addr": "0x18130d2e0",
+   "name": "CQInputBindManager::ReleaseActiveCommand",
+   "kind": "f",
+   "note": "on key/button release: fires phase 5 (click) when not dragged; 'End mouse capture [%i]: %s'"
+  },
+  {
+   "addr": "0x18130d830",
+   "name": "CQInputBindManager::InvokeCommand",
+   "kind": "f",
+   "note": "cmd->vf0(target, phase) then notifies listeners at +0x3e0/+1000"
+  },
+  {
+   "addr": "0x18130d8f0",
+   "name": "CQInputBindManager::StartActiveCommand",
+   "kind": "f",
+   "note": "mouse-capture commands (cmd+0x28 bit0) log 'Begin mouse capture [%i]: %s'; then invokes phase"
+  },
+  {
+   "addr": "0x18130dd70",
+   "name": "CQInputBindManager::EndCommandsByHash",
+   "kind": "f",
+   "note": "ends active commands of a target with given cmd hash (phase 6); used by CBindableCamera::OnProjectionChanged"
+  },
+  {
+   "addr": "0x18130df50",
+   "name": "CQInputBindManager::FindBinding",
+   "kind": "f",
+   "note": "searches +0x38 bindings by chord + lowercase MurmurHash2(context/command, seed 0x31415926); -1 if absent"
+  },
+  {
+   "addr": "0x18130e230",
+   "name": "CQInputBindManager::RemoveBindingsForButtons",
+   "kind": "f",
+   "note": "called with {0x62=KEY_F11} when RenderDoc attached (inferred)"
+  },
+  {
+   "addr": "0x18130e630",
+   "name": "GetInputBindManager",
+   "kind": "f",
+   "note": "returns g_pToolFramework2->vf(0x1d8) manager, else lazily builds local CQInputBindManager at 0x182732af0, hooks QApplication focusChanged, sets context 'GlobalTopLevel', loads global_key_bindings.txt; 187 refs"
+  },
+  {
+   "addr": "0x18130ede0",
+   "name": "CQInputBindManager::AllocBindTargetId",
+   "kind": "f",
+   "note": "called lazily by IBindTarget::vf8 when id at +8 == -1 (inferred)"
+  },
+  {
+   "addr": "0x18130f050",
+   "name": "CQInputBindManager::HandleInputCode",
+   "kind": "f",
+   "note": "string 'CInputBindManager::HandleInputCode recursion depth got too deep' (depth>16 at +0x80); gathers matches and begins commands"
+  },
+  {
+   "addr": "0x18130fa10",
+   "name": "CQInputBindManager::IsBindingsFileLoaded",
+   "kind": "f",
+   "note": "guard before loading shared_tool_key_bindings.txt (inferred)"
+  },
+  {
+   "addr": "0x18130ff40",
+   "name": "CQInputBindManager::ParseBindingsKV3",
+   "kind": "f",
+   "note": "LoadKV3 generic; deserialize m_InputMacros/m_Bindings; per binding: macro expand, parse input chord, dup check 'Attempting to register the command %s for context %s multiple times', new CInputBinding(0x50) appended to +0x38"
+  },
+  {
+   "addr": "0x1813103f0",
+   "name": "CQInputBindManager::LoadBindingsFile",
+   "kind": "f",
+   "note": "reads file via g_pFullFileSystem vf(200); errors 'Failed to open file for key bindings' / 'Failed to read key bindings'; on success records path in filename table at +400"
+  },
+  {
+   "addr": "0x1813106b0",
+   "name": "CQInputBindManager::FindMatchingBindings",
+   "kind": "f",
+   "note": "over resolved bindings +0x88/+0x90; required flags cmd+0x20 vs target vf4; longest chord wins (count-1 > best resets list); modifier commands (+0x24!=-1) start immediately 'EXEC-BEGIN-MODIFIER'"
+  },
+  {
+   "addr": "0x181311690",
+   "name": "CQInputBindManager::UpdateActiveBindTargets",
+   "kind": "f",
+   "note": "rebuilds focus chain from QApplication::focusWidget (or override +0x3f8), resolves bindings, ends invalid commands"
+  },
+  {
+   "addr": "0x181311aa0",
+   "name": "CQInputBindManager::ClearBindings",
+   "kind": "f",
+   "note": "called by Cmd_ReloadKeyBindings before LoadKeyBindings (inferred name)"
+  },
+  {
+   "addr": "0x181312580",
+   "name": "CQInputBindManager::ShouldHandleWidgetEvent",
+   "kind": "f",
+   "note": "widget must carry 'CQInputBindManager_BindableWidgetInfo' property and lie under modal/popup/focus widget"
+  },
+  {
+   "addr": "0x1813134f0",
+   "name": "CQInputBindManager::eventFilter",
+   "kind": "f",
+   "note": "vtable 181a24bc0 slot 5; Qt event types 2/3/4 mouse, 6/7 key, 31 wheel, 87/92/93 tablet; updates button state +0x1d8 and calls HandleInputCode(btn, action 0 press/1 repeat/2 dblclick/3 release)"
+  },
+  {
+   "addr": "0x1813437e0",
+   "name": "ParseInputChordString",
+   "kind": "f",
+   "note": "called on m_Input text (after macro expansion) to build button-code vector; failure skips binding (inferred name)"
+  },
+  {
+   "addr": "0x181343c10",
+   "name": "KeyEventToButtonCode",
+   "kind": "f",
+   "note": "used for Qt KeyPress/KeyRelease in eventFilter (inferred)"
+  },
+  {
+   "addr": "0x181343ea0",
+   "name": "MouseEventToButtonCode",
+   "kind": "f",
+   "note": "used for Qt mouse press/release/dblclick in eventFilter (inferred)"
+  },
+  {
+   "addr": "0x181343f30",
+   "name": "WheelEventToButtonCode",
+   "kind": "f",
+   "note": "Qt Wheel (31): press+release pair issued (inferred)"
+  },
+  {
+   "addr": "0x1813e31e0",
+   "name": "ConnectInterfaces",
+   "kind": "f",
+   "note": "tier lib: walks the 0x73-entry {name,&g_pX} table 0x181a3bb60 with each factory; fatal APPSYSTEM: In ConnectInterfaces()"
+  },
+  {
+   "addr": "0x1814014a0",
+   "name": "InterfaceReg::InterfaceReg",
+   "kind": "f",
+   "note": "{fn,name,next}=+0,+8,+0x10; pushes onto g_pInterfaceRegs"
+  },
+  {
+   "addr": "0x1814014c0",
+   "name": "CreateInterface",
+   "kind": "f",
+   "note": "export; walks InterfaceReg list g_pInterfaceRegs (0x182738740) by strcmp; sets *ret 0/1 (IFACE_OK/FAILED)"
+  },
+  {
+   "addr": "0x181429db0",
+   "name": "CHitTestContext::CHitTestContext",
+   "kind": "f",
+   "note": "copies ray vector (0x50 stride), view, flags (inferred)"
+  },
+  {
+   "addr": "0x18147faf0",
+   "name": "CBaseEditorApp::CBaseEditorApp",
+   "kind": "f",
+   "note": "base ctor called first by the CHammerApp factory"
+  },
+  {
+   "addr": "0x1814810c0",
+   "name": "CBaseEditorApp::ToolInit",
+   "kind": "f",
+   "note": "IToolSystem2 slot11: inits sub-objects (+0x98, +0xe8) then calls AppInit (slot 24)"
+  },
+  {
+   "addr": "0x181481320",
+   "name": "CBaseEditorApp::NewDocument",
+   "kind": "f",
+   "note": "slot17: default name, CreateEditorSession, session vf3 InitNew; on fail DestroyEditorSession; else append to +0x58, session vf8, SetActiveEditorSession"
+  },
+  {
+   "addr": "0x181482060",
+   "name": "CBaseEditorApp::OpenFile",
+   "kind": "f",
+   "note": "slot18(path,flags): +0x1a3 re-entrancy guard (Ignoring request to open file...), OpenFileInternal, then slot41"
+  },
+  {
+   "addr": "0x181482130",
+   "name": "CBaseEditorApp::OpenFileInternal",
+   "kind": "f",
+   "note": "creates or reuses session, session vf6 OpenFile, SetActiveEditorSession (2 call sites) [name inferred]"
+  },
+  {
+   "addr": "0x181483160",
+   "name": "CBaseEditorApp::PreShutdown",
+   "kind": "f",
+   "note": "IAppSystem slot5: saves layout if >0.5 s since last; sets +0x70"
+  },
+  {
+   "addr": "0x181484160",
+   "name": "CBaseEditorApp::SetActiveEditorSession",
+   "kind": "f",
+   "note": "(session, bNoHistory, bRaiseWindow): raises window, asserts session in list +0x58, history +0x1b0, calls slot30"
+  },
+  {
+   "addr": "0x181484860",
+   "name": "CBaseEditorApp::Shutdown",
+   "kind": "f",
+   "note": "IAppSystem slot4: sets +0x71, calls AppShutdown (slot 26) then slot 27"
+  },
+  {
+   "addr": "0x181484900",
+   "name": "CBaseEditorApp::ToolRunFrame",
+   "kind": "f",
+   "note": "slot13: calls AppRunFrame (slot 25) then layout autosave"
+  },
+  {
+   "addr": "0x1814855b0",
+   "name": "CBaseToolSystem2::Connect",
+   "kind": "f",
+   "note": "IAppSystem slot0: ConnectInterfaces(factory) + tier connect; returns g_pCVar && g_pFullFileSystem && g_pP4 non-null"
+  },
+  {
+   "addr": "0x181485620",
+   "name": "CBaseToolSystem2::Disconnect",
+   "kind": "f",
+   "note": "IAppSystem slot1: DisconnectInterfaces and tier disconnects"
+  },
+  {
+   "addr": "0x181485680",
+   "name": "CBaseToolSystem2::Init",
+   "kind": "f",
+   "note": "IAppSystem slot3: returns INIT_OK (1)"
+  },
+  {
+   "addr": "0x1814856c0",
+   "name": "CBaseToolSystem2::QueryInterface",
+   "kind": "f",
+   "note": "IAppSystem slot2: returns this for VTOOLDICTIONARY003"
+  },
+  {
+   "addr": "0x18149a070",
+   "name": "CBaseEditorSession::CBaseEditorSession",
+   "kind": "f",
+   "note": "+8 app, flag bytes +0x10..+0x19"
+  },
+  {
+   "addr": "0x1814a19a0",
+   "name": "CBindableCamera::CBindableCamera",
+   "kind": "f",
+   "note": "sets vftable 181a49030, sens +0x14/+0x18=2.0, +0x20=1.0, tool camera at +0x8b0, +0xd90=256.0; loads shared tool key bindings"
+  },
+  {
+   "addr": "0x1814a1a90",
+   "name": "CBindTargetDescriptor_CBindableCamera::Init",
+   "kind": "f",
+   "note": "context 'Camera', parent context 'SharedToolCommands' at +0x30, file toolutils2/bindablecamera.cpp line 0x3c; 31 commands"
+  },
+  {
+   "addr": "0x1814a4f80",
+   "name": "CBindableCamera::GetBindTargetDescriptor",
+   "kind": "f",
+   "note": "IBindTarget slot 5; returns function-static descriptor"
+  },
+  {
+   "addr": "0x1814a5000",
+   "name": "CBindableCamera::GetBindFlags",
+   "kind": "f",
+   "note": "IBindTarget slot 4: 1=2D(ortho, +0x918==-1) 2=3D, |4 when active (+0x28/+0x12) else |8"
+  },
+  {
+   "addr": "0x1814a55d0",
+   "name": "CBindableCamera::CmdEnd_MouseControl",
+   "kind": "f",
+   "note": "phase 6 (+0x1c0) for all drag commands: clears +0x12 active and notifies scene vf1"
+  },
+  {
+   "addr": "0x1814a5820",
+   "name": "CBindableCamera::CmdDrag_MouseControlCamera2D",
+   "kind": "f",
+   "note": "phase 2: pan by (-dx/orthoScale, dy/orthoScale)"
+  },
+  {
+   "addr": "0x1814a5890",
+   "name": "CBindableCamera::CmdDrag_MouseControlCamera3D",
+   "kind": "f",
+   "note": "phase 2 (std::function +0xc0): yaw=-dx*sensX*mul, pitch=-dy*sensY*mul; orbit distance clamp +-100000"
+  },
+  {
+   "addr": "0x1814a5b00",
+   "name": "CBindableCamera::RefreshSceneSettings",
+   "kind": "f",
+   "note": "pulls max speed/accel/zoom step/... from IBindableCameraScene (+0xd20) vf 0x50/0x58/0x60/0x68; defaults 1000,1000,2,96"
+  },
+  {
+   "addr": "0x1814a61b0",
+   "name": "CBindableCamera::Cmd_ZoomCamera",
+   "kind": "f",
+   "note": "ZoomCameraIn/Out/ZoomAllCameras*: 3D dolly 0.1*clamp(speed,1,1e5)*steps; 2D zoom factor steps/10+1"
+  },
+  {
+   "addr": "0x1814a67d0",
+   "name": "CBindableCamera::Think",
+   "kind": "f",
+   "note": "per-frame (from session frame); 3D only: dt clamp 0.3s, integrates fly movement"
+  },
+  {
+   "addr": "0x1814a71f0",
+   "name": "CBindableCamera::SetScene",
+   "kind": "f",
+   "note": "CMapView ctor passes this+0x18 (IBindableCameraScene)"
+  },
+  {
+   "addr": "0x1814a7250",
+   "name": "CBindableCamera::OnProjectionChanged",
+   "kind": "f",
+   "note": "ends active MouseControlCamera3D/ZoomForwardBack3D/PanCamera3D/RotateAboutTarget3D (ortho) or MouseControlCamera2D/ZoomForwardBack2D (persp) by hash"
+  },
+  {
+   "addr": "0x1814e36c0",
+   "name": "LoadSharedToolKeyBindings",
+   "kind": "f",
+   "note": "once: loads tools/keybindings/shared_tool_key_bindings.txt (flag 1); called from CBindableCamera ctor"
+  },
+  {
+   "addr": "0x18152a0e0",
+   "name": "CUndoEntry::CUndoEntry",
+   "kind": "f",
+   "note": "(type, IUndoable*) 0x50-byte entry; Clone/AddRef/GetParent/GetIndex"
+  },
+  {
+   "addr": "0x18152a1f0",
+   "name": "CUndoHistory::CUndoHistory",
+   "kind": "f",
+   "note": "ctor(type,maxDepth clamp 1..10000); vtbl 0x181a5b450"
+  },
+  {
+   "addr": "0x18152a630",
+   "name": "CUndoHistory::scalar_deleting_dtor",
+   "kind": "f",
+   "note": "vf0; size 0x4b0"
+  },
+  {
+   "addr": "0x18152ab30",
+   "name": "CUndoHistory::IsRecording",
+   "kind": "f",
+   "note": "g_bUndoSystemEnabled && +0x8c==0 && +0x90"
+  },
+  {
+   "addr": "0x18152ab60",
+   "name": "CUndoHistory::CanUndo",
+   "kind": "f",
+   "note": "vf3"
+  },
+  {
+   "addr": "0x18152ab90",
+   "name": "CUndoHistory::RecordState",
+   "kind": "f",
+   "note": "type-0 snapshot entry (clone)"
+  },
+  {
+   "addr": "0x18152ace0",
+   "name": "CUndoHistory::AddUndoElement",
+   "kind": "f",
+   "note": "vf1: type-1 entry"
+  },
+  {
+   "addr": "0x18152aed0",
+   "name": "CUndoHistory::RecordRemoved",
+   "kind": "f",
+   "note": "type-2 entry (inferred)"
+  },
+  {
+   "addr": "0x18152b060",
+   "name": "CUndoHistory::BeginGroupIfIdle",
+   "kind": "f",
+   "note": "opens group only if depth==0"
+  },
+  {
+   "addr": "0x18152b0b0",
+   "name": "CUndoHistory::OpenGroup",
+   "kind": "f",
+   "note": "clears opposite on new action; description merge"
+  },
+  {
+   "addr": "0x18152b750",
+   "name": "CUndoHistory::SetEnabled",
+   "kind": "f",
+   "note": "+0x90=b; disabling destroys stored groups"
+  },
+  {
+   "addr": "0x18152b8a0",
+   "name": "CUndoHistory::SetOpposite",
+   "kind": "f",
+   "note": "(bClearOnNew, other) -> +0x88,+0x80"
+  },
+  {
+   "addr": "0x18152bb40",
+   "name": "CUndoEntry::Apply",
+   "kind": "f",
+   "note": "record inverse in opposite, live->CopyFrom(clone)"
+  },
+  {
+   "addr": "0x18152bca0",
+   "name": "CUndoHistory::Undo",
+   "kind": "f",
+   "note": "vf2: undo top group into opposite history"
+  },
+  {
+   "addr": "0x18175a358",
+   "name": "IToolRenderCallbacks::vftable",
+   "kind": "l",
+   "note": "6 slots; slot2=Render(CToolRenderContext*)"
+  },
+  {
+   "addr": "0x181766e00",
+   "name": "CMapDocHistory::vftable",
+   "kind": "l",
+   "note": "CUndoHistory subclass; chained history at +0x4b0"
+  },
+  {
+   "addr": "0x181778f98",
+   "name": "CBaseUndoable::vftable",
+   "kind": "l",
+   "note": "13 slots (IUndoable)"
+  },
+  {
+   "addr": "0x181a3bb60",
+   "name": "g_ConnectInterfacesTable",
+   "kind": "l",
+   "note": "{const char* ver, void** global} x115 (e.g. SceneSystem_002 -> 0x182737d30)"
+  },
+  {
+   "addr": "0x181a5b450",
+   "name": "CUndoHistory::vftable",
+   "kind": "l",
+   "note": "4 slots: dtor, RecordCreated, PopAndApply, CanUndo"
+  },
+  {
+   "addr": "0x181ddf8c8",
+   "name": "CBaseTool::vftable",
+   "kind": "l",
+   "note": "59 slots; slot map in APP.md"
+  },
+  {
+   "addr": "0x181df3e50",
+   "name": "CHammerApp::vftable",
+   "kind": "l",
+   "note": "primary (IToolSystem2) vtable, 50 slots"
+  },
+  {
+   "addr": "0x181df85a8",
+   "name": "CHammerEditorSession::vftable",
+   "kind": "l",
+   "note": "27 slots"
+  },
+  {
+   "addr": "0x181e37308",
+   "name": "CToolEventMapRegistrationHelper_CToolManager::vftable",
+   "kind": "l",
+   "note": "vtbl at CToolManager+0 (RTTI)"
+  },
+  {
+   "addr": "0x181e37980",
+   "name": "g_SelectionModeToToolId",
+   "kind": "l",
+   "note": "int[8] {0,0,0,3,2,1,22,25} indexed by selection mode"
+  },
+  {
+   "addr": "0x1821b6ec8",
+   "name": "g_pDmElementFramework",
+   "kind": "l",
+   "note": "points at static CDmElementFramework 0x1821b6ee0 (vtable 0x1816cb008; QueryInterface VDmElementFrameworkVersion001)"
+  },
+  {
+   "addr": "0x1821b71a0",
+   "name": "g_pDmSerializers",
+   "kind": "l",
+   "note": "points at static CDmSerializers"
+  },
+  {
+   "addr": "0x1821b9720",
+   "name": "g_pFbxSystem",
+   "kind": "l",
+   "note": "static CFbxSystem added via g_pApplication vf 0x70 as FBXSystem001"
+  },
+  {
+   "addr": "0x18221e248",
+   "name": "g_bUndoSystemEnabled",
+   "kind": "l",
+   "note": "global gate checked by every record/undo path"
+  },
+  {
+   "addr": "0x18227e650",
+   "name": "g_HammerAppDependencies",
+   "kind": "l",
+   "note": "AppSystemInfo_t[]: tier0 VProcessUtils002, filesystem_stdio VFileSystem017, assetsystem, scenesystem SceneSystem_002+SceneUtils_001, meshsystem, materialsystem2, resourcesystem, worldrenderer, modeldoc_utils, vrad3, smartprops"
+  },
+  {
+   "addr": "0x1824c9470",
+   "name": "g_HammerSettings",
+   "kind": "l",
+   "note": "global options object: +0x6c grid size, +0x69 snap to grid, +0x6a snap to vertices, +0x96/+0x104 show 2D/3D grid"
+  },
+  {
+   "addr": "0x1824cc4c0",
+   "name": "g_DefaultMapDocHistory",
+   "kind": "l",
+   "note": "static CMapDocHistory(type 2 non-recording, depth 50)"
+  },
+  {
+   "addr": "0x1824cc978",
+   "name": "g_pActiveUndoHistory",
+   "kind": "l",
+   "note": "current undo history override"
+  },
+  {
+   "addr": "0x182732af0",
+   "name": "g_LocalInputBindManager",
+   "kind": "l",
+   "note": "function-static CQInputBindManager used when ToolFramework2 is absent (FUN_18130e640)"
+  },
+  {
+   "addr": "0x182737b70",
+   "name": "g_pApplication",
+   "kind": "l",
+   "note": "VApplication001 (AppInit calls vf 0x70 to add FBXSystem001)"
+  },
+  {
+   "addr": "0x182737b78",
+   "name": "g_pCVar",
+   "kind": "l",
+   "note": "VEngineCvar007"
+  },
+  {
+   "addr": "0x182737b98",
+   "name": "g_pToolSceneNodeFactory",
+   "kind": "l",
+   "note": "ToolSceneNodeFactory_001"
+  },
+  {
+   "addr": "0x182737c18",
+   "name": "g_pFullFileSystem",
+   "kind": "l",
+   "note": "VFileSystem017"
+  },
+  {
+   "addr": "0x182737c28",
+   "name": "g_pAssetSystem",
+   "kind": "l",
+   "note": "AssetSystem001"
+  },
+  {
+   "addr": "0x182737c38",
+   "name": "g_pPropertyEditorSystem",
+   "kind": "l",
+   "note": "PropertyEditorSystem_001"
+  },
+  {
+   "addr": "0x182737c40",
+   "name": "g_pSchemaSystem",
+   "kind": "l",
+   "note": "SchemaSystem_001"
+  },
+  {
+   "addr": "0x182737c50",
+   "name": "g_pResourceSystem",
+   "kind": "l",
+   "note": "ResourceSystem013"
+  },
+  {
+   "addr": "0x182737c68",
+   "name": "g_pMaterialSystem2",
+   "kind": "l",
+   "note": "VMaterialSystem2_001"
+  },
+  {
+   "addr": "0x182737c78",
+   "name": "g_pInputSystem",
+   "kind": "l",
+   "note": "InputSystemVersion001"
+  },
+  {
+   "addr": "0x182737c88",
+   "name": "g_pSourceControl",
+   "kind": "l",
+   "note": "VP4003"
+  },
+  {
+   "addr": "0x182737cd0",
+   "name": "g_pSmartPropsSystem",
+   "kind": "l",
+   "note": "SmartPropsSystem_001"
+  },
+  {
+   "addr": "0x182737ce0",
+   "name": "g_pRenderDevice",
+   "kind": "l",
+   "note": "RenderDevice003"
+  },
+  {
+   "addr": "0x182737d20",
+   "name": "g_pMeshSystem",
+   "kind": "l",
+   "note": "MeshSystem001"
+  },
+  {
+   "addr": "0x182737d30",
+   "name": "g_pSceneSystem",
+   "kind": "l",
+   "note": "SceneSystem_002"
+  },
+  {
+   "addr": "0x182737d40",
+   "name": "g_pSceneUtils",
+   "kind": "l",
+   "note": "SceneUtils_001"
+  },
+  {
+   "addr": "0x182737d70",
+   "name": "g_pWorldRendererMgr",
+   "kind": "l",
+   "note": "WorldRendererMgr001"
+  },
+  {
+   "addr": "0x182737da8",
+   "name": "g_pToolFramework2",
+   "kind": "l",
+   "note": "ToolFramework2_002"
+  },
+  {
+   "addr": "0x182737db0",
+   "name": "g_pHammerMapLoader",
+   "kind": "l",
+   "note": "HammerMapLoader001"
+  },
+  {
+   "addr": "0x182737e90",
+   "name": "g_pToolService",
+   "kind": "l",
+   "note": "ToolService_001 (session Think queries vf 0xc0)"
+  },
+  {
+   "addr": "0x182738740",
+   "name": "g_pInterfaceRegs",
+   "kind": "l",
+   "note": "head of InterfaceReg list; read by CreateInterface"
+  },
+  {
+   "addr": "0x182763da0",
+   "name": "g_BindableCameraDescriptor",
+   "kind": "l",
+   "note": "static descriptor returned by CBindableCamera::GetBindTargetDescriptor"
+  },
+  {
+   "addr": "0x18677ab58",
+   "name": "g_InterfaceReg_ToolSystem2",
+   "kind": "l",
+   "note": "static InterfaceReg for ToolSystem2_001"
+  },
+  {
+   "addr": "0x18677b2e0",
+   "name": "g_pHammerApp",
+   "kind": "l",
+   "note": "pointer to CHammerApp (set by factory; +0x230 main window)"
+  },
+  {
+   "addr": "0x18677f400",
+   "name": "g_HammerApp",
+   "kind": "l",
+   "note": "the CHammerApp singleton object"
+  },
+  {
+   "addr": "0x180162850",
+   "name": "CManipulatorManager::CManipulatorManager",
+   "kind": "f",
+   "note": "ctor of session+0x128 (0x58 bytes, called from AttachDocument 0x180135c0a): registers with the doc event source, one instance each of 10 manipulator classes, subscribes EventHelperRemovedFromDocument_t; decompiled"
+  },
+  {
+   "addr": "0x180162ee0",
+   "name": "CManipulatorManager::AddManipulator",
+   "kind": "f",
+   "note": "appends to the CUtlVector at +0x40/+0x48/+0x50; disasm"
+  },
+  {
+   "addr": "0x180162e90",
+   "name": "CManipulatorManager::OnHelperRemovedFromDocument",
+   "kind": "f",
+   "note": "if the removed helper == +0x38: (+0x30)->vf10(nullptr) (SetTarget), clears +0x30/+0x38; disasm"
+  },
+  {
+   "addr": "0x181dfb698",
+   "name": "CToolEventMapRegistrationHelper_CManipulatorManager::vftable",
+   "kind": "l",
+   "note": "vtbl at CManipulatorManager+0 (RTTI)"
+  },
+  {
+   "addr": "0x18019ea40",
+   "name": "CPointManipulator::SetTarget",
+   "kind": "f",
+   "note": "CBaseManipulator vf10: dynamic_cast to its helper type, rebind (+0x18); disasm"
+  },
+  {
+   "addr": "0x18011e6f0",
+   "name": "CGizmoManipulator::SetTarget",
+   "kind": "f",
+   "note": "CBaseManipulator vf10; disasm"
+  },
+  {
+   "addr": "0x1801069a0",
+   "name": "CEditBoxManipulator::SetTarget",
+   "kind": "f",
+   "note": "CBaseManipulator vf10; disasm"
+  },
+  {
+   "addr": "0x1800babe0",
+   "name": "CGizmoBasedTool::SetGizmoEnabled",
+   "kind": "f",
+   "note": "CBaseTool vf56: +0x110 = b; if this is the manager's active tool and +0x94, gizmo(+0x108)->vf42(b); decompiled"
+  },
+  {
+   "addr": "0x1800ba760",
+   "name": "CGizmoBasedTool::GetGizmoManipulator",
+   "kind": "f",
+   "note": "CBaseTool vf57: return +0x108; disasm"
+  },
+  {
+   "addr": "0x1802d7200",
+   "name": "CToolBlock::SetGizmoEnabled",
+   "kind": "f",
+   "note": "CBaseTool vf56, same shape as the CGizmoBasedTool one; disasm"
+  },
+  {
+   "addr": "0x1802d7150",
+   "name": "CToolBlock::GetGizmoManipulator",
+   "kind": "f",
+   "note": "CBaseTool vf57: return +0x170; disasm"
+  },
+  {
+   "addr": "0x18035b680",
+   "name": "CToolPath::GetGizmoManipulator",
+   "kind": "f",
+   "note": "CBaseTool vf57: return +0x4e0; disasm"
+  },
+  {
+   "addr": "0x180362410",
+   "name": "CToolPhysics::GetGizmoManipulator",
+   "kind": "f",
+   "note": "CBaseTool vf57: return +0x520; disasm"
+  },
+  {
+   "addr": "0x180396f50",
+   "name": "CToolSelection::GetGizmoManipulator",
+   "kind": "f",
+   "note": "CBaseTool vf57: return +0x3d0; disasm"
+  },
+  {
+   "addr": "0x1803aa2b0",
+   "name": "CToolSelection::SetGizmoEnabled",
+   "kind": "f",
+   "note": "CBaseTool vf56; disasm"
+  },
+  {
+   "addr": "0x1800b2310",
+   "name": "CBaseMeshSelectionTool::RefreshGizmoTransform",
+   "kind": "f",
+   "note": "CBaseTool vf49: 0x1800b6020(this, 0); disasm"
+  },
+  {
+   "addr": "0x1800b6020",
+   "name": "CBaseMeshSelectionTool_RebuildGizmoFrame",
+   "kind": "f",
+   "note": "(tool, bool): 794-byte gizmo frame rebuild from the sub-object selection; inferred"
+  },
+  {
+   "addr": "0x1803a8e70",
+   "name": "CToolSelection::RefreshGizmoTransform",
+   "kind": "f",
+   "note": "CBaseTool vf49: 0x1803a9f80(this, vf58()->vf4()); decompiled"
+  },
+  {
+   "addr": "0x1802f7750",
+   "name": "CToolDotaTileEditor::BuildContextMenu",
+   "kind": "f",
+   "note": "CBaseTool vf53: appends 'Show Tile In Set' through 0x1800f9be0; decompiled"
+  },
+  {
+   "addr": "0x18039caf0",
+   "name": "CToolSelection::BuildContextMenu",
+   "kind": "f",
+   "note": "CBaseTool vf53 (13.9 KB body); inferred from the slot"
+  },
+  {
+   "addr": "0x18036b4f0",
+   "name": "CToolPolyEdgeSelection::BuildContextMenu",
+   "kind": "f",
+   "note": "CBaseTool vf53; inferred from the slot"
+  },
+  {
+   "addr": "0x18037e090",
+   "name": "CToolPolyFaceSelection::BuildContextMenu",
+   "kind": "f",
+   "note": "CBaseTool vf53; inferred from the slot"
+  },
+  {
+   "addr": "0x180391b00",
+   "name": "CToolPolyVertexSelection::BuildContextMenu",
+   "kind": "f",
+   "note": "CBaseTool vf53; inferred from the slot"
+  },
+  {
+   "addr": "0x1802d60b0",
+   "name": "CToolBlock::FinishCurrentOperation",
+   "kind": "f",
+   "note": "CBaseTool vf34; tests its own vf17 first; disasm"
+  },
+  {
+   "addr": "0x1802e0ed0",
+   "name": "CToolClipper::FinishCurrentOperation",
+   "kind": "f",
+   "note": "CBaseTool vf34: 0x1802e30f0(this, 1); disasm"
+  },
+  {
+   "addr": "0x180340c50",
+   "name": "CToolMirror::FinishCurrentOperation",
+   "kind": "f",
+   "note": "CBaseTool vf34: 0x1803416a0(this, 1); disasm"
+  },
+  {
+   "addr": "0x18035a860",
+   "name": "CToolPath::FinishCurrentOperation",
+   "kind": "f",
+   "note": "CBaseTool vf34: +0x3b8 = 0; disasm"
+  },
+  {
+   "addr": "0x18038da40",
+   "name": "CToolPolygon::FinishCurrentOperation",
+   "kind": "f",
+   "note": "CBaseTool vf34: 0x18038de50(this, 0); disasm"
+  },
+  {
+   "addr": "0x1803bc3d0",
+   "name": "CToolTextureProjection::FinishCurrentOperation",
+   "kind": "f",
+   "note": "CBaseTool vf34: 0x1803bca20(this, 1); disasm"
+  },
+  {
+   "addr": "0x1803163b0",
+   "name": "CToolEdgeCut::FinishCurrentOperation",
+   "kind": "f",
+   "note": "CBaseTool vf34: 0x180321dd0 then SetActiveTool; disasm"
+  },
+  {
+   "addr": "0x1803a86a0",
+   "name": "CToolSelection::HitTestToolTargets",
+   "kind": "f",
+   "note": "CBaseTool vf11 (only override): parent meshes of the selected CMapMeshLocators (0x180b28b80), de-duplicated, each mesh's IHitTestable (node+0xd8) slot 0 with ctx; returns true if any was tested; decompiled"
+  },
+  {
+   "addr": "0x180b28b80",
+   "name": "CMapMeshLocator_GetParentMesh",
+   "kind": "f",
+   "note": "CMapNode_GetParent(locator)->vf39 (GetMapMesh); decompiled"
+  },
+  {
+   "addr": "0x18089dc30",
+   "name": "CSelectionManager_GetActiveSelectionSet",
+   "kind": "f",
+   "note": "(selMgr = doc+0x120) -> selection set whose vf 0x70 enumerates the selected objects; used by CToolSelection::HitTestToolTargets; inferred"
+  },
+  {
+   "addr": "0x1802d4eb0",
+   "name": "CToolBlock::PrepareForView",
+   "kind": "f",
+   "note": "IToolRenderCallbacks slot 1 (vtbl 181e32c50): when ctx+0x40 (view type) == 5, forwards ctx to the pending block node (handle +0x1b8) IToolRenderCallbacks (node+0xd0) slot 1; decompiled"
+  },
+  {
+   "addr": "0x180178db0",
+   "name": "CMapView_UpdateHoverManipulator",
+   "kind": "f",
+   "note": "session+0x128 CManipulatorManager: picks the pool manipulator whose vf11 name matches the hovered helper's vf0, SetTarget old(0)/new(helper), stores +0x30/+0x38, vf13 hover update; disasm"
+  },
+  {
+   "addr": "0x1813069f0",
+   "name": "CBaseManipulator_IsDragging",
+   "kind": "f",
+   "note": "tested before switching the active manipulator (0x180178db0, 0x18017913c); inferred"
+  },
+  {
+   "addr": "0x1814a4e20",
+   "name": "CBindTargetDescriptor::FindCommandByName",
+   "kind": "f",
+   "note": "[D] used by the Camera descriptor init 0x1814a1a90 to set command flags (+0x28 |= 7 on drag commands: bit0 mouse capture) and masks (+0x20 = 2 for 3D, 1 for 2D)"
+  }
+ ]
+}

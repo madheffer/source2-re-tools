@@ -1,0 +1,107 @@
+{
+ "_doc": "Resolutions where two subsystem passes named the same address differently (they agreed on the address, which cross-validates it). Sorted first, so these win in make_names.py. Each note says why.",
+ "functions": [
+  {
+   "addr": "0x180133ca0",
+   "name": "CHammerEditorSession::OpenDocument",
+   "kind": "f",
+   "note": "app: OpenFile / document: OpenDocument; it attaches the loaded CMapDoc to the session"
+  },
+  {
+   "addr": "0x18016f600",
+   "name": "CMapView::PickObjectsAtPoint",
+   "kind": "f",
+   "note": "app: HitTest / build: PickObjectsAtPoint; returns all hits under the cursor"
+  },
+  {
+   "addr": "0x18016fc20",
+   "name": "CMapView::PickObjectAtPoint",
+   "kind": "f",
+   "note": "app: HitTestFirst / build: PickObjectAtPoint; first hit"
+  },
+  {
+   "addr": "0x180184810",
+   "name": "CMapViewMgr::RenderView",
+   "kind": "f",
+   "note": "decompile (build agent, 2026-11-28): runs per view on every paint (PaintView 0x180183990): wait for previous render, update dirty tool-scene objects, begin, add main + screen-space views, SetupRenderLayers, finish, wait, post EventRenderingFinished_t, present. The earlier CreateViewRenderPipeline name was wrong."
+  },
+  {
+   "addr": "0x18086dca0",
+   "name": "GetActiveUndoHistory",
+   "kind": "f",
+   "note": "app: GetActiveUndoHistory / mesh: GetUndoManager"
+  },
+  {
+   "addr": "0x18086e0a0",
+   "name": "CMapDocHistory::AddUndoElement",
+   "kind": "f",
+   "note": "app: RecordCreated / document: AddUndoElement"
+  },
+  {
+   "addr": "0x18086e4f0",
+   "name": "UndoRecordStateWithDesc",
+   "kind": "f",
+   "note": "mesh said BeginUndo; decompile: if undo enabled, begin(desc), add element, end (checked 2026-11-17)"
+  },
+  {
+   "addr": "0x18086e600",
+   "name": "CMapDocHistory::Undo",
+   "kind": "f",
+   "note": "app: PopAndApply / document: Undo"
+  },
+  {
+   "addr": "0x18152ace0",
+   "name": "CUndoHistory::AddUndoElement",
+   "kind": "f",
+   "note": "app: RecordCreated / document: AddUndoElement"
+  },
+  {
+   "addr": "0x18152bca0",
+   "name": "CUndoHistory::Undo",
+   "kind": "f",
+   "note": "app: PopAndApply / document: Undo"
+  },
+  {
+   "addr": "0x181a3bb60",
+   "name": "g_ConnectInterfacesTable",
+   "kind": "l",
+   "note": "115 {version, &global} entries; build called it g_HammerAppSystemInterfaces"
+  },
+  {
+   "addr": "0x182737c88",
+   "name": "g_pSourceControl",
+   "kind": "l",
+   "note": "app: g_pP4 / build: g_pSourceControl (version-control interface)"
+  },
+  {
+   "addr": "0x1809892f0",
+   "name": "CMapEntityIONode::OnConstruction",
+   "kind": "f",
+   "note": "document: InitAttributes / entities: OnConstruction; registers its attributes"
+  },
+  {
+   "addr": "0x180861b20",
+   "name": "CMapNode::AddBaseToolAttrs",
+   "kind": "f",
+   "note": "adds the origin/angles/scales/uniformScale ToolAttrs; called by vf29 CMapNode::RegisterEmbeddedProperties 0x180810380 (document) - entities name kept"
+  },
+  {
+   "addr": "0x1806460c0",
+   "name": "VmapUpdate_v19_to_v20_EnvCubemapBoxKeys",
+   "kind": "f",
+   "note": "document: step table slot / entities: what it changes"
+  },
+  {
+   "addr": "0x18177bc00",
+   "name": "g_GameFeatureSetNames",
+   "kind": "l",
+   "note": "9 x char[20] GameFeatureSet names (Generic ... CounterStrike, Tf); build called it g_HammerGameFeatureSetNames"
+  },
+  {
+   "addr": "0x18083b570",
+   "name": "CMapGameDataNode::InitEntityPropertiesAttr",
+   "kind": "f",
+   "note": "called by vf10 CMapGameDataNode::OnConstruction 0x18080c9e0: +0x550 GDclass*=0, entity_properties element attribute handle +0x538"
+  }
+ ]
+}

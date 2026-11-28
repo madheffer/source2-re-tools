@@ -1,0 +1,838 @@
+# Selection: click, box, lasso, hover and mode conversion (hammer.dll 20261124)
+
+What this covers: how every selection mode turns a mouse action into a selection change. That
+includes the pick rays and radii, how a hit becomes a node or a component, the modifier semantics,
+box and lasso rules (inside or touching, occlusion), double-click actions, the selection-mode
+switch and its conversions, and the colours and marker sizes used to draw the selection.
+
+Build: hammer.dll 20261124, image base 0x180000000. This is static analysis only: ReVa decompiles on
+:8081, plus PE disassembly (`disasm.py`, `vt.py`). Names are in `tools/re/names/manual_selection.json`.
+Machine-readable constants are in `docs/data/selection_rules.json`.
+
+Tags:
+- **[D]** decompiled or disassembled and read.
+- **[I]** inferred from callers, argument use or naming. Not read to the end.
+
+Related docs:
+- `APP.md` §3 (the tool table, `SetActiveTool`), §4 "Picking path" and §5 (input phases);
+- `MESH.md` §7 (the component sets) and §8 (CBaseMeshSelectionTool slots);
+- `DOCUMENT.md` (node vtable slots 44/51/93/94/95/117/118).
+
+## 0. Input timing that every selection command depends on [D]
+
+Selection commands are bind commands. The phase numbers are the ones in `APP.md` §5. Two
+`CActiveCommand` rules matter here.
+
+- **Creation** (ctor 0x181305ac0):
+  - A command with a drag callback (phase 2) and without the small-drag flag starts in state 1.
+    It waits for the drag threshold: 5 px, or 3 px when cmd+0x30 is set.
+  - Every other command starts in state 5, with a **hold timer of now + 0.2 s**.
+  - Reaching the drag threshold also arms the timer: state 5, now + 0.2 s (0x181306550).
+- **Frame tick** (`CQInputBindManager` vf2, 0x181310c90): when the hold timer has elapsed it logs
+  `EXEC-HELD`, invokes **phase 4 (held)** once and disarms the timer. Phase 4 is therefore
+  "held for 200 ms". It is **not** a per-frame tick (correcting APP.md's [I] label).
+
+Release (0x18130d2e0) fires phase 5 (click) only when nothing was dragged. It then fires phase 6
+(end).
+
+## 1. Selection manager and per-mode sets [D]
+
+`CSelection` (vtable 0x181768548, ctor 0x18089d440) is `CMapDoc+0x120`. CMapDocSession+0x130 is
+the same object.
+
+| off | field |
+|---|---|
+| +0x08 | CMapDoc* |
+| +0x10 | **selection mode** (0 Groups, 1 Objects, 2 Meshes, 3 Vertices, 4 Edges, 5 Faces, 6 Nav, 7 Dota tiles); read by `0x180089690` |
+| +0x30 | CUtlVector of **pick candidates** (0x18-byte CUtlVector<CMapNode*> each) |
+| +0x48 | current candidate index (-1 = none) |
+| +0x50 + 8·mode | the set for each mode |
+
+The sets, by slot:
+
+| slot | set | ctor |
+|---|---|---|
+| [0], [1], [2] | three separate `CObjectSelectionSet` (vtable 0x181777258), with their mode at +0x54 | 0x180933030(…, mode) |
+| [3] | CPolyVertexSelectionSet | 0x18090c110 |
+| [4] | CPolyEdgeSelectionSet | 0x1809138d0 |
+| [5] | CPolyFaceSelectionSet | 0x18091b820 |
+| [6] | mixed set (CMixedSelectionSet family, ctor arg 6) | 0x180b838e0 |
+| [7] | Dota tile set | 0x180b22d20 |
+
+Every selection goes through the active set, `sets[mode]`. The calls:
+- `ApplyToActiveSet(list, op)`: 0x1808a3050;
+- `SelectItems`: set vf7 (+0x38);
+- `Clear`: vf23 (+0xb8);
+- `IsEmpty`: vf27 (+0xd8);
+- `CanSelect(item)`: vf89 (+0x2c8);
+- the change bracket: vf68/vf69 (+0x220/+0x228).
+
+### Selection operations (one numbering everywhere) [D]
+
+| op | meaning | where read |
+|---|---|---|
+| 1 | replace: clear the set, then add | `CSelectionSet<CMapNode*>::SelectItems` 0x1801e0540; components 0x18036b0b0 etc. |
+| 2 | add | 0x1801e15e0 |
+| 3 | remove | 0x1801e15e0 |
+| 4 | toggle: items in the list that are already selected are removed, the others added | 0x1801e15e0 |
+| 5 | replace only if some item is not already selected (all already selected: no change) | 0x1801e0540; components 0x18036b0b0 |
+
+The modifier to op mapping is the same in every tool [D]. It is `add = SELECTION_ADD_KEY = Shift`,
+`remove = SELECTION_REMOVE_KEY = Ctrl`:
+
+    op = add ? (remove ? 4 : 2) : (remove ? 3 : 1)
+
+So **Ctrl+Shift toggles**. Where the modifier indices come from:
+- ToolSelection: `AddObjectToSelection` index 1, `RemoveObjectFromSelection` index 2. Read at
+  0x1800ce930, 0x1800cecf0, 0x1800cd720 and 0x1803a6c50.
+- Component tools: `SelectionAddModifier` index 0, `SelectionRemoveModifier` index 1, in slot 73
+  `UpdateSelectionModeFromModifiers` 0x1800b2120 (face 0x18037f330). The result is stored at tool+0x148.
+- A modifier press or release re-runs slot 73 (0x1800b5340), so the op follows the keys live.
+
+### Item order inside a set [D] (0x1801e15e0)
+
+- Added items are **appended** (the newest is last).
+- With object sets (flags = 2, `0x180937890`), adding a **single** item that is already selected in
+  op 2 **moves it to index 0**.
+- Removing a single item (op 3, n = 1) is swap-with-last.
+- Removing several, or toggling, compacts the array in order.
+- `CanSelect` (vf89) filters adds unless flag 1 is passed.
+
+## 2. Objects / Meshes / Groups: CToolSelection (tool id 0)
+
+### 2.1 Bindings and when each is live [D]
+
+Key bindings (`hammer_key_bindings.txt`):
+
+| input | command |
+|---|---|
+| LMouse | Select, BoxSelect, MoveSelected |
+| Alt+LMouse | SelectAndMove2D |
+| MMouse | LassoSelect |
+| Space | TranslateLasso |
+| LMouseDoubleClick | ActivateObject |
+| PgUp | SelectNext |
+| PgDn | SelectPrev |
+| Esc | CancelSelectOperation, and the session ClearSelection |
+| Shift | Add modifier |
+| Ctrl | Remove modifier |
+
+Which commands can fire is decided by `CToolSelection::GetBindFlags` (0x1803a0150), matched against
+each command's `required_flags`:
+
+| bit | set when | used by |
+|---|---|---|
+| 1 | NOT (cursor over a selected object AND `bMoveSelectedEnabled`) | BoxSelect, LassoSelect |
+| 2 | the cursor is over a selected object (the first hit's root is selected, tool+0x100 and +0x110 from OnMouseMove 0x1800ce0f0) AND `bMoveSelectedEnabled` | MoveSelected |
+| 4 | the hot view is 2D (type ≤ 2), or there is no view | SelectAndMove2D |
+| 8 | the hot view is 3D | — |
+| 0x10 | manipulation mode 4 (pivot) | EndPivotManipulation |
+| 0x20 | a box or lasso is in progress (tool+0x104 == 2) | TranslateLasso |
+
+`bMoveSelectedEnabled` ("Allow drag move of selected objects", settings+0x1e) **defaults to
+false**. So by default LMouse is Select + BoxSelect in **every** view, 2D and 3D, and MoveSelected
+never fires. Objects move through the gizmo, which has its own bind target.
+
+### 2.2 Click [D]
+
+The `Select` command uses only phases 4, 6 and 7. State is kept at tool+0x104: 0 idle, 1 clicked,
+2 box, 3 moving.
+
+- phase 4, held 0.2 s (0x1800cea30): if state == 0, then state = 1, tool+0x108 = now + 500 ms,
+  and `SelectAtCursor`.
+- phase 6, end (0x1800cea70): if state == 0, `SelectAtCursor`. Then state = 0 in every case.
+- phase 7, cancel (0x1800ceab0): state 1 → 0.
+
+`SelectAtCursor` (0x1800ce930):
+1. Take the first view with vf3 true (the hot view), and the current cursor position from view vf10.
+2. Work out `op` from Shift and Ctrl.
+3. Call `CMapView::SelectObjectsAtPoint(view, pos, op, bPathNodeMode = 0)` (0x18016fd50).
+4. Invalidate.
+
+So **selection happens on release**, at the release position (the cursor moved less than 5 px),
+**or 200 ms after the press** if the button is still held. A drag that starts after those 200 ms
+cannot become a box, because the box drag needs state 0.
+
+`SelectObjectsAtPoint` (0x18016fd50):
+1. If the selection mode is 3 (Vertices) it returns at once. Then it clears the pick candidates
+   (0x18089e1b0).
+2. It calls `HitTest(view, pos, results, flags = SelectBackfacing ? 1 : 0, radius = 1, extras = 0)`.
+   Radius 1 means **one ray** through the cursor pixel.
+   - The flags do not contain 8, so the **active tool's IHitTestable runs first**. For CToolSelection
+     (0x1803a8dd0) that is the gizmo manipulator's hit-testable, then the tool renderable. If it
+     returns hits, only those are used.
+   - Otherwise `HitTestMapObjects` runs (the helpers of the selected objects), then the world.
+   - The results are sorted (see §4.1).
+3. For each hit, in sorted order:
+   - If it is not a CMapNode (a gizmo or a manipulator), remember `sawNonNodeHit = true`.
+   - Otherwise take `root = node->GetSelectionRoot(mode)` (vf94). A null root means "not selectable"
+     and the hit is skipped silently.
+   - A root already in the list is skipped.
+   - Otherwise append it, and set `sawNonNodeHit = true`.
+4. Path nodes: if a root is path-node-like (vf97) and one of its ancestors is also in the list, the
+   ancestor (the path) is removed.
+5. **Empty list:**
+   - If `!sawNonNodeHit && op == 1 && selection not empty`: undo "Clear Selection", then clear.
+   - Otherwise nothing changes. Shift, Ctrl or Ctrl+Shift on empty space keep the selection.
+     A click on the gizmo never clears.
+6. **Otherwise** each root becomes one **pick candidate**:
+   - if the root is the node that was hit, `root->OnActivate(mode, 0, hit, &list)` (vf93; the base
+     returns `[root]`, a lattice returns its control points);
+   - otherwise the candidate is `[root]`.
+7. Undo `"Select: " | "Deselect: " (op 3) | "Toggle Select: " (op 4)` + the first root's name.
+8. `SelectPickCandidate(0, op)` (0x1808a3570) applies **candidate 0, the front-most**.
+
+**SelectNext / SelectPrev** (PgUp/PgDn, 0x1800ce4d0 → 0x180888900 / 0x180888950):
+- They need at least 2 candidates.
+- They move the candidate index by +1 or -1, **wrapping** at both ends.
+- They apply that candidate with op = Shift ? 2 : 1. The previous candidate is re-applied with the
+  same op first, which is a no-op for 1 and 2.
+- The candidates are the roots under the cursor at the **last click**. PgUp is the next one (bound
+  arg true) [I: which of the two shared bindings passes true].
+
+### 2.3 What a hit resolves to: `CMapNode::GetSelectionRoot(mode)` (vf94, 0x180851050) [D]
+
+1. If node+0x371 (the selectable flag) is clear, the result is **null**.
+2. Collect the ancestors (node+0x198, the parent chain). From the **top-most ancestor downwards**,
+   the first ancestor whose vf95 `CapturesChildSelection(ancestor, node, mode)` is true is returned.
+   So the outermost capturing ancestor wins.
+3. Otherwise, if some element refers to the node through an attribute named `"target"`, and that
+   element is a CMapInstance-type node (DAT_1824d7630) with byte +0x55f set, that element is
+   returned. [D for the code; the meaning of +0x55f is I]
+4. Otherwise: **null if the node is a group** (vf35 IsGroup); else the node itself.
+
+The vf95 overrides:
+
+| class(es) | captures when | addr |
+|---|---|---|
+| CMapGroup, SpawnGroup, Tile, TileMeshGroup, WeightedGroup, WorldLayer | `mode == 0` and the group has **no referrers** (it is not an instance target) | 0x1809ebc80 |
+| CMapEntity, ChoreoAnchor, PathNode | the GameData class type (GDclass+0xc) is 5 = **solidclass**: `mode != 2`; otherwise `mode == 0` | 0x180896ab0 |
+| CMapPath, Cable, NavLink | `mode == 0` | 0x18080e5f0 |
+| CMapDeformer, DeformerPath, DeformerSimple | `byte +0x4b0 == 0`, in any mode | 0x1809db870 |
+| CMapDeformerLattice | as a deformer, except that `CMapLatticeControlPointLocator` children are never captured | 0x180a28670 |
+| everything else | never (0x18009db60) | |
+
+Two other vf94 overrides:
+- CMapProxyInstance (0x180aa0fe0) climbs past proxy-instance parents and asks the first non-proxy
+  ancestor.
+- CMapMeshLocator returns itself; CMapTileObject returns null.
+
+What each mode selects:
+- **Groups (0):** the top-most non-referenced group (or world layer) above the hit. For a brush
+  (solidclass) entity, point entity, path or cable that is not grouped, the entity or path itself.
+  An entity also captures its own children.
+- **Objects (1):** the hit node itself, except:
+  - the mesh child of a **solidclass** entity becomes the entity;
+  - children of an active deformer become the deformer;
+  - groups never capture.
+- **Meshes (2):** the hit node itself, even a mesh inside a solidclass entity. The entity no longer
+  captures, but deformers still do.
+- **Point entities in Meshes mode** stay selectable: nothing restricts the root to meshes in
+  click-select. Eligibility only removes nodes whose root is null.
+- **Prefab / instance contents:** the world hit test skips any node that has referrers, i.e.
+  instance targets (`0x18086ca80`, `FUN_180864c00(node,0) > 0`). Instance contents are hit through
+  the instance node itself, which becomes its own root. [D for the skip; I that the instance node's
+  hit-testable stands in for the contents]
+
+### 2.4 Box select and lasso (BoxSelect = LMouse drag, LassoSelect = MMouse) [D]
+
+Both commands share one handler, with bound `LassoMode_t`: **BoxSelect = 2 (rectangle)**,
+**LassoSelect = 1 (free-hand)**. The arguments are read at the registration in 0x180397800. Both are
+live in 2D and 3D views (§2.1).
+
+- phase 0 (0x1800cead0): state = 0. If view byte +0xd7 is set, `CLasso::Begin(view, cursor, mode)`
+  (0x181427960) at tool+0x2b0.
+- phase 2, drag (0x1800ceba0):
+  - if state == 0, state = 2;
+  - if state != 2, nothing happens (a click-select already fired);
+  - while **TranslateLasso** (Space) is held (tool+0x360), the whole polygon moves by the cursor
+    delta (0x181429150);
+  - otherwise `CLasso::AddPoint` (0x181429190).
+- phase 6 (0x1800cecf0):
+  - `CLasso::End` (0x1814256f0);
+  - if state == 2: `ApplyBoxSelect(op, lasso, settings.LassoSelectIntersecting)` (0x1800cdea0);
+  - then state = 0.
+
+`CLasso`:
+- Points are integer pixels, clamped to `[1, viewport − 2]`.
+- Box mode keeps 4 points: press corner, (press.x, cur.y), cur, (cur.x, press.y).
+- Free-hand appends a point when it differs from the last one. Three points on one horizontal line
+  collapse.
+- `End` drops a duplicated closing point and needs at least 3 points. It computes the polygon bbox
+  **padded by 2 px**, clamped to the viewport. It builds the scanline edge table and a float
+  depth/mask buffer of w·h, plus a sub-frustum for that rectangle.
+- `IsEmpty` (0x181426240): `points ≤ 2 || w ≤ 0 || h ≤ 0`.
+
+`ApplyBoxSelect` (0x1800cdea0):
+1. If the lasso is empty, nothing happens.
+2. `CollectNodesInLasso(doc, mode, lasso, out, intersecting)` (0x1800cd870). It walks the active
+   world's tree **post-order**, children before parents. Every node is visited, but a node is
+   *tested* only when all of these hold:
+   - it is not hidden (0x180866b50);
+   - it is not the world;
+   - it has no referrers (it is not an instance target);
+   - `vf44 CanLassoSelect` is true. CMapEntity is false for classes with `no_lasso_select`;
+   - it is in the active world;
+   - it is inside the current prefab/instance edit context, when there is one.
+3. The test for each such node:
+   - The world bounds must **touch** the lasso (0x181425d90). If they lie **entirely inside**, the
+     node is accepted (0x181425cd0).
+   - Otherwise the geometry decides (`MapNode_TestInLasso` 0x18015e160, with `full = !intersecting`):
+     - meshes: their triangles;
+     - static overlays: their oriented bounds;
+     - model helpers: the model;
+     - instances: recurse into the target with the instance transform;
+     - nodes with children whose vf45 is true: **all** visible children must pass;
+     - otherwise the oriented local bounds.
+4. Each accepted node is replaced by `GetSelectionRoot(mode)`. A root that is not the node and
+   claims the node through its vf230 container is skipped. Duplicates are allowed; the set ignores
+   them.
+5. If `count == 0 && op != 1`, nothing happens. Otherwise: undo `"Box Select %d Objects"`, then
+   `ApplyToActiveSet(list, op)`. A **replace-box over empty space clears** the selection.
+6. **No occlusion test** for objects. Box-selecting objects always "selects through".
+   `Lasso select through` only affects components.
+
+`CancelSelectOperation` (Esc, 0x1803a6b60): if a lasso is active, cancel it. Otherwise, if not
+moving, the session `ClearSelection`. Otherwise cancel the move.
+
+### 2.5 Double-click: ActivateObject (0x1803a6d50) [D]
+
+1. `HitTest(pos, flags 8, radius 1)`. Flag 8 means the tool's hit-testables are skipped.
+2. No hit: if the session is not in a prefab/instance edit context, the document handler 0x18088bc50
+   runs. [I: it leaves edit mode]
+3. Otherwise take the top hit node, and `root = GetSelectionRoot(mode == 0 ? 1 : mode)`.
+   **Double-click in Groups mode resolves as Objects.**
+4. `root->OnActivate` (vf93) fills a list.
+   - If the list is only `[root]`:
+     - CMapWorkplaneMarker: aligns the workplane.
+     - CMapSavedCamera: moves the view camera.
+     - Otherwise `0x180138b20`:
+       - a lattice control point uses its parent;
+       - **a mesh does nothing**;
+       - a DotaTileGrid switches to tool 25;
+       - a node with a vf230 sub-editor enters it (0x180138c40);
+       - otherwise **ShowObjectProperties** (0x1800ce7a0).
+   - Otherwise (for example a lattice's control points) the list is applied with the modifier op,
+     with undo "Select: …".
+
+### 2.6 Hover (objects) [D]
+
+`CBaseSelectionTool::OnMouseMove` (0x1800ce0f0) runs for every mouse move with the view's hits.
+- It records which hit roots are already selected (tool+0x118). It sets tool+0x100 when the
+  **first** hit's root is selected. That drives the bind flags of §2.1.
+- `CToolSelection::OnMouseMove` (0x1803a0270) takes the first hit node and calls
+  `node->vf 0x4d0(true, hits)` and `node->vf 0x4d8(op)`. That is a per-node hover state carrying the
+  live modifier op. The previously hovered node gets `vf 0x4d0(false)` and `vf 0x4d8(0)`.
+- How a node draws hover is not traced here.
+
+## 3. Vertices / Edges / Faces: CBaseMeshSelectionTool and the three poly tools
+
+### 3.1 Bindings [D]
+
+| input | command |
+|---|---|
+| LMouse | Select (shared handlers 0x1800b3f10 / 0x1800b4160 / 0x1800b42f0) |
+| MMouse | LassoSelect (0x1800b4500 / 0x1800b45d0 / 0x1800b4700) |
+| Space | TranslateLasso, only while a lasso is active (bind flag 2, `CBaseMeshSelectionTool::GetBindFlags` 0x1800b2390) |
+| Shift / Ctrl | add / remove (op at tool+0x148) |
+| LMouseDoubleClick | vertex and face SelectContiguous, edge SelectSingleLoop |
+| Alt+LMouseDoubleClick | face SelectContiguousFiltered |
+
+### 3.2 Click, paint and box with LMouse (0x1800b3f10 / 0x1800b4160 / 0x1800b42f0) [D]
+
+**Press:**
+1. Store the cursor (tool+0x160).
+2. `UpdateHoverComponent(op, view, pos, filter)`, where filter = 2D view ? 0 :
+   (SelectBackfacing ? 0 : 2).
+3. Open the set bracket.
+4. If the tool is not in transform-extrude mode (vf67):
+   - undo "Select components";
+   - **3D view**: `SelectComponentAtCursor(op, view, pos, 1)` at once, on press, and mark
+     "painting" (+0x27c);
+   - **2D view**: `CLasso::Begin(mode 2 = box)` instead.
+5. Otherwise (vertex extrude via the Shift modifier): start a gizmo-style drag (vf68).
+
+**Drag:**
+- in a gizmo drag, move it;
+- else if a lasso is active, add a point;
+- else (3D) **paint**: `SelectComponentAtCursor(op == 1 ? 2 : op, view, cur, 1)`. Dragging in 3D adds
+  (or removes, or toggles) every component the cursor passes over.
+
+**End:**
+1. If the 2D lasso is empty, it is a click: `SelectComponentAtCursor(op, view, pressPos, 1)`.
+2. Otherwise `SelectComponentsInRect(op, lasso, occlude, cullBack, intersecting)` (vf64), with:
+
+   | view and options | occlude | cullBack |
+   |---|---|---|
+   | 2D view, or `LassoSelectThrough` | 0 | 0 |
+   | 3D, not through, `SelectBackfacing` on | 1 | 0 |
+   | 3D, not through, `SelectBackfacing` off | 1 | 1 |
+
+3. Close the bracket.
+
+So in components:
+- **2D views box-select with LMouse;**
+- **3D views click or paint with LMouse;**
+- **LassoSelect (MMouse, free-hand, mode 1) works in both.** Its End (0x1800b4700) uses the same
+  flags and the undo "Lasso select components".
+
+`SelectComponentAtCursor` (vf63: edge 0x18036b0b0, vertex 0x180392460, face 0x18037efc0):
+1. Pick (§3.3) with filter = SelectBackfacing ? 0 : 2. This applies to **2D views too**.
+2. With nothing hit and `bAlways` (callers pass 1), it continues.
+3. op 5: if the component is already selected, nothing happens; else clear and add.
+4. op 1: **clear the set, then add the hit**. So a click on empty space in replace mode **clears**.
+5. op 2, 3, 4: add, remove or toggle the one component.
+6. On a change: refresh the gizmo, invalidate.
+
+### 3.3 How a component is hit [D]
+
+The shared ray pick is `PickMeshFace(view, pos, radius, filter, onlyMeshes, keepDeformed, meshFilter)`
+(0x1800b6340).
+
+**HitTest flags** are `0x28` (no filter list) or `0x4028`:
+- `|0x40` when onlyMeshes;
+- `|1` when filter 0 (both sides);
+- `|2` when filter 1;
+- filter 2 adds nothing (front faces only).
+
+What the flag bits mean:
+
+| bit | meaning |
+|---|---|
+| 8 | skip the active tool's hit-testables |
+| 0x20 | per mesh, stop at the **first ray that hits it**. The rays are ordered center, then (0,+k), (+k,0), (0,−k), (−k,0) for k = 1..radius−1 |
+| 0x40 | only meshes and instances are tested (world walk 0x18086ca80) |
+| 0x80 | include nodes whose +0x371 is clear |
+| 1 / 2 | the face cull mode passed to the tracer (0x1808e8c20): flags&1 → 0 = no culling; flags&2 → 1 [I: front faces culled]; neither → 2 = back faces culled |
+
+How the pick result is chosen:
+- The first sorted result that is a CMapMesh with a valid face is the face. With a mesh filter, it is
+  the first such result whose mesh is in the filter.
+- Unless keepDeformed is set, a face on a mesh driven by an **active deformer** (0x1809dcab0) is
+  dropped.
+- It also returns the hit point and distance.
+
+**Eligible meshes:** any mesh hit by the rays. **The mesh does not need to be selected or under a
+selection.** All callers pass no mesh filter. Hidden or unselectable nodes (+0x371 clear) and
+instance targets are never hit. Meshes under an active deformer are excluded (hover, click and box).
+Selection-set `CanSelect` (vf89) also needs a valid handle, a parented mesh and mesh vf 0x7f0.
+
+The per-tool rules (all distances are screen pixels; "proj" = view vf7 WorldToScreen):
+
+| tool | radius | rule |
+|---|---|---|
+| **Face** (vf62 0x18037f200 / vf63) | 1, one ray | the face is the pick result. Hover passes keepDeformed = 1; the click passes 0 |
+| **Edge** (`PickMeshEdge` 0x1800b6e50, called with tool+0x488 = **8**) | 8 | (1) `PickMeshFace(radius 8, filter)` gives the face, hit point H and distance d0. (2) Over that face's edges, take the closest point on the 3D segment to H, and measure `|proj(closest) − proj(H)|`. The edge with the smallest value **< 8** wins (0x1800b6aa0). (3) If a face was found but no edge: re-hit with all rays (0x1800b66b0, flags = filter only, so the tool's testables run too). For each face hit closer than d0 (strictly), run the same edge test with **< 9**. (4) When filter = 2 (front only), a further pass hits **back faces only** (flags 2, radius 8). Their **open (boundary) edges** are candidates (< 9) when nearer than the best so far. So the silhouette edges of single-sided planes stay pickable. |
+| **Vertex** (`CToolPolyVertexSelection::PickVertex` 0x180392210) | 8 | (1) `PickMeshVertex` (0x1800b78c0): face pick as for edges, then the face's vertices. The one with the smallest `|proj(v) − proj(H)|` **< 9** wins (0x1800b7660). If none, fall back as for edges (HitTest flags 0, radius 8, faces nearer than d0). (2) Then among the **currently selected vertices** (all meshes, no occlusion), the one with the smallest squared screen distance to the **cursor** that is ≤ (d + 1)² wins, if any. d is the cursor-to-picked-vertex distance, or 8 when nothing was picked. Ties go to the later one. **Selected vertices take priority**, even when occluded. |
+
+### 3.4 Hover [D]
+
+- `CBaseMeshSelectionTool::OnMouseMove` (0x1800b2190) runs only when the session's active tool is
+  this tool and the tool is active. When the gizmo is not dragging:
+  - if the first view hit is a manipulator/helper whose vf 0x1b8 is true, **the hover is cleared**
+    (the gizmo has priority);
+  - otherwise `UpdateHoverComponent(op, view, pos, filter = 2D ? 0 : (SelectBackfacing ? 0 : 2))`.
+- The hover stores the hover component (+0x490, face +0x488) and the hover mesh (+0x238).
+- A change of hover mesh rebuilds the list of meshes whose components are drawn
+  (0x1800b3ae0: slot 66's selection meshes plus the hover mesh).
+- A face hover also sets the face highlight on the mesh: `0x1809b6070` → mesh vf 0x828, only when
+  mesh+0x3bac is set.
+
+### 3.5 Box and lasso rules for components (vf64) [D]
+
+Candidate meshes:
+- every visible (+0x370) `CMapMesh` in the world, not hidden, whose bounds touch the lasso
+  (0x18015c8c0);
+- with **occlude** they come from 0x18015ccb0, which also **rasterizes each candidate mesh into the
+  lasso's depth buffer** (0x18015d140, [I] for the raster);
+- meshes under an active deformer are skipped.
+
+Per component:
+
+| set | inside test | cullBack test |
+|---|---|---|
+| **Vertex** (0x1803925b0) | the vertex is not hidden (0x1808dfce0 flag 3) and the point is inside (`CLasso::TestPoint` 0x181425f20) | at least one adjacent face has the camera on its front side: `dot(n, camPos) − d ≥ 0` |
+| **Edge** (0x18036a8b0) | not hidden. Segment test (0x1814280c0) after clipping to the lasso rectangle frustum. **Fully inside** (intersecting off) means every rasterized row span lies fully inside the polygon. **Intersecting** returns true as soon as a row span does **not** overlap the polygon, otherwise the depth result (see the quirk below) | at least one of its two faces faces the camera |
+| **Face** (0x18037f510) | the polygon is triangulated, each triangle clipped to the lasso rectangle and rasterized (0x181428c90). Fully inside: every row of every surviving triangle lies fully inside the polygon, and at least one pixel passes depth. **Triangles clipped away entirely are ignored.** Intersecting: any row with overlap and depth pass | the camera is on the face's front side |
+
+`CLasso::TestPoint` and the span tests with occlude:
+1. The point is moved **1 unit toward the camera**, then projected (w ≥ 0 required).
+2. It is visible when the depth-buffer value at the pixel or at any of its 4 neighbours is
+   `≤ depth + 1e-5`.
+3. When the centre fails, the 3×3 block of rows and columns is tried.
+4. Without occlude the depth test always passes.
+
+The result is applied with `SelectItems(list, op)`: vertex 0x1800be360, edge 0x180375f20, face
+0x1800be360. A **replace box with nothing inside clears**.
+
+Quirk ([D], keep for parity): in edge **intersecting** mode, a row span with no overlap returns
+*true* (0x181428466). This only matters for rows inside the 2 px padding band of the lasso bbox, and
+in the concave parts of a free-hand lasso.
+
+### 3.6 Double-click [D]
+
+- **Faces, SelectContiguous** (0x180384350, LMouseDoubleClick):
+  1. If op ≠ 3 and the selection holds more than one face, it first calls 0x1809210b0 on the
+     selection. [I: it undoes the first click's addition]
+  2. `PickMeshFace(radius 1, filter)`, undo "Select Contiguous Faces".
+  3. If op == 2 and **ContigousSelectFloodFill** (settings+0x280, default **true**): flood fill
+     (0x1809208f0). BFS from the face over adjacent faces, **never entering faces that are already
+     selected**. The result is added.
+  4. Otherwise a temporary set gets the face, then grows to the whole connected face island (set
+     vf37 0x18091fac0, adjacency 0x180cb62c0 [I: edge-adjacent]). It is merged with op.
+- **Faces, SelectContiguousFiltered** (Alt+double-click): as above, but the growth is filtered by
+  "Use Material" (tool+0x4aa), "Use UV Island" (+0x4ab) and "Use Normal" (+0x4ac), with the angle
+  threshold **SelectContiguousNormalThreshold** (settings+0x284, default **15°**). Then it is merged
+  with op.
+- **Vertices, SelectContiguous** (0x180395610):
+  1. Undo "Select Contiguous Vertices".
+  2. `PickMeshFace(radius 1, filter 2)`. It is always front-only and ignores SelectBackfacing.
+  3. Take that face's first vertex and expand to all vertices connected to it (vertex set vf37).
+  4. Merge with op.
+- **Edges, SelectSingleLoop** (0x1800b4bf0), only when the edge selection is not empty:
+  1. Undo "Select loop".
+  2. `SelectComponentAtCursor(2 = add, pos, bAlways = 0)`, so it adds only when an edge is hit.
+  3. Edge set vf42 `SelectLoop(1, op)` (MESH.md §4.15). [I: argument 1 means "from the last edge only"]
+
+### 3.7 What clearing does [D]
+
+- The session `ClearSelection` (Esc, 0x180139120): if the active set is not empty, undo
+  "Clear Selection", then clear **only the active mode's set**.
+- `CBaseSelectionTool::ClearSelection` slot 18 uses the same undo text.
+- A replace click or box on nothing also clears (§2.2, §3.2, §3.5).
+
+## 4. Shared hit-test details [D]
+
+### 4.1 Result order (comparator 0x18017ecf0)
+
+Results are 0xd0-byte records: +0 IHitTestable*, +8 component index, +0x10 int class, +0x14 float
+distance, +0x18 hit point, +0x24 normal. They are ordered by:
+1. the IHitTestable's vf7 priority, **descending** (0 for meshes, tools and nodes by default);
+2. +0x10, ascending;
+3. distance, ascending.
+
+Before sorting:
+- hits nearer than `cameraNear / |rayDir|` are removed, unless their class is −5000 (0x18142a160);
+- with flag 0x800, hits whose vf3 is true are removed (0x18142a270).
+
+### 4.2 The world walk (0x18092f910 → 0x18086ca80)
+
+- It recurses over children.
+- It skips instance targets (referrers > 0).
+- It tests only nodes with +0x371 set (unless flag 0x80), and only meshes and instances under 0x40.
+- A node's IHitTestable (node+0xd8) runs only when its bounds, grown by vf 0x710, are hit by a ray.
+- The mesh's own test (`CMapMeshBase` vf0 0x1808edf40) grows its bounds by 1 unit and traces the
+  render mesh.
+- With **one ray, every face crossed by that ray** is reported (they are sorted later). With several
+  rays, each face keeps its nearest hit.
+
+## 5. Switching the selection mode [D]
+
+`SelectionMode*` keys: 1 Vertices, 2 Edges, 3 Faces, 4 Meshes, 5 Objects, 6 Groups, 8 Nav. The
+handler is 0x180138f70. It reads the held session modifiers to get the **convert kind**:
+- **Alt** = `SelectionConvert` → 1 "Convert selection";
+- otherwise **Ctrl** = `SelectionBoundry` → 3 "Convert selection boundary";
+- otherwise **Shift** = `SelectionConnected` → 2 "Convert selection connected";
+- none → 0 "Change selection mode".
+
+Precedence is Alt > Ctrl > Shift. The handler leaves manipulation mode, calls
+`CSelection::SetSelectionMode(mode, kind)` (0x1808a3610), then posts a `CHammerSelectionModeCommand`
+with that label.
+
+`SetSelectionMode`, when the mode changes:
+1. `newSet->ConvertFrom(oldSet, kind)` (vf29).
+2. `oldSet->SetActive(false)` (vf18).
+3. mode = new.
+4. Fire the mode-change event.
+5. `newSet->SetActive(true)`.
+
+The tool manager then switches tool through table 0x181e37980.
+
+`SetActive(false)`:
+- **object sets clear themselves** (0x180937d90);
+- component sets keep their items and only drop invalid ones (vf19 0x1800bb570).
+
+So a component selection **persists** while you are in another mode. An object selection does
+**not**.
+
+`ConvertFrom` per target set:
+
+| new mode | from | kind 0 | kind 1 (Alt) | kind 2 (Shift) | kind 3 (Ctrl) |
+|---|---|---|---|---|---|
+| Groups (0) | anything | no conversion (vf29 returns when its mode is 0) | = | = | = |
+| Objects / Meshes (1, 2) | vertex, edge or face set | **replace** the set with `GetSelectionRoot(newMode)` of every mesh owning a selected component. An **empty component selection clears it** | = | = | = |
+| Objects / Meshes | an object set | replace with the roots (in the new mode) of every old item **and all its descendants** (0x18089c0f0 / 0x180860610) | = | = | = |
+| Faces (5) | vertices | keep the old face selection | clear; faces whose **all** vertices are selected | clear; faces touching any selected vertex | keep |
+| Faces | edges | keep | clear; faces whose **all** edges are selected | clear; faces touching any selected edge | keep |
+| Faces | an object set | keep | replace with **all faces of the selected meshes** | same as kind 1 | keep |
+| Edges (4) | vertices | keep | clear; edges with **both** ends selected | clear; edges touching a selected vertex | keep |
+| Edges | faces | keep | clear; all edges of the selected faces | same as kind 1 | clear; **boundary** edges only (dropping edges shared by two selected faces) |
+| Edges | an object set | keep | all edges of the selected meshes | same as kind 1 | keep |
+| Vertices (3) | edges | keep | clear; the vertices of the selected edges | same as kind 1 | keep |
+| Vertices | faces | keep | clear; the vertices of the selected faces | same as kind 1 | clear; vertices of the selected faces that touch an unselected face or an open edge (drops interior vertices: `selectedFaceCount ≥ faceCount(v)` and not on an open edge, 0x180ca38f0 / 0x180323770) |
+| Vertices | an object set | keep | all vertices of the selected meshes | same as kind 1 | keep |
+
+Here "keep" means the set keeps whatever it held when it was last active, minus stale items. "=" is
+the same as kind 0.
+
+What that means in use:
+- Entering a component mode plainly (1, 2, 3) shows that mode's previous component selection.
+- Alt+3 with meshes selected selects all their faces.
+- Going back to Objects (5) always rebuilds the object selection from the meshes of the components
+  left in the mode you are leaving.
+
+`CycleSelectionModes` (Space) and `CycleSelectionTopLevelModes` (Shift+Space) go through
+0x18089e410. They are not decompiled here.
+
+## 6. Colours and markers [D]
+
+Colours are uint32 with byte 0 = R, byte 1 = G, byte 2 = B; `0x180847520` forces A = 255 and
+`0x180847540` sets A = round(a·255). The defaults come from `HammerSettings_SetDefaultColors`
+0x180847d50. They are overridden by `Custom2DColors/*` when `UseCustom` is set (loader 0x180848440).
+
+| setting key | settings off | default | use |
+|---|---|---|---|
+| `Selection` | +0x14c | (255,255,0) yellow | selected vertices and selected edges; the lasso outline in op 1 or 4 |
+| `SelectionOverlay` | +0x150 | (255,183,45) orange | selected-face tint, alpha **SelectionOverlayAlpha_2** (settings+0xfc, default **0.18**) |
+| `SelectionAdd` | +0x154 | (64,255,64) green | the **hovered** vertex, edge or face; the lasso outline in op 2 |
+| `SelectionRemove` | +0x158 | (64,64,255) | hover while Ctrl (op 3) is held; the lasso outline in op 3 |
+| `SelectionWireframe` | +0x15c | (80,200,255) | (not traced) |
+
+- **Vertices** (0x180393050): each selected vertex except the hovered one is drawn through
+  `0x181415910(ctx, size = 6.0, …, Selection)`. The hovered vertex uses the same size with
+  SelectionAdd (or SelectionRemove in op 3). These are 6 px screen-space markers. [D size; I that
+  the marker is a square]
+- **Edges** (0x18036ba10, 0x18036b230): selected edges use Selection and the hovered edge
+  SelectionAdd or SelectionRemove, both through 0x1800b91c0. With **ShowSelectedEdgesAngles**
+  (settings+0x25f) and exactly one mesh with two selected edges, the angle is drawn. With
+  **EdgeSelectionPreviewEdgeLength** (settings+0x25c), the hovered edge's length is drawn. No line
+  width is set in hammer.dll's edge path.
+- **Faces** (0x180380370):
+  - selected faces are drawn by face set 0x18091f680 in pass 5, with SelectionOverlay at alpha 0.18
+    (flags `0x22 + b`, `|8` when SelectBackfacing);
+  - the hovered face uses mesh 0x1808fa030 with SelectionAdd (or SelectionRemove) at alpha
+    **64/255 = 0.251** (`0x3e808081`);
+  - the face tool also draws a 9×9 / 11×11 px square marker at tool+0x4b0 when +0x4c0 is set. [I: a
+    fast-texture cursor]
+- **Lasso / box outline** (`CLasso::Draw` 0x1814269f0): drawn in the screen pass (ctx+0x40 == 4) as
+  a closed polyline. The render mode is 9 for a box and 3 otherwise.
+
+## 7. Settings that change selection [D] (loader 0x180848e20)
+
+| key | settings off | default | effect |
+|---|---|---|---|
+| `Lasso select through` (`ToggleSelectThrough`, Ctrl+Shift+L) | +0x3c | false | components: no occlusion in box and lasso |
+| `Lasso select intersecting` (`ToggleSelectIntersecting`) | +0x3d | false | box and lasso: touching instead of fully inside (objects and components) |
+| `Select Backfacing` (`ToggleSelectBackfacing`, Ctrl+Shift+F9) | +0x3e | false | object click: HitTest flag 1, both face sides. Components: pick filter 0 instead of 2; box and lasso cullBack off |
+| `bMoveSelectedEnabled` | +0x1e | false | enables MoveSelected and SelectAndMove2D (drag on a selected object moves it, §2.1) |
+| `ContigousSelectFloodFill` | +0x280 | true | face double-click with Shift: flood fill |
+| `SelectContiguousNormalThreshold` | +0x284 | 15.0 | face filtered contiguous |
+| `SelectionOverlayAlpha_2` | +0xfc | 0.18 | selected-face tint alpha |
+| `EdgeSelectionPreviewEdgeLength` | +0x25c | true | hovered edge length label |
+| `ShowSelectedEdgesAngles` | +0x25f | true | the angle between two selected edges |
+
+## 8. Not settled
+
+1. **Command order on LMouse release.** For a box to apply, BoxSelect's end (or MoveSelected's)
+   must run before Select's end, which resets the state. The loop that releases the active commands
+   (around 0x18130d2e0) was not read. The port rule below enforces the order that makes the
+   decompiled code work. [I]
+2. **CMapView byte +0xd7**, which gates `CLasso::Begin` in object modes. Its writer was not found.
+3. **World layers in Groups mode.** CMapWorldLayer shares the group vf95. Whether layers have
+   referrers, which would stop them capturing, was not checked.
+4. **Instance flag +0x55f**, used in GetSelectionRoot step 3 and in 0x180894c90.
+5. **The consumer of tool+0x108** (now + 500 ms, set by the held click).
+6. **SelectNext vs SelectPrev**: which one passes `true`.
+7. The face filtered-contiguous predicate (0x18091feb0) and the face-island adjacency
+   (0x180cb62c0). Only their inputs are settled.
+8. **The node hover visuals** (node vf 0x4d0/0x4d8), the edge line width, and the vertex marker
+   shape (0x181415910).
+9. **0x1809210b0** at the start of a face double-click.
+
+## Browser port rules
+
+Constants are in `docs/data/selection_rules.json`. "op" is the selection operation of §1.
+
+### R1. Input
+
+1. Selection commands are bindings with phases:
+   - drag threshold 5 px;
+   - **hold timer 200 ms** from the press, armed only for commands without a drag callback;
+   - release fires click (no drag), then end.
+2. op = Shift ? (Ctrl ? 4 toggle : 2 add) : (Ctrl ? 3 remove : 1 replace). Re-read the op on every
+   modifier change; hover colours follow it.
+
+### R2. Objects, Meshes, Groups: click
+
+1. In object modes LMouse runs Select and BoxSelect together. MoveSelected runs only if
+   `moveSelectedEnabled` and the cursor's first hit root is selected; then BoxSelect is disabled.
+2. `clickState`: 0 idle, 1 clicked, 2 box, 3 moving.
+   - On the 200 ms hold, if `clickState == 0`: `clickState = 1` and select at the current cursor.
+   - On release, if `clickState == 0`: select at the release cursor.
+   - Then `clickState = 0`. Process box and move ends **before** this reset.
+3. **Select at the cursor:**
+   1. Clear the pick candidates.
+   2. Cast **one** ray through the pixel centre. Use front faces only unless selectBackfacing.
+   3. Test the active tool's gizmo or handles first. If they produce any hit, use only those hits.
+   4. Otherwise test the selected objects' helpers, then the world tree. Skip hidden and unselectable
+      nodes and instance targets.
+   5. Remove hits nearer than the near plane. Sort by (priority desc, class asc, distance asc).
+4. For each hit: if it is not a map node, `sawNonNode = true`. Otherwise `root =
+   selectionRoot(node, mode)`.
+   - Skip a null root.
+   - Skip a root that is already listed.
+   - Otherwise list it and set `sawNonNode = true`.
+   - Then drop any listed path whose path-node child is also listed.
+5. **Empty list:** if op == 1, `!sawNonNode` and the selection is not empty, clear it (undo "Clear
+   Selection"). Otherwise do nothing.
+6. **Otherwise:**
+   1. Each root is a candidate: its `onActivate` list, or `[root]` when the root is an ancestor.
+   2. Apply candidate 0 with op (undo "Select: / Deselect: / Toggle Select: " + name).
+   3. Keep the candidates for PgUp/PgDn. Those step ±1 with wrap, use op = Shift ? 2 : 1, and need
+      at least 2 candidates.
+7. **`selectionRoot(node, mode)`:**
+   1. Return null if the node is not selectable.
+   2. Walk the ancestors from the top down. Return the first one that captures:
+      - a group, world layer or tile, when mode == Groups and it is not an instance target;
+      - a solidclass entity, when mode != Meshes;
+      - any other entity, path, cable or navlink, when mode == Groups;
+      - a deformer, when its "+0x4b0" flag is clear;
+      - a lattice deformer, never for its control points.
+   3. Otherwise return null if the node is a group, else the node.
+8. **Applying op to an object set:**
+   - op 1 clears, then appends;
+   - op 2 appends new items, and a single already-selected item moves to the front;
+   - op 3 removes (one item: swap with last);
+   - op 4 XORs;
+   - op 5 is replace unless all items are already selected.
+
+### R3. Objects: box and lasso
+
+1. LMouse drag (once past 5 px, before the 200 ms hold fires) is a **rectangle**. MMouse drag is a
+   **free-hand** lasso. Both work in 2D and 3D. Space translates the polygon while held.
+2. Points are integer pixels clamped to [1, size − 2]. The box is 4 corners. Free-hand appends
+   distinct points.
+3. On release: need at least 3 points and a non-empty bbox. The bbox is padded by 2 px.
+4. Walk the active world post-order. Test a node only if all of these hold:
+   - it is visible;
+   - it is not the world;
+   - it is not an instance target;
+   - `canLassoSelect` is true;
+   - it is in the active world and inside the edit context.
+5. **Accept** a node if its world AABB is fully inside the lasso. If it only touches, the geometry
+   decides: with `intersecting`, any part inside; else all inside (mesh triangles, model, children,
+   oriented bounds).
+6. Map each accepted node to `selectionRoot(node, mode)`.
+7. If nothing is accepted and op != 1, do nothing. Otherwise apply op (undo `Box Select %d
+   Objects`). **There is no occlusion test for objects.**
+8. Esc: cancel an active lasso. Else, unless moving, clear the active set.
+
+### R4. Objects: double-click and hover
+
+1. **Double-click:** ray with tool hit-testables skipped. `root = selectionRoot(node, mode == Groups
+   ? Objects : mode)`.
+   - Workplane marker: align the workplane.
+   - Saved camera: go to it.
+   - Mesh: nothing.
+   - Otherwise open the object properties, or the node's sub-editor.
+   - A multi-item onActivate list is selected with op instead.
+2. **Hover:** the first hit node gets hover state with the live op. Track whether the first hit's
+   root is selected, which gates MoveSelected.
+
+### R5. Components: picking
+
+1. **Pick face:**
+   - Rays: the centre, then a cross at ±1..±(r−1) px.
+   - Per mesh, take only the first ray that hits it.
+   - All meshes are eligible: visible, selectable, not instance targets, not under an active
+     deformer.
+   - The cull mode follows the filter: 0 both sides, 2 front only.
+   - Result: the nearest hit face, its hit point H and its distance d0.
+2. **Face tool:** r = 1. The face is the hit.
+3. **Edge tool:** r = 8.
+   1. Over the hit face's edges, find the closest 3D point to H on each edge. The winner has the
+      smallest screen distance to proj(H) and that distance must be **< 8 px**.
+   2. If none: over every face hit by the r = 8 rays (each face's nearest hit), consider only faces
+      closer than d0. Use the same test with **< 9 px**, nearest face distance first.
+   3. With filter 2 (front only), also consider the **open edges** of back-facing faces hit by the
+      rays (< 9 px), when they are nearer than the current best.
+4. **Vertex tool:** r = 8.
+   1. Over the hit face's vertices, the winner has the smallest `|proj(v) − proj(H)|` and it must be
+      **< 9 px**. Fall back as for edges.
+   2. Then, among **all currently selected vertices**, the winner has the smallest screen distance to
+      the cursor and it must be ≤ d + 1, where d is the picked vertex's cursor distance, or 8. It
+      **overrides** the step 1 result. No occlusion.
+5. The pick filter is (2D view ? 0 : selectBackfacing ? 0 : 2) for hover. For clicks it is
+   selectBackfacing ? 0 : 2, in **all** views.
+
+### R6. Components: click, paint, box and lasso
+
+1. **LMouse press:** update the hover.
+   - **3D view:** select now (op), and mark painting.
+   - **2D view:** start a rectangle lasso.
+2. **Drag:**
+   - **3D view:** for each move, select the component under the cursor with op (replace counts as
+     add while dragging).
+   - **2D view:** grow the rectangle.
+3. **Release:**
+   - 2D with an empty rectangle: click-select at the press point.
+   - Otherwise rectangle-select.
+4. **MMouse:** a free-hand lasso in any view (undo "Lasso select components").
+5. **Click-select:**
+   - op 1 clears the set, then adds the hit if any (an empty click clears);
+   - op 2, 3 and 4 change only the hit;
+   - nothing hit and op ≠ 1: no change.
+6. **Rectangle and lasso:**
+   - `occlude = 3D && !selectThrough`.
+   - `cullBack = occlude && !selectBackfacing`.
+   - Candidate meshes are all visible meshes whose bounds touch the lasso.
+   - With occlude, build a depth buffer of those meshes over the padded lasso rect.
+7. The per-component tests:
+   - **Vertex:** not hidden; the projected point (moved 1 unit toward the camera) is inside; with
+     occlude, visible within the 5-tap/3×3 tolerance and 1e-5 depth slack; with cullBack, at least one
+     incident face faces the camera.
+   - **Edge:** clip the segment to the lasso rect. Fully inside requires every scanline span inside
+     the polygon. Intersecting accepts any overlap; keep the §3.5 quirk. With cullBack, one of its
+     faces faces the camera.
+   - **Face:** triangulate and clip. Fully inside requires every surviving scanline to be inside
+     (triangles clipped away are ignored). Intersecting accepts any visible overlap. With cullBack,
+     the face faces the camera.
+   - Apply op. An op 1 box over nothing clears.
+
+### R7. Components: double-click
+
+1. **Faces:**
+   - op 2 with floodFill on: BFS from the clicked face over adjacent faces, never entering faces
+     that are already selected; add the result.
+   - Otherwise take the face's whole connected island and merge with op.
+   - Alt+double-click filters the growth by material, UV island and normal (≤ 15°), then merges
+     with op.
+2. **Vertices:** a front-only face pick, then every vertex connected to that face's first vertex,
+   merged with op.
+3. **Edges:** if any edge is selected, add the edge under the cursor, then select its loop with op.
+
+### R8. Mode switching
+
+1. On the mode key, the convert kind is Alt → 1, else Ctrl → 3, else Shift → 2, else 0. Run in order:
+   1. `newSet.convertFrom(oldSet, kind)`;
+   2. `oldSet.deactivate()`. **Object sets clear on deactivate**; component sets only prune stale
+      items;
+   3. set the mode;
+   4. `newSet.activate()`;
+   5. switch the tool via {0,0,0,3,2,1,22,25}.
+2. Conversions follow the §5 table exactly:
+   - Groups never converts.
+   - Objects and Meshes **always** rebuild from the previous set: component meshes → roots; objects
+     → roots of the objects and their descendants. An empty source gives an empty selection.
+   - Component targets convert only for kinds 1 and 2, plus kind 3 for faces → edges and faces →
+     vertices. Otherwise they show their own previous selection.
+
+### R9. Drawing
+
+1. Selected vertices: 6 px markers in `Selection` (255,255,0). The hovered vertex is the same size
+   in `SelectionAdd` (64,255,64), or `SelectionRemove` (64,64,255) while op is 3.
+2. Selected edges: lines in `Selection`. The hovered edge: SelectionAdd or SelectionRemove.
+3. Selected faces: tint in `SelectionOverlay` (255,183,45) at alpha 0.18. The hovered face:
+   SelectionAdd or SelectionRemove at alpha 64/255.
+4. The lasso outline follows op: 1 or 4 Selection, 2 SelectionAdd, 3 SelectionRemove.
+5. Draw a component overlay only for meshes that have selected components and for the hovered mesh.

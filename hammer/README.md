@@ -1,0 +1,51 @@
+# Hammer (CS2's map editor)
+
+Reverse engineering of CS2 Hammer, `hammer.dll` (`game/bin/win64/tools`) and the tool DLLs under it
+(toolframework2, toolscenenodes, meshsystem, propertyeditor, assetbrowser, assetsystem, smartprops,
+worldrenderer, scenesystem). It started in cs2-hammer-browser (a browser Hammer held to 1:1 parity with
+Valve's editor) and was carried over at its commit `f61cc82` on 2026-11-28. New Hammer RE work goes here.
+
+The folder is laid out as its own root (`docs/`, `tools/re/`), so the scripts run unchanged:
+`tools/re/paths.py` takes `REPO` as this folder, and `address_doc.py`, `verify_names.py` and `update_build.py`
+write into `hammer/docs/`, never into the repo's top-level `docs/`.
+
+- Build: hammer.dll **20261124**, SHA-256 `32c72c7a62b6719e646e6ec7aa29d630c58ec2db1b03f49179cad33c2acdbe40`
+  (previous: 20261112, kept in `tools/re/names/archive/20261112/` and `docs/updates/`)
+- 2,056 hand-kept addresses, 0 errors against 20261124 (`docs/VERIFY.md`); about 20k harvested, RTTI
+  and binding names in `tools/re/names/hammer_20261124.merged.json`
+- The 20261112 → 20261124 update: 120,623 hammer functions matched; 14,343 vtables and 361,421 slots agree
+  (`docs/updates/20261112_to_20261124.md`)
+
+| Path | What |
+|---|---|
+| [docs/ADDRESSES.md](docs/ADDRESSES.md) | every hand-established address per area (generated from `tools/re/names/manual_*.json` by `tools/re/address_doc.py`) |
+| [docs/VERIFY.md](docs/VERIFY.md) | each of those checked against the DLL: function start, data, vtable, evidence string reached (`tools/re/verify_names.py`) |
+| [docs/UPDATING.md](docs/UPDATING.md) | carrying every address over to a new CS2 build: `tools/re/update_build.py` (`pe_image.py` chunks with masked fingerprints, `fnmap.py` matching by bytes / refs / strings / order / RTTI anchors, vtable slot check, `builds.json` manifest) |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | modules, libraries, class families and commands of hammer.dll |
+| [docs/REVERSING.md](docs/REVERSING.md) | tools, the Ghidra "hammer" project and its ReVa server (port 8081), conventions, how names are kept |
+| [docs/re/](docs/re/) | per subsystem: `APP` (shell, input binding manager, MurmurHash2 command ids), `DOCUMENT` (.vmap / DMX), `MESH`, `ENTITIES` (FGD, properties, I/O), `BUILD_RENDER`, `UI` (layout, toolbars, panes), `SELECTION`, `ASSETBROWSER` |
+| [docs/data/](docs/data/) | extracts from the DLLs: commands, key bindings and bind targets, UI layout and buttons, tool panels, selection rules, asset browser, element types, classes, Qt widgets |
+| [docs/updates/](docs/updates/) | what each build update changed |
+| [tools/re/](tools/re/) | the scripts (update tool, verifier, extractors for bindings / keybindings / UI buttons, xref and RTTI helpers) and `names/` (per-build name tables, `manual_*.json`) |
+| [tools/vmap/](tools/vmap/) | binary DMX reader and the write-order check (byte-exact on real maps) |
+| [tools/trace/](tools/trace/) | Frida command tracer (Workshop Tools only; run only with consent) |
+| [tools/ghidra_scripts/](tools/ghidra_scripts/) | Ghidra helpers |
+
+## Setup
+
+Python 3.10+ with `pefile capstone`; the Ghidra side needs Ghidra 12 with pyghidra and ReVa. The installs are
+found from environment variables (`tools/re/paths.py`): `HAMMER_BINARIES` (default `tools/re/binaries/`,
+archived `<dll>_<yyyymmdd>.dll` copies, never committed), `HAMMER_GHIDRA_ROOT`, `GHIDRA_INSTALL_DIR`,
+`HAMMER_REVA_PORT` (8081, so it can run beside the compiler's project on 8080) and `CS2_GAME` (the install's `game/`).
+
+After a CS2 update:
+
+```
+cd hammer/tools/re
+python update_build.py --new <yyyymmdd>    # see docs/UPDATING.md
+python verify_names.py --report ../../docs/VERIFY.md
+python address_doc.py
+```
+
+`docs/ARCHITECTURE.md` mentions cs2-hammer-browser's `docs/BROWSER_PORT.md` (the port's split of work
+between browser and server); that file stays in that repo.

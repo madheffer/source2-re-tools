@@ -1,0 +1,137 @@
+{
+ "build": "hammer.dll 20261112",
+ "doc": "docs/re/SELECTION.md",
+ "selection_modes": {"groups": 0, "objects": 1, "meshes": 2, "vertices": 3, "edges": 4, "faces": 5, "nav": 6, "dota_tiles": 7},
+ "mode_to_tool": [0, 0, 0, 3, 2, 1, 22, 25],
+ "ops": {
+  "replace": 1, "add": 2, "remove": 3, "toggle": 4, "replace_unless_all_selected": 5,
+  "from_modifiers": "shift ? (ctrl ? 4 : 2) : (ctrl ? 3 : 1)",
+  "modifier_keys": {"add": "Shift", "remove": "Ctrl"},
+  "object_set_add_single_selected_moves_to_front": true,
+  "single_remove_is_swap_with_last": true
+ },
+ "input": {
+  "drag_threshold_px": 5,
+  "drag_threshold_px_small_flag": 3,
+  "hold_phase_delay_s": 0.2,
+  "object_select_fires_on": ["held_0.2s_if_idle", "release_if_idle"]
+ },
+ "object_modes": {
+  "click": {
+   "rays": 1,
+   "hit_test_radius": 1,
+   "hit_test_flags": "selectBackfacing ? 1 : 0",
+   "active_tool_hit_testables_first": true,
+   "winner": "first sorted hit with a non-null selection root (candidate 0)",
+   "sort": ["priority desc (IHitTestable vf7, 0 for nodes)", "class int +0x10 asc", "distance asc"],
+   "empty_click_clears_when": "op == 1 && no non-node hit (gizmo) && no root found && selection not empty",
+   "undo_text": {"1": "Select: ", "2": "Select: ", "3": "Deselect: ", "4": "Toggle Select: ", "clear": "Clear Selection"},
+   "cycle": {"keys": {"SelectNext": "PgUp", "SelectPrev": "PgDn"}, "min_candidates": 2, "wraps": true, "op": "shift ? 2 : 1"}
+  },
+  "selection_root_capture": [
+   {"classes": ["CMapGroup", "CMapSpawnGroup", "CMapTile", "CMapTileMeshGroup", "CMapWeightedGroup", "CMapWorldLayer"], "captures": "mode == 0 && !isInstanceTarget"},
+   {"classes": ["CMapEntity", "CMapChoreoAnchor", "CMapPathNode"], "captures": "gdClassType == 5 (solidclass) ? mode != 2 : mode == 0"},
+   {"classes": ["CMapPath", "CMapCable", "CMapNavLink"], "captures": "mode == 0"},
+   {"classes": ["CMapDeformer", "CMapDeformerPath", "CMapDeformerSimple"], "captures": "byte(+0x4b0) == 0"},
+   {"classes": ["CMapDeformerLattice"], "captures": "child is not CMapLatticeControlPointLocator && byte(+0x4b0) == 0"}
+  ],
+  "selection_root_rules": [
+   "null if node not selectable (+0x371)",
+   "outermost capturing ancestor wins (walk from the top)",
+   "else a CMapInstance referring to the node via 'target' with +0x55f set",
+   "else null for groups, else the node"
+  ],
+  "double_click_mode": "mode == 0 ? 1 : mode",
+  "box": {
+   "lmouse_lasso_mode": 2,
+   "mmouse_lasso_mode": 1,
+   "views": ["2d", "3d"],
+   "disabled_when": "moveSelectedEnabled && cursor first hit root is selected",
+   "bbox_pad_px": 2,
+   "point_clamp": "[1, viewport-2]",
+   "min_points": 3,
+   "accept": "world AABB fully inside, else geometry test (intersecting ? any part : all inside)",
+   "occlusion": false,
+   "empty_replace_box_clears": true,
+   "undo_text": "Box Select %d Objects",
+   "node_filters": ["visible", "not world", "not instance target", "vf44 CanLassoSelect (entity: !no_lasso_select)", "active world", "inside edit context"]
+  }
+ },
+ "component_modes": {
+  "eligible_meshes": "any visible, selectable mesh hit by the rays; not instance targets; not under an active deformer; selection not required",
+  "pick_filter": {"hover": "view2d ? 0 : (selectBackfacing ? 0 : 2)", "click": "selectBackfacing ? 0 : 2", "values": {"0": "both sides", "1": "back faces only [I]", "2": "front faces only"}},
+  "ray_pattern": "center, then (0,+k),(+k,0),(0,-k),(-k,0) for k=1..r-1; face pick stops at the first ray that hits each mesh",
+  "face": {"radius": 1},
+  "edge": {"radius": 8, "primary_px_lt": 8, "fallback_px_lt": 9, "metric": "screen distance from proj(face hit point) to proj(closest 3D point on edge)", "front_only_extra_pass": "open edges of back-facing faces, px < 9, if nearer"},
+  "vertex": {"radius": 8, "px_lt": 9, "metric": "screen distance proj(vertex) to proj(face hit point)", "selected_vertex_priority": "selected vertex with screen dist to cursor <= d+1 (d = picked dist or 8) overrides; no occlusion"},
+  "lmouse": {"3d": "select on press, paint while dragging (replace becomes add)", "2d": "rectangle lasso; empty -> click at press point"},
+  "mmouse": "free-hand lasso, any view",
+  "click_empty_replace_clears": true,
+  "rect_flags": {"occlude": "view3d && !selectThrough", "cull_back": "occlude && !selectBackfacing", "intersecting": "settings.lassoSelectIntersecting"},
+  "occlusion": {"point_nudge_toward_camera_units": 1.0, "depth_epsilon": 1e-05, "taps": "pixel + 4-neighbours, then 3x3 rows", "depth_source": "CPU raster of candidate meshes into lasso rect"},
+  "rect_inclusion": {
+   "vertex": "inside polygon (+ occlusion) + cullBack: any incident face front-facing",
+   "edge": "segment clipped to lasso rect; full: all scanline spans inside; intersecting: overlap (quirk: non-overlapping row returns true) + cullBack: any adjacent face front-facing",
+   "face": "triangulated, clipped; full: all surviving rows inside (clipped-away triangles ignored); intersecting: any visible overlap + cullBack: face front-facing"
+  },
+  "double_click": {
+   "faces": "op 2 && floodFill: BFS not entering selected faces; else whole connected island merged with op",
+   "faces_alt": "filtered by material / UV island / normal (threshold deg)",
+   "vertices": "front-only face pick, first vertex of face, connected vertices, merged with op",
+   "edges": "if selection non-empty: add edge at cursor, then SelectLoop(1, op)"
+  },
+  "undo_text": {"click": "Select components", "lasso": "Lasso select components", "contig_faces": "Select Contiguous Faces", "contig_verts": "Select Contiguous Vertices", "loop": "Select loop"}
+ },
+ "mode_switch": {
+  "convert_kind": {"Alt": 1, "Ctrl": 3, "Shift": 2, "none": 0, "precedence": ["Alt", "Ctrl", "Shift"]},
+  "labels": {"0": "Change selection mode", "1": "Convert selection", "2": "Convert selection connected", "3": "Convert selection boundary"},
+  "object_set_clears_on_deactivate": true,
+  "component_set_keeps_on_deactivate": true,
+  "convert": {
+   "groups": "never",
+   "objects_or_meshes_from_components": "always: roots(newMode) of meshes owning selected components (empty -> empty)",
+   "objects_or_meshes_from_objects": "always: roots(newMode) of old items and all descendants",
+   "faces_from_vertices": {"1": "faces with all vertices selected", "2": "faces touching a selected vertex"},
+   "faces_from_edges": {"1": "faces with all edges selected", "2": "faces touching a selected edge"},
+   "faces_from_objects": {"1": "all faces of selected meshes", "2": "all faces of selected meshes"},
+   "edges_from_vertices": {"1": "edges with both ends selected", "2": "edges touching a selected vertex"},
+   "edges_from_faces": {"1": "all edges of selected faces", "2": "all edges of selected faces", "3": "boundary edges (not shared by two selected faces)"},
+   "edges_from_objects": {"1": "all edges of selected meshes", "2": "all edges of selected meshes"},
+   "vertices_from_edges": {"1": "vertices of selected edges", "2": "vertices of selected edges"},
+   "vertices_from_faces": {"1": "vertices of selected faces", "2": "vertices of selected faces", "3": "vertices of selected faces not interior to the region"},
+   "vertices_from_objects": {"1": "all vertices of selected meshes", "2": "all vertices of selected meshes"},
+   "otherwise": "keep the target set's previous items"
+  }
+ },
+ "settings": {
+  "lassoSelectThrough": {"key": "Lasso select through", "off": "0x3c", "default": false, "command": "ToggleSelectThrough", "keys": "Ctrl+Shift+L"},
+  "lassoSelectIntersecting": {"key": "Lasso select intersecting", "off": "0x3d", "default": false, "command": "ToggleSelectIntersecting"},
+  "selectBackfacing": {"key": "Select Backfacing", "off": "0x3e", "default": false, "command": "ToggleSelectBackfacing", "keys": "Ctrl+Shift+F9"},
+  "moveSelectedEnabled": {"key": "bMoveSelectedEnabled", "off": "0x1e", "default": false},
+  "contiguousFloodFill": {"key": "ContigousSelectFloodFill", "off": "0x280", "default": true},
+  "contiguousNormalThresholdDeg": {"key": "SelectContiguousNormalThreshold", "off": "0x284", "default": 15.0},
+  "selectionOverlayAlpha": {"key": "SelectionOverlayAlpha_2", "off": "0xfc", "default": 0.18},
+  "edgeSelectionPreviewEdgeLength": {"key": "EdgeSelectionPreviewEdgeLength", "off": "0x25c", "default": true},
+  "showSelectedEdgesAngles": {"key": "ShowSelectedEdgesAngles", "off": "0x25f", "default": true}
+ },
+ "colors": {
+  "encoding": "uint32, byte0=R byte1=G byte2=B",
+  "Selection": {"off": "0x14c", "raw": "0xff00ffff", "rgb": [255, 255, 0], "use": "selected vertices/edges; lasso op 1/4"},
+  "SelectionOverlay": {"off": "0x150", "raw": "0xff2db7ff", "rgb": [255, 183, 45], "use": "selected face tint, alpha selectionOverlayAlpha"},
+  "SelectionAdd": {"off": "0x154", "raw": "0xff40ff40", "rgb": [64, 255, 64], "use": "hovered component; lasso op 2"},
+  "SelectionRemove": {"off": "0x158", "raw": "0xffff4040", "rgb": [64, 64, 255], "use": "hover while op 3; lasso op 3"},
+  "SelectionWireframe": {"off": "0x15c", "raw": "0xffffc850", "rgb": [80, 200, 255]},
+  "hover_face_alpha": 0.25098039,
+  "vertex_marker_px": 6.0
+ },
+ "unsettled": [
+  "LMouse release order between Select end and BoxSelect/MoveSelected end (port: run box/move end first)",
+  "CMapView byte +0xd7 gating object lasso begin",
+  "world layers capturing in Groups mode (referrers?)",
+  "CMapInstance +0x55f meaning",
+  "consumer of CToolSelection +0x108 (press + 500 ms)",
+  "SelectNext/SelectPrev bound-arg mapping",
+  "face filtered-contiguous predicate and island adjacency",
+  "node hover visuals, edge line width, vertex marker shape"
+ ]
+}

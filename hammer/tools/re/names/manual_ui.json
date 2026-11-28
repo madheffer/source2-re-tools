@@ -1,0 +1,1540 @@
+{
+ "functions": [
+  {
+   "addr": "0x1801cd120",
+   "name": "CQHammerMainWnd::SetupUi",
+   "kind": "f",
+   "note": "vf48: resize(1580,900); creates the 11 dock widgets, 4 toolbars, 2 hidden popups, CQHammerStatusBar, CQMdiArea central widget, then all menus"
+  },
+  {
+   "addr": "0x1801ceee0",
+   "name": "CQHammerMainWnd::CreateMenus",
+   "kind": "f",
+   "note": "menu bar: inserts File, Edit, Map, View, Tools, Prefabs, [Tiles], [Preview Baked Lighting], [Steam Audio] before Window; Toolbars submenu; Help + Show Key Bindings"
+  },
+  {
+   "addr": "0x1801d02b0",
+   "name": "CQHammerMainWnd::AddSessionCommandAction",
+   "kind": "f",
+   "note": "(menu, hash, label, bCheckable): new CQBindableCommandAction on g_pHammerApp+0x238 (session proxy), textMode 1"
+  },
+  {
+   "addr": "0x1801d03a0",
+   "name": "CQHammerMainWnd::BuildEditMenu",
+   "kind": "f",
+   "note": "Edit menu (+0x130)"
+  },
+  {
+   "addr": "0x1801d11b0",
+   "name": "CQHammerMainWnd::BuildMapMenu",
+   "kind": "f",
+   "note": "Map menu (+0x1c0)"
+  },
+  {
+   "addr": "0x1801d1ae0",
+   "name": "CQHammerMainWnd::BuildViewMenu",
+   "kind": "f",
+   "note": "View menu (+0x228); first item = Toolbars submenu (+0x230)"
+  },
+  {
+   "addr": "0x1801d3160",
+   "name": "CQHammerMainWnd::BuildPrefabsMenu",
+   "kind": "f",
+   "note": "Prefabs menu (+0x3f8) with Collapse prefabs submenu (+0x418)"
+  },
+  {
+   "addr": "0x1801d3660",
+   "name": "CQHammerMainWnd::BuildTileSetMenu",
+   "kind": "f",
+   "note": "Tiles menu (+0x448), only for tile-mesh games"
+  },
+  {
+   "addr": "0x1801d3cd0",
+   "name": "CQHammerMainWnd::BuildBakedLightingMenu",
+   "kind": "f",
+   "note": "Preview Baked Lighting menu (+0x498); labels switch on BakeOnlyCubemaps"
+  },
+  {
+   "addr": "0x1801d4260",
+   "name": "CQHammerMainWnd::BuildToolsMenu",
+   "kind": "f",
+   "note": "Tools menu (+0x330)"
+  },
+  {
+   "addr": "0x1801ce450",
+   "name": "CQHammerMainWnd::ApplyDefaultLayout",
+   "kind": "f",
+   "note": "addDockWidget/splitDockWidget/tabifyDockWidget default dock layout + addToolBar; called by SetupUi and Cmd_ResetLayout"
+  },
+  {
+   "addr": "0x1801ce750",
+   "name": "CQHammerMainWnd::CloseFloatingPaneDockWidgets",
+   "kind": "f",
+   "note": "findChildren of a dock type and delete them"
+  },
+  {
+   "addr": "0x1801ce830",
+   "name": "CQHammerMainWnd::BuildFileMenu",
+   "kind": "f",
+   "note": "vf55: base BuildFileMenu then inserts New From Template, Save Copy As Text, Save Active Prefab, Import/Export, Reload .FGD, Build map"
+  },
+  {
+   "addr": "0x1801ced40",
+   "name": "CQHammerMainWnd::UpdateFileMenu",
+   "kind": "f",
+   "note": "vf53 (File aboutToShow): enables session-dependent File actions"
+  },
+  {
+   "addr": "0x1801ce0a0",
+   "name": "CQHammerMainWnd::RestoreSettings",
+   "kind": "f",
+   "note": "vf46: PaneDockWidgets + MdiArea.tabbedMode, then CQBaseEditorWnd::RestoreSettings"
+  },
+  {
+   "addr": "0x1801d5b20",
+   "name": "CQHammerMainWnd::AddSessionWindow",
+   "kind": "f",
+   "note": "new CQHammerSplitterFrame, QMdiArea::addSubWindow, cascade +30px, size w/2 x 3h/4, first one maximized"
+  },
+  {
+   "addr": "0x1801233c0",
+   "name": "CHammerApp::Cmd_ResetLayout",
+   "kind": "f",
+   "note": "HammerApp ResetLayout: tail-jumps to mainwnd ApplyDefaultLayout"
+  },
+  {
+   "addr": "0x180123410",
+   "name": "CHammerApp::Cmd_ToggleFullscreenLayout",
+   "kind": "f",
+   "note": "HammerApp ToggleFullscreenLayout: flips mainwnd+0x608"
+  },
+  {
+   "addr": "0x18148bd70",
+   "name": "CQBaseEditorWnd::CreateFileMenu",
+   "kind": "f",
+   "note": "File (+0x40) and &Recent Files (+0x88) menus, optional &Version Control (+0xa0); aboutToShow -> vf53/vf54"
+  },
+  {
+   "addr": "0x18148c1e0",
+   "name": "CQBaseEditorWnd::CreateHelpMenu",
+   "kind": "f",
+   "note": "Help (+0xe0): &Help..., About &Qt, &About"
+  },
+  {
+   "addr": "0x18148cf60",
+   "name": "CQBaseEditorWnd::BuildFileMenu",
+   "kind": "f",
+   "note": "vf55: &New, &Open, &Reload From Disk, Recent Files, Save, Save As, Close, Version Control, Exit"
+  },
+  {
+   "addr": "0x18148d930",
+   "name": "CQBaseEditorWnd::BuildRecentFilesMenu",
+   "kind": "f",
+   "note": "vf54: '&%1 - %2' per MRU file or '<No recent files>', then Clear Recent File List"
+  },
+  {
+   "addr": "0x18148de30",
+   "name": "CQBaseEditorWnd::BuildVersionControlMenu",
+   "kind": "f",
+   "note": "Add / Check Out / Check In... / Check In All... / Status..."
+  },
+  {
+   "addr": "0x18148e120",
+   "name": "CQBaseEditorWnd::RestoreDefaultState",
+   "kind": "f",
+   "note": "QMainWindow::restoreState(+0xe8 snapshot)"
+  },
+  {
+   "addr": "0x18148e170",
+   "name": "CQBaseEditorWnd::RestoreSettings",
+   "kind": "f",
+   "note": "vf46: snapshots saveState into +0xe8, then restores geometry/state/floating from settings"
+  },
+  {
+   "addr": "0x18130af80",
+   "name": "CQBindableCommandAction::CQBindableCommandAction",
+   "kind": "f",
+   "note": "(this, parent, IBindTarget*, cmdHash, label, textMode); registers with the input bind manager"
+  },
+  {
+   "addr": "0x181312ff0",
+   "name": "CQBindableCommandAction::UpdateText",
+   "kind": "f",
+   "note": "textMode 1: label TAB shortcut, 2: label, 3: empty; tooltip from 0x18130ee50; 'NO COMMAND TARGET' without a target"
+  },
+  {
+   "addr": "0x1813157e0",
+   "name": "CQMdiArea::CQMdiArea",
+   "kind": "f",
+   "note": "creates the Window menu (+0x30), aboutToShow BuildWindowMenu, flags +0x58..+0x5b = 1"
+  },
+  {
+   "addr": "0x1813161a0",
+   "name": "CQMdiArea::BuildWindowMenu",
+   "kind": "f",
+   "note": "Tabbed Mode, Cascade, Tile, Close All, subwindow list '&%1 %2', &Windows..."
+  },
+  {
+   "addr": "0x181316910",
+   "name": "CQMdiArea::ToggleTabbedMode",
+   "kind": "f",
+   "note": "flips QMdiArea view mode"
+  },
+  {
+   "addr": "0x1801f58f0",
+   "name": "CQHammerToolsBar::BuildToolButtons",
+   "kind": "f",
+   "note": "vertical 32px tool palette from the button list, exclusive action group"
+  },
+  {
+   "addr": "0x1801f5650",
+   "name": "CQHammerToolsBar::GetToolButtonDescs",
+   "kind": "f",
+   "note": "filters g_HammerToolsBarButtons by predicate into a vector"
+  },
+  {
+   "addr": "0x1801f0a90",
+   "name": "CQHammerSelectModeBar::CQHammerSelectModeBar",
+   "kind": "f",
+   "note": "'Select:' + selection mode buttons from g_HammerSelectModeBarButtons"
+  },
+  {
+   "addr": "0x1801c4720",
+   "name": "CQHammerGlobalModeBar::BuildButtons",
+   "kind": "f",
+   "note": "Editing bar buttons from g_HammerGlobalModeBarButtons + 'UV Set:' push button"
+  },
+  {
+   "addr": "0x1801c6760",
+   "name": "CQHammerGlobalViewBar::CQHammerGlobalViewBar",
+   "kind": "f",
+   "note": "'View: ' bar: toggles, Show collision models button, Cycle View Distance, Tonemap Scale button"
+  },
+  {
+   "addr": "0x1801c7560",
+   "name": "CQHammerGlobalViewBar::BuildButtons",
+   "kind": "f",
+   "note": "view toggle buttons from g_HammerGlobalViewBarButtons"
+  },
+  {
+   "addr": "0x1801f30d0",
+   "name": "CQHammerStatusBar::CQHammerStatusBar",
+   "kind": "f",
+   "note": "permanent widgets: prompt, selection text, cursor pos, bounds, gizmo, fps, Grid/Snap, Angle"
+  },
+  {
+   "addr": "0x1801f2890",
+   "name": "CQHammerStatusBar::RegisterEventHandlers",
+   "kind": "f",
+   "note": "EventSnapTargetFlagsChanged_t, EventRotationSnapChanged_t, EventStatusBarPrompt_t, EventGizmoLength/Angle/ScaleChanged_t"
+  },
+  {
+   "addr": "0x1801f4140",
+   "name": "CQHammerStatusBar::OnStatusBarPrompt",
+   "kind": "f",
+   "note": "sets +0x60 text by priority, expires after 10000 ms"
+  },
+  {
+   "addr": "0x1801f4c00",
+   "name": "CQHammerStatusBar::Update",
+   "kind": "f",
+   "note": "per frame: selection text, angle combo, cursor pos, '%i fps'"
+  },
+  {
+   "addr": "0x1801f48b0",
+   "name": "CQHammerStatusBar::UpdateCursorPos",
+   "kind": "f",
+   "note": "+0x78: 'xy@% 4d, % 4d' etc."
+  },
+  {
+   "addr": "0x1801f4f30",
+   "name": "CQHammerStatusBar::UpdateSelectionText",
+   "kind": "f",
+   "note": "+0x70 selection/tool status, +0x80 ' %dw %dl %dh @(%.0f %.0f %.0f)'"
+  },
+  {
+   "addr": "0x1801d7f70",
+   "name": "CQHammerObjectPropertyDockWidget::CQHammerObjectPropertyDockWidget",
+   "kind": "f",
+   "note": "'Object Properties', objectName HammerObjectPropertyDockWidget"
+  },
+  {
+   "addr": "0x1801f6680",
+   "name": "CQHammerUndoHistoryDockWidget::CQHammerUndoHistoryDockWidget",
+   "kind": "f",
+   "note": "'Undo History', objectName HammerUndoHistoryyDockWidget"
+  },
+  {
+   "addr": "0x1801cc700",
+   "name": "CQCommandHistoryDockWidget::CQCommandHistoryDockWidget",
+   "kind": "f",
+   "note": "'Command History', CQCommandHistoryWidget"
+  },
+  {
+   "addr": "0x1801bd110",
+   "name": "CQHammerActiveMaterialDockWidget::CQHammerActiveMaterialDockWidget",
+   "kind": "f",
+   "note": "'Active Material'"
+  },
+  {
+   "addr": "0x1801efcf0",
+   "name": "CQHammerPerfDockWidget::CQHammerPerfDockWidget",
+   "kind": "f",
+   "note": "'Perf Stats'"
+  },
+  {
+   "addr": "0x1801cc900",
+   "name": "CQSelectionSetEditorDockWidget::CQSelectionSetEditorDockWidget",
+   "kind": "f",
+   "note": "'Selection Sets', CQSelectionSetEditor"
+  },
+  {
+   "addr": "0x1801e7ff0",
+   "name": "CQHammerPaneContainer::CQHammerPaneContainer",
+   "kind": "f",
+   "note": "viewport pane: 'Pane Type' 150x21 push button + pane menu (types, submenus, Open Floating Window, RenderDoc, Wireframe Overlay, Display Options)"
+  },
+  {
+   "addr": "0x1801e9480",
+   "name": "CQHammerPaneContainer::BuildPaneTypeActions",
+   "kind": "f",
+   "note": "33 entries from g_PaneTypeMenuEntries filtered by game feature / RTX / predicate"
+  },
+  {
+   "addr": "0x1801e99f0",
+   "name": "CQHammerPaneContainer::Build2DViewShadingMenu",
+   "kind": "f",
+   "note": "'2D View Shading': Wireframe, Fullbright"
+  },
+  {
+   "addr": "0x1801e9d40",
+   "name": "CQHammerPaneContainer::BuildToolsVisModeMenu",
+   "kind": "f",
+   "note": "'Tools Visualization Mode' from a runtime mode list"
+  },
+  {
+   "addr": "0x1801e9600",
+   "name": "CQHammerPaneContainer::BuildWireframeOverlayMenu",
+   "kind": "f",
+   "note": "'Wireframe Overlay': None, With depth, Without depth"
+  },
+  {
+   "addr": "0x1801ea690",
+   "name": "CQHammerPaneContainer::BuildPathTracingOptionsMenu",
+   "kind": "f",
+   "note": "'GPU Path Tracing Options' / 'Material Mode'"
+  },
+  {
+   "addr": "0x1801eaf90",
+   "name": "CQHammerPaneContainer::BuildPreviewLightingDebugMenu",
+   "kind": "f",
+   "note": "'GPU Preview Lighting Debug Mode'"
+  },
+  {
+   "addr": "0x1801ebaa0",
+   "name": "CQHammerPaneContainer::BuildRtxVisModeMenu",
+   "kind": "f",
+   "note": "'GPU Ray Tracing Visualization Mode'"
+  },
+  {
+   "addr": "0x1801ec1e0",
+   "name": "CQHammerPaneContainer::AddDisplayOptionAction",
+   "kind": "f",
+   "note": "(menu, hash, label): checkable Display Options action"
+  },
+  {
+   "addr": "0x1801f1690",
+   "name": "CQHammerSplitterFrame::CQHammerSplitterFrame",
+   "kind": "f",
+   "note": "per-session MDI subwindow; owns a CQHammerInstancePathToolbar"
+  },
+  {
+   "addr": "0x1801f1820",
+   "name": "CQHammerSplitterFrame::CreatePane",
+   "kind": "f",
+   "note": "vf45: new CQHammerPaneContainer set to 3D All Lighting (0,3,6)"
+  },
+  {
+   "addr": "0x1801f1970",
+   "name": "CQHammerSplitterFrame::ApplyDefaultLayout",
+   "kind": "f",
+   "note": "layout 6 Three-View Primary Top: slot0 3D All Lighting, slot1 2D Top, slot3 Asset Browser"
+  },
+  {
+   "addr": "0x1813186c0",
+   "name": "CQSplittableMdiFrame::SetLayout",
+   "kind": "f",
+   "note": "stores layout id (+0x50), sets the layout action icon, applies"
+  },
+  {
+   "addr": "0x181317c20",
+   "name": "CQSplittableMdiFrame::ApplyLayout",
+   "kind": "f",
+   "note": "creates/destroys the 4 pane slots per g_SplitterLayoutSlotVisible and nests QSplitters per layout"
+  },
+  {
+   "addr": "0x1813187b0",
+   "name": "CQSplittableMdiFrame::ShowLayoutMenu",
+   "kind": "f",
+   "note": "popup menu at the cursor with the 8 layouts"
+  },
+  {
+   "addr": "0x18097caf0",
+   "name": "HammerGameSettings_UsesBakedLighting",
+   "kind": "f",
+   "note": "returns +0x9ad (gameinfo Hammer.UsesBakedLighting)"
+  },
+  {
+   "addr": "0x18097c260",
+   "name": "HammerGameSettings_BakeOnlyCubemaps",
+   "kind": "f",
+   "note": "returns +0x9cc (gameinfo Hammer.BakeOnlyCubemaps)"
+  },
+  {
+   "addr": "0x18097c340",
+   "name": "HammerGameSettings_IsLatticeDeformerEnabled",
+   "kind": "f",
+   "note": "returns +0x9e0 (LatticeDeformerEnabled && ComputeShaderSkinning)"
+  },
+  {
+   "addr": "0x18227fbf0",
+   "name": "g_HammerToolsBarButtons",
+   "kind": "l",
+   "note": "26 x 0x30 {iconOff, iconOn, label, hash, toolId, manipMode, pad, predicate}"
+  },
+  {
+   "addr": "0x18227fab0",
+   "name": "g_HammerSelectModeBarButtons",
+   "kind": "l",
+   "note": "8 x 0x28 {iconOff, iconOn, label, hash, selMode, flags, featureMask}"
+  },
+  {
+   "addr": "0x18227eb00",
+   "name": "g_HammerGlobalModeBarButtons",
+   "kind": "l",
+   "note": "15 x 0x30 {id, iconOff, iconOn, label, hash, bindKind (0 app / 1 session), checkable}"
+  },
+  {
+   "addr": "0x18227edd0",
+   "name": "g_HammerGlobalViewBarButtons",
+   "kind": "l",
+   "note": "29 x 0x38 {id, iconOff, iconOn, label, hash, bindKind, checkable, predicate}"
+  },
+  {
+   "addr": "0x18227f470",
+   "name": "g_PaneTypeMenuEntries",
+   "kind": "l",
+   "note": "33 x 0x30 {paneMode, viewType, drawMode, featureMask, hash, label, shortLabel, predicate}"
+  },
+  {
+   "addr": "0x18227f460",
+   "name": "g_PaneTypeSeparatorHash",
+   "kind": "l",
+   "note": "MurmurHash2('separator') = 0x4d31b9b0, copied into the separator rows by the static init at 0x18004bbf0"
+  },
+  {
+   "addr": "0x1821ff150",
+   "name": "g_SplitterLayouts",
+   "kind": "l",
+   "note": "8 x {name, icon}: Single View .. Four-View Quad"
+  },
+  {
+   "addr": "0x1821ff128",
+   "name": "g_SplitterLayoutSlotVisible",
+   "kind": "l",
+   "note": "8 x 4 bytes: which of the 4 pane slots each layout uses"
+  },
+  {
+   "addr": "0x181e115b0",
+   "name": "g_StatusBarGridSizes",
+   "kind": "l",
+   "note": "13 floats 0.125..512"
+  },
+  {
+   "addr": "0x181761f80",
+   "name": "g_StatusBarSnapAngles",
+   "kind": "l",
+   "note": "11 floats 0.25..90"
+  },
+  {
+   "addr": "0x18177bc00",
+   "name": "g_GameFeatureSetNames",
+   "kind": "l",
+   "note": "9 x char[20]: Generic, Generic Internal, Dota, HalfLife, Left4Dead, RPG, Citadel, CounterStrike, Tf"
+  },
+  {
+   "addr": "0x1802a1850",
+   "name": "CQToolPropertyBar::OnSessionActiveToolChanged",
+   "kind": "f",
+   "note": "when the session's active tool differs from +0x70: takeWidget from the QScrollArea +0x68, old tool vf15(widget), new QWidget, new tool vf14(widget), setWidget, show, delete the old widget; +0x70 = tool"
+  },
+  {
+   "addr": "0x1802a19a0",
+   "name": "CQToolPropertyBar::OnActiveToolChange",
+   "kind": "f",
+   "note": "EventActiveToolChange_t {mgr, toolId}: the same rebuild for tools[toolId]"
+  },
+  {
+   "addr": "0x1802a1ab0",
+   "name": "CQToolPropertyBar::OnManipulationModeChange",
+   "kind": "f",
+   "note": "EventManipulationModeChange_t: if old != new mode, rebuild the current tool's panel (vf15, then vf14 into a new QWidget)"
+  },
+  {
+   "addr": "0x1802a1630",
+   "name": "CQToolPropertyBar::SetEventSource",
+   "kind": "f",
+   "note": "(this, dispatcher, slot 0|2, bRemove): slot 0 = session dispatcher -> 0x1802a1850; slot 2 = tool manager -> EventActiveToolChange_t 0x1802a19a0 and EventManipulationModeChange_t 0x1802a1ab0"
+  },
+  {
+   "addr": "0x1802a1d60",
+   "name": "CQToolSelectionUI::Build",
+   "kind": "f",
+   "note": "'Object Editing' group: CQHotkeyTable +0x38 (height 280, key column 80), spacing 12, 12 command buttons, spacing 8, CQToolTransformUI +0xa0, stretch"
+  },
+  {
+   "addr": "0x1802a29a0",
+   "name": "CQToolSelectionUI::FillHotkeyTable",
+   "kind": "f",
+   "note": "(ui, smartPropFlags): 6 base rows; flags==0 -> snap/align/workplane/trace rows; else smart prop rows per bit (4 Randomize, 1 Reset, 8 Next/Prev, 0x10 Hide, 2 Re-Evaluate); ToggleDeformation row when the doc+0x98 top is a CMapDeformer"
+  },
+  {
+   "addr": "0x1802a2cf0",
+   "name": "CQToolSelectionUI::UpdateFromSelection",
+   "kind": "f",
+   "note": "(ui, selectionSet): counts meshes, deformed meshes, pinned nodes, editable-bounds and bakeable nodes; refills the table with the OR of GetSmartPropFlags; sets the 12 button enable states; then CQToolTransformUI::SyncFromTool"
+  },
+  {
+   "addr": "0x1802a1d10",
+   "name": "CQToolSelectionUI::qt_metacall",
+   "kind": "f",
+   "note": "vtable 0x181e2aa58 slot 3"
+  },
+  {
+   "addr": "0x1802b1a00",
+   "name": "CQToolTransformUI::Build",
+   "kind": "f",
+   "note": "'Pivot' group (Next/Previous/Clear/View Center/World Origin/Selection Center, min 70x22) + checkboxes 'Align To Surface' (tool+0x3b6) and 'Snap to BBox' (tool+0x3b9), both setVisible(false) at build"
+  },
+  {
+   "addr": "0x1802b21f0",
+   "name": "CQToolTransformUI::SyncFromTool",
+   "kind": "f",
+   "note": "signal-blocked setChecked of the two checkboxes from tool+0x3b6 / +0x3b9"
+  },
+  {
+   "addr": "0x1802b19b0",
+   "name": "CQToolTransformUI::qt_metacall",
+   "kind": "f",
+   "note": "vtable 0x181e2c408 slot 3"
+  },
+  {
+   "addr": "0x18133dcb0",
+   "name": "CQHotkeyTable::CQHotkeyTable",
+   "kind": "f",
+   "note": "QTableWidget, NoFocus, stretch last section, row height 20, vertical header hidden, alternating rows, NoSelection, 2 columns tr('Key') / tr('Operation')"
+  },
+  {
+   "addr": "0x18133de50",
+   "name": "CQHotkeyTable::AddRow",
+   "kind": "f",
+   "note": "(table, IBindTarget*, command, modifierText, description): hashes the lower-cased command, looks up the first binding (0x18130ea50); no binding -> no row; Key '[%s]' or '[%s+%s]' with modifierText, colour (225,145,60); Operation = description"
+  },
+  {
+   "addr": "0x18133e1e0",
+   "name": "CQHotkeyTable::SetKeyColumnWidth",
+   "kind": "f",
+   "note": "setColumnWidth(0, w)"
+  },
+  {
+   "addr": "0x18130ea50",
+   "name": "CInputBindManager::GetBindingTextForCommand",
+   "kind": "f",
+   "note": "(mgr, out, IBindTarget*, cmdHash): target vf5 descriptor -> context hash; first entry of mgr+0x40 (count +0x38) with +0x38 == context and +0x48 == cmdHash -> 0x1813436d0; else ''"
+  },
+  {
+   "addr": "0x1813436d0",
+   "name": "CInputBinding::FormatInputText",
+   "kind": "f",
+   "note": "joins the chord's key names (table 0x1822024a0, 0x75 entries, '???' out of range) with '+'"
+  },
+  {
+   "addr": "0x1822024a0",
+   "name": "g_InputKeyNames",
+   "kind": "l",
+   "note": "0x75 key-name strings starting '<NONE>', used for binding text"
+  },
+  {
+   "addr": "0x1800cf900",
+   "name": "CBaseTool::GetManipulationMode",
+   "kind": "f",
+   "note": "session(+0xf0)->toolMgr(+0x120)->+0x64, or -1"
+  },
+  {
+   "addr": "0x1809dcab0",
+   "name": "CMapMesh_GetActiveDeformer",
+   "kind": "f",
+   "note": "lattice-deformer gate 0x18097c340, node type vf148 == 3, walks parents to a CMapDeformer; returns deformer+0x4c0 when +0x4b1 is set and it is valid"
+  },
+  {
+   "addr": "0x180865580",
+   "name": "CMapNode_GetTransformPin",
+   "kind": "f",
+   "note": "node+0x1a0 -> +0x28 (0x180757090); non-null = node is pinned [I: name from its use for Unpin Selected / Clear Pin Offset]"
+  },
+  {
+   "addr": "0x1803a9d80",
+   "name": "CToolSelection::RefreshGizmoForMode",
+   "kind": "f",
+   "note": "per manipulation mode sets up the gizmo (0x1803a9f80); Translate also loads tool+0x3b6 from 0x1824c96c8 and runs CQToolSelectionUI::UpdateFromSelection"
+  },
+  {
+   "addr": "0x18037bd00",
+   "name": "CToolPolyFaceSelection::CreateToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf14: QVBoxLayout, reparent UI +0x4d8, UpdateFromSelection(UI, face selection set), addWidget"
+  },
+  {
+   "addr": "0x18037bdc0",
+   "name": "CToolPolyFaceSelection::DestroyToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf15: UI +0x4d8 setParent(0), hide"
+  },
+  {
+   "addr": "0x18036a790",
+   "name": "CToolPolyEdgeSelection::CreateToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf14: reparent UI +0x4b8"
+  },
+  {
+   "addr": "0x18036a830",
+   "name": "CToolPolyEdgeSelection::DestroyToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf15: UI +0x4b8 setParent(0), hide"
+  },
+  {
+   "addr": "0x180391de0",
+   "name": "CToolPolyVertexSelection::CreateToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf14: reparent UI +0x4b0, SyncFromTool 0x1802b3640"
+  },
+  {
+   "addr": "0x180391e90",
+   "name": "CToolPolyVertexSelection::DestroyToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf15: UI +0x4b0 setParent(0), hide"
+  },
+  {
+   "addr": "0x180343f00",
+   "name": "CToolNavMeshPolyclip::CreateToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf14: reparent UI +0x150, Update 0x180294d00"
+  },
+  {
+   "addr": "0x180343fb0",
+   "name": "CToolNavMeshPolyclip::DestroyToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf15: UI +0x150 setParent(0), hide"
+  },
+  {
+   "addr": "0x1802834a0",
+   "name": "CQToolFaceSelectionUI::CQToolFaceSelectionUI",
+   "kind": "f",
+   "note": "QWidget; +0x60 tool; BuildUI 0x180283900; selection events -> 0x1802878e0"
+  },
+  {
+   "addr": "0x180283900",
+   "name": "CQToolFaceSelectionUI::BuildUI",
+   "kind": "f",
+   "note": "CQTextureParametersWidget (+0x198), sections Operations / Subdivision / Settings"
+  },
+  {
+   "addr": "0x180283800",
+   "name": "CQToolFaceSelectionUI::AddCommandButton",
+   "kind": "f",
+   "note": "(ui, cmdHash, label, layout): QToolButton + CQBindableCommandAction(tool, textMode 2)"
+  },
+  {
+   "addr": "0x180287290",
+   "name": "CQToolFaceSelectionUI::UpdateFromSelection",
+   "kind": "f",
+   "note": "enables buttons by face count; syncs combine/hotspot checkboxes, tiling/mapping combos, mapping scale edits"
+  },
+  {
+   "addr": "0x180253110",
+   "name": "CQTextureParametersWidget::BuildUI",
+   "kind": "f",
+   "note": "Texture State / Modify Texture / Lightmap Resolution (builder 6 bakedlighting) sections"
+  },
+  {
+   "addr": "0x180256660",
+   "name": "CQTextureParametersWidget::UpdateFromSelection",
+   "kind": "f",
+   "note": "enables every registered widget (+0x98 vector) iff the face selection is non-empty; else '--' values"
+  },
+  {
+   "addr": "0x1802563c0",
+   "name": "CQTextureParametersWidget::AddCommandIconButton",
+   "kind": "f",
+   "note": "bindable command button 0x18130b270 textMode 3, icon game:tools/images/hammer/%1, 26x26, grid cell"
+  },
+  {
+   "addr": "0x180255da0",
+   "name": "CQTextureParametersWidget::AddMappedIconButton",
+   "kind": "f",
+   "note": "QToolButton icon, tooltip = label, clicked -> signal mapper mapped(bool) -> slot"
+  },
+  {
+   "addr": "0x1802560f0",
+   "name": "CQTextureParametersWidget::AddFitButton",
+   "kind": "f",
+   "note": "QToolButton icon, tooltip = label, clicked -> slot, grid row 4"
+  },
+  {
+   "addr": "0x1802557c0",
+   "name": "CQTextureParametersWidget::UpdateLightmapResolution",
+   "kind": "f",
+   "note": "slider value, '-' (no selection) or '<multiple values>'"
+  },
+  {
+   "addr": "0x1813078c0",
+   "name": "CQStylizedGroupBoxControllable::CQStylizedGroupBoxControllable",
+   "kind": "f",
+   "note": "(this, title, bOptionsMenu, bMinimizable, parent, flags): collapsible section; group_options_button / group_minimize_button"
+  },
+  {
+   "addr": "0x181307f60",
+   "name": "CQStylizedGroupBoxControllable::AddWidget",
+   "kind": "f",
+   "note": "(box, widget, subGroupTitle): no title -> contents layout; otherwise a named sub-QGroupBox"
+  },
+  {
+   "addr": "0x18027bec0",
+   "name": "CQToolEdgeSelectionUI::CQToolEdgeSelectionUI",
+   "kind": "f",
+   "note": "QGroupBox 'Edge Editing'; +0x60 tool; BuildUI 0x18027c2c0"
+  },
+  {
+   "addr": "0x18027c2c0",
+   "name": "CQToolEdgeSelectionUI::BuildUI",
+   "kind": "f",
+   "note": "24 command buttons, Extrude Along Edges, Display, UV Peel"
+  },
+  {
+   "addr": "0x18027c1c0",
+   "name": "MeshSelectionUI_AddCommandButton",
+   "kind": "f",
+   "note": "(ui, cmdHash, label, layout): QToolButton + CQBindableCommandAction(ui+0x60, textMode 2); used by the edge and vertex UIs"
+  },
+  {
+   "addr": "0x18027e280",
+   "name": "CQToolEdgeSelectionUI::UpdateFromSelection",
+   "kind": "f",
+   "note": "enables by edge count and by the 0x180916b90 count"
+  },
+  {
+   "addr": "0x18027e790",
+   "name": "CQToolEdgeSelectionUI::SyncExtrudeAlongEdges",
+   "kind": "f",
+   "note": "Absolute/Object Local from tool+0x4a8, Delete Profile Object from tool+0x4ac"
+  },
+  {
+   "addr": "0x180916b90",
+   "name": "EdgeSelection_CountOpenEdges",
+   "kind": "f",
+   "note": "counts selected edges for which 0x180925650 is true (open/boundary test [I])"
+  },
+  {
+   "addr": "0x1802b24f0",
+   "name": "CQToolVertexSelectionUI::CQToolVertexSelectionUI",
+   "kind": "f",
+   "note": "QWidget; +0x60 tool; BuildUI 0x1802b2730; selection events -> 0x1802b35a0"
+  },
+  {
+   "addr": "0x1802b2730",
+   "name": "CQToolVertexSelectionUI::BuildUI",
+   "kind": "f",
+   "note": "CQHotkeyTable (300 high, Key column 100), Merge group, buttons, Display"
+  },
+  {
+   "addr": "0x1802b33b0",
+   "name": "CQToolVertexSelectionUI::FillHotkeyTable",
+   "kind": "f",
+   "note": "13 rows GrowSelection..MoveToFurthestVertex"
+  },
+  {
+   "addr": "0x1802b3640",
+   "name": "CQToolVertexSelectionUI::SyncFromTool",
+   "kind": "f",
+   "note": "range combo = tool+0x4b8, distance = tool+0x4bc, distance enabled iff range == 2"
+  },
+  {
+   "addr": "0x1802b35a0",
+   "name": "CQToolVertexSelectionUI::UpdateFromSelection",
+   "kind": "f",
+   "note": "enables by vertex count (0x18089f3d0)"
+  },
+  {
+   "addr": "0x180292670",
+   "name": "CQToolNavMeshPolyclipUI::CQToolNavMeshPolyclipUI",
+   "kind": "f",
+   "note": "QGroupBox 'Nav Mesh Editing'; EventMapLoadStateChanged_t -> 0x180294d00"
+  },
+  {
+   "addr": "0x180292be0",
+   "name": "CQToolNavMeshPolyclipUI::BuildUI",
+   "kind": "f",
+   "note": "status, 4 command buttons, Generation Settings, Draw Settings, Debug draw, Generation stats, Debug Stages"
+  },
+  {
+   "addr": "0x180292ad0",
+   "name": "CQToolNavMeshPolyclipUI::AddCommandButton",
+   "kind": "f",
+   "note": "QToolButton + CQBindableCommandAction(tool, textMode 2)"
+  },
+  {
+   "addr": "0x180294d00",
+   "name": "CQToolNavMeshPolyclipUI::Update",
+   "kind": "f",
+   "note": "enables Create Markup Object when the tool has a session; syncs draw checkboxes"
+  },
+  {
+   "addr": "0x180295170",
+   "name": "CQToolNavMeshPolyclipUI::ShowStepParams",
+   "kind": "f",
+   "note": "hides +0x130, shows +0x130[step combo (+0xb8) data] [I name]"
+  },
+  {
+   "addr": "0x181308720",
+   "name": "CQStatusWidget::CQStatusWidget",
+   "kind": "f",
+   "note": "HBox: 18x18 icon QLabel (+0x30) + text QLabel (+0x38)"
+  },
+  {
+   "addr": "0x180281840",
+   "name": "CQToolFaceBevelUI::BuildUI",
+   "kind": "f",
+   "note": "Extrude:/Inset: sliders, Each Face, hotkey table (AdjustExtrude, AdjustInset, Finish, Cancel, ToggleSnapping) [strings]"
+  },
+  {
+   "addr": "0x18027b290",
+   "name": "CQToolEdgeCutUI::BuildUI",
+   "kind": "f",
+   "note": "hotkey table (CutEdge, ToggleLoopCut, AlignedSnap, ...), Uniform Offset / Selection only options [strings]"
+  },
+  {
+   "addr": "0x1802d6730",
+   "name": "CToolBlock::CreateToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf14: reparents and shows the persistent CQToolBlockUI (tool+0x2a0)"
+  },
+  {
+   "addr": "0x1802d32e0",
+   "name": "CToolBlock::Init",
+   "kind": "f",
+   "note": "vf9: creates CQToolBlockUI (0x18026cf10) into tool+0x2a0"
+  },
+  {
+   "addr": "0x1802d6150",
+   "name": "CToolBlock::UpdateGeometryTypeForActiveMaterial",
+   "kind": "f",
+   "note": "overlay material (0x1809eb130): Geometry Type forced to 0 (quad) and disabled, status 'Active material is an overlay...' level 2; otherwise enabled"
+  },
+  {
+   "addr": "0x18026cf10",
+   "name": "CQToolBlockUI::CQToolBlockUI",
+   "kind": "f",
+   "note": "status widget, 'Geometry Type:' combo (quad/block/cylinder/spike/sphere, default 1), 'Orient to the 2D view plane direction.' checkbox, per-type option widgets"
+  },
+  {
+   "addr": "0x18026d5a0",
+   "name": "CQToolBlockUI::CreateGeometryOptions",
+   "kind": "f",
+   "note": "(type): types 2/3/4 get 'Number of sides:' + QLineEdit '16' (ui+0xa0/+0xa8/+0xb0); types 0/1 none"
+  },
+  {
+   "addr": "0x18026dc40",
+   "name": "CQToolBlockUI::UpdateTool",
+   "kind": "f",
+   "note": "slot: shows the current type's option widget, tool+0x29a = (type == quad), rebuilds the pending block"
+  },
+  {
+   "addr": "0x180082140",
+   "name": "CQToolBlockUI::qt_metacall",
+   "kind": "f",
+   "note": "slot 0 UpdateTool; slot 1 OrientPrimitivesChanged(int): 0x1824c94f3 = (state == 2)"
+  },
+  {
+   "addr": "0x1824c94f3",
+   "name": "g_bBlockOrientPrimitivesToView",
+   "kind": "l",
+   "note": "bool, BSS (default false), set by the Orient checkbox"
+  },
+  {
+   "addr": "0x181308900",
+   "name": "CQStatusWidget::SetStatus",
+   "kind": "f",
+   "note": "(text, level): style sheets and icon come from the level table 0x1821ff040 (stride 0x20)"
+  },
+  {
+   "addr": "0x180327010",
+   "name": "CToolEntity::Init",
+   "kind": "f",
+   "note": "vf9: creates CQToolEntityUI (0x18027ece0) into tool+0x170"
+  },
+  {
+   "addr": "0x18027ece0",
+   "name": "CQToolEntityUI::CQToolEntityUI",
+   "kind": "f",
+   "note": "'Entity Class:' CQEntityClassComboBox (mask 1), 'Random Yaw' checkbox, entity-group layout; listens to EventGameConfigChange_t / EventDefaultEntityChange_t"
+  },
+  {
+   "addr": "0x18027f420",
+   "name": "CQToolEntityUI::RebuildEntityGroups",
+   "kind": "f",
+   "note": "one hidden CQStylizedGroupBoxControllable per game-data entity group, expanded from the group's flag"
+  },
+  {
+   "addr": "0x18027f680",
+   "name": "CQToolEntityUI::RebuildEntityButtons",
+   "kind": "f",
+   "note": "classes with entity_tool_name + entity_tool_group, sorted by entity_tool_sortname; QPushButton labelled entity_tool_name, tooltip entity_tool_tip; shows the group"
+  },
+  {
+   "addr": "0x18027f3d0",
+   "name": "CQToolEntityUI::OnGameConfigChange",
+   "kind": "f",
+   "note": "combo Populate(0) + RebuildEntityButtons"
+  },
+  {
+   "addr": "0x18027f400",
+   "name": "CQToolEntityUI::OnDefaultEntityChange",
+   "kind": "f",
+   "note": "combo Populate(1)"
+  },
+  {
+   "addr": "0x180084910",
+   "name": "CQToolEntityUI::qt_metacall",
+   "kind": "f",
+   "note": "slot 1 OnEntityButtonPressed(QString): findText + setCurrentIndex"
+  },
+  {
+   "addr": "0x180280000",
+   "name": "CQToolEntityUI::SortEntityButtons",
+   "kind": "f",
+   "note": "insertion sort of {class, sortname} by byte-wise strcmp"
+  },
+  {
+   "addr": "0x1801b9830",
+   "name": "CQEntityClassComboBox::Populate",
+   "kind": "f",
+   "note": "(bSelectDefault): recent list + sorted g_pGameData classes filtered by the type mask (+0x70); 1 selects a HammerSettings default entity, 0 keeps the current class"
+  },
+  {
+   "addr": "0x18026ebb0",
+   "name": "CQToolClipperUI::CQToolClipperUI",
+   "kind": "f",
+   "note": "CQHotkeyTable (7 rows) + 'Keep Mode' group (Front/Back/Both tool buttons) + 'Cap new surfaces'"
+  },
+  {
+   "addr": "0x18026f1f0",
+   "name": "CQToolClipperUI::SetControlsEnabled",
+   "kind": "f",
+   "note": "Keep buttons + caps checkbox"
+  },
+  {
+   "addr": "0x180082600",
+   "name": "CQToolClipperUI::qt_static_metacall",
+   "kind": "f",
+   "note": "0 UpdateClipModeFromUI (undo 'Set Clip Mode'), 1 cycle keep mode, 2 refresh, 3 SetCreateCaps (undo 'Toggle create caps')"
+  },
+  {
+   "addr": "0x181e22560",
+   "name": "g_ClipperKeepModeNames",
+   "kind": "l",
+   "note": "char*[3]: Front, Back, Both"
+  },
+  {
+   "addr": "0x1802e3cf0",
+   "name": "CToolClipper::CreateToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf14: new CQToolClipperUI into tool+0x1a0, controls enabled iff tool+0x17c < 2"
+  },
+  {
+   "addr": "0x1802e3dc0",
+   "name": "CToolClipper::DestroyToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf15: tool+0x1a0 = 0"
+  },
+  {
+   "addr": "0x1802e0e80",
+   "name": "CToolClipper::OnReselected",
+   "kind": "f",
+   "note": "vf25: checks the next Keep Mode button (mod 3) when clip type < 2"
+  },
+  {
+   "addr": "0x1802dffe0",
+   "name": "CToolClipperState::CaptureSelection",
+   "kind": "f",
+   "note": "name inferred; sets clip type state+0x2c (= tool+0x17c): -1, 0 object, 1 face, 2 edge selection set"
+  },
+  {
+   "addr": "0x18035a0c0",
+   "name": "CToolPath::CreateToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf14: CQToolPathUI QGroupBox 'Path Tool' into tool+0x3b0"
+  },
+  {
+   "addr": "0x18035a280",
+   "name": "CToolPath::DestroyToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf15"
+  },
+  {
+   "addr": "0x18029f500",
+   "name": "CQToolPathUI::Build",
+   "kind": "f",
+   "note": "'Path Type:' CQEntityClassComboBox (mask 0x14) + CQHotkeyTable row AdjustRadiusScale 'Mouse Drag'"
+  },
+  {
+   "addr": "0x180087910",
+   "name": "CQToolPathUI::qt_metacall",
+   "kind": "f",
+   "note": "OnPathTypeChanged(QString): tool+0x3c0 = class"
+  },
+  {
+   "addr": "0x18035df30",
+   "name": "CToolPhysics::CreateToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf14: CQToolPhysicsUI QGroupBox 'Physics Simulation' into tool+0x408"
+  },
+  {
+   "addr": "0x18035e0b0",
+   "name": "CToolPhysics::DestroyToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf15"
+  },
+  {
+   "addr": "0x18029fa60",
+   "name": "CQToolPhysicsUI::Build",
+   "kind": "f",
+   "note": "status, Start/Stop, Snapshot, Reset To Bind Pose, 'Set Initial Pose' grid (Animation/Frame/Reapply), Place Pin, 'Workplane defines gravity'"
+  },
+  {
+   "addr": "0x1802a0c50",
+   "name": "CQToolPhysicsUI::Update",
+   "kind": "f",
+   "note": "status text, Start/Stop label, enable states, animation list"
+  },
+  {
+   "addr": "0x1802a05b0",
+   "name": "CQToolPhysicsUI::UpdateFrameSlider",
+   "kind": "f",
+   "note": "frame slider range 0..frames-1, disabled for <bind-pose>"
+  },
+  {
+   "addr": "0x1802a07a0",
+   "name": "CQToolPhysicsUI::OnAnimationChanged",
+   "kind": "f",
+   "note": "undo 'Select Pose Animation'"
+  },
+  {
+   "addr": "0x1802a0460",
+   "name": "CQToolPhysicsUI::OnFrameChanged",
+   "kind": "f",
+   "note": "applies the pose (name inferred)"
+  },
+  {
+   "addr": "0x1802a0800",
+   "name": "CQToolPhysicsUI::OnReapply",
+   "kind": "f",
+   "note": "undo 'Re-apply Pose'"
+  },
+  {
+   "addr": "0x1802a0860",
+   "name": "CQToolPhysicsUI::OnFrameSliderPressed",
+   "kind": "f",
+   "note": "undo 'Setting Pose' (name inferred)"
+  },
+  {
+   "addr": "0x18130b180",
+   "name": "CQBindableCommandPushButton::CQBindableCommandPushButton",
+   "kind": "f",
+   "note": "(parent, target, cmdHash, label, textMode): QPushButton driven by a CQBindableCommandAction"
+  },
+  {
+   "addr": "0x1803bbf30",
+   "name": "CToolTextureProjection::Init",
+   "kind": "f",
+   "note": "vf9: gizmo (+0x108) and the persistent CQToolTextureProjectionUI (+0x148)"
+  },
+  {
+   "addr": "0x1803bc1d0",
+   "name": "CToolTextureProjection::CreateToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf14: QVBoxLayout(parent); reparent + show +0x148"
+  },
+  {
+   "addr": "0x1803bc270",
+   "name": "CToolTextureProjection::DestroyToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf15: setParent(0), hide +0x148"
+  },
+  {
+   "addr": "0x1802aecb0",
+   "name": "CQToolTextureProjectionUI::Build",
+   "kind": "f",
+   "note": "5 command buttons, Projection: combo, Axis Mapping, Settings, Mapping groups"
+  },
+  {
+   "addr": "0x1802afe30",
+   "name": "CQToolTextureProjectionUI::AddCommandButton",
+   "kind": "f",
+   "note": "(ui, hash, label, layout): QToolButton + CQBindableCommandAction textMode 2 on ui+0x30"
+  },
+  {
+   "addr": "0x1802aff40",
+   "name": "CQToolTextureProjectionUI::UpdateFromTool",
+   "kind": "f",
+   "note": "slot 0: controls from tool+0x2fc..+0x324; Size/Offset enabled when Manual; repeats 0 = World"
+  },
+  {
+   "addr": "0x1802b04f0",
+   "name": "CQToolTextureProjectionUI::OnSizeOffsetChanged",
+   "kind": "f",
+   "note": "slot 1: Size -> tool+0x31c..0x324, Offset -> tool+0x310..0x318, then 0x1803bc740(tool,0)"
+  },
+  {
+   "addr": "0x180088800",
+   "name": "CQToolTextureProjectionUI::qt_static_metacall",
+   "kind": "f",
+   "note": "slot 2 UpdateToolOperationFromUI writes +0x300/+0x304/+0x308/+0x30c; slot 3 SetAutoSettings(bool)"
+  },
+  {
+   "addr": "0x1802b0690",
+   "name": "CQVector3Editor::CQVector3Editor",
+   "kind": "f",
+   "note": "3 line edits with red / darkGreen / blue 4px strips"
+  },
+  {
+   "addr": "0x181e2be00",
+   "name": "g_TextureProjectionModeNames",
+   "kind": "l",
+   "note": "char*[2]: Plane, Cylinder"
+  },
+  {
+   "addr": "0x1802b0ba0",
+   "name": "CQToolThickenUI::Build",
+   "kind": "f",
+   "note": "Thickness: slider, From Center, hotkey table AdjustThickness/ToggleFromCenter/Finish/Cancel/ToggleSnapping"
+  },
+  {
+   "addr": "0x1802ea120",
+   "name": "CToolMeshDisplacement::CreateToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf14: new CQToolMeshDisplacementUI -> tool+0x1128, build, update, stretch"
+  },
+  {
+   "addr": "0x1802ea2d0",
+   "name": "CToolMeshDisplacement::DestroyToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf15: clears tool+0x1128 when its parent is the panel"
+  },
+  {
+   "addr": "0x18026f340",
+   "name": "CQToolMeshDisplacementUI::Build",
+   "kind": "f",
+   "note": "Displacement tool mode buttons, Sculpt, Brush, Apply Displacement To, Highlight Selected Objects"
+  },
+  {
+   "addr": "0x180270d00",
+   "name": "CQToolMeshDisplacementUI::UpdateFromTool",
+   "kind": "f",
+   "note": "per-mode values; Flatten mode/Update Plane enabled for mode 1, Strength unless mode 4, Offset for modes 3/6/7"
+  },
+  {
+   "addr": "0x180270b10",
+   "name": "CQToolMeshDisplacementUI::SyncModeButtons",
+   "kind": "f",
+   "note": "checks the button whose table mode id == tool+0xf8"
+  },
+  {
+   "addr": "0x180270710",
+   "name": "CQToolMeshDisplacementUI::UpdateFalloff",
+   "kind": "f",
+   "note": "In/Out Weight/Slope from per-mode +0x11c..+0x128, Preset from +0x12c, redraws the curve image"
+  },
+  {
+   "addr": "0x1802705f0",
+   "name": "CQToolMeshDisplacementUI::BlockSignals",
+   "kind": "f",
+   "note": "(ui, bool) blockSignals on the sculpt controls"
+  },
+  {
+   "addr": "0x182280230",
+   "name": "g_MeshDisplacementModeButtons",
+   "kind": "l",
+   "note": "9 x 0x28 {hash, label, icon, checkable, modeId @+0x1c, featureMask @+0x20}; 8 built, Paint Terrain (mask 4) never"
+  },
+  {
+   "addr": "0x181e33dd0",
+   "name": "g_MeshDisplacementFalloffPresets",
+   "kind": "l",
+   "note": "5 x 0x34 {name[32], id, 4 floats}: Smooth, Linear, Sharp, Round, Hard"
+  },
+  {
+   "addr": "0x1801f89c0",
+   "name": "ToolUI_AddLabeledFloatSlider",
+   "kind": "f",
+   "note": "(label, layout, labelWidth): QLabel + CQSliderLineEditFloat"
+  },
+  {
+   "addr": "0x1801f86b0",
+   "name": "ToolUI_AddLabeledCombo",
+   "kind": "f",
+   "note": "(label, layout, labelWidth): QLabel + QComboBox"
+  },
+  {
+   "addr": "0x1801f8830",
+   "name": "ToolUI_AddLabeledCheckBox",
+   "kind": "f",
+   "note": "(label, layout, labelWidth): QLabel + text-less QCheckBox (NoFocus)"
+  },
+  {
+   "addr": "0x1801f8330",
+   "name": "ToolUI_AddLabeledDoubleSpin",
+   "kind": "f",
+   "note": "(label, layout, ?, min, max): QLabel + CQSpinBoxDouble"
+  },
+  {
+   "addr": "0x1801f8510",
+   "name": "ToolUI_AddLabeledSpinBox",
+   "kind": "f",
+   "note": "QLabel + QSpinBox with min/max/step"
+  },
+  {
+   "addr": "0x181326160",
+   "name": "CQSliderLineEditFloat::CQSliderLineEditFloat",
+   "kind": "f",
+   "note": "+0x30 min, +0x34 max, +0x38 (init 1.0; set by 0x181326530)"
+  },
+  {
+   "addr": "0x181326b40",
+   "name": "CQSliderLineEditFloat::SetMinimum",
+   "kind": "f",
+   "note": "writes +0x30"
+  },
+  {
+   "addr": "0x181326ae0",
+   "name": "CQSliderLineEditFloat::SetMaximum",
+   "kind": "f",
+   "note": "writes +0x34"
+  },
+  {
+   "addr": "0x18033d090",
+   "name": "CToolMeshProjection::CreateToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf14: new CQToolMeshProjectionUI 'Project Mesh' -> tool+0x1a8, build, update from tool+0x138"
+  },
+  {
+   "addr": "0x18033d1e0",
+   "name": "CToolMeshProjection::DestroyToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf15: clears tool+0x1a8 when its parent is the panel"
+  },
+  {
+   "addr": "0x1802908b0",
+   "name": "CQToolMeshProjectionUI::Build",
+   "kind": "f",
+   "note": "4 offset sliders, Direction:, Hit Backfaces:, hotkey table UpdateProjection/Finish/Cancel"
+  },
+  {
+   "addr": "0x1802906d0",
+   "name": "CQToolMeshProjectionUI::AddSlider",
+   "kind": "f",
+   "note": "(label, tooltip, min, max, layout): 80px right-aligned QLabel with tooltip + CQSliderLineEditFloat"
+  },
+  {
+   "addr": "0x180292060",
+   "name": "CQToolMeshProjectionUI::UpdateFromSettings",
+   "kind": "f",
+   "note": "(ui, tool+0x138 settings): sliders, Hit Backfaces, Direction by findData"
+  },
+  {
+   "addr": "0x18227b7c0",
+   "name": "g_MeshProjectionDirectionModes",
+   "kind": "l",
+   "note": "4 x 0x20 {int id; char* name @+0x10}: View Direction, Surface Normal, Worldspace Down, Object Space Down"
+  },
+  {
+   "addr": "0x1802cbd50",
+   "name": "CToolAssetSpray::CreateToolPropertiesPanel",
+   "kind": "f",
+   "note": "vf14: layout -> tool+0x168, parent -> tool+0x160, new CQAssetSprayUI -> tool+0x128 (vf15 nullsub)"
+  },
+  {
+   "addr": "0x1802ccb20",
+   "name": "CToolAssetSpray::GetBrush",
+   "kind": "f",
+   "note": "doc -> 0x180885630 -> 0x18092d800; the brush the spray UI edits [name I]"
+  },
+  {
+   "addr": "0x18026b820",
+   "name": "CQAssetSprayUI::CQAssetSprayUI",
+   "kind": "f",
+   "note": "QGroupBox 'Asset Sprayer'; +0x38 CQAssetSprayCommonUI, then Rebuild"
+  },
+  {
+   "addr": "0x18026b960",
+   "name": "CQAssetSprayUI::Rebuild",
+   "kind": "f",
+   "note": "refresh common UI; recreate CQSprayedAssetsListUI (+0x40) and CQSprayedAssetPreviewUI (+0x48)"
+  },
+  {
+   "addr": "0x180266fd0",
+   "name": "CQAssetSprayCommonUI::CQAssetSprayCommonUI",
+   "kind": "f",
+   "note": "Reproject All, Select Sprayed Objects, presets row, Spray group, Erase group"
+  },
+  {
+   "addr": "0x180267e30",
+   "name": "CQAssetSprayCommonUI::UpdateFromBrush",
+   "kind": "f",
+   "note": "slider values and checkboxes from the brush"
+  },
+  {
+   "addr": "0x180080a80",
+   "name": "CQAssetSprayCommonUI::qt_static_metacall",
+   "kind": "f",
+   "note": "labels 'Count Min: %d', 'Count Max: %d', 'Spacing: %.2f', 'Brush Radius: %.2f', '%d%%'; preset load/save"
+  },
+  {
+   "addr": "0x18026adb0",
+   "name": "CQSprayedAssetsListUI::Rebuild",
+   "kind": "f",
+   "note": "scroll area, one CQSprayedAssetElementUI per brush element + placeholder"
+  },
+  {
+   "addr": "0x180268980",
+   "name": "CQSprayedAssetElementUI::CQSprayedAssetElementUI",
+   "kind": "f",
+   "note": "(this, parent, element, list, bPlaceholder): per-element sliders, Master Up, Up Influence, Disabled label"
+  },
+  {
+   "addr": "0x18026b250",
+   "name": "CQSprayedAssetPreviewUI::CQSprayedAssetPreviewUI",
+   "kind": "f",
+   "note": "QGroupBox 'preview', max height 300, tool scene preview"
+  },
+  {
+   "addr": "0x1813397c0",
+   "name": "CQSlider::CQSlider",
+   "kind": "f",
+   "note": "+0x40 min, +0x48 max (doubles)"
+  },
+  {
+   "addr": "0x18133d4d0",
+   "name": "CQSlider::SetValue",
+   "kind": "f",
+   "note": "(slider, int, bool) [name I]"
+  },
+  {
+   "addr": "0x1802984a0",
+   "name": "CQPaintToolUI::CQPaintToolUI",
+   "kind": "f",
+   "note": "Paint tool panel: remap box, Paint On, Visualization, Painting (+ per-mode sub-panels), error/unsupported labels"
+  },
+  {
+   "addr": "0x180299da0",
+   "name": "CQPaintToolUI::UpdateFromSettings",
+   "kind": "f",
+   "note": "(ui, settings=tool+0x254, bForceMaterial): material/combos, radio texts 'Selected Objects (%d)'..., checkboxes; Remove Paint Data enabled iff limit<2"
+  },
+  {
+   "addr": "0x18029a750",
+   "name": "CQPaintToolUI::RebuildPaintModes",
+   "kind": "f",
+   "note": "reads the active material's vertex-paint attrs, fills Paint Mode (Color/Alpha/Detail Density/Blend/Height Offset), shows Painting group vs unsupported/error labels"
+  },
+  {
+   "addr": "0x18029a410",
+   "name": "CQPaintToolUI::ShowPaintModePanel",
+   "kind": "f",
+   "note": "(mode): hides all sub-panels, shows ui+0x48+mode*8, syncs the combo"
+  },
+  {
+   "addr": "0x18029a6e0",
+   "name": "CQPaintToolUI::CyclePaintMode",
+   "kind": "f",
+   "note": "(bForward): Paint Mode combo index +-1 mod count"
+  },
+  {
+   "addr": "0x18029a390",
+   "name": "CQPaintToolUI::OnIgnoreRemap",
+   "kind": "f",
+   "note": "Ignore pressed: tool+0x251=1, hides message and Ignore"
+  },
+  {
+   "addr": "0x180295cf0",
+   "name": "CQBaseMaterialPaintParameters::CQBaseMaterialPaintParameters",
+   "kind": "f",
+   "note": "base ctor of the paint-mode sub-panels"
+  },
+  {
+   "addr": "0x180295e60",
+   "name": "CQBaseMaterialPaintParameters::AddBrushControls",
+   "kind": "f",
+   "note": "Radius 10..1000 / Strength 0..1 / Hardness 0..1 rows; label tooltips from ScaleBrush/AdjustHardness bindings"
+  },
+  {
+   "addr": "0x180296530",
+   "name": "CQBaseMaterialPaintParameters::AddNoiseGroup",
+   "kind": "f",
+   "note": "'Noise' group: Noise Type, Brush Relative, Seed, Octaves, Intensity, Scale, preview"
+  },
+  {
+   "addr": "0x180297310",
+   "name": "CQBaseMaterialPaintParameters::AddAmbientOcclusionGroup",
+   "kind": "f",
+   "note": "'Bake Ambient Occlusion' group + BakeAmbientOcclusion button"
+  },
+  {
+   "addr": "0x180297e20",
+   "name": "CQBaseMaterialPaintParameters::ApplyBrushSettings",
+   "kind": "f",
+   "note": "pushes a per-mode settings block (radius, strength, hardness, noise, AO) into the widgets"
+  },
+  {
+   "addr": "0x18029b9d0",
+   "name": "CQToolPaintingUI_Color::CQToolPaintingUI_Color",
+   "kind": "f",
+   "note": "'Color Painting' group, Color: swatch"
+  },
+  {
+   "addr": "0x18029bda0",
+   "name": "CQToolPaintingUI_Color::UpdateFromSettings",
+   "kind": "f",
+   "note": "vf48; block settings+0x8, color settings+0x48"
+  },
+  {
+   "addr": "0x18029bfb0",
+   "name": "CQToolPaintingUI_Alpha::CQToolPaintingUI_Alpha",
+   "kind": "f",
+   "note": "'Alpha Painting' group, Alpha Value: 0..1"
+  },
+  {
+   "addr": "0x18029c300",
+   "name": "CQToolPaintingUI_Alpha::UpdateFromSettings",
+   "kind": "f",
+   "note": "vf48; block settings+0x58, value settings+0xa4"
+  },
+  {
+   "addr": "0x18029c340",
+   "name": "CQToolPaintingUI_Value::CQToolPaintingUI_Value",
+   "kind": "f",
+   "note": "'Detail Density' group, Value: 0..1 (base of CQToolPaintingUI_DetailDensity)"
+  },
+  {
+   "addr": "0x18029c600",
+   "name": "CQToolPaintingUI_Value::UpdateFromSettings",
+   "kind": "f",
+   "note": "vf48; block settings+0x1b0, value settings+0x1f0"
+  },
+  {
+   "addr": "0x18029c680",
+   "name": "CQToolPaintingUI_Heightoffset::CQToolPaintingUI_Heightoffset",
+   "kind": "f",
+   "note": "'Height Offset' group, Allow lowering heights, 4 layer previews"
+  },
+  {
+   "addr": "0x18029cff0",
+   "name": "CQToolPaintingUI_Heightoffset::SetMaterial",
+   "kind": "f",
+   "note": "vf45: layer i visible iff i<layerCount and heightblend mask bit"
+  },
+  {
+   "addr": "0x18029d3b0",
+   "name": "CQToolPaintingUI_Heightoffset::UpdateFromSettings",
+   "kind": "f",
+   "note": "vf48; block settings+0x168"
+  },
+  {
+   "addr": "0x18029d870",
+   "name": "CQToolPaintingUI_Multiblend::CQToolPaintingUI_Multiblend",
+   "kind": "f",
+   "note": "Blend mode: brush rows, 5 channel rows (checkbox, 0..255 slider, 50x50 preview), AO group"
+  },
+  {
+   "addr": "0x18029e4c0",
+   "name": "CQToolPaintingUI_Multiblend::SetMaterial",
+   "kind": "f",
+   "note": "vf45: channel row visibility/labels from layer count, BGRA order and extra layers (Wetness)"
+  },
+  {
+   "addr": "0x18029f020",
+   "name": "CQToolPaintingUI_Multiblend::UpdateFromSettings",
+   "kind": "f",
+   "note": "vf48"
+  },
+  {
+   "addr": "0x18029d780",
+   "name": "PaintUI_CreateHLine",
+   "kind": "f",
+   "note": "QFrame HLine/Sunken with darker foreground"
+  },
+  {
+   "addr": "0x180347c70",
+   "name": "CToolPaintingSettings::CToolPaintingSettings",
+   "kind": "f",
+   "note": "tool+0x254 defaults: limit=1, mode=-1, radius 200, strength 1, hardness .5, limit-to-material 1"
+  },
+  {
+   "addr": "0x180353060",
+   "name": "CToolPainting::RefreshActiveMaterial",
+   "kind": "f",
+   "note": "(bForce): keeps paint mode if offered else Blend/HeightOffset > Color > Alpha > Detail Density; refreshes UI"
+  },
+  {
+   "addr": "0x180352db0",
+   "name": "CToolPainting::OnFrame",
+   "kind": "f",
+   "note": "vf29: shows the remap box when painted models changed"
+  },
+  {
+   "addr": "0x18034ae00",
+   "name": "CToolPainting::RebuildPaintTargets",
+   "kind": "f",
+   "note": "collects CPaintTargetModel/CPaintTargetSmartProp from the selection per limit mode"
+  },
+  {
+   "addr": "0x1803499e0",
+   "name": "CToolPainting::CToolPainting",
+   "kind": "f",
+   "note": "ctor"
+  },
+  {
+   "addr": "0x1813399e0",
+   "name": "CQSliderInt::CQSliderInt",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x181e296f0",
+   "name": "g_PaintHeightLayerLabels",
+   "kind": "l",
+   "note": "'Layer 1'..'Layer 4'"
+  },
+  {
+   "addr": "0x181e29bd0",
+   "name": "g_PaintBlendChannelLabels",
+   "kind": "l",
+   "note": "2x5: RGBA and BGRA channel labels"
+  },
+  {
+   "addr": "0x182217f80",
+   "name": "g_PaintDetailDensityAttrHashes",
+   "kind": "l",
+   "note": "4 x {hash, idx} material string attrs that enable Detail Density"
+  }
+ ]
+}

@@ -1,0 +1,1030 @@
+{
+ "functions": [
+  {
+   "addr": "0x1800d9050",
+   "name": "CQBuildMapDialog::ShowSingleton",
+   "kind": "f",
+   "note": "[decompiled] Cmd_BuildMap (0x180124b50) target: allocates the 0x150-byte dialog once into g_pBuildMapDialog (0x18677b188) via ctor 0x1800d9110, binds the active session when +0x138 is null, then hide/show/raise/setFocus"
+  },
+  {
+   "addr": "0x1800d9110",
+   "name": "CQBuildMapDialog::CQBuildMapDialog",
+   "kind": "f",
+   "note": "[decompiled] ctor called from ShowSingleton with the 0x150 allocation; references 'Build Map', 'valve\\hammermapbuild\\game' (temp dir subpath), 'Build vis', 'Build physics', 'Build LOD', 'Grid Nav', 'Console Commands', 'Command Line', 'Update()' timer; widget vector +0xa0 order: preset, world(+0x40), lighting(+0x50), physics(+0x58), vis(+0x60), lod(+0x68), gridnav(+0x70), nav(+0x78), steam audio(+0x90), internal(+0x80), build actions(+0x88); fills preset+0xa0..+0xe8 and applies the stored preset inline"
+  },
+  {
+   "addr": "0x1800db750",
+   "name": "CQBuildMapDialog::SetSession",
+   "kind": "f",
+   "note": "[inferred] called with the session (ShowSingleton; PrepareBuild when the active session changed); strings 'Build Map ', 'untitled.', 'vmap' (window title from the map name)"
+  },
+  {
+   "addr": "0x1800db950",
+   "name": "CQBuildMapDialog::CreateButtons",
+   "kind": "f",
+   "note": "[inferred] strings 'Build'/'1Build()', 'Run ( Skip Build )'/'1RunWithoutBuild()', 'Abort'/'1Abort()', 'Close'"
+  },
+  {
+   "addr": "0x1800dc450",
+   "name": "CQBuildMapDialog::UpdateCommandLine",
+   "kind": "f",
+   "note": "[decompiled] builds '\"<EXECUTABLE_PATH>/resourcecompiler.exe\" -threads N -fshallow -maxtextureres 256 -quiet -html -unbufferedio -i \"<vmap>\"', ' -noassert ' unless IsDebuggerPresent, -changelist when auto-checkout, then every builder widget's vf47 AppendCommandLine; only if one returned true: -noasync_shaders / -retail (Hammer's own command line), -breakpad, ' -nop4 -outroot \"<temp>\\<+0x128>\"'; otherwise the line is purged. Stored at +0x118 and shown in the Command Line label"
+  },
+  {
+   "addr": "0x1800dda10",
+   "name": "CQBuildMapDialog::Build",
+   "kind": "f",
+   "note": "[decompiled] 'Different map!' prompt, GPU ray tracing check when the lighting widget (+0x50) exists, 'Start build: ' log, PrepareBuild (0x1800de280), then VProcessUtils002 vf 0x68(cmdline, 0x11, 0) -> process at +0x138, starts the poll QTimer (+0x108); 'Failed to find resource compiler'; an empty command line gives 'Compile skipped.' then LoadMapInEngine"
+  },
+  {
+   "addr": "0x1800dccb0",
+   "name": "CQBuildMapDialog::OnUpdateTimer",
+   "kind": "f",
+   "note": "[decompiled] timer slot: process vf 0x40 IsComplete, vf 0x60 stdout pipe -> vf 0x18 read, appended to +0x140, HTML inserted up to the last '<br/>' (resourcecompiler -html), 'Building %dh:%02dm:%02ds %s' spinner; on exit vf 0x70 exit code: 0 -> OnCompileSucceeded, else 'Failed - Exit Code %d'; with no process and +0x14c set it polls 'Still waiting for VPK to be unmounted'"
+  },
+  {
+   "addr": "0x1800de280",
+   "name": "CQBuildMapDialog::PrepareBuild",
+   "kind": "f",
+   "note": "[decompiled] map must be under CONTENT ('The file must be saved under the game content directory...'), saves the dirty map, required-entity check 0x1800ddf80, optional map check, creates the temp map dir, CopyInPreviousBuild, ReduceGpuMemory when Baked Lighting is enabled and ticked"
+  },
+  {
+   "addr": "0x1800ddf80",
+   "name": "CQBuildMapDialog::CheckRequiredEntities",
+   "kind": "f",
+   "note": "[inferred] called first in PrepareBuild; strings 'The following required entities are missing:', the 'basic_entities' prefab hint and 'Continue with build anyway' are in this range"
+  },
+  {
+   "addr": "0x1800de930",
+   "name": "CQBuildMapDialog::CopyInPreviousBuild",
+   "kind": "f",
+   "note": "[decompiled] 'Hammer: Attempting incremental build.', copies <game>/maps/<map>.vpk into the temp outroot (p4 checkout via VP4003 vf 0x118), 'Previous build not found. Performing full build.', READ ONLY and copy failures"
+  },
+  {
+   "addr": "0x1800df460",
+   "name": "CQBuildMapDialog::OnCompileSucceeded",
+   "kind": "f",
+   "note": "[decompiled] if the game vpk is in use: 'Unmounting vpk in order to write map to game dir.', sends 'disconnect' (or 'map_enable_portrait_worlds 0') through ToolService_001 vf 0xb8, sets +0x14c and restarts the timer; else CopyOutCompiledMap"
+  },
+  {
+   "addr": "0x1800df640",
+   "name": "CQBuildMapDialog::CopyOutCompiledMap",
+   "kind": "f",
+   "note": "[decompiled] ResourceSystem vf 0x70 twice, 'Hammer: Copying compiled map to game directory.', temp vpk -> game dir (p4 aware), 'Failed - Couldn't copy VPK file to GAME dir', then LoadMapInEngine (call at 0x1800dfefd)"
+  },
+  {
+   "addr": "0x1800dd3d0",
+   "name": "CQBuildMapDialog::LogEndBuild",
+   "kind": "f",
+   "note": "[decompiled] 'End build: <date>, elapsed time %dh:%02dm:%02ds.%03dms'"
+  },
+  {
+   "addr": "0x1800dd600",
+   "name": "CQBuildMapDialog::ReduceGpuMemory",
+   "kind": "f",
+   "note": "[decompiled] 'Reducing GPU Memory Consumption' progress: RenderDeviceMgr vf 0x108 usage/budget, RenderDevice vf 0x520(2) evicts, loops up to 10 s until usage < 2x budget ('GPU Memory Usage: %s Budget: %s'), sets +0x14d so RenderDevice vf 0x528(2) restores after the build"
+  },
+  {
+   "addr": "0x1800dc260",
+   "name": "CQBuildMapDialog::SetStatus",
+   "kind": "f",
+   "note": "[inferred] (text, QColor) status line; used for 'Failed to find resource compiler', 'Compile skipped.', 'Building ...', 'Failed - Exit Code %d'"
+  },
+  {
+   "addr": "0x1800e14f0",
+   "name": "CQBuildMapDialog::ShouldLoadInEngine",
+   "kind": "f",
+   "note": "[inferred] gates LoadMapInEngine after 'Compile skipped.' (Run ( Skip Build ))"
+  },
+  {
+   "addr": "0x1800e15a0",
+   "name": "CQBuildMapDialog::LoadMapInEngine",
+   "kind": "f",
+   "note": "[decompiled] unless the terrain item test is on: 'Hammer: Loading map in engine.', pre-load commands (0x1800e0390), the map command (0x1800dfff0) through ToolService_001 vf 0xb8, 'Bring engine to front' -> Plat_SetActiveWindow(EngineServiceMgr vf 0x90), post-load commands (0x1800e0570) queued on the session (+0x228 vector)"
+  },
+  {
+   "addr": "0x1800dfff0",
+   "name": "CQBuildMapDialog::BuildMapCommand",
+   "kind": "f",
+   "note": "[decompiled] 'map <name>' when the vmap has no addon under CONTENTROOT, else '<AddonMapCommand> [<addon>] <name>' (gameinfo Hammer/AddonMapCommand; the addon is left out when AddonMapCommandIsAddonImplied); 'map_enable_portrait_worlds 1 ; ' first for portrait-world maps"
+  },
+  {
+   "addr": "0x1800e0570",
+   "name": "CQBuildMapDialog::BuildPostLoadCommands",
+   "kind": "f",
+   "note": "[decompiled] 'buildcubemaps' (Build cubemaps on load), 'buildsparseshadowtree', 'minimap_create', plus the Console Commands box split on ';'"
+  },
+  {
+   "addr": "0x1800e0390",
+   "name": "CQBuildMapDialog::BuildPreLoadCommands",
+   "kind": "f",
+   "note": "[inferred] string 'dota_add_map_override ' (Dota-only pre-map commands); called first in LoadMapInEngine"
+  },
+  {
+   "addr": "0x1800e1ab0",
+   "name": "CQBuildMapDialog::GetGameVpkPath",
+   "kind": "f",
+   "note": "[inferred] string 'GAMEROOT'; its result is probed with filesystem vf 0x2d8 (in use) before copy-out"
+  },
+  {
+   "addr": "0x1800e1eb0",
+   "name": "CQBuildMapDialog::CreateTempMapDir",
+   "kind": "f",
+   "note": "[inferred] 'Unable to determine content search path for map %s.', 'unknown_mod', 'The temp map directory ... could not be created'"
+  },
+  {
+   "addr": "0x1800d7790",
+   "name": "CQBakedLightingBuilderWidget::CheckGpuRaytracingSupport",
+   "kind": "f",
+   "note": "[decompiled] when 'GPU Lightmap Baking' is ticked and RenderHardwareConfig vf 0x120 says no: writes check_raytracing_support.vrad3 ('gpu_init','exit 0') and runs 'vrad3.exe -script check_raytracing_support.vrad3 -vulkan -gpuraytracing'; failure shows a warning box"
+  },
+  {
+   "addr": "0x1800d3c20",
+   "name": "Vrad3Script_InitSearchPath",
+   "kind": "f",
+   "note": "[inferred] strings '_vrad3', 'Vrad3_Init_SearchPath', 'VRAD3_PATH', DEFAULT_WRITE_PATH"
+  },
+  {
+   "addr": "0x1800d3f30",
+   "name": "Vrad3Script_WriteFile",
+   "kind": "f",
+   "note": "[inferred] (CUtlBuffer, name) under VRAD3_PATH; 'Failed to write %s'"
+  },
+  {
+   "addr": "0x1800d3fb0",
+   "name": "Vrad3Script_FormatCommandLine",
+   "kind": "f",
+   "note": "[inferred] appends ' -emaildumps_to', ' -testmode -emaildumps', ' -emaildumps_subject_extra', ' %s'"
+  },
+  {
+   "addr": "0x1800d43f0",
+   "name": "Vrad3Script_Run",
+   "kind": "f",
+   "note": "[inferred] runs the formatted vrad3 command (VRAD3_PATH search path); returns success"
+  },
+  {
+   "addr": "0x1800d6740",
+   "name": "CQWorldRendererBuilderWidget::AppendCommandLine",
+   "kind": "f",
+   "note": "[decompiled] vf47: Build world -> ' -entities' (Entities Only) else ' -world'; deformables feature -> ' -deformables forced|none'; Pre-Settle unticked -> ' -nosettle'; ' -tileMeshBaseGeometry'; ' -debugvisgeo'; Surface Effects ticked + Rebake -> ' -rebake_surfacegraph', unticked -> ' -skipauxfiles'"
+  },
+  {
+   "addr": "0x1800d7220",
+   "name": "CQBakedLightingBuilderWidget::AppendCommandLine",
+   "kind": "f",
+   "note": "[decompiled] vf47: unticked -> ' -nolightmaps' (returns false); else ' -bakelighting -lightmapMaxResolution <combo> -lightmapVRadQuality 0|1|2', ' -lightmapDeterministicCharts', Noise Removal unticked -> ' -lightmapDisableFiltering', ' -disableLightingCalculations', compression index > 0 -> ' -lightmapCompressionDisabled', ' -vrad3LargeBlockSize' unless on a customer machine without -vrad3largeblocksize"
+  },
+  {
+   "addr": "0x1800d7ab0",
+   "name": "CQPhysicsBuilderWidget::AppendCommandLine",
+   "kind": "f",
+   "note": "[decompiled] vf47: ' -phys' when enabled and ticked"
+  },
+  {
+   "addr": "0x1800d7b30",
+   "name": "CQVisBuilderWidget::AppendCommandLine",
+   "kind": "f",
+   "note": "[decompiled] vf47: ' -vis' when ticked"
+  },
+  {
+   "addr": "0x1800d7b90",
+   "name": "CQLodBuilderWidget::AppendCommandLine",
+   "kind": "f",
+   "note": "[inferred] vf47 slot, string ' -lod'"
+  },
+  {
+   "addr": "0x1800d7bf0",
+   "name": "CQGridNavBuilderWidget::AppendCommandLine",
+   "kind": "f",
+   "note": "[decompiled] vf47: ' -gridnav' when ticked"
+  },
+  {
+   "addr": "0x1800d7e60",
+   "name": "CQNavBuilderWidget::AppendCommandLine",
+   "kind": "f",
+   "note": "[decompiled] vf47: ' -nav' (+ ' -navdbg' with 'Save debug stages to file') when enabled and ticked"
+  },
+  {
+   "addr": "0x1800e2970",
+   "name": "CQSteamAudioBuilderWidget::AppendCommandLine",
+   "kind": "f",
+   "note": "[decompiled] vf47: ' -sareverb -sareverb_threads N', ' -sapaths -sareverb_threads N', ' -sacustomdata -sacustomdata_threads N', ' -sabakestrictmode', ' -steamaudio_gpu' (Hammer's own command line); true when anything was added"
+  },
+  {
+   "addr": "0x1800e32c0",
+   "name": "HammerBuild_RunMapCheck",
+   "kind": "f",
+   "note": "[inferred] 'Checking map for problems', 'Map check found %i errors and %i warnings'; called from PrepareBuild when check-for-problems is on"
+  },
+  {
+   "addr": "0x18097cb80",
+   "name": "HammerGameSettings_LoadFromGameInfo",
+   "kind": "f",
+   "note": "[decompiled] gameinfo 'Hammer' section merged with scripts/hammerinfo.txt: DefaultTextureScale, DefaultSolidEntity, AddonMapCommand (+0x870), AddonMapCommandIsAddonImplied (+0x974), BakeOnlyCubemaps (+0x9cc), SteamAudioEnabled (+0x9c6), BuildWorldSurfaceEffects (+0x9c5), UsesBakedLightingPerVertex (+0x9ae)"
+  },
+  {
+   "addr": "0x1808478b0",
+   "name": "HammerSettings_GetGameSettings",
+   "kind": "f",
+   "note": "[decompiled] returns &g_HammerSettings + 0x3b8 (the game settings block BuildMapCommand reads)"
+  },
+  {
+   "addr": "0x18097c250",
+   "name": "HammerGameSettings_GetAddonMapCommand",
+   "kind": "f",
+   "note": "[decompiled] returns this + 0x870"
+  },
+  {
+   "addr": "0x18097c260",
+   "name": "HammerGameSettings_IsAddonMapCommandAddonImplied",
+   "kind": "f",
+   "note": "[decompiled] returns byte this + 0x974"
+  },
+  {
+   "addr": "0x180143e70",
+   "name": "HammerBake_BakePreviewLighting",
+   "kind": "f",
+   "note": "[decompiled] needs RenderDevice vf 0x620 ('Must run with -gpuraytracing to bake preview lighting.'); creates a 0x1ac0 CMapView for the ray tracing world, 'Compute Baked Shadow Slots' (CComputeBakedShadowAssignment), 'Add Geometry to Build' into the Vrad3_001 vf 0x60 builder (SceneSystem world 'Preview Lighting Build World'), retries until the build fits"
+  },
+  {
+   "addr": "0x1808a7450",
+   "name": "HammerBake_WriteBakeResourcesPackage",
+   "kind": "f",
+   "note": "[decompiled] writes the map's bake resources into a CPackedStore (vpk) beside the vmap, p4 add/edit via 0x18149be20 / 0x18149b7c0; 'Failed to write %s'"
+  },
+  {
+   "addr": "0x1800aa9c0",
+   "name": "HammerBake_BakeCubemapsAndDistanceFields",
+   "kind": "f",
+   "note": "[decompiled] when the convar at 0x1824ccbd0+0x58 is on: collects env_cubemap-like nodes (all or the selection) and calls Step_CreatingDistanceField"
+  },
+  {
+   "addr": "0x1807d4160",
+   "name": "HammerBake_CompileResourceSync",
+   "kind": "f",
+   "note": "[decompiled] 'resourcecompiler -nop4 -vulkan -i <file>' (+ -retail) with DISABLE_VK_LAYER_VALVE_steam_fossilize_1 set, VProcessUtils002 vf 0x78 (run and wait); called from Step_CompilingCubeMaps"
+  },
+  {
+   "addr": "0x1807d43d0",
+   "name": "HammerBake_CompileResourcesSync",
+   "kind": "f",
+   "note": "[decompiled] same as 0x1807d4160 for a list of files; called by Step_CreatingDistanceField and Step_BuildingVertexLightingKDTree"
+  },
+  {
+   "addr": "0x180144c70",
+   "name": "HammerBake_CleanupUnusedBakeResourcesForClasses",
+   "kind": "f",
+   "note": "[decompiled] 'Must save map to disk before cleaning up bake resources.'; per class list and texture key ('cubemaptexture' / 'lightprobetexture')"
+  },
+  {
+   "addr": "0x1801458d0",
+   "name": "CHammerEditorSession::CleanupUnusedBakeResources",
+   "kind": "f",
+   "note": "[decompiled] stall-monitor scope 'CleanupUnusedBakeResources'; env_cubemap* / env_combined_light_probe_volume -> cubemaptexture, env_light_probe_volume* / func_combined_light_probe_volume -> lightprobetexture; runs after every bake"
+  },
+  {
+   "addr": "0x180d6d2e0",
+   "name": "EmbreeScene_Init",
+   "kind": "f",
+   "note": "[decompiled] rtcNewDevice(0) ('Embree failed to initialize!'), rtcSetDeviceErrorFunction, rtcNewScene"
+  },
+  {
+   "addr": "0x180c852a0",
+   "name": "DistanceField_BuildEmbree",
+   "kind": "f",
+   "note": "[decompiled] called from 0x1800a7680 (the distance field step); sets up the embree scene, then the per-cell sampler 0x180c859d0"
+  },
+  {
+   "addr": "0x180c859d0",
+   "name": "DistanceField_SampleCellsStratified",
+   "kind": "f",
+   "note": "[decompiled] per grid cell 7x7 stratified cosine-hemisphere rays (CUniformRandomStream) through rtcIntersect1 / rtcPointQuery"
+  },
+  {
+   "addr": "0x180173d60",
+   "name": "CMapView::SetupRenderLayers",
+   "kind": "f",
+   "note": "[decompiled] 11.4 KB; layers SelectionStencil, PrefabSelectionStencil, SelectionOutline, HighlightOverlayLayer, BackBufferBlit, Wireframe Opaque/Translucent/Decal, TraceRays, GpuCullToolsSelection, scratchcolor/scratchdepth"
+  },
+  {
+   "addr": "0x180184810",
+   "name": "CMapViewMgr::RenderView",
+   "kind": "f",
+   "note": "[decompiled] per view, every paint (PaintView 0x180183990 / RenderViewToTexture / cubemap capture): WaitForRenderingToComplete, viewport font, tool-scene dirty update, BeginRenderingViews, main SceneView + layer groups, Screen Space View, SetupRenderLayers, readback/MSAA, FinishRenderingViews, Wait, EventRenderingFinished_t. Not a one-time pipeline build (manual_00_resolved still says CreateViewRenderPipeline)"
+  },
+  {
+   "addr": "0x180183a70",
+   "name": "CMapViewMgr::RenderCubemapToTexture",
+   "kind": "f",
+   "note": "[inferred] resizes the target (faces x size), mip loop size /= 2; strings 'buildcubemaps_scratch.vtex', 'BuildCubemaps Copy'"
+  },
+  {
+   "addr": "0x18016f600",
+   "name": "CMapView::PickObjectsAtPoint",
+   "kind": "f",
+   "note": "[decompiled] vf13: samples a (2r-1) neighbourhood (FUN_18016efb0 per pixel), builds the pick query 0x181429dc0 and resolves it to map nodes"
+  },
+  {
+   "addr": "0x18016fc20",
+   "name": "CMapView::PickObjectAtPoint",
+   "kind": "f",
+   "note": "[decompiled] vf14: calls vf13 and returns the first 0xd0-byte hit"
+  },
+  {
+   "addr": "0x18016e4f0",
+   "name": "CMapView::GetViewProperty",
+   "kind": "f",
+   "note": "[decompiled] vf15: fourcc keys 'tagvis' and 'viewport' (render mode / overlays)"
+  },
+  {
+   "addr": "0x1807d0940",
+   "name": "CRtxSampledRenderer::Render",
+   "kind": "f",
+   "note": "[decompiled] vf0: rebuilds the ray trace world when dirty (builder vf8 per geometry, vf 0x60, vf 0x18), 'Ray trace world build failed; skipping rendering', then 0x1807cf1e0"
+  },
+  {
+   "addr": "0x1807cf1e0",
+   "name": "CRtxSampledRenderer::RenderSamples",
+   "kind": "f",
+   "note": "[inferred] 5.9 KB body called by Render after a successful world build"
+  },
+  {
+   "addr": "0x18143dd40",
+   "name": "ToolMaterials_GetTable",
+   "kind": "f",
+   "note": "[decompiled] static table of tool materials: wireframe_vertex_color, fill_vertex_color, selection_overlay(_nocull), handle_* (+ translucent), grid.vmat"
+  },
+  {
+   "addr": "0x1814453c0",
+   "name": "ToolsRenderLayer_GetHash",
+   "kind": "f",
+   "note": "[decompiled] MurmurHash2 of the Tools_Unlit_PreOverlay / Overlay0-3 / ScreenSpace / ScreenSpace_Overlay layer names, indexed lookup"
+  },
+  {
+   "addr": "0x181444750",
+   "name": "CToolScene::UpdateDirtySceneObjects",
+   "kind": "f",
+   "note": "[decompiled] marks the dirty list, runs the CParallelProcessor<CRenderableBinding> job 'UpdateDirtySceneObjects' (0x181443d50) over the bindings unless the single-thread flag (+0xe0) is set"
+  },
+  {
+   "addr": "0x181442fd0",
+   "name": "CToolScene::CreateSceneLayers",
+   "kind": "f",
+   "note": "[decompiled] SceneSystem layer groups '%s SceneWorld AllViews', 'AllViewsDirectLight', 'AllViewsIndirectLight', 'AllViewsParticles'"
+  },
+  {
+   "addr": "0x18145ad80",
+   "name": "CToolScene::RenderToScratchTargets",
+   "kind": "f",
+   "note": "[decompiled] SceneUtils_001 vf 0xd0(0x785be7a7) pipeline lookup, SceneSystem vf 0x260 targets, 'scratchColor' / 'scratchDepth'"
+  },
+  {
+   "addr": "0x180070fc0",
+   "name": "Tools_LoadModelBlocking",
+   "kind": "f",
+   "note": "[decompiled] accepts .vmdl / .vmdl_c else 'models/dev/error.vmdl' ('Trying to load model data from a non-model resource'), ResourceSystem vf 0xb0 manifest 'LoadCompiledMeshes', vf 0x278 find/register, vf 200 wait"
+  },
+  {
+   "addr": "0x1809eac50",
+   "name": "MaterialFindOrBlockingLoad",
+   "kind": "f",
+   "note": "[decompiled] ResourceSystem013 vf 0x140(name, 'MaterialFindOrBlockingLoad') after a 'vmat' type check; handle refcount at +0x20, ResourceHandleUtils vf 0x10 release"
+  },
+  {
+   "addr": "0x181449f10",
+   "name": "CToolTextureCache::OnAssetFilesChanged",
+   "kind": "f",
+   "note": "[inferred] IAssetFileListener vf0: FNV-1a(path) mixed hash per changed asset -> invalidates the entry (0x181449a60)"
+  },
+  {
+   "addr": "0x181451de0",
+   "name": "CToolSceneGrid::~CToolSceneGrid",
+   "kind": "f",
+   "note": "[decompiled] deleting dtor: SceneSystem vf 0x80 deletes the grid scene object (+0xa0), base dtor 0x181462790, size 0xa8"
+  },
+  {
+   "addr": "0x1807ce5b0",
+   "name": "CRtxSampledRenderer::~CRtxSampledRenderer",
+   "kind": "f",
+   "note": "[decompiled] deleting dtor, size 0x4f0"
+  },
+  {
+   "addr": "0x180052e80",
+   "name": "ConVarInit_hammer_bake_light_bake_cubemaps",
+   "kind": "f",
+   "note": "[inferred] sole code user of the convar name"
+  },
+  {
+   "addr": "0x180052f30",
+   "name": "ConVarInit_hammer_bake_light_bake_light_probe_volumes",
+   "kind": "f",
+   "note": "[inferred] sole code user of the convar name"
+  },
+  {
+   "addr": "0x180052fe0",
+   "name": "ConVarInit_hammer_bake_light_bake_vertex_lighting",
+   "kind": "f",
+   "note": "[inferred] sole code user of the convar name"
+  },
+  {
+   "addr": "0x180053400",
+   "name": "ConVarInit_hammer_bake_light_triangle_batch_size",
+   "kind": "f",
+   "note": "[inferred] sole code user of the convar name"
+  },
+  {
+   "addr": "0x18004ca70",
+   "name": "ConVarInit_hammer_test_bake_preview_lighting",
+   "kind": "f",
+   "note": "[inferred] sole code user of the name"
+  },
+  {
+   "addr": "0x18004c990",
+   "name": "ConVarInit_hammer_test_turn_on_gpu_raytracing",
+   "kind": "f",
+   "note": "[inferred] sole code user of the name"
+  },
+  {
+   "addr": "0x18006d490",
+   "name": "ConVarInit_tools_renderscenes",
+   "kind": "f",
+   "note": "[decompiled] registers 'tools_renderscenes' (0x1813faf20), atexit"
+  },
+  {
+   "addr": "0x18677b188",
+   "name": "g_pBuildMapDialog",
+   "kind": "l",
+   "note": "[decompiled] singleton read and written by CQBuildMapDialog::ShowSingleton"
+  },
+  {
+   "addr": "0x1824c9470",
+   "name": "g_HammerSettings",
+   "kind": "l",
+   "note": "[decompiled] passed to HammerSettings_GetGameSettings (+0x3b8 game settings)"
+  },
+  {
+   "addr": "0x181a3bb40",
+   "name": "g_ConnectInterfacesTable",
+   "kind": "l",
+   "note": "[decompiled] {const char* name, void** global} connect table: VProcessUtils002, ResourceSystem013, Vrad3_001, SceneSystem_002, WorldRendererMgr001, ToolService_001 ..."
+  },
+  {
+   "addr": "0x182737b88",
+   "name": "g_pProcessUtils",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'VProcessUtils002' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737c18",
+   "name": "g_pFullFileSystem",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'VFileSystem017' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737c50",
+   "name": "g_pResourceSystem",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'ResourceSystem013' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737c58",
+   "name": "g_pResourceHandleUtils",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'ResourceHandleUtils001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737c48",
+   "name": "g_pResourceCompilerSystem",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'ResourceCompilerSystem001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737ce0",
+   "name": "g_pRenderDevice",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'RenderDevice003' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737c10",
+   "name": "g_pRenderDeviceMgr",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'RenderDeviceMgr001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737cf0",
+   "name": "g_pRenderHardwareConfig",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'RenderHardwareConfig002' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737d30",
+   "name": "g_pSceneSystem",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'SceneSystem_002' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737d40",
+   "name": "g_pSceneUtils",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'SceneUtils_001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737d70",
+   "name": "g_pWorldRendererMgr",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'WorldRendererMgr001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737df0",
+   "name": "g_pVrad3",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'Vrad3_001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737e90",
+   "name": "g_pToolService",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'ToolService_001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737e60",
+   "name": "g_pEngineServiceMgr",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'EngineServiceMgr001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737ea8",
+   "name": "g_pRenderService",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'RenderService_001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737c88",
+   "name": "g_pSourceControl",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'VP4003' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737bc8",
+   "name": "g_pTestScriptMgr",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'TestScriptMgr001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737b98",
+   "name": "g_pToolSceneNodeFactory",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'ToolSceneNodeFactory_001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737d18",
+   "name": "g_pSteamAudio",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'SteamAudio001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737db8",
+   "name": "g_pVisBuilder",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'VisBuilder_001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737dc0",
+   "name": "g_pPhysicsBuilderMgr",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'PhysicsBuilderMgr001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737de0",
+   "name": "g_pNavSystem",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'NavSystem001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737db0",
+   "name": "g_pHammerMapLoader",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'HammerMapLoader001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737c28",
+   "name": "g_pAssetSystem",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'AssetSystem001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737c68",
+   "name": "g_pMaterialSystem2",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'VMaterialSystem2_001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x182737d20",
+   "name": "g_pMeshSystem",
+   "kind": "l",
+   "note": "[decompiled] interface pointer filled from 'MeshSystem001' (connect table g_HammerAppSystemInterfaces 0x181a3bb40)"
+  },
+  {
+   "addr": "0x1800d5070",
+   "name": "CQMapBuildPresetWidget::CQMapBuildPresetWidget",
+   "kind": "f",
+   "note": "[decompiled] one checkable QToolButton per g_BuildPresetTable row (text/tooltip/icon) into an exclusive QButtonGroup, skipped when HammerGameSettings_IsFeatureEnabled(row mask) fails; buttons at +0x78+8*i; index == g_iBuildMapPreset starts checked; clicked() -> slot SelectedBuildPresetChanged"
+  },
+  {
+   "addr": "0x1800d5450",
+   "name": "CQMapBuildPresetWidget::SaveSettings",
+   "kind": "f",
+   "note": "[decompiled] vf48: g_iBuildMapPreset = index of the checked button (0 if none)"
+  },
+  {
+   "addr": "0x1800d54b0",
+   "name": "CQMapBuildPresetWidget::ApplySelectedPreset",
+   "kind": "f",
+   "note": "[decompiled] preset -> builder states via vf46(checked, silent=1) and the world/lighting/actions setters; collapses the Settings group unless dialog+0x110, Custom (4) expands it and changes nothing; table in BUILD_RENDER.md 1.2.1"
+  },
+  {
+   "addr": "0x180073280",
+   "name": "CQMapBuildPresetWidget::qt_metacall",
+   "kind": "f",
+   "note": "[decompiled] slot 0 SelectedBuildPresetChanged = ApplySelectedPreset + CQBuildMapDialog::OnSettingsChanged"
+  },
+  {
+   "addr": "0x1800d59f0",
+   "name": "CQMapBuildPresetWidget::OnEntitiesOnlyChanged",
+   "kind": "f",
+   "note": "[decompiled] lambda on World 'Entities Only' stateChanged: when checked, Nav (preset+0xd8) vf46(false, silent) then OnSettingsChanged"
+  },
+  {
+   "addr": "0x18227aef0",
+   "name": "g_BuildPresetTable",
+   "kind": "l",
+   "note": "[decompiled] 5 x {text, tooltip, icon, int featureMask} (0x20 each): Full 0x1, Fast 0x800, Final 0x800, Only Entities 0x1, Custom 0x1"
+  },
+  {
+   "addr": "0x1824c97d8",
+   "name": "g_iBuildMapPreset",
+   "kind": "l",
+   "note": "[decompiled] selected preset index; .bss, written only by CQMapBuildPresetWidget::SaveSettings, read by its ctor -> 0 (Full) in a fresh process"
+  },
+  {
+   "addr": "0x1800d4b80",
+   "name": "CQMapBuilderWidget::AddCheckBox",
+   "kind": "f",
+   "note": "[disasm] tr(label) QCheckBox, setChecked(initial), stateChanged -> dialog MapBuilderSettingsChanged(), added to the widget layout"
+  },
+  {
+   "addr": "0x1800d4d70",
+   "name": "CQMapBuilderWidget::AddComboBox",
+   "kind": "f",
+   "note": "[disasm] labelled QComboBox (optional item table), currentIndexChanged -> dialog MapBuilderSettingsChanged()"
+  },
+  {
+   "addr": "0x1800d5a50",
+   "name": "CQWorldRendererBuilderWidget::CQWorldRendererBuilderWidget",
+   "kind": "f",
+   "note": "[decompiled] +0x80 Build world, +0x88 Entities Only, +0x90 Pre-Settle, +0x98 Surface Effects, +0xa0 Rebake, +0xa8 tile mesh and +0xb0 Debug Vis Geometry (non-customer only), +0xb8 Deformables; deformables feature (mask 8) off -> +0xb8/+0x98/+0xa0 setVisible(false)"
+  },
+  {
+   "addr": "0x1800d6070",
+   "name": "CQWorldRendererBuilderWidget::SetBuilderEnabled",
+   "kind": "f",
+   "note": "[decompiled] vf46(checked, silent): Build world = checked, tile-mesh box cleared, UpdateEnabledState; signals blocked when silent"
+  },
+  {
+   "addr": "0x1800d6250",
+   "name": "CQWorldRendererBuilderWidget::SetEntitiesOnly",
+   "kind": "f",
+   "note": "[disasm] +0x88 setChecked(arg), signals blocked"
+  },
+  {
+   "addr": "0x1800d6390",
+   "name": "CQWorldRendererBuilderWidget::CheckDeformables",
+   "kind": "f",
+   "note": "[disasm] +0xb8 setChecked(true), signals blocked"
+  },
+  {
+   "addr": "0x1800d64c0",
+   "name": "CQWorldRendererBuilderWidget::CheckPreSettle",
+   "kind": "f",
+   "note": "[disasm] +0x90 setChecked(true), signals blocked"
+  },
+  {
+   "addr": "0x1800d65f0",
+   "name": "CQWorldRendererBuilderWidget::SetSurfaceEffects",
+   "kind": "f",
+   "note": "[disasm] +0x98 setChecked(arg), signals blocked, then UpdateEnabledState"
+  },
+  {
+   "addr": "0x1800d6980",
+   "name": "CQWorldRendererBuilderWidget::UpdateEnabledState",
+   "kind": "f",
+   "note": "[disasm] children enabled = Build world ticked; Rebake also needs Surface Effects ticked"
+  },
+  {
+   "addr": "0x1800d6890",
+   "name": "CQWorldRendererBuilderWidget::SaveSettings",
+   "kind": "f",
+   "note": "[disasm] vf48: Build world, Entities Only, Pre-Settle, Surface Effects, Rebake, tile mesh, debug vis, deformables -> statics 0x1824c97b0.."
+  },
+  {
+   "addr": "0x1800733b0",
+   "name": "CQWorldRendererBuilderWidget::qt_metacall",
+   "kind": "f",
+   "note": "[decompiled] slot SettingsChanged: preset Custom button (+0x98) setChecked(true), UpdateEnabledState"
+  },
+  {
+   "addr": "0x1800d6a60",
+   "name": "CQBakedLightingBuilderWidget::CQBakedLightingBuilderWidget",
+   "kind": "f",
+   "note": "[decompiled] +0x80 Generate Lightmaps, +0x98 Resolution combo (8192,4096,2048,1024,512; text = data), +0x88 Quality (Fast/Standard/Final), +0x90 Compression (Enabled/Disabled), +0xc0 Noise Removal (always ticked at creation), +0xc8 Disable lighting calculations, +0xb8 Deterministic Charting (non-customer only)"
+  },
+  {
+   "addr": "0x1800d70c0",
+   "name": "CQBakedLightingBuilderWidget::SetBuilderEnabled",
+   "kind": "f",
+   "note": "[decompiled] vf46(checked, silent): Generate Lightmaps = checked, UpdateEnabledState"
+  },
+  {
+   "addr": "0x1800d74d0",
+   "name": "CQBakedLightingBuilderWidget::SetQualityIndex",
+   "kind": "f",
+   "note": "[disasm] +0x88 setCurrentIndex(arg), signals blocked"
+  },
+  {
+   "addr": "0x1800d7610",
+   "name": "CQBakedLightingBuilderWidget::SetMaxResolution",
+   "kind": "f",
+   "note": "[disasm] +0x98 findData(QVariant(arg), Qt::UserRole) -> setCurrentIndex when found, signals blocked"
+  },
+  {
+   "addr": "0x1800d7980",
+   "name": "CQBakedLightingBuilderWidget::UpdateEnabledState",
+   "kind": "f",
+   "note": "[disasm] all child controls enabled = Generate Lightmaps ticked"
+  },
+  {
+   "addr": "0x1800734f0",
+   "name": "CQBakedLightingBuilderWidget::qt_metacall",
+   "kind": "f",
+   "note": "[decompiled] slots 0-2 (Enabled/Resolution/Quality changed): preset Custom button setChecked(true); 0 and 1 also UpdateEnabledState"
+  },
+  {
+   "addr": "0x1800d7a50",
+   "name": "CQMapBuilderWidget::SetBuilderEnabled",
+   "kind": "f",
+   "note": "[disasm] vf46 shared by Physics/Vis/LOD/GridNav/Nav: +0x80 setChecked(checked), signals blocked when silent (r8b)"
+  },
+  {
+   "addr": "0x1800d7b10",
+   "name": "CQPhysicsBuilderWidget::SaveSettings",
+   "kind": "f",
+   "note": "[disasm] vf48: +0x80 checked -> 0x1824c97c4"
+  },
+  {
+   "addr": "0x180073620",
+   "name": "CQPhysicsBuilderWidget::qt_metacall",
+   "kind": "f",
+   "note": "[decompiled] slots 0-2 -> preset Custom button setChecked(true)"
+  },
+  {
+   "addr": "0x180073740",
+   "name": "CQVisBuilderWidget::qt_metacall",
+   "kind": "f",
+   "note": "[decompiled] shared by Vis/LOD/GridNav/Nav: slot 0 -> preset Custom button setChecked(true)"
+  },
+  {
+   "addr": "0x1800d7c50",
+   "name": "CQNavBuilderWidget::CQNavBuilderWidget",
+   "kind": "f",
+   "note": "[disasm] vtable 0x181de4b78, 'Build nav'; dialog+0x78"
+  },
+  {
+   "addr": "0x1800e2290",
+   "name": "CQSteamAudioBuilderWidget::CQSteamAudioBuilderWidget",
+   "kind": "f",
+   "note": "[decompiled] +0x90 Bake Reverb, +0x98 Bake Paths, +0xa0 Bake Custom Data, +0xa8 Strict Bake Mode, +0xc0 Threads spin (1..128, default GetCPUInformation()+4 u16 >> 1), +0xb0 Settings button"
+  },
+  {
+   "addr": "0x1800e28a0",
+   "name": "CQSteamAudioBuilderWidget::SetBuilderEnabled",
+   "kind": "f",
+   "note": "[decompiled] vf46: Reverb, Paths and Custom Data all = checked (Strict untouched)"
+  },
+  {
+   "addr": "0x180073de0",
+   "name": "CQSteamAudioBuilderWidget::qt_metacall",
+   "kind": "f",
+   "note": "[decompiled] slot 0 -> preset Custom button; slot 1 opens the Steam Audio settings tab"
+  },
+  {
+   "addr": "0x1800d7fe0",
+   "name": "CQBuildActionsWidget::CQBuildActionsWidget",
+   "kind": "f",
+   "note": "[decompiled] +0x80 Check map for problems, +0x88 Load in engine after building, +0x90 Build cubemaps on load (builder 6 only), +0x98 Create minimap on load (feature 0xc4), +0xa8 Set camera position, +0xa0 Bring engine to front"
+  },
+  {
+   "addr": "0x1800d83f0",
+   "name": "CQBuildActionsWidget::SetBuildCubemapsOnLoad",
+   "kind": "f",
+   "note": "[decompiled] +0x90 setChecked(arg), signals blocked"
+  },
+  {
+   "addr": "0x1800dc320",
+   "name": "CQBuildMapDialog::OnSettingsChanged",
+   "kind": "f",
+   "note": "[decompiled] slot MapBuilderSettingsChanged: UpdateCommandLine FIRST, then Entities Only -> disable Lighting/Physics/Vis/LOD/SteamAudio, GridNav vf46(!e, not silent); BuildActions enable; map-check panel visibility; console preview; buttons"
+  },
+  {
+   "addr": "0x1800dc8d0",
+   "name": "CQBuildMapDialog::UpdateConsoleCommandsPreview",
+   "kind": "f",
+   "note": "[decompiled] 'Console Commands' label (+0xb8): pre-load lines, map command, post-load lines, when loading in engine"
+  },
+  {
+   "addr": "0x1800dc170",
+   "name": "CQBuildMapDialog::UpdateButtons",
+   "kind": "f",
+   "note": "[decompiled] Build/Run/Abort enabled and default button from process +0x138"
+  },
+  {
+   "addr": "0x1800dcb40",
+   "name": "CQBuildMapDialog::KillProcess",
+   "kind": "f",
+   "note": "[disasm] IProcess vf 0x40 IsComplete else vf 0x38 terminate, stop timer, vf 0x30 release, purge log tail, restore GPU memory"
+  },
+  {
+   "addr": "0x180073fd0",
+   "name": "CQBuildMapDialog::qt_static_metacall",
+   "kind": "f",
+   "note": "[decompiled] 3 OnSettingsChanged, 4 OnUpdateTimer, 5 Build, 6/0xb LoadMapInEngine, 8 CopyInPreviousBuild, 9 OnCompileSucceeded, 10 CopyOutCompiledMap, 0xd +0x110 = settings expanded by user"
+  },
+  {
+   "addr": "0x1813082d0",
+   "name": "CQStylizedGroupBox::SetExpanded",
+   "kind": "f",
+   "note": "[disasm] toggle +0x78 = !arg, contents +0x70 setVisible(arg), 0x181304130(arg)"
+  },
+  {
+   "addr": "0x18097d790",
+   "name": "HammerGameSettings_IsFeatureEnabled",
+   "kind": "f",
+   "note": "[disasm] mask bit0 -> true; game id = gs+0x994; id>1 and bit (id+9) -> false; mask&0x1ff -> bit id; else true"
+  },
+  {
+   "addr": "0x18097cb70",
+   "name": "HammerGameSettings_IsBuilderEnabled",
+   "kind": "f",
+   "note": "[decompiled] byte gs+0x998+n; filled at 0x18097d4e3 from gameinfo ResourceCompiler/DefaultMapBuilders keys world phys vis lod gridnav nav bakedlighting sareverb sapaths sacustomdata (n 0..9), default table 0x18177bcb8"
+  },
+  {
+   "addr": "0x18097c8d0",
+   "name": "HammerGameSettings_IsSteamAudioEnabled",
+   "kind": "f",
+   "note": "[disasm] byte gs+0x9c6 (gameinfo Hammer/SteamAudioEnabled)"
+  },
+  {
+   "addr": "0x18177bc00",
+   "name": "g_GameFeatureSetNames",
+   "kind": "l",
+   "note": "[disasm] GameFeatureSet names, 20 bytes each: Generic, Generic Internal, Dota, HalfLife, Left4Dead, RPG, Citadel, CounterStrike, Tf -> gs+0x994"
+  },
+  {
+   "addr": "0x1801496c0",
+   "name": "CHammerEditorSession::Cmd_LoadMapInEngine",
+   "kind": "f",
+   "note": "[disasm] jmp 0x180149110; bound with a bool by 0x180151570: LoadMapInEngine false, ReloadMapInEngine true (the bindings name ReorientCameraToWorld_etc is wrong; that command is 0x18014c7f0)"
+  },
+  {
+   "addr": "0x180149110",
+   "name": "CHammerEditorSession::LoadMapInEngine",
+   "kind": "f",
+   "note": "[decompiled] (bReload) needs Source2EngineToServer001; maps\\<name>.vpk must exist in GAME; !bReload and already loaded -> nothing; else ToolService vf 0x108()->vf 0x48(name, 0), SetEngineMapState(1)"
+  },
+  {
+   "addr": "0x180148d10",
+   "name": "CHammerEditorSession::GetEngineMapName",
+   "kind": "f",
+   "note": "[decompiled] CONTENT-relative vmap path (or a document override node), extension stripped, backslashes, lowercased, text after the first 'maps\\'"
+  },
+  {
+   "addr": "0x180149050",
+   "name": "CHammerEditorSession::IsMapLoadedInEngine",
+   "kind": "f",
+   "note": "[decompiled] state +0x240 == 2 and ToolService vf 0xc0 (engine map) stricmp GetEngineMapName"
+  },
+  {
+   "addr": "0x180149370",
+   "name": "CHammerEditorSession::SetEngineMapState",
+   "kind": "f",
+   "note": "[decompiled] +0x240: 0 none, 1 loading, 2 loaded, 3 other map; invalidates views, gameui_activate on 2 when enabled, notifies listeners"
+  },
+  {
+   "addr": "0x180151570",
+   "name": "CBindTargetDescriptor_SetExecuteWithBool",
+   "kind": "f",
+   "note": "[disasm] stores {pmf, bool} in the command's +0x180 execute slot"
+  },
+  {
+   "addr": "0x182737e40",
+   "name": "g_pSource2EngineToServer",
+   "kind": "l",
+   "note": "[disasm] Source2EngineToServer001 (connect table)"
+  },
+  {
+   "addr": "0x18021ed50",
+   "name": "CAsyncP4FileInfo::CAsyncP4FileInfo",
+   "kind": "f",
+   "note": "[decompiled] 'p4 fstat -Op %s' via VProcessUtils vf 0x68 flags 0x15 (separate stderr)"
+  },
+  {
+   "addr": "0x18021f700",
+   "name": "CAsyncP4OpBase::Poll",
+   "kind": "f",
+   "note": "[decompiled] IProcess vf 0x40 IsComplete, vf 0x60 stdout / vf 0x68 stderr read, vf 0x70 exit code, vf 0x30 release"
+  },
+  {
+   "addr": "0x1802bf950",
+   "name": "SteamAudio_GenerateProbesInVolume",
+   "kind": "f",
+   "note": "[decompiled] selected CSteamAudioProbeGenerationVolume: scene desc 0x1802bf820 -> SteamAudio001 vf 0x70 scene -> scene vf 0x30(volume box, spacing/height, out positions, out values) -> one probe entity per point (undo 'Generate probes'); scene released vf 0x90"
+  },
+  {
+   "addr": "0x1802bf820",
+   "name": "SteamAudio_BuildSceneDesc",
+   "kind": "f",
+   "note": "[decompiled] collects world geometry (0x1802bf540) and fills the SteamAudio scene description (0x180b0b2e0); used by generate, export OBJ and preview"
+  },
+  {
+   "addr": "0x18014ed70",
+   "name": "CHammerEditorSession::Cmd_SteamAudioCreateProbeGenerationVolume",
+   "kind": "f",
+   "note": "[decompiled] creates the volume entity centred on the world bounds, undo 'Create probe generation volume'"
+  },
+  {
+   "addr": "0x18014ef50",
+   "name": "CHammerEditorSession::Cmd_SteamAudioCreateProbeExclusionVolume",
+   "kind": "f",
+   "note": "[decompiled] creates an exclusion volume entity, undo 'Create probe exclusion volume'"
+  },
+  {
+   "addr": "0x1802bfd90",
+   "name": "SteamAudio_PromptObjExportPath",
+   "kind": "f",
+   "note": "[inferred] called by Cmd_SteamAudioExportSceneAsOBJ with the map base name, returns the QString path; not read"
+  },
+  {
+   "addr": "0x180183720",
+   "name": "CMapViewMgr::PaintViews",
+   "kind": "f",
+   "note": "[decompiled] from AppRunFrame after FrameUpdate: paints the focus view and dirty views, or every visible sized view that is 3D (+0x84 > 2) or dirty; stops after a view with +0xd6"
+  },
+  {
+   "addr": "0x1801846b0",
+   "name": "CMapViewMgr::RenderViewToTexture",
+   "kind": "f",
+   "note": "[decompiled] RenderView(readback) then RenderDevice vf 0x250 copy, present, stamp"
+  },
+  {
+   "addr": "0x180185880",
+   "name": "EventRenderingFinished_Dispatch",
+   "kind": "f",
+   "note": "[decompiled] dispatches EventRenderingFinished_t to listeners, then recursively to child dispatchers; posted at the end of RenderView 0x180185162"
+  },
+  {
+   "addr": "0x181442500",
+   "name": "ToolSceneView_UpdateDirtySceneObjects",
+   "kind": "f",
+   "note": "[decompiled] if +8 (tool scene) -> 0x1814448d0 -> CToolScene::UpdateDirtySceneObjects per binding list; called from RenderView before BeginRenderingViews"
+  },
+  {
+   "addr": "0x1814448d0",
+   "name": "CToolScene::UpdateAllDirtySceneObjects",
+   "kind": "f",
+   "note": "[inferred] calls UpdateDirtySceneObjects 0x181444750 for each binding list (8 call sites)"
+  },
+  {
+   "addr": "0x180883e70",
+   "name": "CMapDoc::FrameUpdate",
+   "kind": "f",
+   "note": "[decompiled] string 'CMapDoc::FrameUpdate(6755): '; per-frame document update incl. 'Async Simulate Particles' job; from CHammerEditorSession::FrameUpdate"
+  },
+  {
+   "addr": "0x1801834b0",
+   "name": "CMapViewMgr::UpdateBakedShadowAssignment",
+   "kind": "f",
+   "note": "[decompiled] incremental CComputeBakedShadowAssignment while the shadow setting or a baked-lighting view is active"
+  },
+  {
+   "addr": "0x1821dfdd0",
+   "name": "g_MapBuilderKeyNames",
+   "kind": "l",
+   "note": "[disasm] 10 x char[16]: world, phys, vis, lod, gridnav, nav, bakedlighting, sareverb, sapaths, sacustomdata (DefaultMapBuilders keys)"
+  },
+  {
+   "addr": "0x18177bcb8",
+   "name": "g_DefaultMapBuildersCode",
+   "kind": "l",
+   "note": "[disasm] 10 bytes 1 1 1 0 0 0 0 0 0 0: code defaults for the DefaultMapBuilders keys"
+  }
+ ]
+}

@@ -1,0 +1,1064 @@
+[
+ {
+  "class": "CToolAssetSpray",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e31eb0",
+  "slots": 59,
+  "secondary": [
+   "0x181e32118",
+   "0x181e320d0"
+  ]
+ },
+ {
+  "class": "CToolAttrHost",
+  "bases": [
+   "IToolAttrHost"
+  ],
+  "vtable": "0x181a4a908",
+  "slots": 1,
+  "secondary": []
+ },
+ {
+  "class": "CToolAttrPropertyDomain",
+  "bases": [
+   "IPropertyEditDomain"
+  ],
+  "vtable": "0x181a48ab8",
+  "slots": 33,
+  "secondary": []
+ },
+ {
+  "class": "CToolAxisObjectDesc",
+  "bases": [
+   "?$ISceneObjectDescBase@VCToolSceneAxisObject@@",
+   "ISceneObjectDesc"
+  ],
+  "vtable": "0x181a43338",
+  "slots": 24,
+  "secondary": []
+ },
+ {
+  "class": "CToolBevel",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e322b8",
+  "slots": 59,
+  "secondary": [
+   "0x181e32498",
+   "0x181e324d0"
+  ]
+ },
+ {
+  "class": "CToolBevelState",
+  "bases": [
+   "CBaseUndoable",
+   "IUndoable"
+  ],
+  "vtable": "0x181e32218",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "CToolBlock",
+  "bases": [
+   "?$CGizmoBasedTool@VCBaseTool3D@@",
+   "CBaseTool3D",
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "IGizmoListener",
+   "IGizmoSnapRules"
+  ],
+  "vtable": "0x181e32a50",
+  "slots": 63,
+  "secondary": [
+   "0x181e32c50",
+   "0x181e32c88",
+   "0x181e32998",
+   "0x181e329e0"
+  ]
+ },
+ {
+  "class": "CToolBlockState",
+  "bases": [
+   "IUndoable"
+  ],
+  "vtable": "0x181e32900",
+  "slots": 12,
+  "secondary": []
+ },
+ {
+  "class": "CToolBridge",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e33158",
+  "slots": 59,
+  "secondary": [
+   "0x181e33338",
+   "0x181e33370"
+  ]
+ },
+ {
+  "class": "CToolBridgeState",
+  "bases": [
+   "CBaseUndoable",
+   "IUndoable"
+  ],
+  "vtable": "0x181e330e8",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "CToolClipper",
+  "bases": [
+   "CBaseToolPlane",
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e33568",
+  "slots": 61,
+  "secondary": [
+   "0x181e33758",
+   "0x181e33790"
+  ]
+ },
+ {
+  "class": "CToolClipperState",
+  "bases": [
+   "CBaseUndoable",
+   "IUndoable"
+  ],
+  "vtable": "0x181e33808",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "CToolDotaTileEditor",
+  "bases": [
+   "CBaseToolTileGrid",
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e34f38",
+  "slots": 60,
+  "secondary": [
+   "0x181e35120",
+   "0x181e35158"
+  ]
+ },
+ {
+  "class": "CToolDotaTileEditorUndoableState",
+  "bases": [
+   "CBaseUndoable",
+   "IUndoable"
+  ],
+  "vtable": "0x181e34c80",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "CToolEdgeArc",
+  "bases": [
+   "CBaseToolSlider",
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e35578",
+  "slots": 62,
+  "secondary": [
+   "0x181e35770",
+   "0x181e357a8"
+  ]
+ },
+ {
+  "class": "CToolEdgeArcState",
+  "bases": [
+   "CBaseUndoable",
+   "IUndoable"
+  ],
+  "vtable": "0x181e35820",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "CToolEdgeCut",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e35c30",
+  "slots": 59,
+  "secondary": [
+   "0x181e35e40",
+   "0x181e35e78"
+  ]
+ },
+ {
+  "class": "CToolEditContextQuery_SoundPickerContext",
+  "bases": [
+   "CToolEditContextQuery_Base"
+  ],
+  "vtable": "0x181a4fae8",
+  "slots": 2,
+  "secondary": []
+ },
+ {
+  "class": "CToolEditContextQuery_String",
+  "bases": [
+   "CToolEditContextQuery_Base"
+  ],
+  "vtable": "0x181a4ea08",
+  "slots": 2,
+  "secondary": []
+ },
+ {
+  "class": "CToolEntity",
+  "bases": [
+   "CBaseTool3D",
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e36158",
+  "slots": 63,
+  "secondary": [
+   "0x181e36120",
+   "0x181e360d8"
+  ]
+ },
+ {
+  "class": "CToolFaceBevel",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e365b8",
+  "slots": 59,
+  "secondary": [
+   "0x181e36540",
+   "0x181e364f8"
+  ]
+ },
+ {
+  "class": "CToolFaceBevelState",
+  "bases": [
+   "CBaseUndoable",
+   "IUndoable"
+  ],
+  "vtable": "0x181e367c8",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "CToolFastTexture",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e36c98",
+  "slots": 59,
+  "secondary": [
+   "0x181e36ef0",
+   "0x181e36ea8"
+  ]
+ },
+ {
+  "class": "CToolFastTextureState",
+  "bases": [
+   "CBaseUndoable",
+   "IUndoable"
+  ],
+  "vtable": "0x181e36bc8",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "CToolGridObjectDesc",
+  "bases": [
+   "?$ISceneObjectDescBase@VCToolSceneGridObject@@",
+   "ISceneObjectDesc"
+  ],
+  "vtable": "0x181a40bb8",
+  "slots": 24,
+  "secondary": []
+ },
+ {
+  "class": "CToolHud",
+  "bases": [
+   "IToolHud",
+   "IProceduralLayerRenderer"
+  ],
+  "vtable": "0x181a49598",
+  "slots": 5,
+  "secondary": [
+   "0x181a495c8"
+  ]
+ },
+ {
+  "class": "CToolLocator",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e370f8",
+  "slots": 59,
+  "secondary": [
+   "0x181e370c0",
+   "0x181e37078"
+  ]
+ },
+ {
+  "class": "CToolManagerUndoableState",
+  "bases": [
+   "CBaseUndoable",
+   "IUndoable"
+  ],
+  "vtable": "0x181e37318",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "CToolMeshDisplacement",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e33b48",
+  "slots": 59,
+  "secondary": [
+   "0x181e33d28",
+   "0x181e33d60"
+  ]
+ },
+ {
+  "class": "CToolMeshProjection",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e38570",
+  "slots": 59,
+  "secondary": [
+   "0x181e38538",
+   "0x181e384f0"
+  ]
+ },
+ {
+  "class": "CToolMeshProjectionState",
+  "bases": [
+   "CBaseUndoable",
+   "IUndoable"
+  ],
+  "vtable": "0x181e387c0",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "CToolMirror",
+  "bases": [
+   "CBaseToolPlane",
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e38ac0",
+  "slots": 61,
+  "secondary": [
+   "0x181e38a88",
+   "0x181e38a40"
+  ]
+ },
+ {
+  "class": "CToolMirrorState",
+  "bases": [
+   "CBaseUndoable",
+   "IUndoable"
+  ],
+  "vtable": "0x181e38970",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "CToolModelInstance_ConfigNode",
+  "bases": [
+   "CBaseToolsModelInstance",
+   "IModelConfigPreviewHost",
+   "IAnimationHelperAnimGraphChangeLister",
+   "IModelInstanceRenderContext"
+  ],
+  "vtable": "0x181a3e6c8",
+  "slots": 48,
+  "secondary": [
+   "0x181a3e850",
+   "0x181a3e860"
+  ]
+ },
+ {
+  "class": "CToolModelInstance_MaterialAttributeTagListener",
+  "bases": [
+   "IAnimTagListener"
+  ],
+  "vtable": "0x181a3e8a8",
+  "slots": 2,
+  "secondary": []
+ },
+ {
+  "class": "CToolNavMeshPolyclip",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "INavListener",
+   "IToolBlockListener"
+  ],
+  "vtable": "0x181e392a0",
+  "slots": 59,
+  "secondary": [
+   "0x181e39268",
+   "0x181e39220",
+   "0x181e39210",
+   "0x181e391f8"
+  ]
+ },
+ {
+  "class": "CToolNavPlaceWalkable",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e37f10",
+  "slots": 59,
+  "secondary": [
+   "0x181e38138",
+   "0x181e380f0"
+  ]
+ },
+ {
+  "class": "CToolPainting",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181e39610",
+  "slots": 59,
+  "secondary": [
+   "0x181e397f0",
+   "0x181e395b0",
+   "0x181e395f8"
+  ]
+ },
+ {
+  "class": "CToolPath",
+  "bases": [
+   "CBaseSelectionTool",
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "IGizmoListener",
+   "IGizmoSnapRules"
+  ],
+  "vtable": "0x181e374c0",
+  "slots": 61,
+  "secondary": [
+   "0x181e37488",
+   "0x181e37440",
+   "0x181e373f8",
+   "0x181e373b8"
+  ]
+ },
+ {
+  "class": "CToolPhysics",
+  "bases": [
+   "CBaseSelectionTool",
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "IGizmoListener",
+   "IGizmoSnapRules"
+  ],
+  "vtable": "0x181e37ab0",
+  "slots": 61,
+  "secondary": [
+   "0x181e37a78",
+   "0x181e37a30",
+   "0x181e379e8",
+   "0x181e376b0"
+  ]
+ },
+ {
+  "class": "CToolPickEntity",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e3aba8",
+  "slots": 59,
+  "secondary": [
+   "0x181e3ad88",
+   "0x181e3adf0"
+  ]
+ },
+ {
+  "class": "CToolPivotPicker",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e3af80",
+  "slots": 59,
+  "secondary": [
+   "0x181e3b160",
+   "0x181e3af38"
+  ]
+ },
+ {
+  "class": "CToolPlaneState",
+  "bases": [
+   "CBaseUndoable",
+   "IUndoable"
+  ],
+  "vtable": "0x181de1fe8",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "CToolPolyEdgeSelection",
+  "bases": [
+   "CBaseMeshSelectionTool",
+   "?$CGizmoBasedTool@VCBaseTool@@",
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "IGizmoListener",
+   "IGizmoSnapRules"
+  ],
+  "vtable": "0x181e3b598",
+  "slots": 74,
+  "secondary": [
+   "0x181e3b7f0",
+   "0x181e3b508",
+   "0x181e3b550",
+   "0x181e3b4c8"
+  ]
+ },
+ {
+  "class": "CToolPolyFaceSelection",
+  "bases": [
+   "CBaseMeshSelectionTool",
+   "?$CGizmoBasedTool@VCBaseTool@@",
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "IGizmoListener",
+   "IGizmoSnapRules"
+  ],
+  "vtable": "0x181e3d018",
+  "slots": 74,
+  "secondary": [
+   "0x181e3d270",
+   "0x181e3cf88",
+   "0x181e3cfd0",
+   "0x181e3cf30"
+  ]
+ },
+ {
+  "class": "CToolPolyVertexSelection",
+  "bases": [
+   "CBaseMeshSelectionTool",
+   "?$CGizmoBasedTool@VCBaseTool@@",
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "IGizmoListener",
+   "IGizmoSnapRules"
+  ],
+  "vtable": "0x181e3da80",
+  "slots": 74,
+  "secondary": [
+   "0x181e3dcd8",
+   "0x181e3dd80",
+   "0x181e3ddc8",
+   "0x181e3dd40"
+  ]
+ },
+ {
+  "class": "CToolPolygon",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e3d468",
+  "slots": 59,
+  "secondary": [
+   "0x181e3d3e8",
+   "0x181e3d420"
+  ]
+ },
+ {
+  "class": "CToolScene",
+  "bases": [],
+  "vtable": "0x181a41210",
+  "slots": 1,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneAttachmentNames",
+  "bases": [
+   "CToolSceneNodeGroup",
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a43a00",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneAttachments",
+  "bases": [
+   "CToolSceneNodeGroup",
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a43ab0",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneAxis",
+  "bases": [
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a43400",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneAxisObject",
+  "bases": [
+   "CSceneObject"
+  ],
+  "vtable": "0x181a43318",
+  "slots": 3,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneCamera",
+  "bases": [
+   "CToolSceneNodeGroup",
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a41dd8",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneGrid",
+  "bases": [
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a40c80",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneGridObject",
+  "bases": [
+   "CSceneObject"
+  ],
+  "vtable": "0x181a40b98",
+  "slots": 3,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneHitBox",
+  "bases": [
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a43ef8",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneHitBoxObject",
+  "bases": [
+   "CSceneObject"
+  ],
+  "vtable": "0x181a43e10",
+  "slots": 3,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneHitBoxes",
+  "bases": [
+   "CToolSceneNodeGroup",
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a43fa0",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneJointAxes",
+  "bases": [
+   "CToolSceneNodeGroup",
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a43d68",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneJointNames",
+  "bases": [
+   "CToolSceneNodeGroup",
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a43c00",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneJointRotations",
+  "bases": [
+   "CToolSceneNodeGroup",
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a43ca8",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneLight",
+  "bases": [
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a43258",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneLightRigTypeSystem",
+  "bases": [
+   "?$CVDataFileManager@VCToolSceneLightRig@@",
+   "?$CBaseTypesafeVDataFileManager@VCToolSceneLightRig@@",
+   "CBaseVDataFileManager",
+   "IVDataResourceListener"
+  ],
+  "vtable": "0x181a416c0",
+  "slots": 9,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneMaterialPreview",
+  "bases": [
+   "CToolSceneNode",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181a40e18",
+  "slots": 17,
+  "secondary": [
+   "0x181a40ea8"
+  ]
+ },
+ {
+  "class": "CToolSceneModel",
+  "bases": [
+   "CToolSceneNodeGroup",
+   "CToolSceneNode",
+   "IToolSceneCustomTraceInfo"
+  ],
+  "vtable": "0x181a42880",
+  "slots": 19,
+  "secondary": [
+   "0x181a42920"
+  ]
+ },
+ {
+  "class": "CToolSceneModelInstance",
+  "bases": [
+   "CBaseToolsModelInstance",
+   "IModelConfigPreviewHost",
+   "IAnimationHelperAnimGraphChangeLister",
+   "IModelInstanceRenderContext",
+   "IToolRenderCallbacks"
+  ],
+  "vtable": "0x181a42690",
+  "slots": 48,
+  "secondary": [
+   "0x181a42818",
+   "0x181a42828",
+   "0x181a42848"
+  ]
+ },
+ {
+  "class": "CToolSceneNode",
+  "bases": [],
+  "vtable": "0x181a41c90",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneNodeGroup",
+  "bases": [
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a41d30",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolScenePointCloud",
+  "bases": [
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a40988",
+  "slots": 18,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneSceneObject",
+  "bases": [
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a44188",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneSkeleton",
+  "bases": [
+   "CToolSceneNodeGroup",
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a43b58",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneSkeletonHelpers",
+  "bases": [
+   "CToolSceneNodeGroup",
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a43950",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneSky",
+  "bases": [
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a434a0",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneText",
+  "bases": [
+   "CToolSceneNode"
+  ],
+  "vtable": "0x181a41ea0",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "CToolSceneView",
+  "bases": [
+   "IToolRenderableViewHost"
+  ],
+  "vtable": "0x181a41960",
+  "slots": 18,
+  "secondary": []
+ },
+ {
+  "class": "CToolSelection",
+  "bases": [
+   "CBaseSelectionTool",
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "IGizmoListener",
+   "IGizmoSnapRules"
+  ],
+  "vtable": "0x181e3f260",
+  "slots": 62,
+  "secondary": [
+   "0x181e3f458",
+   "0x181e3f1d0",
+   "0x181e3f218",
+   "0x181e3f490"
+  ]
+ },
+ {
+  "class": "CToolStaticOverlay",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181e3f920",
+  "slots": 59,
+  "secondary": [
+   "0x181e3f8e8",
+   "0x181e3fb18",
+   "0x181e3fb00"
+  ]
+ },
+ {
+  "class": "CToolTerrain",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e37770",
+  "slots": 59,
+  "secondary": [
+   "0x181e37738",
+   "0x181e376f0"
+  ]
+ },
+ {
+  "class": "CToolTextureCache",
+  "bases": [
+   "IAssetFileListener"
+  ],
+  "vtable": "0x181a3f720",
+  "slots": 1,
+  "secondary": []
+ },
+ {
+  "class": "CToolTextureProjection",
+  "bases": [
+   "?$CGizmoBasedTool@VCBaseTool@@",
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "IGizmoListener",
+   "IGizmoSnapRules"
+  ],
+  "vtable": "0x181e3ffd0",
+  "slots": 59,
+  "secondary": [
+   "0x181e3ff98",
+   "0x181e401f8",
+   "0x181e401b0",
+   "0x181e3fee8"
+  ]
+ },
+ {
+  "class": "CToolThicken",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e404f8",
+  "slots": 59,
+  "secondary": [
+   "0x181e404c0",
+   "0x181e40478"
+  ]
+ },
+ {
+  "class": "CToolThickenState",
+  "bases": [
+   "CBaseUndoable",
+   "IUndoable"
+  ],
+  "vtable": "0x181e403d8",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "CToolVertexNormalPaint",
+  "bases": [
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable"
+  ],
+  "vtable": "0x181e40958",
+  "slots": 59,
+  "secondary": [
+   "0x181e40920",
+   "0x181e40b38"
+  ]
+ },
+ {
+  "class": "CToolWorkPlane",
+  "bases": [
+   "?$CGizmoBasedTool@VCBaseTool@@",
+   "CBaseTool",
+   "IBindTarget",
+   "IToolRenderCallbacks",
+   "IHitTestable",
+   "IGizmoListener",
+   "IGizmoSnapRules"
+  ],
+  "vtable": "0x181e40da8",
+  "slots": 59,
+  "secondary": [
+   "0x181e40d70",
+   "0x181e40ce8",
+   "0x181e40ca0",
+   "0x181e40d30"
+  ]
+ }
+]

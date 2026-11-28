@@ -1,0 +1,3750 @@
+{
+ "dll": "hammer_20261112.dll",
+ "image_base": "0x180000000",
+ "notes": {
+  "command_lookup": "command = {context, command} as in hammer_key_bindings.txt; hashes MurmurHash2(lowercase name, 0x31415926) resolved against bindings.json/hammer_commands.json",
+  "action_class": "CQBindableCommandAction ctor 0x18130af80(action, parent, IBindTarget*, hash, label, textMode); textMode 1 = label + '\\t' + shortcut, 2 = label only, 3 = no text; tooltip always set (0x18130ee50, adds ' [shortcut]')",
+  "bind_targets": "g_pHammerApp+0x30 = HammerApp; g_pHammerApp+0x238 = proxy to the active HammerEditorSession; menu helper 0x1801d02b0(menu, hash, label, checkable) always uses the session proxy",
+  "game_feature": "GameFeature check 0x18097d780(settings, mask): bit0 = always; bits1..8 enable game id n; bit (id+9) excludes id. Ids: 0 Generic, 1 Generic Internal, 2 Dota, 3 HalfLife, 4 Left4Dead, 5 RPG, 6 Citadel, 7 CounterStrike, 8 Tf. CS2 gameinfo GameFeatureSet = CounterStrike (7)",
+  "icons": "paths are relative to game:tools/images/ (game/core/tools/images/ in the install); 'icon' is added as QIcon::Off (unchecked) and 'icon_active' as QIcon::On (checked), both Normal mode",
+  "cs2": "true/false = visibility statically determined for CS2 (feature set 7 + csgo/gameinfo.gi Hammer block); 'runtime' = depends on hardware/config"
+ },
+ "menubar": {
+  "addr": "0x1801cd120 CQHammerMainWnd::SetupUi -> 0x1801ceee0 CreateMenus",
+  "order_rule": "Window menu added first; File..Steam Audio inserted before it; Help appended last"
+ },
+ "menus": [
+  {
+   "title": "File",
+   "wnd_field": "+0x40",
+   "addr": "0x18148bd70",
+   "build": [
+    "0x18148cf60 CQBaseEditorWnd::BuildFileMenu",
+    "0x1801ce830 CQHammerMainWnd::BuildFileMenu (inserts)"
+   ],
+   "about_to_show": "0x1801ced40 (enable/disable)",
+   "items": [
+    {
+     "label": "&New",
+     "command": {
+      "context": "HammerApp",
+      "command": "FileNew"
+     }
+    },
+    {
+     "label": "New From Template",
+     "command": {
+      "context": "HammerApp",
+      "command": "NewMapFromTemplate"
+     },
+     "note": "inserted before &Open by CQHammerMainWnd::BuildFileMenu"
+    },
+    {
+     "label": "&Open",
+     "command": {
+      "context": "HammerApp",
+      "command": "FileOpen"
+     }
+    },
+    {
+     "label": "&Reload From Disk",
+     "command": {
+      "context": "HammerApp",
+      "command": "FileReload"
+     }
+    },
+    {
+     "label": "&Recent Files",
+     "command": null,
+     "submenu": [
+      {
+       "dynamic": "one action per MRU entry, text tr(\"&%1 - %2\") (index, path); \"<No recent files>\" when empty",
+       "addr": "0x18148d930"
+      },
+      {
+       "label": "Clear Recent File List",
+       "command": {
+        "context": "HammerApp",
+        "command": "ClearRecentFiles"
+       },
+       "icon": "common/clear_list_sm.png"
+      }
+     ],
+     "populate": "aboutToShow -> CQBaseEditorWnd vf54 0x18148d930 (clears and rebuilds)"
+    },
+    {
+     "label": "Asset",
+     "submenu": [],
+     "command": null,
+     "condition": "window vf 0x1c0 (slot 56); CQHammerMainWnd slot 56 = 0x18009db60 returns false",
+     "cs2": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "&Save",
+     "command": {
+      "context": "HammerApp",
+      "command": "FileSave"
+     }
+    },
+    {
+     "label": "Save &As...",
+     "command": {
+      "context": "HammerApp",
+      "command": "FileSaveAs"
+     }
+    },
+    {
+     "label": "Save Copy As Text...",
+     "command": {
+      "context": "HammerApp",
+      "command": "SaveAsText"
+     }
+    },
+    {
+     "label": "Save Active Prefab",
+     "command": {
+      "context": "HammerApp",
+      "command": "SaveActivePrefab"
+     }
+    },
+    {
+     "label": "&Close",
+     "command": {
+      "context": "HammerApp",
+      "command": "FileClose"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "&Version Control",
+     "command": null,
+     "submenu": [
+      {
+       "label": "Add",
+       "command": {
+        "context": "HammerApp",
+        "command": "VersionControlAdd"
+       }
+      },
+      {
+       "label": "Check Out",
+       "command": {
+        "context": "HammerApp",
+        "command": "VersionControlCheckOut"
+       }
+      },
+      {
+       "label": "Check In...",
+       "command": {
+        "context": "HammerApp",
+        "command": "VersionControlCheckIn"
+       }
+      },
+      {
+       "label": "Check In All...",
+       "command": {
+        "context": "HammerApp",
+        "command": "VersionControlCheckInAll"
+       }
+      },
+      {
+       "label": "Status...",
+       "command": {
+        "context": "HammerApp",
+        "command": "VersionControlStatus"
+       }
+      }
+     ],
+     "addr": "0x18148de30",
+     "condition": "menu exists only if app->vf 0x130() && 0x1814801f0(app) (version control available)",
+     "cs2": "runtime"
+    },
+    {
+     "separator": true,
+     "condition": "follows &Version Control only"
+    },
+    {
+     "label": "Import File...",
+     "command": {
+      "context": "HammerApp",
+      "command": "ImportFile"
+     }
+    },
+    {
+     "label": "Export File...",
+     "command": {
+      "context": "HammerApp",
+      "command": "ExportFile"
+     }
+    },
+    {
+     "label": "Export Selected...",
+     "command": {
+      "context": "HammerApp",
+      "command": "ExportSelected"
+     }
+    },
+    {
+     "label": "Reload .FGD Files",
+     "command": {
+      "context": "HammerApp",
+      "command": "ReloadFGDFiles"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "&Build map...",
+     "command": {
+      "context": "HammerApp",
+      "command": "BuildMap"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "E&xit",
+     "command": null,
+     "qt_slot": "close()"
+    }
+   ]
+  },
+  {
+   "title": "Edit",
+   "wnd_field": "+0x130",
+   "addr": "0x1801d03a0",
+   "about_to_show": "UpdateEditMenu()",
+   "items": [
+    {
+     "label": "&Undo",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "Undo"
+     }
+    },
+    {
+     "label": "&Redo",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "Redo"
+     }
+    },
+    {
+     "label": "Disable Undo/Redo",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleDisableUndoRedo"
+     }
+    },
+    {
+     "label": "Repeat Command",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "RepeatCommand"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Find entities...",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "FindEntities"
+     }
+    },
+    {
+     "label": "Replace...",
+     "command": {
+      "context": "HammerApp",
+      "command": "EditReplace"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Cu&t",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "Cut"
+     }
+    },
+    {
+     "label": "&Copy",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "Copy"
+     }
+    },
+    {
+     "label": "&Paste",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "Paste"
+     }
+    },
+    {
+     "label": "Paste &Special...",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "PasteSpecial"
+     }
+    },
+    {
+     "label": "&Delete Selected",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "DeleteSelection"
+     }
+    },
+    {
+     "label": "Move Props to &World",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "MovePropsToWorld"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Insert New Image Plane",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "InsertNewImagePlane"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Clea&r Selection",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ClearSelection"
+     }
+    },
+    {
+     "label": "Select &All",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SelectAll"
+     }
+    },
+    {
+     "label": "Invert Selection",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "InvertSelection"
+     }
+    },
+    {
+     "label": "Select Parent",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SelectParent"
+     }
+    }
+   ]
+  },
+  {
+   "title": "Map",
+   "wnd_field": "+0x1c0",
+   "addr": "0x1801d11b0",
+   "about_to_show": "UpdateMapMenu()",
+   "items": [
+    {
+     "label": "Entity Galler&y",
+     "command": {
+      "context": "HammerApp",
+      "command": "EntityGallery"
+     }
+    },
+    {
+     "label": "Check Map For &Problems",
+     "command": {
+      "context": "HammerApp",
+      "command": "CheckMapForProblems"
+     }
+    },
+    {
+     "label": "Map &Information",
+     "command": {
+      "context": "HammerApp",
+      "command": "MapInformation"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Map Properties",
+     "command": {
+      "context": "HammerApp",
+      "command": "ShowMapPropertiesPopup"
+     }
+    },
+    {
+     "label": "Map &Variables",
+     "command": {
+      "context": "HammerApp",
+      "command": "ShowMapVariablesPopup"
+     },
+     "icon": "hammer/map_variables_tab.png"
+    },
+    {
+     "label": "Map Relays",
+     "command": {
+      "context": "HammerApp",
+      "command": "ShowMapRelaysPopup"
+     },
+     "icon": "hammer/map_relays_tab.png"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Entity Report",
+     "command": {
+      "context": "HammerApp",
+      "command": "ShowEntityReport"
+     }
+    },
+    {
+     "label": "Map Manifest",
+     "command": {
+      "context": "HammerApp",
+      "command": "ShowMapManifestWidget"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Load Compiled Vis Data",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "LoadVisClusters"
+     },
+     "note": "name recovered by hashing binary strings (0x35cc9288)"
+    },
+    {
+     "label": "Clear Compiled Vis Data",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "DeleteVisClusters"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Load Map In Engine",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "LoadMapInEngine"
+     },
+     "note": "registered in 0x18012df80; not in bindings.json"
+    }
+   ]
+  },
+  {
+   "title": "View",
+   "wnd_field": "+0x228",
+   "addr": "0x1801d1ae0",
+   "about_to_show": "UpdateViewMenu()",
+   "items": [
+    {
+     "label": "Toolbars",
+     "command": null,
+     "submenu": [
+      {
+       "label": "Default Layout",
+       "command": {
+        "context": "HammerApp",
+        "command": "ResetLayout"
+       }
+      },
+      {
+       "label": "Fullscreen Layout",
+       "command": {
+        "context": "HammerApp",
+        "command": "ToggleFullscreenLayout"
+       },
+       "checkable": true
+      },
+      {
+       "separator": true
+      },
+      {
+       "label": "Object Properties",
+       "command": null,
+       "qt": "QDockWidget::toggleViewAction",
+       "checkable": true,
+       "dock": "+0x598"
+      },
+      {
+       "label": "Tool Properties",
+       "command": null,
+       "qt": "QDockWidget::toggleViewAction",
+       "checkable": true,
+       "dock": "+0x540"
+      },
+      {
+       "label": "Outliner",
+       "command": null,
+       "qt": "QDockWidget::toggleViewAction",
+       "checkable": true,
+       "dock": "+0x5c0"
+      },
+      {
+       "label": "Saved Cameras",
+       "command": null,
+       "qt": "QDockWidget::toggleViewAction",
+       "checkable": true,
+       "dock": "+0x5c8"
+      },
+      {
+       "label": "Selection Sets",
+       "command": null,
+       "qt": "QDockWidget::toggleViewAction",
+       "checkable": true,
+       "dock": "+0x548"
+      },
+      {
+       "label": "Auto Vis Groups",
+       "command": null,
+       "qt": "QDockWidget::toggleViewAction",
+       "checkable": true,
+       "dock": "+0x550"
+      },
+      {
+       "label": "Undo History",
+       "command": null,
+       "qt": "QDockWidget::toggleViewAction",
+       "checkable": true,
+       "dock": "+0x5a0"
+      },
+      {
+       "label": "Command History",
+       "command": null,
+       "qt": "QDockWidget::toggleViewAction",
+       "checkable": true,
+       "dock": "+0x5a8"
+      },
+      {
+       "label": "Active Material",
+       "command": null,
+       "qt": "QDockWidget::toggleViewAction",
+       "checkable": true,
+       "dock": "+0x5b0"
+      },
+      {
+       "label": "Cordons",
+       "command": null,
+       "qt": "QDockWidget::toggleViewAction",
+       "checkable": true,
+       "dock": "+0x558"
+      },
+      {
+       "label": "Perf Stats",
+       "command": null,
+       "qt": "QDockWidget::toggleViewAction",
+       "checkable": true,
+       "dock": "+0x5b8"
+      },
+      {
+       "separator": true
+      },
+      {
+       "label": "Floating Asset Browser",
+       "command": {
+        "context": "HammerEditorSession",
+        "command": "OpenAssetPaneDockWidget"
+       }
+      },
+      {
+       "label": "Floating Map View",
+       "command": {
+        "context": "HammerEditorSession",
+        "command": "OpenMapViewPaneDockWidget"
+       }
+      },
+      {
+       "separator": true
+      },
+      {
+       "label": "Close Floating Windows",
+       "command": {
+        "context": "HammerApp",
+        "command": "ClosePaneDockWidgets"
+       }
+      }
+     ],
+     "note": "same QMenu (+0x230) also appended to the Window menu at construction"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Show 2D Grid",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleShow2DGrid"
+     },
+     "checkable": true
+    },
+    {
+     "label": "Show 3D Grid",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleShow3DGrid"
+     },
+     "checkable": true
+    },
+    {
+     "label": "Smaller Grid",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "MapGridLower"
+     }
+    },
+    {
+     "label": "Bigger Grid",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "MapGridHigher"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Center Views on Selection",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CenterViews"
+     }
+    },
+    {
+     "label": "Center 2D Views on Selection",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "Center2DViews"
+     }
+    },
+    {
+     "label": "Frame All Views on Selection",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "FrameAllViews"
+     }
+    },
+    {
+     "label": "Align Active View to Selection",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "AlignCameraToSelection"
+     }
+    },
+    {
+     "label": "Align Selection to Active View",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "AlignSelectionToCamera"
+     }
+    },
+    {
+     "label": "Re-orient camera to workplane",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ReorientCameraToWorkplane"
+     }
+    },
+    {
+     "label": "Reset camera to world orientation",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ReorientCameraToWorld"
+     }
+    },
+    {
+     "label": "Create Saved Camera",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateSavedCamera"
+     }
+    },
+    {
+     "label": "Go to Coordinates",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "GotoCoords"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Show Entity Names",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleEntityNames"
+     }
+    },
+    {
+     "label": "Show Editor Only Objects",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleShowGameObjectsOnly"
+     },
+     "checkable": true,
+     "checked": "!setting 0x180847a20"
+    },
+    {
+     "label": "Show Vis Contributors Only",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleShowVisContributorsOnly"
+     },
+     "checkable": true,
+     "checked": "setting 0x180847b00"
+    },
+    {
+     "label": "Show Tools Materials",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleToolsMaterials"
+     },
+     "checkable": true,
+     "checked": "setting 0x1802a3010"
+    },
+    {
+     "label": "Show Collision Models",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleCollisionModels"
+     },
+     "checkable": true,
+     "checked": "setting 0x1808479e0"
+    },
+    {
+     "label": "Show LPV Sample Vis",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleLPVSampleVis"
+     },
+     "checkable": true,
+     "checked": "setting 0x180847a70",
+     "note": "not in bindings.json"
+    },
+    {
+     "label": "Show Light Overlap",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleShowLightOverlap"
+     },
+     "checkable": true,
+     "checked": "setting 0x180847a80"
+    },
+    {
+     "label": "Show Water Planes",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleShowWaterPlanes"
+     },
+     "checkable": true,
+     "condition": "GameFeature mask 0x8 (HalfLife)",
+     "cs2": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Quick &Hide Selection",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "QuickHideSelection"
+     }
+    },
+    {
+     "label": "Quick Hide &Unselected Objects",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "QuickHideUnselected"
+     }
+    },
+    {
+     "label": "&Show Quick-Hide Objects",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ShowQuickHide"
+     }
+    },
+    {
+     "label": "Selection set from quick hide",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SelectionSetFromQuickHide"
+     }
+    },
+    {
+     "label": "Create selection set",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateSelectionSet"
+     }
+    },
+    {
+     "label": "Hide unselected",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "HideUnselected"
+     }
+    },
+    {
+     "separator": true,
+     "condition": "GameFeature mask 0x800 (not Dota)",
+     "cs2": true
+    },
+    {
+     "label": "Take Large Screenshot...",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ShowScreenshotDialog"
+     },
+     "condition": "GameFeature mask 0x800 (not Dota)",
+     "cs2": true
+    }
+   ]
+  },
+  {
+   "title": "Tools",
+   "wnd_field": "+0x330",
+   "addr": "0x1801d4260",
+   "about_to_show": "UpdateToolsMenu()",
+   "items": [
+    {
+     "label": "Group",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "GroupSelection"
+     }
+    },
+    {
+     "label": "Ungroup",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "UngroupSelection"
+     }
+    },
+    {
+     "label": "Ungroup All",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "UngroupSelectionRecursive"
+     }
+    },
+    {
+     "label": "Parent",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ReparentSelection"
+     }
+    },
+    {
+     "label": "Un-parent",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "UnparentSelection"
+     }
+    },
+    {
+     "label": "Create World Layer",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateWorldLayerFromSelection"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Create Lattice Deformer",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateLatticeDeformer"
+     },
+     "condition": "game settings +0x9e0 (gameinfo Hammer.LatticeDeformerEnabled && ComputeShaderSkinning); CS2 gameinfo sets both to 1",
+     "cs2": true
+    },
+    {
+     "label": "Create Simple Deformer",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateSimpleDeformer"
+     },
+     "condition": "game settings +0x9e0 (gameinfo Hammer.LatticeDeformerEnabled && ComputeShaderSkinning); CS2 gameinfo sets both to 1",
+     "cs2": true
+    },
+    {
+     "label": "Create Path Deformer",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreatePathDeformer"
+     },
+     "condition": "game settings +0x9e0 (gameinfo Hammer.LatticeDeformerEnabled && ComputeShaderSkinning); CS2 gameinfo sets both to 1",
+     "cs2": true
+    },
+    {
+     "label": "Deformer Creation Axis",
+     "command": null,
+     "submenu": [
+      {
+       "label": "Automatic",
+       "command": {
+        "context": "HammerEditorSession",
+        "command": "SetDeformerCreationAxis_Auto"
+       },
+       "checkable": true
+      },
+      {
+       "label": "World X",
+       "command": {
+        "context": "HammerEditorSession",
+        "command": "SetDeformerCreationAxis_WorldX"
+       },
+       "checkable": true
+      },
+      {
+       "label": "World Y",
+       "command": {
+        "context": "HammerEditorSession",
+        "command": "SetDeformerCreationAxis_WorldY"
+       },
+       "checkable": true
+      },
+      {
+       "label": "World Z",
+       "command": {
+        "context": "HammerEditorSession",
+        "command": "SetDeformerCreationAxis_WorldZ"
+       },
+       "checkable": true
+      },
+      {
+       "label": "Local X",
+       "command": {
+        "context": "HammerEditorSession",
+        "command": "SetDeformerCreationAxis_LocalX"
+       },
+       "checkable": true
+      },
+      {
+       "label": "Local Y",
+       "command": {
+        "context": "HammerEditorSession",
+        "command": "SetDeformerCreationAxis_LocalY"
+       },
+       "checkable": true
+      },
+      {
+       "label": "Local Z",
+       "command": {
+        "context": "HammerEditorSession",
+        "command": "SetDeformerCreationAxis_LocalZ"
+       },
+       "checkable": true
+      }
+     ],
+     "condition": "game settings +0x9e0 (gameinfo Hammer.LatticeDeformerEnabled && ComputeShaderSkinning); CS2 gameinfo sets both to 1",
+     "cs2": true
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Create Instance",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateInstanceFromSelection"
+     }
+    },
+    {
+     "label": "Collapse Instance",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "BakeSelectedInstances"
+     }
+    },
+    {
+     "separator": true,
+     "condition": "GameFeature mask 0x2 (Generic Internal) && command-line switch hash 0x11207c9d",
+     "cs2": false
+    },
+    {
+     "label": "Create Test Node",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateTestNode"
+     },
+     "condition": "GameFeature mask 0x2 (Generic Internal) && command-line switch hash 0x11207c9d",
+     "cs2": false,
+     "note": "not in bindings.json"
+    },
+    {
+     "separator": true,
+     "condition": "GameFeature mask 0x2 && command-line switch hash 0xe6f73aa1",
+     "cs2": false
+    },
+    {
+     "label": "Create IsoSurface",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateIsoSurface"
+     },
+     "condition": "GameFeature mask 0x2 (Generic Internal) && command-line switch hash 0xe6f73aa1",
+     "cs2": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Tie To Entity",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "TieToEntity"
+     }
+    },
+    {
+     "label": "Untie From Entity",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "MoveToWorld"
+     }
+    },
+    {
+     "label": "Snap Selected To Grid",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SnapToGrid"
+     }
+    },
+    {
+     "label": "Snap Selected To Grid Individually",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SnapToGridIndividually"
+     }
+    },
+    {
+     "label": "Flip Selection Horizontally",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "MirrorHorizontal"
+     }
+    },
+    {
+     "label": "Flip Selection Vertically",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "MirrorVertical"
+     }
+    },
+    {
+     "label": "Create Mesh Around Selection",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateBoundingMesh"
+     }
+    },
+    {
+     "label": "Remap Blend Data",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "RemapBlendData"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "&Options...",
+     "command": null,
+     "qt_slot": "ShowOptions()"
+    }
+   ]
+  },
+  {
+   "title": "Prefabs",
+   "wnd_field": "+0x3f8",
+   "addr": "0x1801d3160",
+   "about_to_show": "UpdatePrefabsMenu()",
+   "items": [
+    {
+     "label": "Import Prefab",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ImportPrefab"
+     }
+    },
+    {
+     "label": "New Prefab From Selection (Maintain World Offset)",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreatePrefabFromSelection"
+     }
+    },
+    {
+     "label": "New Prefab From Selection (Center On Origin)",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreatePrefabFromSelectionCentered"
+     }
+    },
+    {
+     "label": "Collapse prefabs",
+     "command": null,
+     "submenu": [
+      {
+       "label": "Selected",
+       "command": {
+        "context": "HammerEditorSession",
+        "command": "CollapseSelectedPrefabs"
+       }
+      },
+      {
+       "label": "All",
+       "command": {
+        "context": "HammerEditorSession",
+        "command": "CollapseAllPrefabs"
+       }
+      }
+     ]
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Display Prefabs",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "TogglePrefabVisibility"
+     },
+     "checkable": true
+    }
+   ]
+  },
+  {
+   "title": "Tiles",
+   "wnd_field": "+0x448",
+   "addr": "0x1801d3660",
+   "about_to_show": "UpdateTileSetMenu()",
+   "condition": "0x18097c9e0 || 0x18097c950 (Generic Internal / Dota tile meshes)",
+   "cs2": false,
+   "items": [
+    {
+     "label": "Create Tile Set",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateTileSet"
+     }
+    },
+    {
+     "label": "Create Single Tile",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateTile"
+     }
+    },
+    {
+     "label": "Create Individual Tiles",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateTiles"
+     }
+    },
+    {
+     "label": "Create Tile Proxy",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateTileProxy"
+     }
+    },
+    {
+     "label": "Create Group Proxy",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateGroupProxy"
+     }
+    },
+    {
+     "label": "Create Weighted Group",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateWeightedGroup"
+     }
+    },
+    {
+     "label": "Create Tile Mesh",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "CreateTileMesh"
+     },
+     "condition": "0x18097c9e0 (Generic Internal && TileMeshesEnabled)"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Select Tile Set Objects",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SelectTilesetObjects"
+     }
+    },
+    {
+     "label": "Name Selected Tiles",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "NameTiles"
+     }
+    }
+   ]
+  },
+  {
+   "title": "Preview Baked Lighting",
+   "wnd_field": "+0x498",
+   "addr": "0x1801d3cd0",
+   "about_to_show": "UpdateBakedLightingMenu()",
+   "condition": "game settings +0x9ad UsesBakedLighting (CS2 gameinfo: 1)",
+   "cs2": true,
+   "items": [
+    {
+     "label": "Bake All Lighting",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "BakeAllLighting"
+     },
+     "condition": "!game settings +0x9cc BakeOnlyCubemaps (gameinfo Hammer.BakeOnlyCubemaps, default 0; CS2 does not set it)",
+     "cs2": true
+    },
+    {
+     "label": "Bake All Cubemaps",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "BakeAllCubemaps"
+     }
+    },
+    {
+     "label": "Bake Fog Indirect Lighting",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "BakeFogIndirect"
+     }
+    },
+    {
+     "label": "Clear All Lighting",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ClearAllLighting"
+     },
+     "alt_label": {
+      "when": "game settings +0x9cc BakeOnlyCubemaps (gameinfo Hammer.BakeOnlyCubemaps, default 0; CS2 does not set it)",
+      "label": "Clear All Cubemaps"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Bake Lighting On Selection",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "BakeLightingOnSelection"
+     },
+     "condition": "!game settings +0x9cc BakeOnlyCubemaps (gameinfo Hammer.BakeOnlyCubemaps, default 0; CS2 does not set it)",
+     "cs2": true
+    },
+    {
+     "label": "Bake Selected Cubemaps",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "BakeCubemapsOnSelection"
+     }
+    },
+    {
+     "label": "Clear Lighting On Selection",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ClearLightingOnSelection"
+     },
+     "alt_label": {
+      "when": "game settings +0x9cc BakeOnlyCubemaps (gameinfo Hammer.BakeOnlyCubemaps, default 0; CS2 does not set it)",
+      "label": "Clear Selected Cubemaps"
+     }
+    }
+   ]
+  },
+  {
+   "title": "Steam Audio",
+   "wnd_field": "+0x4e0",
+   "addr": "0x1801ceee0",
+   "about_to_show": "UpdateSteamAudioMenu()",
+   "condition": "game settings +0x9c6 SteamAudioEnabled (CS2 gameinfo: 1)",
+   "cs2": true,
+   "items": [
+    {
+     "label": "Preview Scene",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SteamAudioPreviewScene"
+     },
+     "checkable": true
+    },
+    {
+     "label": "Export Scene to OBJ...",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SteamAudioExportSceneAsOBJ"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Create Probe Generation Volume",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SteamAudioCreateProbeGenerationVolume"
+     }
+    },
+    {
+     "label": "Create Probe Exclusion Volume",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SteamAudioCreateProbeExclusionVolume"
+     }
+    },
+    {
+     "label": "Generate Probes...",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SteamAudioGenerateProbes"
+     }
+    },
+    {
+     "label": "Generate Single Probe",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SteamAudioGenerateSingleProbe"
+     }
+    },
+    {
+     "label": "Toggle Probe Visualization",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SteamAudioVisualizeImportedProbes"
+     }
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Change Settings...",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SteamAudioShowSettings"
+     }
+    },
+    {
+     "label": "Bake Data...",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SteamAudioBakeData"
+     }
+    }
+   ]
+  },
+  {
+   "title": "Window",
+   "owner": "CQMdiArea (central widget, main wnd +0x5e8) +0x30",
+   "addr": "0x1813157e0",
+   "about_to_show": "BuildWindowMenu() 0x1813161a0 (QMenu::clear then rebuild)",
+   "items": [
+    {
+     "label": "Tabbed Mode",
+     "command": null,
+     "qt_slot": "ToggleTabbedMode()",
+     "checkable": true,
+     "checked": "QMdiArea::viewMode()==TabbedView",
+     "condition": "CQMdiArea+0x5a (set 1 in ctor)"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "&Cascade",
+     "command": null,
+     "qt_slot": "cascadeSubWindows()",
+     "condition": "CQMdiArea+0x58; disabled with no subwindows"
+    },
+    {
+     "label": "&Tile",
+     "command": null,
+     "qt_slot": "tileSubWindows()",
+     "condition": "CQMdiArea+0x59; disabled with no subwindows"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Close &All",
+     "command": null,
+     "qt_slot": "closeAllSubWindows()",
+     "note": "disabled with no subwindows"
+    },
+    {
+     "separator": true
+    },
+    {
+     "dynamic": "one checkable action per MDI subwindow (= open map session), text tr(\"&%1 %2\") (1-based index, window title); current subwindow checked; triggers ActivateSubWindow(QWidget*)"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "&Windows...",
+     "command": null,
+     "qt_slot": "ShowWindowsList()",
+     "condition": "CQMdiArea+0x5b",
+     "note": "opens CQMdiWindowsList dialog"
+    }
+   ],
+   "note": "0x1801ceee0 appends sep + Toolbars submenu + sep at construction, but BuildWindowMenu clears the menu on every aboutToShow, so they are not shown"
+  },
+  {
+   "title": "Help",
+   "wnd_field": "+0xe0",
+   "addr": "0x18148c1e0",
+   "items": [
+    {
+     "label": "Show &Key Bindings...",
+     "command": null,
+     "qt_slot": "ShowKeyBindings()",
+     "note": "inserted at the top by 0x1801ceee0"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "&Help...",
+     "command": null,
+     "qt_slot": "OnDevHelp()",
+     "status_tip": "Visit the developer help URL (%1)"
+    },
+    {
+     "label": "About &Qt",
+     "command": null,
+     "qt_slot": "QApplication::aboutQt()"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "&About",
+     "command": null,
+     "qt_slot": "OnAbout()"
+    }
+   ]
+  }
+ ],
+ "toolbars": [
+  {
+   "title": "Hammer Select Mode Bar",
+   "object_name": "HammerSelectModeBar",
+   "class": "CQHammerSelectModeBar",
+   "wnd_field": "+0x560",
+   "addr": "0x1801f0a90",
+   "area": "Top",
+   "order": 1,
+   "icon_size": [
+    24,
+    24
+   ],
+   "tool_button_style": "TextBesideIcon",
+   "exclusive_group": true,
+   "enabled_initially": false,
+   "text_mode": 2,
+   "items": [
+    {
+     "widget": "QLabel",
+     "label": "Select:"
+    },
+    {
+     "label": "Vertices ",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SelectionModeVertices"
+     },
+     "selection_mode": 3,
+     "checkable": true,
+     "icon": "hammer/selection_mode_vertices.png",
+     "icon_active": "hammer/selection_mode_vertices_activated.png",
+     "entry": "0x18227fab0"
+    },
+    {
+     "label": "Edges    ",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SelectionModeEdges"
+     },
+     "selection_mode": 4,
+     "checkable": true,
+     "icon": "hammer/selection_mode_edges.png",
+     "icon_active": "hammer/selection_mode_edges_activated.png",
+     "entry": "0x18227fad8"
+    },
+    {
+     "label": "Faces    ",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SelectionModeFaces"
+     },
+     "selection_mode": 5,
+     "checkable": true,
+     "icon": "hammer/selection_mode_faces.png",
+     "icon_active": "hammer/selection_mode_faces_activated.png",
+     "entry": "0x18227fb00"
+    },
+    {
+     "label": "Meshes",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SelectionModeMeshes"
+     },
+     "selection_mode": 2,
+     "checkable": true,
+     "icon": "hammer/selection_mode_solids.png",
+     "icon_active": "hammer/selection_mode_solids_activated.png",
+     "entry": "0x18227fb28"
+    },
+    {
+     "label": "Objects",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SelectionModeObjects"
+     },
+     "selection_mode": 1,
+     "checkable": true,
+     "icon": "hammer/selection_mode_objects.png",
+     "icon_active": "hammer/selection_mode_objects_activated.png",
+     "entry": "0x18227fb50"
+    },
+    {
+     "label": "Groups",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SelectionModeGroups"
+     },
+     "selection_mode": 0,
+     "checkable": true,
+     "icon": "hammer/selection_mode_groups.png",
+     "icon_active": "hammer/selection_mode_groups_activated.png",
+     "entry": "0x18227fb78"
+    },
+    {
+     "label": "Navigation",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "SelectionModeNav"
+     },
+     "selection_mode": 6,
+     "checkable": true,
+     "icon": "hammer/selection_mode_nav.png",
+     "icon_active": "hammer/selection_mode_nav_activated.png",
+     "entry": "0x18227fba0",
+     "condition": "GameFeature mask 0xd8 (HalfLife, Left4Dead, Citadel, CounterStrike)",
+     "cs2": true
+    }
+   ]
+  },
+  {
+   "title": "Hammer Global Mode Bar",
+   "object_name": "HammerGlobalModeBar",
+   "class": "CQHammerGlobalModeBar",
+   "wnd_field": "+0x568",
+   "addr": "0x1801cd120 (inline)",
+   "build": "0x1801c4720",
+   "area": "Top",
+   "order": 2,
+   "icon_size": [
+    24,
+    24
+   ],
+   "tool_button_style": "IconOnly",
+   "role": "Editing",
+   "items": [
+    {
+     "widget": "QLabel",
+     "label": "Editing: "
+    },
+    {
+     "id": 0,
+     "label": "Use world space axes for gizmo",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleTransformSpace"
+     },
+     "checkable": true,
+     "icon": "hammer/coordinate_frame_world.png",
+     "icon_active": "hammer/coordinate_frame_world_activated.png",
+     "entry": "0x18227eb00"
+    },
+    {
+     "id": 1,
+     "label": "Use selection's local space axes for gizmo",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleTransformSpace"
+     },
+     "checkable": true,
+     "icon": "hammer/coordinate_frame_local.png",
+     "icon_active": "hammer/coordinate_frame_local_activated.png",
+     "entry": "0x18227eb30"
+    },
+    {
+     "id": 2,
+     "label": "Pick workplane from objects and surfaces",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToolWorkPlane"
+     },
+     "checkable": true,
+     "icon": "hammer/workplane_tool_icon.png",
+     "icon_active": "hammer/workplane_tool_icon_activated.png",
+     "entry": "0x18227eb60"
+    },
+    {
+     "id": 3,
+     "label": "Reset the workplane",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ResetWorkPlaneAndCamera"
+     },
+     "checkable": false,
+     "icon": "hammer/workplane_reset_icon.png",
+     "icon_active": "hammer/workplane_reset_icon_activated.png",
+     "entry": "0x18227eb90"
+    },
+    {
+     "id": 4,
+     "label": "Lock the workplane",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "LockWorkplane",
+      "note": "name recovered by hashing binary strings; not in bindings.json"
+     },
+     "checkable": true,
+     "icon": "hammer/workplane_lock_icon.png",
+     "icon_active": "hammer/workplane_lock_icon_activated.png",
+     "entry": "0x18227ebc0"
+    },
+    {
+     "id": 5,
+     "label": "Enable Transform Pins",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleTransformPins"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_transform_pin.png",
+     "icon_active": "hammer/toggle_transform_pin_activated.png",
+     "entry": "0x18227ebf0"
+    },
+    {
+     "separator": true,
+     "entry": "0x18227ec20"
+    },
+    {
+     "id": 6,
+     "label": "Texture lock",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleTextureLock"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_texture_lock.png",
+     "icon_active": "hammer/toggle_texture_lock_activated.png",
+     "entry": "0x18227ec50"
+    },
+    {
+     "id": 7,
+     "label": "Texture lock scale",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleTextureLockScale"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_texture_lock_scale.png",
+     "icon_active": "hammer/toggle_texture_lock_scale_activated.png",
+     "entry": "0x18227ec80"
+    },
+    {
+     "id": 8,
+     "label": "Texture lock component manipulations",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleTextureLockComponent"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_texture_lock_component.png",
+     "icon_active": "hammer/toggle_texture_lock_component_activated.png",
+     "entry": "0x18227ecb0"
+    },
+    {
+     "widget": "QPushButton",
+     "label": "UV Set:",
+     "max_height": 32,
+     "menu": [
+      {
+       "label": "All",
+       "command": {
+        "context": "HammerApp",
+        "command": "SetEditUVSet_ALL"
+       }
+      },
+      {
+       "label": "UV1",
+       "command": {
+        "context": "HammerApp",
+        "command": "SetEditUVSet_UV1"
+       }
+      },
+      {
+       "label": "UV2",
+       "command": {
+        "context": "HammerApp",
+        "command": "SetEditUVSet_UV2"
+       }
+      }
+     ],
+     "note": "inserted before the id 10 action, then a separator inserted before id 10"
+    },
+    {
+     "separator": true,
+     "note": "inserted"
+    },
+    {
+     "id": 10,
+     "label": "Enable lasso select through",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleSelectThrough"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_select_through.png",
+     "icon_active": "hammer/toggle_select_through_activated.png",
+     "entry": "0x18227ece0"
+    },
+    {
+     "id": 11,
+     "label": "Enable lasso select partial intersection",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleSelectIntersecting"
+     },
+     "checkable": true,
+     "icon": "common/toggle_select_intersecting.png",
+     "icon_active": "common/toggle_select_intersecting_activated.png",
+     "entry": "0x18227ed10"
+    },
+    {
+     "id": 12,
+     "label": "Enable backface selection",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleSelectBackfacing"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_select_backfacing.png",
+     "icon_active": "hammer/toggle_select_backfacing_activated.png",
+     "entry": "0x18227ed40"
+    },
+    {
+     "separator": true,
+     "entry": "0x18227ed70"
+    },
+    {
+     "id": 9,
+     "label": "Run map",
+     "command": {
+      "context": "HammerApp",
+      "command": "BuildMap"
+     },
+     "checkable": false,
+     "icon": "hammer/run_map.png",
+     "icon_active": "hammer/run_map_activated.png",
+     "entry": "0x18227eda0"
+    }
+   ],
+   "note": "actions id 0/1 (world/local space) put in an exclusive QActionGroup via 0x1801c57a0"
+  },
+  {
+   "title": "Hammer Global Mode Bar",
+   "object_name": "HammerGlobalModeBar",
+   "class": "CQHammerGlobalViewBar",
+   "wnd_field": "+0x570",
+   "addr": "0x1801c6760",
+   "build": "0x1801c7560",
+   "area": "Top",
+   "order": 3,
+   "icon_size": [
+    24,
+    24
+   ],
+   "tool_button_style": "IconOnly",
+   "role": "View",
+   "items": [
+    {
+     "widget": "QLabel",
+     "label": "View: "
+    },
+    {
+     "id": 0,
+     "label": "Show helpers",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleShowHelpers"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_show_helpers.png",
+     "icon_active": "hammer/toggle_show_helpers_activated.png",
+     "entry": "0x18227edd0"
+    },
+    {
+     "id": 1,
+     "label": "Show editor only objects",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleShowGameObjectsOnly"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_editor_objects.png",
+     "icon_active": "hammer/toggle_editor_objects_activated.png",
+     "entry": "0x18227ee08"
+    },
+    {
+     "id": 3,
+     "label": "Show tools materials",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleToolsMaterials"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_tools_materials.png",
+     "icon_active": "hammer/toggle_tools_materials_activated.png",
+     "entry": "0x18227ee40"
+    },
+    {
+     "id": 12,
+     "label": "Force all lights on",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleForceLightsOn"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_force_lights_on.png",
+     "icon_active": "hammer/toggle_force_lights_on_activated.png",
+     "condition": "GameFeature mask 0x800 (not Dota)",
+     "cs2": true,
+     "predicate": "0x1801c66c0",
+     "entry": "0x18227ee78"
+    },
+    {
+     "id": 2,
+     "label": "Vis preview",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleShowVisContributorsOnly"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_vis_preview.png",
+     "icon_active": "hammer/toggle_vis_preview_activated.png",
+     "entry": "0x18227eeb0"
+    },
+    {
+     "widget": "QToolButton (0x18130b180 bindable button)",
+     "label": "Show collision models",
+     "tooltip": "Show collision models",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleCollisionModels"
+     },
+     "checkable": true,
+     "size": [
+      32,
+      32
+     ],
+     "icon_active": "hammer/toggle_collision_hulls_activated.png",
+     "note": "inserted before the id 4 action"
+    },
+    {
+     "id": 4,
+     "label": "Toggle selection overlay",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleSelectionOverlay"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_selection_overlay.png",
+     "icon_active": "hammer/toggle_selection_overlay_activated.png",
+     "entry": "0x18227eee8"
+    },
+    {
+     "id": 5,
+     "label": "Gray out objects outside instance",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleInstanceOverlay"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_instance_overlay.png",
+     "icon_active": "hammer/toggle_instance_overlay_activated.png",
+     "entry": "0x18227ef20"
+    },
+    {
+     "id": 6,
+     "label": "Toggle displacement mapping",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleDisplacementMapping"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_displacement_mapping.png",
+     "icon_active": "hammer/toggle_displacement_mapping_activated.png",
+     "condition": "game settings +0x9d9 SupportsDisplacementMapping (CS2 gameinfo: not set)",
+     "cs2": false,
+     "predicate": "0x1801c6740",
+     "entry": "0x18227ef58"
+    },
+    {
+     "id": 7,
+     "label": "Toggle mesh subdivision",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleMeshSubdivision"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_mesh_subdivision.png",
+     "icon_active": "hammer/toggle_mesh_subdivision_activated.png",
+     "entry": "0x18227ef90"
+    },
+    {
+     "id": 8,
+     "label": "Toggle mesh tiles in 3D views",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleMeshTiles3D"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_mesh_tiles_3d.png",
+     "icon_active": "hammer/toggle_mesh_tiles_3d_activated.png",
+     "condition": "0x18097c9e0 (Generic Internal && TileMeshesEnabled)",
+     "cs2": false,
+     "predicate": "0x1801c66f0",
+     "entry": "0x18227efc8"
+    },
+    {
+     "id": 9,
+     "label": "Toggle mesh tiles in 2D views",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleMeshTiles2D"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_mesh_tiles_2d.png",
+     "icon_active": "hammer/toggle_mesh_tiles_2d_activated.png",
+     "condition": "0x18097c9e0 (Generic Internal && TileMeshesEnabled)",
+     "cs2": false,
+     "predicate": "0x1801c66f0",
+     "entry": "0x18227f000"
+    },
+    {
+     "id": 10,
+     "label": "Toggle model animation",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleModelAnimation"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_model_animation.png",
+     "icon_active": "hammer/toggle_model_animation_activated.png",
+     "entry": "0x18227f038"
+    },
+    {
+     "id": 13,
+     "label": "Restart particles",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "RestartParticleEffects"
+     },
+     "checkable": false,
+     "icon": "hammer/restart_particles.png",
+     "icon_active": "hammer/restart_particles.png",
+     "entry": "0x18227f070"
+    },
+    {
+     "id": 14,
+     "label": "Toggle particles",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleShowParticles"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_particles.png",
+     "icon_active": "hammer/toggle_particles_activated.png",
+     "entry": "0x18227f0a8"
+    },
+    {
+     "id": 11,
+     "label": "Toggle grid navigation preview",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleGridNav"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_grid_nav.png",
+     "icon_active": "hammer/toggle_grid_nav_activated.png",
+     "condition": "GameFeature mask 0x4 (Dota)",
+     "cs2": false,
+     "predicate": "0x1801c6690",
+     "entry": "0x18227f0e0"
+    },
+    {
+     "id": 15,
+     "label": "Toggle grass / detail props",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleShowGrass"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_show_grass.png",
+     "icon_active": "hammer/toggle_show_grass_activated.png",
+     "entry": "0x18227f118"
+    },
+    {
+     "id": 16,
+     "label": "Toggle LPV sample grid",
+     "command": {
+      "context": "HammerApp",
+      "command": "ToggleShowLPVSampleGrid"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_show_lpv_grid.png",
+     "icon_active": "hammer/toggle_show_lpv_grid_activated.png",
+     "condition": "GameFeature mask 0x800 (not Dota)",
+     "cs2": true,
+     "predicate": "0x1801c66c0",
+     "entry": "0x18227f150"
+    },
+    {
+     "id": 17,
+     "label": "Toggle Light Overlap",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleShowLightOverlap"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_show_light_overlap.png",
+     "icon_active": "hammer/toggle_show_light_overlap_activated.png",
+     "condition": "GameFeature mask 0x800 (not Dota)",
+     "cs2": true,
+     "predicate": "0x1801c66c0",
+     "entry": "0x18227f188"
+    },
+    {
+     "id": 21,
+     "label": "Toggle Overlay Shapes",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleOverlayShapes"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_overlay_shapes.png",
+     "icon_active": "hammer/toggle_overlay_shapes_activated.png",
+     "entry": "0x18227f1c0"
+    },
+    {
+     "id": 19,
+     "label": "Toggle Nav Always Visible",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleNavAlwaysVisible"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_nav_visibility.png",
+     "icon_active": "hammer/toggle_nav_visibility_activated.png",
+     "condition": "GameFeature mask 0xd8 (HalfLife, Left4Dead, Citadel, CounterStrike)",
+     "cs2": true,
+     "predicate": "0x1801c6710",
+     "entry": "0x18227f1f8"
+    },
+    {
+     "id": 20,
+     "label": "Toggle Nav Markup",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleNavMarkupVisibility"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_nav_markup_visibility.png",
+     "icon_active": "hammer/toggle_nav_markup_visibility_activated.png",
+     "condition": "GameFeature mask 0xd8 (HalfLife, Left4Dead, Citadel, CounterStrike)",
+     "cs2": true,
+     "predicate": "0x1801c6710",
+     "entry": "0x18227f230"
+    },
+    {
+     "id": 22,
+     "label": "Lock Lighting Preview",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleLightingPreviewLock"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_lighting_lock.png",
+     "icon_active": "hammer/toggle_lighting_lock_activated.png",
+     "condition": "GameFeature mask 0x4 (Dota)",
+     "cs2": false,
+     "predicate": "0x1801c6690",
+     "entry": "0x18227f268"
+    },
+    {
+     "separator": true,
+     "entry": "0x18227f2a0"
+    },
+    {
+     "separator": true,
+     "entry": "0x18227f2d8"
+    },
+    {
+     "id": 23,
+     "label": "Toggle Cordoning",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleCordoning"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_enable_cordoning.png",
+     "icon_active": "hammer/toggle_enable_cordoning.png",
+     "entry": "0x18227f310"
+    },
+    {
+     "id": 24,
+     "label": "Set Cordons Visible",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "ToggleCordonsVisible"
+     },
+     "checkable": true,
+     "icon": "hammer/toggle_show_cordons.png",
+     "icon_active": "hammer/toggle_show_cordons.png",
+     "entry": "0x18227f348"
+    },
+    {
+     "id": 25,
+     "label": "Create New Cordon",
+     "command": {
+      "context": "HammerEditorSession",
+      "command": "NewCordon"
+     },
+     "checkable": false,
+     "icon": "hammer/new_cordon.png",
+     "icon_active": "hammer/new_cordon.png",
+     "entry": "0x18227f380"
+    },
+    {
+     "separator": true,
+     "entry": "0x18227f3b8"
+    },
+    {
+     "separator": true,
+     "entry": "0x18227f3f0"
+    },
+    {
+     "label": "Cycle View Distance",
+     "command": {
+      "context": "HammerApp",
+      "command": "CycleViewDistance"
+     },
+     "icon": "per current distance from table 0x1803cdfc0; fallback hammer/view_distance_other.png",
+     "note": "appended after the table; text mode 3 (icon only)"
+    },
+    {
+     "widget": "QPushButton",
+     "label": "Tonemap Scale: Auto",
+     "icon": "valve_style/arrow_down.png",
+     "max_height": 30,
+     "condition": "app config KV 'tonemapping' != 0 (default 1)",
+     "cs2": "runtime"
+    }
+   ],
+   "note": "same window title and objectName as the Editing bar (CQHammerGlobalModeBar) in this build. Also owns an unplaced QFrame (+0x98) holding QCheckBox 'Enclosed Mesh Debug' (tooltip 'Meshes will NOT be enclosed if there are any non-manifold edges (RED) or overlapping triangles (PURPLE)') and widget 0x181320be0"
+  }
+ ],
+ "tool_palette": {
+  "title": "Hammer Tools Bar",
+  "object_name": "HammerToolsBar",
+  "class": "CQHammerToolsBar",
+  "wnd_field": "+0x538",
+  "addr": "0x1801f58f0",
+  "list_builder": "0x1801f5650",
+  "area": "Left",
+  "orientation": "Vertical",
+  "icon_size": [
+   32,
+   32
+  ],
+  "style_sheet": "QToolBar {  border: 0px; }",
+  "exclusive_group": true,
+  "text_mode": 2,
+  "enabled_initially": false,
+  "items": [
+   {
+    "label": "Selection Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ManipulationModeSelection"
+    },
+    "checkable": true,
+    "icon": "hammer/select_tool_icon.png",
+    "icon_active": "hammer/select_tool_icon_activated.png",
+    "entry": "0x18227fbf0",
+    "manipulation_mode": 0
+   },
+   {
+    "label": "Translate Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ManipulationModeTranslate"
+    },
+    "checkable": true,
+    "icon": "hammer/move_tool_icon.png",
+    "icon_active": "hammer/move_tool_icon_activated.png",
+    "entry": "0x18227fc20",
+    "manipulation_mode": 1
+   },
+   {
+    "label": "Rotate Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ManipulationModeRotate"
+    },
+    "checkable": true,
+    "icon": "hammer/rotate_tool_icon.png",
+    "icon_active": "hammer/rotate_tool_icon_activated.png",
+    "entry": "0x18227fc50",
+    "manipulation_mode": 2
+   },
+   {
+    "label": "Scale Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ManipulationModeScale"
+    },
+    "checkable": true,
+    "icon": "hammer/scale_tool_icon.png",
+    "icon_active": "hammer/scale_tool_icon_activated.png",
+    "entry": "0x18227fc80",
+    "manipulation_mode": 3
+   },
+   {
+    "label": "Pivot Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ManipulationModePivot"
+    },
+    "checkable": true,
+    "icon": "hammer/pivot_tool_icon.png",
+    "icon_active": "hammer/pivot_tool_icon_activated.png",
+    "entry": "0x18227fcb0",
+    "manipulation_mode": 4
+   },
+   {
+    "separator": true,
+    "entry": "0x18227fce0"
+   },
+   {
+    "separator": true,
+    "entry": "0x18227fd10"
+   },
+   {
+    "separator": true,
+    "entry": "0x18227fd40"
+   },
+   {
+    "label": "Entity Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolEntity"
+    },
+    "checkable": true,
+    "icon": "hammer/entity_tool_icon.png",
+    "icon_active": "hammer/entity_tool_icon_activated.png",
+    "entry": "0x18227fd70",
+    "tool_id": 6
+   },
+   {
+    "label": "Block Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolBlock"
+    },
+    "checkable": true,
+    "icon": "hammer/block_tool_icon.png",
+    "icon_active": "hammer/block_tool_icon_activated.png",
+    "entry": "0x18227fda0",
+    "tool_id": 5
+   },
+   {
+    "label": "Path Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolPath"
+    },
+    "checkable": true,
+    "icon": "hammer/path_tool_icon.png",
+    "icon_active": "hammer/path_tool_icon_activated.png",
+    "entry": "0x18227fdd0",
+    "tool_id": 29
+   },
+   {
+    "label": "Polygon Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolPolygon"
+    },
+    "checkable": true,
+    "icon": "hammer/polygon_tool_icon.png",
+    "icon_active": "hammer/polygon_tool_icon_activated.png",
+    "entry": "0x18227fe00",
+    "tool_id": 26
+   },
+   {
+    "label": "Clipping Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolClipper"
+    },
+    "checkable": true,
+    "icon": "hammer/clipping_tool_icon.png",
+    "icon_active": "hammer/clipping_tool_icon_activated.png",
+    "entry": "0x18227fe30",
+    "tool_id": 8
+   },
+   {
+    "label": "Mirror Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolMirror"
+    },
+    "checkable": true,
+    "icon": "hammer/mirror_tool_icon.png",
+    "icon_active": "hammer/mirror_tool_icon_activated.png",
+    "entry": "0x18227fe60",
+    "tool_id": 16
+   },
+   {
+    "label": "Texture Projection Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolTextureProjection"
+    },
+    "checkable": true,
+    "icon": "hammer/textureprojection_tool_icon.png",
+    "icon_active": "hammer/textureprojection_tool_icon_activated.png",
+    "entry": "0x18227fe90",
+    "tool_id": 9
+   },
+   {
+    "label": "Paint Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolPaint"
+    },
+    "checkable": true,
+    "icon": "hammer/paint_tool_icon.png",
+    "icon_active": "hammer/paint_tool_icon_activated.png",
+    "entry": "0x18227fec0",
+    "tool_id": 11
+   },
+   {
+    "label": "Displacement Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolDisplacement"
+    },
+    "checkable": true,
+    "icon": "hammer/displacement_tool_icon.png",
+    "icon_active": "hammer/displacement_tool_icon_activated.png",
+    "entry": "0x18227fef0",
+    "tool_id": 13
+   },
+   {
+    "label": "Mesh Projection Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolMeshProjection"
+    },
+    "checkable": true,
+    "icon": "hammer/tool_projection.png",
+    "icon_active": "hammer/tool_projection_activated.png",
+    "entry": "0x18227ff20",
+    "tool_id": 34
+   },
+   {
+    "label": "Physics Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolPhysics"
+    },
+    "checkable": true,
+    "icon": "hammer/physics_tool_icon.png",
+    "icon_active": "hammer/physics_tool_icon_activated.png",
+    "entry": "0x18227ff50",
+    "tool_id": 28
+   },
+   {
+    "label": "Place Locator Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolLocator"
+    },
+    "checkable": true,
+    "icon": "hammer/tool_locator.png",
+    "icon_active": "hammer/tool_locator_activated.png",
+    "entry": "0x18227ff80",
+    "tool_id": 35
+   },
+   {
+    "label": "Asset Spray Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolAssetSpray"
+    },
+    "checkable": true,
+    "icon": "hammer/asset_spray_tool_icon.png",
+    "icon_active": "hammer/asset_spray_tool_icon_activated.png",
+    "entry": "0x18227ffb0",
+    "tool_id": 14
+   },
+   {
+    "label": "Tile Editor",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolDotaTileEditor"
+    },
+    "checkable": true,
+    "icon": "hammer/tile_grid_tool_icon.png",
+    "icon_active": "hammer/tile_grid_tool_icon_activated.png",
+    "entry": "0x18227ffe0",
+    "tool_id": 25,
+    "predicate": "0x1801f55e0",
+    "condition": "0x18097c950 (Dota / Generic Internal tile editor)",
+    "cs2": false
+   },
+   {
+    "label": "Static Overlay Tool",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolStaticOverlay"
+    },
+    "checkable": true,
+    "icon": "hammer/toolstaticmodeloverlay_off.png",
+    "icon_active": "hammer/toolstaticmodeloverlay_on.png",
+    "entry": "0x182280010",
+    "tool_id": 32,
+    "predicate": "0x1801f5620",
+    "condition": "GameFeature mask 0x2 (Generic Internal)",
+    "cs2": false
+   },
+   {
+    "separator": true,
+    "entry": "0x182280040"
+   },
+   {
+    "label": "Vertex Normal Paint",
+    "command": {
+     "context": "HammerEditorSession",
+     "command": "ToolVertexNormalPaint"
+    },
+    "checkable": true,
+    "icon": "hammer/vertex_normal_paint.png",
+    "icon_active": "hammer/vertex_normal_paint_activated.png",
+    "entry": "0x182280070",
+    "tool_id": 30,
+    "predicate": "0x1801f5600",
+    "condition": "0x18097cb10 (Generic Internal && VertexNormalPaintEnabled)",
+    "cs2": false
+   },
+   {
+    "separator": true,
+    "entry": "0x1822800a0"
+   }
+  ]
+ },
+ "panes": [
+  {
+   "title": "Tool Properties",
+   "object_name": "ToolPropertyBar",
+   "class": "CQToolPropertyBar",
+   "wnd_field": "+0x540",
+   "addr": "0x1801cd120 (inline)",
+   "widget": "QScrollArea (widgetResizable, NoFocus)",
+   "min_width": 300
+  },
+  {
+   "title": "Selection Sets",
+   "object_name": "SelectionSetEditorDockWidget",
+   "class": "CQSelectionSetEditorDockWidget",
+   "wnd_field": "+0x548",
+   "addr": "0x1801cc900",
+   "widget": "CQSelectionSetEditor"
+  },
+  {
+   "title": "Auto Vis Groups",
+   "object_name": "AutoVisGroupDockWidget",
+   "class": "CQAutoVisGroupDockWidget",
+   "wnd_field": "+0x550",
+   "addr": "0x1801cd120 (inline)",
+   "widget": "0x1801ac560 (CQAutoVisGroupEditor per its bind descriptor)"
+  },
+  {
+   "title": "Cordons",
+   "object_name": "CordonEditorDockWidget",
+   "class": "CQCordonEditorDockWidget",
+   "wnd_field": "+0x558",
+   "addr": "0x1801cd120 (inline)",
+   "widget": "CQCordonEditor"
+  },
+  {
+   "title": "Object Properties",
+   "object_name": "HammerObjectPropertyDockWidget",
+   "class": "CQHammerObjectPropertyDockWidget",
+   "wnd_field": "+0x598",
+   "addr": "0x1801d7f70",
+   "widget": "0x1801da470 ('Object Propery Dock Widget')"
+  },
+  {
+   "title": "Undo History",
+   "object_name": "HammerUndoHistoryyDockWidget",
+   "class": "CQHammerUndoHistoryDockWidget",
+   "wnd_field": "+0x5a0",
+   "addr": "0x1801f6680",
+   "widget": "0x181327cc0"
+  },
+  {
+   "title": "Command History",
+   "object_name": "CommandHistoryDockWidget",
+   "class": "CQCommandHistoryDockWidget",
+   "wnd_field": "+0x5a8",
+   "addr": "0x1801cc700",
+   "widget": "CQCommandHistoryWidget"
+  },
+  {
+   "title": "Active Material",
+   "object_name": "HammerActiveMaterialDockWidget",
+   "class": "CQHammerActiveMaterialDockWidget",
+   "wnd_field": "+0x5b0",
+   "addr": "0x1801bd110",
+   "widget": "QVBoxLayout: 'Hammer Active Material' widget 0x1801bda20 + QHBoxLayout"
+  },
+  {
+   "title": "Perf Stats",
+   "object_name": "HammerPerfDockWidget",
+   "class": "CQHammerPerfDockWidget",
+   "wnd_field": "+0x5b8",
+   "addr": "0x1801efcf0",
+   "widget": "QVBoxLayout + 0x1801f0280"
+  },
+  {
+   "title": "Outliner",
+   "object_name": "HammerMapOutlineDockWidget",
+   "class": "CQOutlinerDockWidget",
+   "wnd_field": "+0x5c0",
+   "addr": "0x1801cd120 (inline)"
+  },
+  {
+   "title": "Saved Cameras",
+   "object_name": "HammerSavedCamerasDockWidget",
+   "class": "CQSavedCameraDockWidget",
+   "wnd_field": "+0x5c8",
+   "addr": "0x1801cd120 (inline)"
+  }
+ ],
+ "default_layout": {
+  "addr": "0x1801ce450",
+  "also": "Default Layout (ResetLayout 0x1801233c0) re-runs it, then restores the state snapshot taken before user settings (0x18148e120 / +0xe8)",
+  "window_size": [
+   1580,
+   900
+  ],
+  "steps": [
+   "addDockWidget(Left, Tool Properties)",
+   "splitDockWidget(Tool Properties, Active Material, Vertical)",
+   "addDockWidget(Right, Auto Vis Groups)",
+   "splitDockWidget(Auto Vis Groups, Object Properties, Vertical)",
+   "splitDockWidget(Auto Vis Groups, Command History, Horizontal)",
+   "splitDockWidget(Auto Vis Groups, Selection Sets, Vertical)",
+   "tabifyDockWidget(Command History, Undo History)",
+   "tabifyDockWidget(Undo History, Outliner)",
+   "tabifyDockWidget(Outliner, Saved Cameras)",
+   "tabifyDockWidget(Auto Vis Groups, Cordons)",
+   "tabifyDockWidget(Object Properties, Perf Stats)",
+   "hide(Command History)",
+   "hide(Cordons)",
+   "hide(Perf Stats)",
+   "close floating pane dock widgets (0x1801ce750)",
+   "addToolBar(Left, Hammer Tools Bar)",
+   "addToolBar(Top, Hammer Select Mode Bar)",
+   "addToolBar(Top, Hammer Global Mode Bar [Editing])",
+   "addToolBar(Top, Hammer Global Mode Bar [View])"
+  ],
+  "result": {
+   "left": [
+    [
+     "Tool Properties"
+    ],
+    [
+     "Active Material"
+    ]
+   ],
+   "right_columns": [
+    [
+     [
+      "Auto Vis Groups",
+      "Cordons(hidden)"
+     ],
+     [
+      "Selection Sets"
+     ],
+     [
+      "Object Properties",
+      "Perf Stats(hidden)"
+     ]
+    ],
+    [
+     [
+      "Command History(hidden)",
+      "Undo History",
+      "Outliner",
+      "Saved Cameras"
+     ]
+    ]
+   ],
+   "top_toolbars": [
+    "Hammer Select Mode Bar",
+    "Hammer Global Mode Bar (Editing)",
+    "Hammer Global Mode Bar (View)"
+   ],
+   "left_toolbar": "Hammer Tools Bar",
+   "central": "CQMdiArea of CQHammerSplitterFrame session windows"
+  },
+  "persistence": "main window vf47/vf46 save/restore 'geometry', 'state', 'floating', 'PaneDockWidgets', 'MdiArea'.tabbedMode"
+ },
+ "status_bar": {
+  "class": "CQHammerStatusBar",
+  "ctor": "0x1801f30d0",
+  "update": "0x1801f4c00 (per frame from 0x1801d63d0)",
+  "fields": [
+   {
+    "order": 1,
+    "field": "+0x60",
+    "widget": "0x181308720 label (elide 50)",
+    "stretch": 1,
+    "content": "status prompt: EventStatusBarPrompt_t handler 0x1801f4140 (text, priority; clears after 10000 ms; level 4 beeps)"
+   },
+   {
+    "order": 2,
+    "field": "+0x70",
+    "widget": "QLabel",
+    "fixed_size": [
+     250,
+     32
+    ],
+    "text_format": "PlainText",
+    "content": "selection description (selection set vf 0x2b0), overridden by active tool GetStatusText (tool vf 0xa0)",
+    "updater": "0x1801f4f30"
+   },
+   {
+    "order": 3,
+    "field": "+0x78",
+    "widget": "QLabel",
+    "fixed_size": [
+     100,
+     32
+    ],
+    "text_format": "PlainText",
+    "content": "mouse position in hovered 2D view: 'xy@% 4d, % 4d' / 'xz@% 4d, % 4d' / 'yz@% 4d, % 4d' (+ '   [dist: %.1f]' in 3D)",
+    "updater": "0x1801f48b0"
+   },
+   {
+    "order": 4,
+    "field": "+0x80",
+    "widget": "QLabel",
+    "min_width": 200,
+    "content": "selection bounds ' %dw %dl %dh @(%.0f %.0f %.0f)'",
+    "updater": "0x1801f4f30"
+   },
+   {
+    "order": 5,
+    "field": "+0x88",
+    "widget": "QLabel",
+    "min_width": 100,
+    "content": "gizmo value: ' Length: ' / ' Angle: ' / ' Scale: ' with Red/Green/Blue axis values (EventGizmoLength/Angle/ScaleChanged_t)"
+   },
+   {
+    "order": 6,
+    "field": "+0x90",
+    "widget": "QLabel",
+    "min_width": 60,
+    "content": "'%i fps' (app+0x29c)",
+    "updater": "0x1801f4c00"
+   },
+   {
+    "order": 7,
+    "widget": "QWidget (min width 240) + QHBoxLayout",
+    "children": [
+     {
+      "widget": "QLabel",
+      "label": "Grid:"
+     },
+     {
+      "widget": "QComboBox",
+      "field": "+0x98",
+      "max_height": 20,
+      "min_width": 40,
+      "disabled_without_session": true,
+      "values": [
+       0.125,
+       0.25,
+       0.5,
+       1.0,
+       2.0,
+       4.0,
+       8.0,
+       16.0,
+       32.0,
+       64.0,
+       128.0,
+       256.0,
+       512.0
+      ],
+      "item_text": "QString::number(v, 'g')",
+      "slot": "OnGridComboChanged()",
+      "values_addr": "0x181e115b0"
+     },
+     {
+      "widget": "QLabel",
+      "label": "Snap:"
+     },
+     {
+      "widget": "QToolBar",
+      "field": "+0xa0",
+      "icon_size": [
+       16,
+       16
+      ],
+      "style_sheet": "QToolBar { border: 0px }",
+      "items": [
+       {
+        "label": "Enable Snapping",
+        "command": {
+         "context": "HammerEditorSession",
+         "command": "ToggleSnapping"
+        },
+        "checkable": true,
+        "icon": "hammer/toggle_snap.png",
+        "icon_active": "hammer/toggle_snap_activated.png"
+       },
+       {
+        "label": "Grid Snapping",
+        "command": {
+         "context": "HammerEditorSession",
+         "command": "ToggleSnapToGrid"
+        },
+        "checkable": true,
+        "icon": "hammer/toggle_snap_grid.png",
+        "icon_active": "hammer/toggle_snap_grid_activated.png"
+       },
+       {
+        "label": "Vertex Snapping",
+        "command": {
+         "context": "HammerEditorSession",
+         "command": "ToggleSnapToVertices"
+        },
+        "checkable": true,
+        "icon": "hammer/toggle_snap_vertices.png",
+        "icon_active": "hammer/toggle_snap_vertices_activated.png"
+       },
+       {
+        "label": "Rotation Snapping",
+        "command": {
+         "context": "HammerEditorSession",
+         "command": "ToggleSnapRotation"
+        },
+        "checkable": true,
+        "icon": "hammer/toggle_snap_rotation.png",
+        "icon_active": "hammer/toggle_snap_rotation_activated.png"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "order": 8,
+    "widget": "QWidget (min width 100) + QHBoxLayout",
+    "children": [
+     {
+      "widget": "QLabel",
+      "label": "Angle:"
+     },
+     {
+      "widget": "QComboBox",
+      "field": "+0xc8",
+      "max_height": 20,
+      "min_width": 40,
+      "max_visible_items": 11,
+      "disabled_without_session": true,
+      "values": [
+       0.25,
+       0.5,
+       1.0,
+       5.0,
+       5.625,
+       11.25,
+       15.0,
+       22.5,
+       30.0,
+       45.0,
+       90.0
+      ],
+      "item_text": "'%1%2' -> value ('g') + U+00B0",
+      "slot": "OnSnapAngleComboChanged()",
+      "values_addr": "0x181761f80"
+     }
+    ]
+   }
+  ],
+  "note": "all fields are QStatusBar permanent widgets (right-aligned, in this order); the temporary message area is left of them"
+ },
+ "viewport": {
+  "pane_container": {
+   "class": "CQHammerPaneContainer",
+   "ctor": "0x1801e7ff0",
+   "bind_context": "PaneContainer",
+   "header": {
+    "widget": "QPushButton 'Pane Type' in a 150x21 QWidget (+0x80)",
+    "button_field": "+0x88",
+    "size": [
+     150,
+     21
+    ],
+    "font_pixel_size": 10,
+    "menu": "QMenu, aboutToShow -> UpdatePaneTypeMenu()"
+   },
+   "menu": [
+    {
+     "table": "0x18227f470 (33 x 0x30) built by 0x1801e9480; submenu slots filled by the builders listed",
+     "items": [
+      {
+       "label": "2d Top (x/y)",
+       "short_label": "Top",
+       "command": {
+        "context": "PaneContainer",
+        "command": "2D_Top"
+       },
+       "pane_mode": 0,
+       "view_type": 0,
+       "cs2": true,
+       "entry": "0x18227f470"
+      },
+      {
+       "label": "2d Front(y/z)",
+       "short_label": "Front",
+       "command": {
+        "context": "PaneContainer",
+        "command": "2D_Front"
+       },
+       "pane_mode": 0,
+       "view_type": 1,
+       "cs2": true,
+       "entry": "0x18227f4a0"
+      },
+      {
+       "label": "2d Side(x/z)",
+       "short_label": "Side",
+       "command": {
+        "context": "PaneContainer",
+        "command": "2D_Side"
+       },
+       "pane_mode": 0,
+       "view_type": 2,
+       "cs2": true,
+       "entry": "0x18227f4d0"
+      },
+      {
+       "submenu_slot": "2D View Shading",
+       "addr": "0x1801e99f0",
+       "items": [
+        {
+         "label": "Wireframe",
+         "checkable": true
+        },
+        {
+         "label": "Fullbright",
+         "checkable": true
+        }
+       ],
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f500"
+      },
+      {
+       "separator": true,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f530"
+      },
+      {
+       "label": "3d Wire",
+       "short_label": "Wireframe",
+       "command": {
+        "context": "PaneContainer",
+        "command": "3D_Wireframe"
+       },
+       "pane_mode": 0,
+       "view_type": 3,
+       "draw_mode": 0,
+       "cs2": true,
+       "entry": "0x18227f560"
+      },
+      {
+       "label": "3d Fullbright",
+       "short_label": "Fullbright",
+       "command": {
+        "context": "PaneContainer",
+        "command": "3D_FullBrightNoLighting"
+       },
+       "pane_mode": 0,
+       "view_type": 3,
+       "draw_mode": 1,
+       "cs2": true,
+       "entry": "0x18227f590"
+      },
+      {
+       "label": "3d High Contrast",
+       "short_label": "High Contrast",
+       "command": {
+        "context": "PaneContainer",
+        "command": "3D_HighContrastLighting",
+        "note": "name recovered by hashing binary strings; not in bindings.json"
+       },
+       "pane_mode": 0,
+       "view_type": 3,
+       "draw_mode": 2,
+       "condition": "GameFeature mask 0x4 (Dota)",
+       "cs2": false,
+       "entry": "0x18227f5c0"
+      },
+      {
+       "label": "3d Direct Only",
+       "short_label": "Direct",
+       "command": {
+        "context": "PaneContainer",
+        "command": "3D_DirectLightingOnly",
+        "note": "name recovered by hashing binary strings; not in bindings.json"
+       },
+       "pane_mode": 0,
+       "view_type": 3,
+       "draw_mode": 3,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f5f0"
+      },
+      {
+       "label": "3d Indirect Only",
+       "short_label": "Indirect",
+       "command": {
+        "context": "PaneContainer",
+        "command": "3D_IndirectLightingOnly",
+        "note": "name recovered by hashing binary strings; not in bindings.json"
+       },
+       "pane_mode": 0,
+       "view_type": 3,
+       "draw_mode": 4,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f620"
+      },
+      {
+       "label": "3d Direct + Ambient",
+       "short_label": "Direct +",
+       "command": {
+        "context": "PaneContainer",
+        "command": "3D_DirectPlusAmbientLighting",
+        "note": "name recovered by hashing binary strings; not in bindings.json"
+       },
+       "pane_mode": 0,
+       "view_type": 3,
+       "draw_mode": 5,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f650"
+      },
+      {
+       "label": "3d All Lighting",
+       "short_label": "All Lighting",
+       "command": {
+        "context": "PaneContainer",
+        "command": "3D_AllLighting"
+       },
+       "pane_mode": 0,
+       "view_type": 3,
+       "draw_mode": 6,
+       "cs2": true,
+       "entry": "0x18227f680"
+      },
+      {
+       "separator": true,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f6b0"
+      },
+      {
+       "label": "3d Tools Visualization",
+       "short_label": "Tools Visualization",
+       "command": {
+        "context": "PaneContainer",
+        "command": "3D_ToolsVis"
+       },
+       "pane_mode": 0,
+       "view_type": 3,
+       "draw_mode": 7,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f6e0"
+      },
+      {
+       "submenu_slot": "Tools Visualization Mode",
+       "addr": "0x1801e9d40",
+       "items": [
+        {
+         "dynamic": "modes enumerated at runtime (0x1801ef1f0 / 0x18017f190), exclusive action group, slot OnToolsVisModeSelected(int)"
+        }
+       ],
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f710"
+      },
+      {
+       "separator": true,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f740"
+      },
+      {
+       "label": "3d Asset Tag View",
+       "short_label": "Asset Tag View",
+       "command": {
+        "context": "PaneContainer",
+        "command": "3D_TagVis",
+        "note": "name recovered by hashing binary strings; not in bindings.json"
+       },
+       "pane_mode": 0,
+       "view_type": 3,
+       "draw_mode": 8,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f770"
+      },
+      {
+       "submenu_slot": "Asset Tag View Mode",
+       "addr": "0x1801e7ff0",
+       "items": [
+        {
+         "dynamic": "tag modes at runtime, slot OnTagVisModeSelected(int)"
+        }
+       ],
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f7a0"
+      },
+      {
+       "separator": true,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f7d0"
+      },
+      {
+       "label": "GPU Reference Path Tracer",
+       "short_label": "GPU Path Tracing",
+       "command": {
+        "context": "PaneContainer",
+        "command": "Rtx_Path_Tracing"
+       },
+       "pane_mode": 0,
+       "view_type": 3,
+       "draw_mode": 9,
+       "extra_condition": "render device vf 0x620 (ray tracing support)",
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": "runtime",
+       "entry": "0x18227f800"
+      },
+      {
+       "submenu_slot": "GPU Path Tracing Options",
+       "addr": "0x1801ea690",
+       "items": [
+        {
+         "dynamic": "'Material Mode' + path tracing options (OnRtxMaterialModeSelected / OnPathTracingOptionSelected)"
+        }
+       ],
+       "extra_condition": "render device vf 0x620 (ray tracing support)",
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": "runtime",
+       "entry": "0x18227f830"
+      },
+      {
+       "label": "GPU Preview Lighting",
+       "short_label": "GPU Preview Lighting",
+       "command": {
+        "context": "PaneContainer",
+        "command": "Rtx_PreviewLighting"
+       },
+       "pane_mode": 0,
+       "view_type": 3,
+       "draw_mode": 9,
+       "extra_condition": "g_pSceneUtils->vf 0xd0(0x785be7a7)->vf 0x68()",
+       "predicate": "0x1801e7fb0",
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": "runtime",
+       "entry": "0x18227f860"
+      },
+      {
+       "submenu_slot": "GPU Preview Lighting Debug Mode",
+       "addr": "0x1801eaf90",
+       "items": [
+        {
+         "dynamic": "OnGpuPreviewLightingVisModeSelected(int)"
+        }
+       ],
+       "extra_condition": "render device vf 0x620 && g_pSceneUtils->vf 0xd0(0x785be7a7)->vf 0x68()",
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": "runtime",
+       "entry": "0x18227f890"
+      },
+      {
+       "separator": true,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f8c0"
+      },
+      {
+       "label": "GPU Ray Tracing Visualization",
+       "short_label": "GPU Ray Tracing Visualization",
+       "command": {
+        "context": "PaneContainer",
+        "command": "Rtx_Visualization"
+       },
+       "pane_mode": 0,
+       "view_type": 3,
+       "draw_mode": 9,
+       "extra_condition": "render device vf 0x620 (ray tracing support)",
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": "runtime",
+       "entry": "0x18227f8f0"
+      },
+      {
+       "submenu_slot": "GPU Ray Tracing Visualization Mode",
+       "addr": "0x1801ebaa0",
+       "items": [
+        {
+         "dynamic": "OnToolsRtxDebugModeSelected(int)"
+        }
+       ],
+       "extra_condition": "render device vf 0x620",
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": "runtime",
+       "entry": "0x18227f920"
+      },
+      {
+       "separator": true,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f950"
+      },
+      {
+       "separator": true,
+       "cs2": true,
+       "entry": "0x18227f980"
+      },
+      {
+       "label": "Game",
+       "short_label": "Game",
+       "command": {
+        "context": "PaneContainer",
+        "command": "EngineView"
+       },
+       "pane_mode": 0,
+       "view_type": 4,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true,
+       "entry": "0x18227f9b0"
+      },
+      {
+       "label": "Asset Browser",
+       "short_label": "Assets",
+       "command": {
+        "context": "PaneContainer",
+        "command": "AssetView"
+       },
+       "pane_mode": 1,
+       "cs2": true,
+       "entry": "0x18227f9e0"
+      },
+      {
+       "label": "Object Properties",
+       "short_label": "Properties",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ObjectProperties"
+       },
+       "pane_mode": 2,
+       "cs2": true,
+       "entry": "0x18227fa10"
+      },
+      {
+       "label": "Entity I/O",
+       "short_label": "Entity I/O",
+       "command": {
+        "context": "PaneContainer",
+        "command": "EntityIO"
+       },
+       "pane_mode": 3,
+       "cs2": true,
+       "entry": "0x18227fa40"
+      },
+      {
+       "label": "Terrain Graph",
+       "short_label": "Terrain Graph",
+       "command": {
+        "context": "PaneContainer",
+        "command": "TerrainGraph"
+       },
+       "pane_mode": 4,
+       "predicate": "0x1801e7f90",
+       "extra_condition": "0x18097c8e0 (Generic Internal && TerrainTools)",
+       "cs2": false,
+       "entry": "0x18227fa70"
+      }
+     ]
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Open Floating Window",
+     "command": {
+      "context": "PaneContainer",
+      "command": "CreateFloatingCopy"
+     }
+    },
+    {
+     "group": "only if render device vf 0x790 returns non-null (RenderDoc loaded)",
+     "cs2": "runtime",
+     "items": [
+      {
+       "separator": true
+      },
+      {
+       "label": "RenderDoc Capture",
+       "command": {
+        "context": "PaneContainer",
+        "command": "CaptureRenderDoc"
+       },
+       "icon": "common/renderdoc_button.png"
+      },
+      {
+       "separator": true
+      }
+     ]
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Wireframe Overlay",
+     "command": null,
+     "submenu": [
+      {
+       "label": "None",
+       "checkable": true
+      },
+      {
+       "label": "With depth",
+       "checkable": true
+      },
+      {
+       "label": "Without depth",
+       "checkable": true
+      }
+     ],
+     "addr": "0x1801e9600",
+     "menu_command": {
+      "context": "PaneContainer",
+      "command": "ToggleWireframeOverlay"
+     },
+     "slot": "OnWireframeModeSelected(int)"
+    },
+    {
+     "label": "Display Options",
+     "command": null,
+     "submenu": [
+      {
+       "label": "Draw Shadows",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleShadows"
+       },
+       "checkable": true
+      },
+      {
+       "label": "Draw Mesh Edges",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleMeshEdges"
+       },
+       "checkable": true
+      },
+      {
+       "label": "Draw Particles",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleParticles"
+       },
+       "checkable": true
+      },
+      {
+       "label": "Draw Reflections",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleReflections"
+       },
+       "checkable": true
+      },
+      {
+       "label": "Draw Fog",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleFog"
+       },
+       "checkable": true
+      },
+      {
+       "label": "Draw Skybox",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleSkybox"
+       },
+       "checkable": true
+      },
+      {
+       "label": "Draw 3D Skybox",
+       "command": {
+        "context": "PaneContainer",
+        "command": "Toggle3DSkybox"
+       },
+       "checkable": true,
+       "condition": "GameFeature mask 0x80 (CounterStrike)",
+       "cs2": true
+      },
+      {
+       "label": "SSAO",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleSSAO"
+       },
+       "checkable": true
+      },
+      {
+       "label": "Lighting Only",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleLightingOnly"
+       },
+       "checkable": true,
+       "condition": "GameFeature mask 0x4 (Dota)",
+       "cs2": false
+      },
+      {
+       "label": "Show FOW Preview",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleFOW"
+       },
+       "checkable": true,
+       "condition": "GameFeature mask 0x4 (Dota)",
+       "cs2": false
+      },
+      {
+       "label": "Show Water Flow Map Preview",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleWaterFlow"
+       },
+       "checkable": true,
+       "condition": "GameFeature mask 0x4 (Dota)",
+       "cs2": false
+      },
+      {
+       "label": "Show Fog Flow Map Preview",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleFogFlow"
+       },
+       "checkable": true,
+       "condition": "GameFeature mask 0x4 (Dota)",
+       "cs2": false
+      },
+      {
+       "label": "Lighting Only",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleLightingOnly"
+       },
+       "checkable": true,
+       "condition": "GameFeature mask 0x40 (Citadel)",
+       "cs2": false
+      },
+      {
+       "label": "Show Worklight",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleWorklight"
+       },
+       "checkable": true,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true
+      },
+      {
+       "label": "Highlight Deprecated",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleHighlightDeprecated"
+       },
+       "checkable": true,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true
+      },
+      {
+       "label": "Draw Hair",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleHair"
+       },
+       "checkable": true,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true
+      },
+      {
+       "label": "Show Shadow Atlas",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleShadowAtlas"
+       },
+       "checkable": true,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true
+      },
+      {
+       "label": "Show CachedFog Atlas",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleCachedFogAtlas"
+       },
+       "checkable": true,
+       "condition": "GameFeature mask 0x800 (not Dota)",
+       "cs2": true
+      },
+      {
+       "label": "Show Resolution Gate",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleResolutionGate"
+       },
+       "checkable": true
+      },
+      {
+       "label": "Show Grid Of Thirds",
+       "command": {
+        "context": "PaneContainer",
+        "command": "ToggleGridOfThirds"
+       },
+       "checkable": true
+      }
+     ],
+     "addr": "0x1801e7ff0"
+    }
+   ]
+  },
+  "view_types": [
+   {
+    "id": 0,
+    "label": "2d Top (x/y)",
+    "short": "Top"
+   },
+   {
+    "id": 1,
+    "label": "2d Front(y/z)",
+    "short": "Front"
+   },
+   {
+    "id": 2,
+    "label": "2d Side(x/z)",
+    "short": "Side"
+   },
+   {
+    "id": 3,
+    "label": "3D (draw_mode selects the render mode)"
+   },
+   {
+    "id": 4,
+    "label": "Game",
+    "short": "Game"
+   }
+  ],
+  "pane_modes": [
+   "PANE_MODE_MAP_VIEW",
+   "PANE_MODE_ASSET_VIEW",
+   "PANE_MODE_OBJECT_PROPERTY",
+   "PANE_MODE_ENTITY_IO",
+   "PANE_MODE_TERRAIN_GRAPH"
+  ],
+  "render_modes": [
+   {
+    "draw_mode": 0,
+    "label": "3d Wire",
+    "short": "Wireframe",
+    "command": "3D_Wireframe",
+    "cs2": true
+   },
+   {
+    "draw_mode": 1,
+    "label": "3d Fullbright",
+    "short": "Fullbright",
+    "command": "3D_FullBrightNoLighting",
+    "cs2": true
+   },
+   {
+    "draw_mode": 2,
+    "label": "3d High Contrast",
+    "short": "High Contrast",
+    "command": "3D_HighContrastLighting",
+    "cs2": false
+   },
+   {
+    "draw_mode": 3,
+    "label": "3d Direct Only",
+    "short": "Direct",
+    "command": "3D_DirectLightingOnly",
+    "cs2": true
+   },
+   {
+    "draw_mode": 4,
+    "label": "3d Indirect Only",
+    "short": "Indirect",
+    "command": "3D_IndirectLightingOnly",
+    "cs2": true
+   },
+   {
+    "draw_mode": 5,
+    "label": "3d Direct + Ambient",
+    "short": "Direct +",
+    "command": "3D_DirectPlusAmbientLighting",
+    "cs2": true
+   },
+   {
+    "draw_mode": 6,
+    "label": "3d All Lighting",
+    "short": "All Lighting",
+    "command": "3D_AllLighting",
+    "cs2": true
+   },
+   {
+    "draw_mode": 7,
+    "label": "3d Tools Visualization",
+    "short": "Tools Visualization",
+    "command": "3D_ToolsVis",
+    "cs2": true
+   },
+   {
+    "draw_mode": 8,
+    "label": "3d Asset Tag View",
+    "short": "Asset Tag View",
+    "command": "3D_TagVis",
+    "cs2": true
+   },
+   {
+    "draw_mode": 9,
+    "label": "GPU Reference Path Tracer",
+    "short": "GPU Path Tracing",
+    "command": "Rtx_Path_Tracing",
+    "cs2": "runtime"
+   },
+   {
+    "draw_mode": 9,
+    "label": "GPU Preview Lighting",
+    "short": "GPU Preview Lighting",
+    "command": "Rtx_PreviewLighting",
+    "cs2": "runtime"
+   },
+   {
+    "draw_mode": 9,
+    "label": "GPU Ray Tracing Visualization",
+    "short": "GPU Ray Tracing Visualization",
+    "command": "Rtx_Visualization",
+    "cs2": "runtime"
+   }
+  ],
+  "render_modes_2d": [
+   "Wireframe",
+   "Fullbright"
+  ],
+  "layouts": [
+   {
+    "id": 0,
+    "label": "Single View",
+    "icon": "qcontrols/split_single.png",
+    "slots_visible": [
+     0
+    ]
+   },
+   {
+    "id": 1,
+    "label": "Two-View Horizontal",
+    "icon": "qcontrols/split_two_horizontal.png",
+    "slots_visible": [
+     0,
+     2
+    ]
+   },
+   {
+    "id": 2,
+    "label": "Two-View Vertical",
+    "icon": "qcontrols/split_two_vertical.png",
+    "slots_visible": [
+     0,
+     1
+    ]
+   },
+   {
+    "id": 3,
+    "label": "Three-View Primary Right",
+    "icon": "qcontrols/split_two_left_one_right.png",
+    "slots_visible": [
+     0,
+     1,
+     2
+    ]
+   },
+   {
+    "id": 4,
+    "label": "Three-View Primary Left",
+    "icon": "qcontrols/split_two_right_one_left.png",
+    "slots_visible": [
+     0,
+     2,
+     3
+    ]
+   },
+   {
+    "id": 5,
+    "label": "Three-View Primary Bottom",
+    "icon": "qcontrols/split_two_top_one_bottom.png",
+    "slots_visible": [
+     0,
+     1,
+     2
+    ]
+   },
+   {
+    "id": 6,
+    "label": "Three-View Primary Top",
+    "icon": "qcontrols/split_two_bottom_one_top.png",
+    "slots_visible": [
+     0,
+     1,
+     3
+    ]
+   },
+   {
+    "id": 7,
+    "label": "Four-View Quad",
+    "icon": "qcontrols/split_four_way.png",
+    "slots_visible": [
+     0,
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "layout_menu": {
+   "addr": "0x1813187b0",
+   "kind": "popup QMenu at cursor, 8 actions (icon + label), mapped(int) -> layout id",
+   "set_layout": "0x1813186c0",
+   "apply": "0x181317c20"
+  },
+  "default_session_layout": {
+   "addr": "0x1801f1970",
+   "layout": 6,
+   "layout_label": "Three-View Primary Top",
+   "slots": {
+    "0": "3D All Lighting (pane 0, view 3, draw 6) - top, full width",
+    "1": "2d Top (pane 0, view 0) - bottom left",
+    "3": "Asset Browser (pane mode 1) - bottom right"
+   },
+   "splits": "vertical splitter [slot0 | horizontal splitter [slot1 | slot3]], each split 1/2 of the frame"
+  },
+  "new_pane_default": {
+   "addr": "0x1801f1820 CQHammerSplitterFrame::CreatePane",
+   "pane": "3D All Lighting (0, 3, 6)"
+  }
+ },
+ "sessions": {
+  "container": "CQMdiArea (QMdiArea subclass) as the main window central widget (+0x5e8)",
+  "per_session_window": {
+   "class": "CQHammerSplitterFrame : CQSplittableMdiFrame : QMdiSubWindow",
+   "ctor": "0x1801f1690",
+   "added_by": "0x1801d5b20",
+   "toolbar": "CQHammerInstancePathToolbar (QToolBar in the frame, setVisible from ctor)",
+   "placement": "widget attribute 0x37 set; cascades +30 px from existing subwindows; size = (mdi width/2, mdi height*3/4); first subwindow showMaximized"
+  },
+  "view_mode": {
+   "default": "SubWindowView (QMdiArea default)",
+   "toggle": "Window > Tabbed Mode (0x181316910 flips SubWindowView/TabbedView)",
+   "persisted": "settings 'MdiArea'.'tabbedMode' restored in CQHammerMainWnd vf46 0x1801ce0a0"
+  },
+  "switching": "NextSession / PreviousSession (HammerApp, Ctrl+Tab / Ctrl+Shift+Tab) open the session switcher popup 0x18148b480; Window menu lists subwindows",
+  "tabs": "no setTabsClosable/setTabsMovable/setDocumentMode calls in hammer.dll: tabbed mode uses Qt defaults"
+ }
+}

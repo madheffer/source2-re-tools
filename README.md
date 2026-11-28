@@ -16,6 +16,7 @@ original and kept honest across CS2 updates.
 | [docs/game/](docs/game/README.md) | The game-side traces: 115 subsystems of CS2's server.dll and client.dll (movement, weapons and shots, grenades, damage, the round, entity I/O, the HUD, physics, rendering, the menus), each as tables of functions, field offsets and constants, then sum orders; plus the general helpers' tables |
 | [docs/csgo/](docs/csgo/README.md) | CS:GO legacy (32-bit) notes: triggers, VScript, effects, the BSP bake. Not CS2 |
 | [docs/crazykart/](docs/crazykart/README.md) | ze_crazykart's physics on CS:GO's legacy vphysics.dll (IVP): the kart, contacts, impacts, mindists, shadows. Not CS2 |
+| [hammer/](hammer/README.md) | CS2 Hammer (hammer.dll and the tool DLLs under it): 2,056 verified addresses on build 20261124, the subsystem traces (app and input, .vmap document, mesh, entities, UI, selection, asset browser), data extracts, and the update tool that carries every address to a new build. Its own root: the scripts write into `hammer/docs/` |
 | [tools/docs_numbers.py](tools/docs_numbers.py) | Lists the addresses, offsets and numbers a doc edit dropped, and with `--names` its field, cvar, token, method and sound names (`--names --git HEAD <paths>`): run it before committing a rewrite |
 | [tools/check_addresses.py](tools/check_addresses.py) | Every Functions-table (and helper-table) address checked against the DLL build its doc names: a function start, a site inside one, data, or bad (`--bin <builds dir> --csgo <CS:GO legacy install>`) |
 | [tools/check_fields.py](tools/check_fields.py) | Schema field names written beside an offset, checked against the schema tables of the doc's server / client builds (nested offsets through a field the doc names pass) |
@@ -55,5 +56,6 @@ pages name each build's file and date).
 
 The compiler-side tools were split out of the Source 2 resource compiler port (rc-standalone, cs2-map-compiler)
 with their history on 2026-11-15; those repos still carry a copy of `tools/re` while their oracle tests call the
-scripts by path. The game-side tools and traces came from cs2web (CS2's game modes in the browser) on 2026-11-21.
+scripts by path. The game-side tools and traces came from cs2web (CS2's game modes in the browser) on 2026-11-21, and the Hammer
+work (`hammer/`) from cs2-hammer-browser on 2026-11-28.
 New RE work, of either side, goes here.

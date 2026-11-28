@@ -1,0 +1,2122 @@
+{
+ "functions": [
+  {
+   "addr": "0x1808b49a0",
+   "name": "CHammerPolyMesh::AddExtraAttributeStream",
+   "kind": "f",
+   "note": "operation label 'AddExtraAttributeStream' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808b9670",
+   "name": "CHammerPolyMesh::ApplyDeformer",
+   "kind": "f",
+   "note": "operation label 'ApplyDeformer' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808b9f70",
+   "name": "CHammerPolyMesh::ApplyTransform",
+   "kind": "f",
+   "note": "operation label 'ApplyTransform' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808baaa0",
+   "name": "CHammerPolyMesh::ApplyTransformToEdges",
+   "kind": "f",
+   "note": "operation label 'ApplyTransformToEdges' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808bac30",
+   "name": "CHammerPolyMesh::ApplyTransformToFaces",
+   "kind": "f",
+   "note": "operation label 'ApplyTransformToFaces' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808bad70",
+   "name": "CHammerPolyMesh::ApplyTransformToVertices",
+   "kind": "f",
+   "note": "operation label 'ApplyTransformToVertices' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808bae10",
+   "name": "CHammerPolyMesh::ApplyTransformsToVertices",
+   "kind": "f",
+   "note": "operation label 'ApplyTransformsToVertices' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808bb5a0",
+   "name": "CHammerPolyMesh::AssignMaterialToFaces",
+   "kind": "f",
+   "note": "operation label 'AssignMaterialToFaces' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808bb760",
+   "name": "CHammerPolyMesh::AssignSmoothingModeToEdges",
+   "kind": "f",
+   "note": "operation label 'AssignSmoothingModeToEdges' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808bb9f0",
+   "name": "CHammerPolyMesh::AverageEdgeUVs",
+   "kind": "f",
+   "note": "operation label 'AverageEdgeUVs' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808bc610",
+   "name": "CHammerPolyMesh::AverageVertexUVs",
+   "kind": "f",
+   "note": "operation label 'AverageVertexUVs' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808bd070",
+   "name": "CHammerPolyMesh::BakeSubdivisionForFaces",
+   "kind": "f",
+   "note": "operation label 'BakeSubdivisionForFaces' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808bd3a0",
+   "name": "CHammerPolyMesh::BakeWholeMeshOverrideMaterial",
+   "kind": "f",
+   "note": "operation label 'BakeWholeMeshOverrideMaterial' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808bd840",
+   "name": "CHammerPolyMesh::BridgeEdgesInterpolated",
+   "kind": "f",
+   "note": "operation label 'BridgeEdgesInterpolated' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808bed90",
+   "name": "CHammerPolyMesh::CollapseZeroLengthEdges",
+   "kind": "f",
+   "note": "operation label 'CollapseZeroLengthEdges' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808c0920",
+   "name": "CHammerPolyMesh::ComputeEdgePeelTextureCoordinates",
+   "kind": "f",
+   "note": "operation label 'ComputeEdgePeelTextureCoordinates' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808c8860",
+   "name": "CHammerPolyMesh::ComputeUVsForFacesFromNeighbors",
+   "kind": "f",
+   "note": "operation label 'ComputeUVsForFacesFromNeighbors' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808ca450",
+   "name": "CHammerPolyMesh::CopyFaces",
+   "kind": "f",
+   "note": "operation label 'CopyFaces' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808cb1f0",
+   "name": "CHammerPolyMesh::CreateFace",
+   "kind": "f",
+   "note": "decompiled: op 'CreateFace'; count < 3 -> invalid; AddVertices(count), CPolygonMesh::AddFace, positions in point order, optional UVs"
+  },
+  {
+   "addr": "0x1808cb930",
+   "name": "CHammerPolyMesh::CutEdgeByPlane",
+   "kind": "f",
+   "note": "decompiled: per edge t = IntersectRayPlane(pos v0, v1 - v0); 0.001 < t < 0.999 -> SplitEdge(v0, v1, t)"
+  },
+  {
+   "addr": "0x1808cd430",
+   "name": "CHammerPolyMesh::ExtendEdges",
+   "kind": "f",
+   "note": "operation label 'ExtendEdges' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808ce0c0",
+   "name": "CHammerPolyMesh::ExtrudeEdges",
+   "kind": "f",
+   "note": "decompiled: BevelEdges(mode 0, segments 1, width, shape 0, outFaces), then if dist != 0 each vertex moves dist * normalize(sum of the face normals of the selected edges round it); MESH.md 4.11"
+  },
+  {
+   "addr": "0x1808cee30",
+   "name": "CHammerPolyMesh::ExtrudeVertex",
+   "kind": "f",
+   "note": "operation label 'ExtrudeVertex' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808d6020",
+   "name": "CHammerPolyMesh::FlipFaceTextureParmeters",
+   "kind": "f",
+   "note": "operation label 'FlipFaceTextureParmeters' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808d6430",
+   "name": "CHammerPolyMesh::FlipFaceUVs",
+   "kind": "f",
+   "note": "operation label 'FlipFaceUVs' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808de760",
+   "name": "CHammerPolyMesh::InitializeTextureUVs",
+   "kind": "f",
+   "note": "operation label 'InitializeTextureUVs' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808e12f0",
+   "name": "CHammerPolyMesh::OffsetFacesAlongNormal",
+   "kind": "f",
+   "note": "operation label 'OffsetFacesAlongNormal' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808e3f20",
+   "name": "CHammerPolyMesh::RemoveBadFaces",
+   "kind": "f",
+   "note": "operation label 'RemoveBadFaces' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808e40f0",
+   "name": "CHammerPolyMesh::RemoveColinearVertex",
+   "kind": "f",
+   "note": "operation label 'RemoveColinearVertex' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808e4440",
+   "name": "CHammerPolyMesh::RemoveExtraAttributeStream",
+   "kind": "f",
+   "note": "operation label 'RemoveExtraAttributeStream' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808e58e0",
+   "name": "CHammerPolyMesh::RotateFaceTextureParmeters",
+   "kind": "f",
+   "note": "operation label 'RotateFaceTextureParmeters' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808e5cc0",
+   "name": "CHammerPolyMesh::ScaleFaceTextureParmeters",
+   "kind": "f",
+   "note": "operation label 'ScaleFaceTextureParmeters' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808e6030",
+   "name": "CHammerPolyMesh::SetFaceFlags",
+   "kind": "f",
+   "note": "operation label 'SetFaceFlags' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808e7110",
+   "name": "CHammerPolyMesh::SetFlagsOnAllFaces",
+   "kind": "f",
+   "note": "operation label 'SetFlagsOnAllFaces' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808e7800",
+   "name": "CHammerPolyMesh::SetLightmapScaleBias",
+   "kind": "f",
+   "note": "operation label 'SetLightmapScaleBias' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808e7dc0",
+   "name": "CHammerPolyMesh::SetWholeMeshOverrideMaterial",
+   "kind": "f",
+   "note": "operation label 'SetWholeMeshOverrideMaterial' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808e9800",
+   "name": "CHammerPolyMesh::TransformPositions",
+   "kind": "f",
+   "note": "decompiled: op 'TransformPositions'; p' = M*p, with an optional per-mesh vertex-slide map (origin + targets, project and clamp); no texture work"
+  },
+  {
+   "addr": "0x1808e6250",
+   "name": "CHammerPolyMesh::SetFaceMaterialIndex",
+   "kind": "f",
+   "note": "operation label 'SetFaceMaterialIndex' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan)"
+  },
+  {
+   "addr": "0x1808ce7e0",
+   "name": "CHammerPolyMesh::ExtrudeFaces",
+   "kind": "f",
+   "note": "decompiled: op 'ExtrudeFaces'(faces, dist, inset, outSideFaces, outPairs, outCaps); CPolygonMesh::BevelFaces 0x180c981a0, then each new face copies materialindex(+0x2fbc) and flags(+0x2fda) from its source face; OffsetFacesAlongNormal(dist,inset) only if either is non-zero"
+  },
+  {
+   "addr": "0x1808e85d0",
+   "name": "CHammerPolyMesh::ThickenFaces",
+   "kind": "f",
+   "note": "decompiled: per face island (0x180cb5390) whose boundary edges are all open: optional offset by d*0.5 (from-centre), CopyFaces into a temp CHammerPolyMesh, FlipAllFaces, ExtrudeFaces(d), MergeMesh back, MergeVerticesWithinDistance(1e-6) over the boundary vertices"
+  },
+  {
+   "addr": "0x1808e2db0",
+   "name": "CHammerPolyMesh::QuadSliceFaces",
+   "kind": "f",
+   "note": "decompiled: op 'QuadSliceFaces'(faces, cutsU, cutsV, cornerAngle, outFaces); a 4-corner face is sliced by 0x180cd4840, others first get corners from 0x180caf320; reserve (U+1)(V+1)n"
+  },
+  {
+   "addr": "0x1808bd660",
+   "name": "CHammerPolyMesh::BridgeEdges",
+   "kind": "f",
+   "note": "decompiled: op 'BridgeEdges' for one edge pair; core 0x180c9a140; the new face takes the material index of the first edge's face"
+  },
+  {
+   "addr": "0x1808cbcf0",
+   "name": "CHammerPolyMesh::DissolveEdges",
+   "kind": "f",
+   "note": "decompiled: op 'DissolveEdges'(edges, bFacesMustBeCoplanar, removeVertexCondition 0 none/1 colinear/2 interior-or-colinear/3 all); coplanar test dot(n0,n1) >= 0.99; colinear = AreEdgesColinear(5 deg)"
+  },
+  {
+   "addr": "0x1808baff0",
+   "name": "CHammerPolyMesh::AreEdgesColinear",
+   "kind": "f",
+   "note": "called by DissolveEdges with 5.0f; alphabetical slot between ApplyTransformsToVertices and AssignMaterialToFaces; inferred"
+  },
+  {
+   "addr": "0x1808e6c60",
+   "name": "CHammerPolyMesh::SetFaceTextureParameters",
+   "kind": "f",
+   "note": "decompiled: op label; channel 0/1 or 3=all; writes textureAxisU (Vec4), textureAxisV (Vec4), textureScale (Vec2) via channel descriptor 0x180cc7d40"
+  },
+  {
+   "addr": "0x1808de040",
+   "name": "CHammerPolyMesh::InitializeFaceTextureParameters",
+   "kind": "f",
+   "note": "decompiled: op label; per face, axes into a frame (0x180bf88a0/0x180bfa9b0), a generator object (param 6, vtable slot 0) produces U,V,scale"
+  },
+  {
+   "addr": "0x1808dfec0",
+   "name": "CHammerPolyMesh::JustifyFaceTextureParmeters",
+   "kind": "f",
+   "note": "decompiled: op label (sic); per face, bounds from 0x1808e9ff0 unless shared bounds are passed, texture size per material from 0x1808c6200, then JustifyTextureParameters 0x180ae48a0"
+  },
+  {
+   "addr": "0x1808ebe10",
+   "name": "CHammerPolyMesh::WrapFaceTextureParameters",
+   "kind": "f",
+   "note": "decompiled: op label; faces list and reference list must be the same length"
+  },
+  {
+   "addr": "0x1808e0750",
+   "name": "CHammerPolyMesh::MergeMesh",
+   "kind": "f",
+   "note": "op label 'MergeMesh' (nests ApplyTransformToVertices); ThickenFaces uses it"
+  },
+  {
+   "addr": "0x1808e9ff0",
+   "name": "CHammerPolyMesh::ComputeFaceTextureBounds",
+   "kind": "f",
+   "note": "Justify calls it when no shared bounds are given; output box starts FLT_MAX/-FLT_MAX; inferred"
+  },
+  {
+   "addr": "0x1808c6200",
+   "name": "CHammerPolyMesh::GetMaterialTextureSizes",
+   "kind": "f",
+   "note": "Justify/Wrap: Vec2 texture size per material index for a channel; inferred"
+  },
+  {
+   "addr": "0x1808ef640",
+   "name": "CMapMeshBase::ConvertMeshForBuilder",
+   "kind": "f",
+   "note": "operation label 'ConvertMeshForBuilder' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); it is CMapMeshBase vtable slot 200; rc has the same code (CMapMesh_ConvertMeshForBuilder)"
+  },
+  {
+   "addr": "0x1808f7cd0",
+   "name": "CMapMesh::GetPolygonMesh",
+   "kind": "f",
+   "note": "decompiled: return this+0x498 (454 callers)"
+  },
+  {
+   "addr": "0x1808b3b20",
+   "name": "CHammerPolyMesh::~CHammerPolyMesh",
+   "kind": "f",
+   "note": "destroys ThickenFaces' stack mesh; inferred"
+  },
+  {
+   "addr": "0x1809a18b0",
+   "name": "CMapMesh::MergeMesh",
+   "kind": "f",
+   "note": "operation label 'MergeMesh' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809aa280",
+   "name": "CMapMesh::BevelEdges",
+   "kind": "f",
+   "note": "operation label 'BevelEdges' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809aa460",
+   "name": "CMapMesh::BevelVertices",
+   "kind": "f",
+   "note": "operation label 'BevelVertices' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809ab480",
+   "name": "CMapMesh::CollapseFaces",
+   "kind": "f",
+   "note": "operation label 'CollapseFaces' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809ab690",
+   "name": "CMapMesh::CombineFaces",
+   "kind": "f",
+   "note": "operation label 'CombineFaces' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809accf0",
+   "name": "CMapMesh::ConstructFromDmeMesh",
+   "kind": "f",
+   "note": "operation label 'ConstructFromDmeMesh' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809ace20",
+   "name": "CMapMesh::ConstructFromTexturePlanePolygons",
+   "kind": "f",
+   "note": "operation label 'ConstructFromTexturePlanePolygons' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809af1e0",
+   "name": "CMapMesh::CreateFaceInEdgeLoop",
+   "kind": "f",
+   "note": "operation label 'CreateFaceInEdgeLoop' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809af740",
+   "name": "CMapMesh::DeleteEdges",
+   "kind": "f",
+   "note": "operation label 'DeleteEdges' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809af800",
+   "name": "CMapMesh::DeleteFaces",
+   "kind": "f",
+   "note": "operation label 'DeleteFaces' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809af8c0",
+   "name": "CMapMesh::DeleteVertices",
+   "kind": "f",
+   "note": "operation label 'DeleteVertices' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809afe50",
+   "name": "CMapMesh::ExtendEdges",
+   "kind": "f",
+   "note": "operation label 'ExtendEdges' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809b02f0",
+   "name": "CMapMesh::ExtrudeEdges",
+   "kind": "f",
+   "note": "operation label 'ExtrudeEdges' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809b0640",
+   "name": "CMapMesh::ExtrudeVertices",
+   "kind": "f",
+   "note": "operation label 'ExtrudeVertices' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809b11d0",
+   "name": "CMapMesh::ExtrudeFaces",
+   "kind": "f",
+   "note": "operation label 'ExtrudeFaces' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809b5580",
+   "name": "CMapMesh::MergeEdges",
+   "kind": "f",
+   "note": "operation label 'MergeEdges' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809a2280",
+   "name": "CMapMesh::BakeTransform",
+   "kind": "f",
+   "note": "operation label 'BakeTransform' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809a2670",
+   "name": "CMapMesh::SetScales",
+   "kind": "f",
+   "note": "operation label 'SetScales' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809a2710",
+   "name": "CMapMesh::DoTransform",
+   "kind": "f",
+   "note": "operation label 'DoTransform' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809a2170",
+   "name": "CMapMesh::SetPivotPosition",
+   "kind": "f",
+   "note": "operation label 'SetPivotPosition' passed to CPolygonMeshOperation ctor 0x180c898f0 (call-site scan); on this+0x498"
+  },
+  {
+   "addr": "0x1809aa8f0",
+   "name": "CMapMesh::BridgeEdgeLists",
+   "kind": "f",
+   "note": "op 'BridgeEdges' + 'The two sets of selected edges do not contain the same number of edges: %i != %i'; suffix inferred"
+  },
+  {
+   "addr": "0x1809aad70",
+   "name": "CMapMesh::BridgeEdges",
+   "kind": "f",
+   "note": "op 'BridgeEdges'; calls CHammerPolyMesh::BridgeEdges 0x1808bd660"
+  },
+  {
+   "addr": "0x1809b1020",
+   "name": "CMapMesh::ExtrudeEdges2",
+   "kind": "f",
+   "note": "second 'ExtrudeEdges' op body (overload); suffix inferred"
+  },
+  {
+   "addr": "0x1809b5b60",
+   "name": "CMapMesh::MergeOpenEdges",
+   "kind": "f",
+   "note": "op 'MergeEdges' + 'Cannot merge open edges from the same face'; overload name inferred"
+  },
+  {
+   "addr": "0x1809a2aa0",
+   "name": "CMapMesh::PostLoadFromFile",
+   "kind": "f",
+   "note": "op labels 'PostLoadFromFile' then 'ConstructFromDmeMesh' from attrs 'dmemesh'/'bind'"
+  },
+  {
+   "addr": "0x1809ab400",
+   "name": "CMapMesh::CollapseEdges",
+   "kind": "f",
+   "note": "decompiled: op 'CollapseEdges' -> CPolygonMesh::CollapseEdges 0x180ca04c0"
+  },
+  {
+   "addr": "0x1809b5d50",
+   "name": "CMapMesh::MergeVertices",
+   "kind": "f",
+   "note": "decompiled: op 'MergeVertices'(verts, dist, flag, out) -> MergeVerticesWithinDistance 0x180cd26f0 when more than one vertex"
+  },
+  {
+   "addr": "0x1809b4bd0",
+   "name": "CMapMesh::InitializeFromPolygonGroup",
+   "kind": "f",
+   "note": "decompiled: reset, CreateFace per polygon (fresh vertices), material, weld MergeVerticesWithinDistance(all vertices in dense order, 0.001, 0, 1), smoothing angle, world-align texture init with flags 0xf, pivot to the bounds centre"
+  },
+  {
+   "addr": "0x1809b1430",
+   "name": "CMapMesh::FlipAllFaces",
+   "kind": "f",
+   "note": "disasm: add rcx,0x498; xor edx,edx; jmp CPolygonMesh::FlipAllFaces (null list = whole mesh); Cmd_FlipNormals"
+  },
+  {
+   "addr": "0x1809b6340",
+   "name": "CMapMesh::QuadSliceFaces",
+   "kind": "f",
+   "note": "disasm: add rcx,0x498; jmp 0x1808e2db0; Cmd_QuadSlice"
+  },
+  {
+   "addr": "0x1809b75f0",
+   "name": "CMapMesh::RemoveBadFaces",
+   "kind": "f",
+   "note": "disasm: add rcx,0x498; jmp 0x1808e3f20; Cmd_RemoveBadFaces"
+  },
+  {
+   "addr": "0x1809a86c0",
+   "name": "CMapMesh::AssignSmoothingModeToEdges",
+   "kind": "f",
+   "note": "disasm: add rcx,0x498; jmp 0x1808bb760; Cmd_SetNormalsDefault/Hard/Soft"
+  },
+  {
+   "addr": "0x1809af980",
+   "name": "CMapMesh::DissolveEdges",
+   "kind": "f",
+   "note": "disasm: add rcx,0x498; jmp 0x1808cbcf0; Cmd_Dissolve/DissolveAgressive"
+  },
+  {
+   "addr": "0x1809aa250",
+   "name": "CMapMesh::BakeSubdivisionForFaces",
+   "kind": "f",
+   "note": "disasm: forwards to CHammerPolyMesh::BakeSubdivisionForFaces 0x1808bd070"
+  },
+  {
+   "addr": "0x1809b6150",
+   "name": "CMapMesh::OffsetFacesAlongNormal",
+   "kind": "f",
+   "note": "disasm: forwards to 0x1808e12f0 with inset 0"
+  },
+  {
+   "addr": "0x1809b8700",
+   "name": "CMapMesh::SetFaceFlags",
+   "kind": "f",
+   "note": "disasm: forwards to 0x1808e6030"
+  },
+  {
+   "addr": "0x1809b8770",
+   "name": "CMapMesh::SetFaceTextureParameters",
+   "kind": "f",
+   "note": "disasm: add rcx,0x498; jmp 0x1808e6c60"
+  },
+  {
+   "addr": "0x1809b8c50",
+   "name": "CMapMesh::SetWholeMeshOverrideMaterial",
+   "kind": "f",
+   "note": "disasm: forwards to 0x1808e7dc0 then vf 0x760(2)"
+  },
+  {
+   "addr": "0x1809b8af0",
+   "name": "CMapMesh::SetPhysicsSimplificationError",
+   "kind": "f",
+   "note": "disasm: float at +0x3c1c (rc uses the same offset)"
+  },
+  {
+   "addr": "0x1809b8b40",
+   "name": "CMapMesh::SetPhysicsSimplificationOverride",
+   "kind": "f",
+   "note": "disasm: bool at +0x3c18"
+  },
+  {
+   "addr": "0x1809acbb0",
+   "name": "CMapMesh::ConnectEdges",
+   "kind": "f",
+   "note": "Cmd_Connect/ConnectSmooth call it; alphabetical slot between CombineFaces and ConstructFromDmeMesh; inferred"
+  },
+  {
+   "addr": "0x1809b8d50",
+   "name": "CMapMesh::SmoothEdges",
+   "kind": "f",
+   "note": "the only CMapMesh call in Cmd_Smooth; inferred"
+  },
+  {
+   "addr": "0x1809ba650",
+   "name": "CMapMesh::ThickenFaces",
+   "kind": "f",
+   "note": "calls CHammerPolyMesh::ThickenFaces 0x1808e85d0 (xref)"
+  },
+  {
+   "addr": "0x1809af130",
+   "name": "CMapMesh_Create",
+   "kind": "f",
+   "note": "generategeometry: (doc, 0, __FILE__, 0x4a) returns a new CMapMesh; inferred"
+  },
+  {
+   "addr": "0x180c898f0",
+   "name": "CPolygonMeshOperation::CPolygonMeshOperation",
+   "kind": "f",
+   "note": "disasm: (this, name, flag, bRecord), strncpy name[0x40], zeroes the change lists"
+  },
+  {
+   "addr": "0x180c89eb0",
+   "name": "CPolygonMeshOperation::~CPolygonMeshOperation",
+   "kind": "f",
+   "note": "paired with the ctor at every op exit"
+  },
+  {
+   "addr": "0x180c96d80",
+   "name": "CPolygonMesh::BeginOperation",
+   "kind": "f",
+   "note": "disasm: stores op at +0x3478 when none, snapshots the element/data stores' modification counters"
+  },
+  {
+   "addr": "0x180caa260",
+   "name": "CPolygonMesh::EndOperation",
+   "kind": "f",
+   "note": "paired with BeginOperation at every op exit"
+  },
+  {
+   "addr": "0x180157490",
+   "name": "CPolygonMeshOperationScope::CPolygonMeshOperationScope",
+   "kind": "f",
+   "note": "(scope, mesh, name, 0, 1); RAII form in FlipAllFaces/BevelFaces"
+  },
+  {
+   "addr": "0x180c89520",
+   "name": "CPolygonMesh::CPolygonMesh",
+   "kind": "f",
+   "note": "ctor; ThickenFaces then stores CHammerPolyMesh::vftable on its 0x3480-byte temp"
+  },
+  {
+   "addr": "0x180c981a0",
+   "name": "CPolygonMesh::BevelFaces",
+   "kind": "f",
+   "note": "decompiled: scope 'BevelFaces'; snapshots vertex/face-vertex/edge/face data, topology op 0x180c96ee0, new elements copy data from their source elements; the core of ExtrudeFaces"
+  },
+  {
+   "addr": "0x180c96ee0",
+   "name": "CHalfEdgeMesh::BevelFaces",
+   "kind": "f",
+   "note": "decompiled: new vertices per unique vertex first, caps in input order (AddFace), originals removed, side quads [o[j],o[i],c[i],c[j]] per cap, edge-less vertices removed; MESH.md 4.12"
+  },
+  {
+   "addr": "0x180cc03b0",
+   "name": "CPolygonMesh::FlipAllFaces",
+   "kind": "f",
+   "note": "decompiled: scope 'FlipAllFaces'; null list = all faces; saves each half-edge's face-vertex data index (+0x44), reverses the loops (0x180d031c0)"
+  },
+  {
+   "addr": "0x180ca04c0",
+   "name": "CPolygonMesh::CollapseEdges",
+   "kind": "f",
+   "note": "decompiled: groups edges into connected sets (0x180cb04b0), collapses each to one point at t=0.5 (0x180c9f8e0), lerps the 5 vertex streams"
+  },
+  {
+   "addr": "0x180cd26f0",
+   "name": "CPolygonMesh::MergeVerticesWithinDistance",
+   "kind": "f",
+   "note": "decompiled: (verts, dist, bConnect, bAverage, out); up to 10 passes; greedy seed-centred KD-tree clusters (box query, hits sorted by index, |d|^2 <= dist^2 vs the seed only); pairwise MergeVertices(rep, m, bAverage ? 0.5 : 1.0) into a fresh vertex; bAverage -> pos = sum/count; MESH.md 4.8a"
+  },
+  {
+   "addr": "0x180cce330",
+   "name": "CPolygonMesh::IsEdgeOpen",
+   "kind": "f",
+   "note": "decompiled: the half-edge's face (+0x30) is invalid, or its twin's (+0x10) is"
+  },
+  {
+   "addr": "0x180cc3bd0",
+   "name": "CPolygonMesh::GetFacesConnectedToEdge",
+   "kind": "f",
+   "note": "decompiled: out0 = he.face (+0x30), out1 = he.twin.face"
+  },
+  {
+   "addr": "0x180cc10b0",
+   "name": "CPolygonMesh::GetFaceDataIndex",
+   "kind": "f",
+   "note": "decompiled: face handle -> dense face record (+0x90, 0x20 bytes) +0x10; -1 when stale"
+  },
+  {
+   "addr": "0x180d0d800",
+   "name": "CPolygonMesh::BevelEdges",
+   "kind": "f",
+   "note": "decompiled (driver): (mesh, edges, n, mode, segments, width, shape, outA, outB, outFaces, outD, distStream); mode 0 = no profile (ExtrudeEdges), 2 = profile only on 2-sided edges (CToolBevel, CMapMesh); phases in MESH.md 4.10"
+  },
+  {
+   "addr": "0x180c9a140",
+   "name": "CPolygonMesh::BridgeEdges",
+   "kind": "f",
+   "note": "core of CHammerPolyMesh::BridgeEdges, returns the new face; inferred"
+  },
+  {
+   "addr": "0x180cb5390",
+   "name": "CPolygonMesh::FindFaceIslands",
+   "kind": "f",
+   "note": "ThickenFaces splits the selection with it; inferred"
+  },
+  {
+   "addr": "0x180caeba0",
+   "name": "CPolygonMesh::FindBoundaryEdgesOfFaces",
+   "kind": "f",
+   "note": "ThickenFaces requires every returned edge to be IsEdgeOpen; inferred"
+  },
+  {
+   "addr": "0x180cbe4a0",
+   "name": "CPolygonMesh::GetVerticesOfEdges",
+   "kind": "f",
+   "note": "edges -> unique vertices before welding (Thicken, BevelEdges); inferred"
+  },
+  {
+   "addr": "0x180cc7d40",
+   "name": "GetTextureChannelAttributes",
+   "kind": "f",
+   "note": "channel n -> {?, textureAxisU(n), textureAxisV(n), textureScale(n)} attribute ids (15/16, 17/18, 19/20)"
+  },
+  {
+   "addr": "0x180cb3df0",
+   "name": "CPolygonMesh::FindEdgeRing",
+   "kind": "f",
+   "note": "SelectRings calls it once per unvisited edge; inferred"
+  },
+  {
+   "addr": "0x180917a60",
+   "name": "CPolyEdgeSelectionSet::GetSelectedEdgesByMesh",
+   "kind": "f",
+   "note": "decompiled use: (set, out CUtlVector<CUtlVector<EdgeHandle>>, out CUtlVector<CMapMesh*>)"
+  },
+  {
+   "addr": "0x18091ecd0",
+   "name": "CPolyFaceSelectionSet::GetSelectedFacesByMesh",
+   "kind": "f",
+   "note": "decompiled use in Cmd_FlipNormals"
+  },
+  {
+   "addr": "0x18090f670",
+   "name": "CPolyVertexSelectionSet::GetSelectedVerticesByMesh",
+   "kind": "f",
+   "note": "Cmd_CreateNewEdge/WeldUVs/SnapToVertex"
+  },
+  {
+   "addr": "0x180919290",
+   "name": "CPolyEdgeSelectionSet::SelectRings",
+   "kind": "f",
+   "note": "decompiled: per selected edge not yet visited, FindEdgeRing, then SelectEdges(mode 2 = add)"
+  },
+  {
+   "addr": "0x180919050",
+   "name": "CPolyEdgeSelectionSet::SelectRibs",
+   "kind": "f",
+   "note": "decompiled: chains (0x180cb0da0), both sides' ribs (0x180cb2960), SelectEdges mode 2"
+  },
+  {
+   "addr": "0x180919910",
+   "name": "CPolyEdgeSelectionSet::SelectEdges",
+   "kind": "f",
+   "note": "(set, mesh, edges, mode), mode 2 = add; inferred from callers"
+  },
+  {
+   "addr": "0x18036f0b0",
+   "name": "CToolPolyEdgeSelection::Cmd_SelectRing",
+   "kind": "f",
+   "note": "undo 'Select edge rings' -> SelectRings"
+  },
+  {
+   "addr": "0x18036f130",
+   "name": "CToolPolyEdgeSelection::Cmd_SelectRibs",
+   "kind": "f",
+   "note": "undo 'Select edge ribs' -> SelectRibs"
+  },
+  {
+   "addr": "0x18036a860",
+   "name": "CBaseMeshSelectionTool::ClearHoverComponent",
+   "kind": "f",
+   "note": "vtable slot 60 (Edge and Vertex share it): clears the hover component (+0x490) and hover mesh (+0x238)"
+  },
+  {
+   "addr": "0x18036af80",
+   "name": "CToolPolyEdgeSelection::ClearHoverIfSet",
+   "kind": "f",
+   "note": "slot 61: when a hover component is set, slot 60"
+  },
+  {
+   "addr": "0x18036afc0",
+   "name": "CToolPolyEdgeSelection::UpdateHoverComponent",
+   "kind": "f",
+   "note": "slot 62: hit test 0x1800b6e50, stores hover mesh/component, refresh via slot 0x178"
+  },
+  {
+   "addr": "0x18036b0b0",
+   "name": "CToolPolyEdgeSelection::SelectComponentAtCursor",
+   "kind": "f",
+   "note": "slot 63: mode 5 toggle, 1 replace, 2 add, via 0x1803766b0"
+  },
+  {
+   "addr": "0x18036a8b0",
+   "name": "CToolPolyEdgeSelection::SelectComponentsInRect",
+   "kind": "f",
+   "note": "slot 64 (1743 bytes): rect/lasso select; inferred"
+  },
+  {
+   "addr": "0x18036c060",
+   "name": "CToolPolyEdgeSelection::SetupForExtrude",
+   "kind": "f",
+   "note": "slot 69; op label 'SetupForExtrude'"
+  },
+  {
+   "addr": "0x180380e40",
+   "name": "CToolPolyFaceSelection::SetupForExtrude",
+   "kind": "f",
+   "note": "slot 69; op label 'SetupForExtrude'"
+  },
+  {
+   "addr": "0x18036c530",
+   "name": "CToolPolyEdgeSelection::FinishExtrude",
+   "kind": "f",
+   "note": "slot 70: per mesh, original/extruded edge pairs -> faces (0x1809bad30) or 0x1809b4a60; inferred"
+  },
+  {
+   "addr": "0x18036c700",
+   "name": "CToolPolyEdgeSelection::ClearExtrudeState",
+   "kind": "f",
+   "note": "slot 71: clears the +0x4c0/+0x4d8/+0x4f0 vectors"
+  },
+  {
+   "addr": "0x1803673d0",
+   "name": "CToolPolyEdgeSelection::GetComponentTypeName",
+   "kind": "f",
+   "note": "slot 72: returns \"Edges\""
+  },
+  {
+   "addr": "0x1800b2120",
+   "name": "CBaseMeshSelectionTool::UpdateSelectionModeFromModifiers",
+   "kind": "f",
+   "note": "slot 73: two modifier tests -> mode 1..4 at +0x148, refresh"
+  },
+  {
+   "addr": "0x18011c6c0",
+   "name": "GenerateGeometry_Create",
+   "kind": "f",
+   "note": "decompiled: clamps the face count to g_GeometryTypes[type] min/max ('The face count for a %s must be in the range of %d to %d.'), then 0x18011c430"
+  },
+  {
+   "addr": "0x18011c430",
+   "name": "GenerateGeometry_CreateStockSolid",
+   "kind": "f",
+   "note": "decompiled: type 0 quad, 1 block, 2 cylinder, 3 spike, 4 sphere: StockX ctor, SetFromBox, CreatePolygons; one polygon group -> one mesh, else a group of meshes (0x1809ec5f0)"
+  },
+  {
+   "addr": "0x18011c1f0",
+   "name": "GenerateGeometry_CreateMeshFromPolygons",
+   "kind": "f",
+   "note": "decompiled: CMapMesh_Create + InitializeFromPolygonGroup(polys, material, ...); an overlay material takes the 0x1809020a0 path"
+  },
+  {
+   "addr": "0x180939dd0",
+   "name": "polyMake",
+   "kind": "f",
+   "note": "decompiled: n points on the ellipse in (x1,y1)-(x2,y2): a = start + i*360/n deg, x = sin(a)*rx + rx + x1, y = cos(a)*ry + ry + y1; out[n] = out[0]"
+  },
+  {
+   "addr": "0x180ba91c0",
+   "name": "PolygonList_AddPolygon",
+   "kind": "f",
+   "note": "decompiled: (list, pts, n); n < 0 copies |n| points in reverse"
+  },
+  {
+   "addr": "0x1809edca0",
+   "name": "StockSolid::SetFromBox",
+   "kind": "f",
+   "note": "decompiled: +0x18 = dx, +0x1c = dz, +0x20 = dy (box max-min), +0x08 centre"
+  },
+  {
+   "addr": "0x1809ed150",
+   "name": "StockBlock::CreatePolygons",
+   "kind": "f",
+   "note": "decompiled: 6 quads, order top, bottom, -x, +x, +y, -y"
+  },
+  {
+   "addr": "0x1809ed3b0",
+   "name": "StockCylinder::CreatePolygons",
+   "kind": "f",
+   "note": "decompiled: n <= 512; bottom n-gon, top reversed, n side quads reversed"
+  },
+  {
+   "addr": "0x1809edb30",
+   "name": "StockSpike::CreatePolygons",
+   "kind": "f",
+   "note": "decompiled: n <= 64; base n-gon, n reversed triangles to the apex (cx, cy, zmax)"
+  },
+  {
+   "addr": "0x1809ed740",
+   "name": "StockSphere::CreatePolygons",
+   "kind": "f",
+   "note": "disasm: n <= 64 bands of 180/n deg; triangles at the poles, quads between"
+  },
+  {
+   "addr": "0x1809ed5b0",
+   "name": "StockQuad::CreatePolygons",
+   "kind": "f",
+   "note": "decompiled: one quad at the box's z centre, winding from the extents' signs"
+  },
+  {
+   "addr": "0x18227afa0",
+   "name": "g_GeometryTypes",
+   "kind": "l",
+   "note": "5 x 0x18 {name, defaultSides, minSides, maxSides, bClamp}: quad/block (6,6), cylinder 8 [3,512], spike 4 [3,64], sphere 8 [3,64]"
+  },
+  {
+   "addr": "0x180ae48a0",
+   "name": "JustifyTextureParameters",
+   "kind": "f",
+   "note": "decompiled: mode 0 offsets reset, 1 top, 2 bottom, 3 left, 4 center, 5 right, 6 fit, 7 fit U, 8 fit V (fit rescales, then top + left)"
+  },
+  {
+   "addr": "0x180ae4460",
+   "name": "ComputeTextureSpaceBounds",
+   "kind": "f",
+   "note": "Justify: min/max of the projected face in texels; inferred"
+  },
+  {
+   "addr": "0x18097c320",
+   "name": "GetDefaultTextureScale",
+   "kind": "f",
+   "note": "Justify replaces a zero scale with it (options object 0x1821dfdc8); 'DefaultTextureScale' option string beside it at 0x18097ccc4; inferred"
+  },
+  {
+   "addr": "0x1821e5250",
+   "name": "g_PolygonMeshStandardAttributeNames",
+   "kind": "l",
+   "note": "23 names: position, normal, tangent, color, texcoord, texcoord1, materialindex, blendweight0-3, blendindex0-3, textureAxisU, U1, V, V1, textureScale, Scale1, flags, lightmapScaleBias"
+  },
+  {
+   "addr": "0x1821e5310",
+   "name": "g_PolygonMeshStandardAttributeSemantics",
+   "kind": "l",
+   "note": "semantic names for the same ids (+ displacement)"
+  },
+  {
+   "addr": "0x1815e05e0",
+   "name": "CDmePolygonMesh::OnConstruction",
+   "kind": "f",
+   "note": "decompiled: the attributes vertexEdgeIndices..subdivisionData at +0x98..+0x268"
+  },
+  {
+   "addr": "0x18086e500",
+   "name": "UndoRecordStateWithDesc",
+   "kind": "f",
+   "note": "every mesh Cmd: (mgr, doc, label, 0), e.g. 'Flip faces', 'Collapse edges'; inferred"
+  },
+  {
+   "addr": "0x18086dd10",
+   "name": "CUndoManager_MarkElement",
+   "kind": "f",
+   "note": "(mgr, mesh+200, 1) for each touched CMapMesh before an op; inferred"
+  },
+  {
+   "addr": "0x18086dcb0",
+   "name": "GetActiveUndoHistory",
+   "kind": "f",
+   "note": "returns the manager the two above take; inferred"
+  },
+  {
+   "addr": "0x1800b4990",
+   "name": "CBaseMeshSelectionTool::Cmd_GrowSelection",
+   "kind": "f",
+   "note": "decompiled: undo 'Grow/shrink Selection' (context 'CBaseMeshSelectionTool:grow/shrink selection'), then selection set (tool+0x230) vtable +0x130"
+  },
+  {
+   "addr": "0x1800b4b70",
+   "name": "CBaseMeshSelectionTool::Cmd_SelectLoop",
+   "kind": "f",
+   "note": "decompiled: undo 'Select loop', then selection set vtable +0x150 (0, mode 2 = add)"
+  },
+  {
+   "addr": "0x1808d68e0",
+   "name": "CHammerPolyMesh::BridgeEdgesInterpolated_BuildSegments",
+   "kind": "f",
+   "note": "decompiled: called only by BridgeEdgesInterpolated (0x1808bd8de) after plan builder 0x1808bdc70; per 0x138-byte plan record extends edges steps-2 times (0x180cacd70) and stores open-side vertex pairs (0x180ccb3f0) and edges per step, then bridges the last edge to the target with an INLINED CHammerPolyMesh::BridgeEdges (label 'BridgeEdges', core 0x180c9a140, SetFaceMaterialIndex) - the source of the second 'BridgeEdges' label; descriptive name, no string"
+  },
+  {
+   "addr": "0x1808e73f0",
+   "name": "CHammerPolyMesh::SetHardEdgesOnUVIslandBoundaries",
+   "kind": "f",
+   "note": "decompiled: called by ConstructFromDmeMesh (0x1809acdab) when import mode == 1, after the smoothing angle is set to 180; per UV channel (0x180ccae10): UV islands (0x180d29960) -> FindBoundaryEdgesOfFaces -> INLINED AssignSmoothingModeToEdges op (edge flags |= 1, &= ~2) - the source of the re-used label; descriptive name, slot between SetFlagsOnAllFaces and SetLightmapScaleBias implies 'SetH...'"
+  },
+  {
+   "addr": "0x1808bdc70",
+   "name": "CHammerPolyMesh::BridgeEdgesInterpolated_BuildPlan",
+   "kind": "f",
+   "note": "[I] first helper called by BridgeEdgesInterpolated; fills the 0x138-byte plan vector consumed by 0x1808d68e0; body not read"
+  },
+  {
+   "addr": "0x1808bb320",
+   "name": "CHammerPolyMesh::BridgeEdgesInterpolated_Finish",
+   "kind": "f",
+   "note": "[I] third helper of BridgeEdgesInterpolated (after BuildSegments); body not read"
+  },
+  {
+   "addr": "0x180d29960",
+   "name": "CPolygonMesh::FindUVIslands",
+   "kind": "f",
+   "note": "decompiled: thunk (uvStreamSlot, mesh, 1, out) -> 0x180d288b0 over all faces (+0x2ff0/+0x2fe8); [I] name"
+  },
+  {
+   "addr": "0x180ccae10",
+   "name": "CPolygonMesh::GetPresentTextureChannels",
+   "kind": "f",
+   "note": "decompiled: appends 0 if the face-vertex texcoord slot (+0x10e0) is present, 1 if texcoord1 (+0x10e2) is"
+  },
+  {
+   "addr": "0x180cc7e80",
+   "name": "CPolygonMesh::GetTextureCoordinateSlot",
+   "kind": "f",
+   "note": "decompiled: channel < 2 -> slot word at +0x10d8 + 2*table[ch] (0x181817af8), else none"
+  },
+  {
+   "addr": "0x180d143a0",
+   "name": "CPolygonMesh::BevelEdges_CaptureFaceUVProjections",
+   "kind": "f",
+   "note": "decompiled: per face round the bevel vertices and per texture channel, least-squares position->UV fit (0x180d22690 -> 0x180d212f0) into a 0x50-byte record"
+  },
+  {
+   "addr": "0x180d0abc0",
+   "name": "BevelFaceUVMap_Insert",
+   "kind": "f",
+   "note": "decompiled: open-addressing hash insert, key = face handle, hash murmur3 fmix32, 0x68-byte buckets (0x50-byte value)"
+  },
+  {
+   "addr": "0x180d0d1d0",
+   "name": "CPolygonMesh::BevelEdges_ComputeMaxInset",
+   "kind": "f",
+   "note": "decompiled: (halfedge, width, 0.99999976) -> length of the inward perpendicular from the edge midpoint clipped to the face polygon (0x180d1eb70), times 0.99999976; 0 for an open side"
+  },
+  {
+   "addr": "0x180c91a30",
+   "name": "CPolygonMesh::InsertVertexAtDistanceAlongEdge",
+   "kind": "f",
+   "note": "decompiled: (a, b, dist, stream, maxT, &out): t = len > 1e-6 ? min(dist/len, maxT) : maxT; t < 1 -> SplitEdge(b, a, 1-t), else out = b"
+  },
+  {
+   "addr": "0x180d14f10",
+   "name": "CPolygonMesh::BevelEdges_BuildProfile",
+   "kind": "f",
+   "note": "decompiled head/tail: (mesh, rails, rings, segments, shape, stream, &newFaces, out); returns if segments <= 1; odd -> +1 with the centre ring dissolved; half = (n-1)/2 rings per side (0x180d13890), shape via 0x180d0c590; internals not read"
+  },
+  {
+   "addr": "0x180d101c0",
+   "name": "CPolygonMesh::BevelEdges_BuildCornerPatches",
+   "kind": "f",
+   "note": "decompiled outline: per vertex, a ring of 0xb0-byte sectors (0x180d19c70); patch corners = midpoints of consecutive sectors; 0x180d1b3e0 emits the patch"
+  },
+  {
+   "addr": "0x180d18f40",
+   "name": "CPolygonMesh::BevelEdges_PlaceInsetVertices",
+   "kind": "f",
+   "note": "[I] decompiled head: finds the partner half-edge across quads per selected half-edge, then 0x180d18290 with fallback 0x180d17ba0 (not read)"
+  },
+  {
+   "addr": "0x180d1b730",
+   "name": "CPolygonMesh::BevelEdges_ReprojectUVs",
+   "kind": "f",
+   "note": "[I] writes UVs of the faces left in the UV-projection map; BevelEdges calls it twice"
+  },
+  {
+   "addr": "0x180d08150",
+   "name": "CPolygonMesh::SetFaceSubdivisionLevel",
+   "kind": "f",
+   "note": "[I] decompiled: writes a per-corner byte via 0x180cdad50 (face-vertex +0x1b38); level > 0 with min 0 rebuilds the subdivision streams; BevelEdges/BevelFaces/BridgeEdges call it with 0"
+  },
+  {
+   "addr": "0x180cb8610",
+   "name": "CPolygonMesh::GetFacesConnectedToVertices",
+   "kind": "f",
+   "note": "decompiled: thunk to topology 0x180cb7dd0; bevel UV capture and face Grow"
+  },
+  {
+   "addr": "0x180ccb3f0",
+   "name": "CPolygonMesh::GetEdgeVerticesOnFaceSide",
+   "kind": "f",
+   "note": "decompiled: (edge, face, &v0, &v1): picks the half (h or twin) whose face == face (invalid = open side), vertices via 0x180ccb7f0"
+  },
+  {
+   "addr": "0x180cc27d0",
+   "name": "CHalfEdgeMesh::GetHalfEdgeVertex",
+   "kind": "f",
+   "note": "decompiled: half-edge record +0x00"
+  },
+  {
+   "addr": "0x180cc70b0",
+   "name": "CHalfEdgeMesh::GetNextHalfEdgeAroundVertex",
+   "kind": "f",
+   "note": "decompiled: next(twin(h))"
+  },
+  {
+   "addr": "0x180cbd530",
+   "name": "CHalfEdgeMesh::GetPreviousHalfEdge",
+   "kind": "f",
+   "note": "decompiled: walks next until it returns to h"
+  },
+  {
+   "addr": "0x180cba260",
+   "name": "CHalfEdgeMesh::FindHalfEdge",
+   "kind": "f",
+   "note": "decompiled: (out, &a, &b): the half-edge from a whose head is b, else invalid"
+  },
+  {
+   "addr": "0x1808b2140",
+   "name": "CHalfEdgeMesh::GetVerticesConnectedToVertex",
+   "kind": "f",
+   "note": "decompiled: ring from the vertex's outgoing half-edge; vertex Grow/Shrink"
+  },
+  {
+   "addr": "0x1802ca760",
+   "name": "GetAllElementsOfStore",
+   "kind": "f",
+   "note": "decompiled: every live handle of a container in dense order (vertex and face stores)"
+  },
+  {
+   "addr": "0x180cbe4b0",
+   "name": "CHalfEdgeMesh::GetVerticesOfFaces",
+   "kind": "f",
+   "note": "decompiled: unique vertices, first occurrence in face order then corner order"
+  },
+  {
+   "addr": "0x180cbef90",
+   "name": "CPolygonMesh::GetVerticesOfFaces",
+   "kind": "f",
+   "note": "[I] wrapper right after 0x180cbe4b0; ApplyTransformToFaces and face Grow"
+  },
+  {
+   "addr": "0x180c91bf0",
+   "name": "CHalfEdgeMesh::AddVertices",
+   "kind": "f",
+   "note": "decompiled: allocates n vertices from the store (0x180c904b0)"
+  },
+  {
+   "addr": "0x180c92610",
+   "name": "CHalfEdgeMesh::AddVertex",
+   "kind": "f",
+   "note": "decompiled: allocates one vertex (0x180c8cb20)"
+  },
+  {
+   "addr": "0x180c91f20",
+   "name": "CPolygonMesh::AddVertices",
+   "kind": "f",
+   "note": "[I] CreateFace allocates one vertex per polygon point with it"
+  },
+  {
+   "addr": "0x180c92190",
+   "name": "CHalfEdgeMesh::AddEdge",
+   "kind": "f",
+   "note": "decompiled: allocates h0 then h1 (0x180c8c7d0 x2); twins of each other, next = twin, no face; fails above 0x3fffff with 'Failed to allocate mesh edges for mesh, maximum edge count %i has been reached.'"
+  },
+  {
+   "addr": "0x180c8e7c0",
+   "name": "CHalfEdgeMesh::AddFace",
+   "kind": "f",
+   "note": "decompiled: (verts, n, &face, 0): per i reuses FindHalfEdge(v_i -> v_i+1) or AddEdge, then the face (0x180c8c480) and links (0x180c95e70); fails on non-manifold input"
+  },
+  {
+   "addr": "0x180c8f8b0",
+   "name": "CPolygonMesh::AddFace",
+   "kind": "f",
+   "note": "decompiled: op-scope wrapper of CHalfEdgeMesh::AddFace"
+  },
+  {
+   "addr": "0x180c8ce70",
+   "name": "CHalfEdgeMesh::SplitFace",
+   "kind": "f",
+   "note": "decompiled: (hA, hB, &out), same face: new edge pair between their heads, new face for one side (0x180c91fa0)"
+  },
+  {
+   "addr": "0x180c916a0",
+   "name": "CPolygonMesh::SplitEdge",
+   "kind": "f",
+   "note": "decompiled: (a, b, t, &v): new vertex on edge a-b at a + t(b-a) (0x180ccdf40/0x180ccdcd0)"
+  },
+  {
+   "addr": "0x180cd23a0",
+   "name": "CPolygonMesh::MergeVertices",
+   "kind": "f",
+   "note": "decompiled: op 'MergeVertices'; connected -> collapse the edge (0x180c9f8e0, t), else merge (0x180cd1860) with data blended at t"
+  },
+  {
+   "addr": "0x180cd7550",
+   "name": "CHalfEdgeMesh::RemoveFace",
+   "kind": "f",
+   "note": "decompiled: (face, bFreeEdges): per half-edge 0x180cd7cf0, then frees the face (0x180cc0790)"
+  },
+  {
+   "addr": "0x180cd8f60",
+   "name": "CHalfEdgeMesh::RemoveVertex",
+   "kind": "f",
+   "note": "[I] BevelFaces removes edge-less vertices with it"
+  },
+  {
+   "addr": "0x180ca3750",
+   "name": "CHalfEdgeMesh::GetVertexEdgeCount",
+   "kind": "f",
+   "note": "[I] vertex valence; 0 -> removed in BevelFaces; even test in GetNextEdgeInLoop"
+  },
+  {
+   "addr": "0x180323100",
+   "name": "CHalfEdgeMesh::GetFacesConnectedToVertex",
+   "kind": "f",
+   "note": "[I] BevelFaces counts selected faces round a vertex with it"
+  },
+  {
+   "addr": "0x180323770",
+   "name": "CHalfEdgeMesh::GetEdgesConnectedToVertex",
+   "kind": "f",
+   "note": "[I] (v, out, 2); edge Shrink and ExtrudeEdges"
+  },
+  {
+   "addr": "0x1800bf5a0",
+   "name": "CHalfEdgeMesh::GetFaceVertices",
+   "kind": "f",
+   "note": "[I] BevelFaces saves the original and cap vertex lists with it"
+  },
+  {
+   "addr": "0x180cb3e20",
+   "name": "CPolygonMesh::GetEdgesConnectedToVertices",
+   "kind": "f",
+   "note": "[I] edge Grow"
+  },
+  {
+   "addr": "0x180ccb3d0",
+   "name": "CPolygonMesh::GetEdgeVertices",
+   "kind": "f",
+   "note": "[I] (edge, &v0, &v1); CutEdgeByPlane, edge Shrink"
+  },
+  {
+   "addr": "0x180ca4390",
+   "name": "CPolygonMesh::ConnectEdges",
+   "kind": "f",
+   "note": "decompiled: op scope 'ConnectEdges'; keeps edges that share a face with another (0x180cb40f0), SplitEdge(v0, v1, 0.5) each, then ConnectVertices"
+  },
+  {
+   "addr": "0x180ca4880",
+   "name": "CPolygonMesh::ConnectVertices",
+   "kind": "f",
+   "note": "decompiled: op 'ConnectVertices'; pairs i < j, first shared face (0x180cb8620) that 0x180cce8d0 allows -> split 0x180c8d5e0, new edge appended"
+  },
+  {
+   "addr": "0x180c8d5e0",
+   "name": "CPolygonMesh::SplitFaceBetweenVertices",
+   "kind": "f",
+   "note": "[I] (face, va, vb, &edge); ConnectVertices and the bevel profile"
+  },
+  {
+   "addr": "0x180cb8620",
+   "name": "CPolygonMesh::GetFacesSharedByVertices",
+   "kind": "f",
+   "note": "[I] ConnectVertices"
+  },
+  {
+   "addr": "0x1809af4c0",
+   "name": "CMapMesh::CutEdgeByPlane",
+   "kind": "f",
+   "note": "decompiled: world plane -> mesh space, then CHammerPolyMesh::CutEdgeByPlane; only caller is clipper mode 2 (0x1802e1540)"
+  },
+  {
+   "addr": "0x180c38ca0",
+   "name": "IntersectRayPlane",
+   "kind": "f",
+   "note": "decompiled: (o, dir, n, d): dot(dir,n) == 0 -> 0, else (d - dot(o,n)) / dot(dir,n)"
+  },
+  {
+   "addr": "0x1809b9e60",
+   "name": "CMapMesh::SplitByPlane",
+   "kind": "f",
+   "note": "decompiled: classify (0x1808e8200); front clone ClipByPlane(plane), back clone ClipByPlane(-plane); caps get the material and world-align texture init; [I] name (slot between SmoothEdges and ThickenFaces)"
+  },
+  {
+   "addr": "0x1808becf0",
+   "name": "CHammerPolyMesh::ClipByPlane",
+   "kind": "f",
+   "note": "decompiled: thunk -> CPolygonMesh 0x180c9d530 with eps 0.001; [I] name"
+  },
+  {
+   "addr": "0x1808e8200",
+   "name": "CHammerPolyMesh::ClassifyVerticesAgainstPlane",
+   "kind": "f",
+   "note": "decompiled: thunk -> 0x180ce0b60 with eps 0.001 (front/back counts); [I] name"
+  },
+  {
+   "addr": "0x180c9d530",
+   "name": "CPolygonMesh::ClipByPlane",
+   "kind": "f",
+   "note": "decompiled: all faces (dense order) -> ClipFacesByPlane(plane, eps, 1, keepCaps, ...)"
+  },
+  {
+   "addr": "0x180c9db20",
+   "name": "CPolygonMesh::ClipFacesByPlane",
+   "kind": "f",
+   "note": "op scope 'ClipFacesByPlane'; per-face clipper 0x180d6fae0/0x180d703e0, then caps through CreateFaceInEdgeLoop per cut edge"
+  },
+  {
+   "addr": "0x180ca7c10",
+   "name": "CPolygonMesh::CreateFaceInEdgeLoop",
+   "kind": "f",
+   "note": "[I] fills the open loop of a half-edge; called in scope 'CreateFaceInEdgeLoop' by ClipFacesByPlane; alphabetical slot ConnectEdges < . < EndOperation"
+  },
+  {
+   "addr": "0x1802e16b0",
+   "name": "CToolClipper::UpdateClipPreview",
+   "kind": "f",
+   "note": "[I] decompiled: per object, mode tool+0x17c: 0 -> 0x1802e10e0 (SplitByPlane), 1 -> 0x1802e1350, 2 -> 0x1802e1540 (CutEdgeByPlane)"
+  },
+  {
+   "addr": "0x1800b4a80",
+   "name": "CBaseMeshSelectionTool::Cmd_ShrinkSelection",
+   "kind": "f",
+   "note": "decompiled: undo 'Grow/shrink Selection', then selection set vtable +0x138"
+  },
+  {
+   "addr": "0x180910100",
+   "name": "CPolyVertexSelectionSet::GrowSelection",
+   "kind": "f",
+   "note": "decompiled: vtable slot 38; adds the edge neighbours of each selected vertex"
+  },
+  {
+   "addr": "0x1809124d0",
+   "name": "CPolyVertexSelectionSet::ShrinkSelection",
+   "kind": "f",
+   "note": "decompiled: slot 39; removes vertices with any unselected neighbour"
+  },
+  {
+   "addr": "0x1809114d0",
+   "name": "CPolyVertexSelectionSet::SelectLoop",
+   "kind": "f",
+   "note": "decompiled: slot 42; vertex pairs -> edges (0x180cb0450) -> FindEdgeLoops -> vertices"
+  },
+  {
+   "addr": "0x180918200",
+   "name": "CPolyEdgeSelectionSet::GrowSelection",
+   "kind": "f",
+   "note": "decompiled: slot 38; edges touching the vertices of selected edges"
+  },
+  {
+   "addr": "0x18091a150",
+   "name": "CPolyEdgeSelectionSet::ShrinkSelection",
+   "kind": "f",
+   "note": "decompiled: slot 39; removes edges with an endpoint touching an unselected edge"
+  },
+  {
+   "addr": "0x1809194b0",
+   "name": "CPolyEdgeSelectionSet::SelectLoop",
+   "kind": "f",
+   "note": "decompiled: slot 42; FindEdgeLoops 0x1808cfe30, then SelectEdges(mode)"
+  },
+  {
+   "addr": "0x18091f0b0",
+   "name": "CPolyFaceSelectionSet::GrowSelection",
+   "kind": "f",
+   "note": "decompiled: slot 38; faces touching a vertex of a selected face"
+  },
+  {
+   "addr": "0x180923df0",
+   "name": "CPolyFaceSelectionSet::ShrinkSelection",
+   "kind": "f",
+   "note": "decompiled: slot 39; removes faces with an unselected (or missing) neighbour across an edge"
+  },
+  {
+   "addr": "0x180921f30",
+   "name": "CPolyFaceSelectionSet::SelectLoop",
+   "kind": "f",
+   "note": "decompiled outline: slot 42; quad-strip walk through GetFacesConnectedToEdge, 0x18091de80, 0x1808d2b60"
+  },
+  {
+   "addr": "0x1808cfe30",
+   "name": "CHammerPolyMesh::FindEdgeLoops",
+   "kind": "f",
+   "note": "decompiled outline: chains (0x180cb0da0), FindEdgeLoop for closed edges, 0x180cbc250 for open ones, face-boundary fallback; [I] name (slot between ExtrudeVertex and FlipFaceTextureParmeters)"
+  },
+  {
+   "addr": "0x180cb1590",
+   "name": "CPolygonMesh::FindEdgeLoop",
+   "kind": "f",
+   "note": "decompiled: thunk -> CHalfEdgeMesh::FindEdgeLoop 0x180cb0db0"
+  },
+  {
+   "addr": "0x180cb0db0",
+   "name": "CHalfEdgeMesh::FindEdgeLoop",
+   "kind": "f",
+   "note": "decompiled: forward walk, and if not closed also from the twin; result = reversed backward walk + forward walk, canonical halves"
+  },
+  {
+   "addr": "0x180cbb140",
+   "name": "CHalfEdgeMesh::GetNextEdgeInLoop",
+   "kind": "f",
+   "note": "decompiled: v = head(h), k = edge count, needs k >= 2 and even (and <= max if max > 0); g = next(h) rotated k/2-1 times by next(twin); g and twin(g) need faces, g != h"
+  },
+  {
+   "addr": "0x180cbc250",
+   "name": "CPolygonMesh::FindOpenEdgeLoop",
+   "kind": "f",
+   "note": "[I] loop walk FindEdgeLoops uses for open edges"
+  },
+  {
+   "addr": "0x1808c8570",
+   "name": "CInitializeUsingComputeTextureAxes::Generate",
+   "kind": "f",
+   "note": "decompiled: vtable 0x18176a148 slot 0; face normal -> GetTextureAxisIndex -> ComputeTextureAxes(align @+8, flags @+0xc); flags & 2: offsets from the frame translation and texture size"
+  },
+  {
+   "addr": "0x18176a148",
+   "name": "CInitializeUsingComputeTextureAxes::vftable",
+   "kind": "l",
+   "note": "RTTI: IPolyMeshTextureAlgorithmAxes, 1 slot"
+  },
+  {
+   "addr": "0x1808ddfd0",
+   "name": "CHammerPolyMesh::InitializeFaceTextureParametersDefault",
+   "kind": "f",
+   "note": "decompiled: builds a CInitializeUsingComputeTextureAxes {align, flags, matrix} on the stack, then InitializeFaceTextureParameters"
+  },
+  {
+   "addr": "0x180ae41c0",
+   "name": "GetTextureAxisIndex",
+   "kind": "f",
+   "note": "decompiled: zero normal -> 6; dominant axis over table 0x1821e18c0, best starts at max(0, dot0), '<=' so later ties win"
+  },
+  {
+   "addr": "0x180ae3c00",
+   "name": "ComputeTextureAxes",
+   "kind": "f",
+   "note": "decompiled: (U, V, scale, n, align, axis, flags): flags & 4 zero offsets, & 8 default scale, & 2 axes: align 1 table, align 2 face-projected, else base-axis table 0x1821e17e0 (strict >)"
+  },
+  {
+   "addr": "0x1821e18c0",
+   "name": "g_TextureAxisNormals",
+   "kind": "l",
+   "note": "6 Vec3: +z, -z, -y, +y, -x, +x (GetTextureAxisIndex)"
+  },
+  {
+   "addr": "0x1821e1910",
+   "name": "g_TextureAxisWorldU",
+   "kind": "l",
+   "note": "6 Vec3 U per axis index (align 1)"
+  },
+  {
+   "addr": "0x1821e1960",
+   "name": "g_TextureAxisWorldV",
+   "kind": "l",
+   "note": "6 Vec3 V per axis index (align 1 and 2)"
+  },
+  {
+   "addr": "0x1821e17e0",
+   "name": "g_TextureBaseAxisTable",
+   "kind": "l",
+   "note": "6 rows {normal, U, V}, stride 0x24, align 0 (strict > pick)"
+  },
+  {
+   "addr": "0x1809a83e0",
+   "name": "CMapMesh::ApplyTransformToFaces",
+   "kind": "f",
+   "note": "decompiled: world matrix -> mesh space (0x1808f3a40), then CHammerPolyMesh::ApplyTransformToFaces with the slide map"
+  },
+  {
+   "addr": "0x1809a8440",
+   "name": "CMapMesh::ApplyTransformToVertices",
+   "kind": "f",
+   "note": "decompiled: world matrix -> mesh space (0x1808f3a40), then CHammerPolyMesh::ApplyTransformToVertices with the slide map"
+  },
+  {
+   "addr": "0x1808dc3d0",
+   "name": "MeshSlideConstraints_FindForMesh",
+   "kind": "f",
+   "note": "decompiled: linear search of a per-mesh array; returns the 0x20-byte record (the slide map) for a CMapMesh"
+  },
+  {
+   "addr": "0x1809a1610",
+   "name": "CMapMesh::BeginTransformScope",
+   "kind": "f",
+   "note": "decompiled: +0xe0 sub-object vtable 0x18176f208 slot 0 (mode, textureLockMask): mask -> CMapMesh+0x3ba8, polymesh+0x3510 = 0, CMapNode::vf0"
+  },
+  {
+   "addr": "0x1809a1660",
+   "name": "CMapMesh::EndTransformScope",
+   "kind": "f",
+   "note": "decompiled: slot 1; mode 2 or mask & 0x30 -> 0x1809b8c80; a 0x1808ccfd0 rebuild -> vf 0x758"
+  },
+  {
+   "addr": "0x1809a8560",
+   "name": "CMapMesh::AssignMaterialToFaces",
+   "kind": "f",
+   "note": "decompiled: builds the texture-lock mask, begins the transform scope, CHammerPolyMesh::AssignMaterialToFaces, ends the scope; slot between ApplyTransformToVertices and AssignSmoothingModeToEdges"
+  },
+  {
+   "addr": "0x180848050",
+   "name": "CHammerSettings::GetTextureLock",
+   "kind": "f",
+   "note": "decompiled: byte +0x35 (ToggleTextureLock 0x180123f10)"
+  },
+  {
+   "addr": "0x180848080",
+   "name": "CHammerSettings::GetTextureLockScale",
+   "kind": "f",
+   "note": "decompiled: byte +0x34 (ToggleTextureLockScale 0x180123f70)"
+  },
+  {
+   "addr": "0x180848020",
+   "name": "CHammerSettings::GetTextureLockComponent",
+   "kind": "f",
+   "note": "decompiled: byte +0x36 (ToggleTextureLockComponent 0x180123fd0)"
+  },
+  {
+   "addr": "0x180848040",
+   "name": "CHammerSettings::GetTextureLockMaskGate",
+   "kind": "f",
+   "note": "decompiled: byte +0xdf0; gates the texture-lock mask at every mask site; [I] name"
+  },
+  {
+   "addr": "0x1808e0690",
+   "name": "CHammerPolyMesh::WeldAllVertices",
+   "kind": "f",
+   "note": "decompiled: MergeVerticesWithinDistance(GetAllElements(vertex store), dist, 0, 1, null); InitializeFromPolygonGroup passes 0.001, MergeMesh 0x1809a1aac also calls it; [I] name (slot before MergeMesh)"
+  },
+  {
+   "addr": "0x180cd1860",
+   "name": "CHalfEdgeMesh::MergeUnconnectedVertices",
+   "kind": "f",
+   "note": "decompiled: two boundary vertices without an edge: AddVertex, re-point both fans (0x180cd5e70), RemoveVertex(a), RemoveVertex(b); same loop via a third vertex: temporary triangle + edge collapse 0x180c9e450; refuses vertices that share a face"
+  },
+  {
+   "addr": "0x180c9f8e0",
+   "name": "CPolygonMesh::CollapseEdge",
+   "kind": "f",
+   "note": "[I] (edge, t, &v, 0): the connected branch of MergeVertices and CollapseEdges' per-edge step"
+  },
+  {
+   "addr": "0x180ccdf40",
+   "name": "CPolygonMesh::InterpolateVertexData",
+   "kind": "f",
+   "note": "decompiled: (dst, a, b, t) over the five vertex streams; float streams d[a] + (d[b]-d[a])*t (0x180cccb70)"
+  },
+  {
+   "addr": "0x180cccb70",
+   "name": "CPolygonMeshDataStream::LerpFloat",
+   "kind": "f",
+   "note": "decompiled: dst = src0 + (src1 - src0) * t per component"
+  },
+  {
+   "addr": "0x180ccdcd0",
+   "name": "CPolygonMesh::InterpolateFaceVertexData",
+   "kind": "f",
+   "note": "decompiled: (dst, s0, s1, t): corner rows (record+0x44) dst = s0 + (s1-s0)*t on the five corner streams; SplitEdge's two new corners"
+  },
+  {
+   "addr": "0x180c91090",
+   "name": "CHalfEdgeMesh::SplitEdge",
+   "kind": "f",
+   "note": "decompiled+disasm: (h, &A); h=P->Q, t=twin: pre-change hook vf 0x30 on face(h), face(t); AddEdge(n0, n1, src h, t); AddVertex(A, src invalid); h keeps P->A, n0 = A->Q (face(h), old next(h)), n1 = Q->A (face(t), next t), t keeps A->P; outgoing(A)=n0, outgoing(Q)=n1; next(prev(t))=n1"
+  },
+  {
+   "addr": "0x180cd79c0",
+   "name": "CPolygonMesh::RemoveFace",
+   "kind": "f",
+   "note": "[I] (face, 1) used by the plane clipper"
+  },
+  {
+   "addr": "0x180d0c590",
+   "name": "CPolygonMesh::BevelEdges_ApplyProfileShape",
+   "kind": "f",
+   "note": "decompiled: per grid vertex (s,t): L = bilinear(flat corners), R = bilinear(round corners); shape>0.99 -> R, <0.01 -> L, else w = 1 - pow((min(2shape,1)/6 + 1/3)*r, 6shape^3), r = t or radial for kind 2; UVs bilinear per channel"
+  },
+  {
+   "addr": "0x180d13890",
+   "name": "CPolygonMesh::BevelEdges_SubdividePatches",
+   "kind": "f",
+   "note": "decompiled: patch (0xf8) -> grid record (0x140); kind 0 -> quad slicer 0x180cd4840(face, corners, cutsU, cutsV), kinds 1/2 -> 0x180d0b940"
+  },
+  {
+   "addr": "0x180cd4840",
+   "name": "CPolygonMesh::QuadSliceFace",
+   "kind": "f",
+   "note": "decompiled: op scope 'QuadSliceFace'; sides from 0x180cb5db0, chains S_A=c0->c3, S_B=c1->c2, S_C=c0->c1, S_D=c3->c2; Slice([S_C,S_D], cutsU) then Slice([S_A, cuts..., S_B], cutsV)"
+  },
+  {
+   "addr": "0x180d6fae0",
+   "name": "CFacePlaneClipper::Init",
+   "kind": "f",
+   "note": "decompiled: (mesh, face, plane, eps, cutEdges, keptFaces) work object with inline vectors"
+  },
+  {
+   "addr": "0x180d703e0",
+   "name": "CFacePlaneClipper::Run",
+   "kind": "f",
+   "note": "decompiled: classify corners (d>eps 0, d<-eps 1, else 2); none on the kept side -> RemoveFace (coplanar only if dot(fn,n)>0); straddling -> crossings + split, returns 2"
+  },
+  {
+   "addr": "0x180d70720",
+   "name": "CFacePlaneClipper::ComputeCrossings",
+   "kind": "f",
+   "note": "decompiled: SplitEdge(v_i, v_j, d_i/(d_i-d_j)) or an on-plane corner; key along normalize(cross(planeN, faceN)); reuses existing splits"
+  },
+  {
+   "addr": "0x180d6fc30",
+   "name": "CFacePlaneClipper::SplitFace",
+   "kind": "f",
+   "note": "decompiled: consecutive sorted crossings -> SplitFaceBetweenVertices in the containing face; the split face is kept, the new face removed"
+  },
+  {
+   "addr": "0x180d703b0",
+   "name": "CFacePlaneClipper_CompareCrossing",
+   "kind": "f",
+   "note": "decompiled: qsort comparator on key (+0x10), ascending"
+  },
+  {
+   "addr": "0x1809af5f0",
+   "name": "CMapMesh::ClipFacesByPlane",
+   "kind": "f",
+   "note": "decompiled: plane -> mesh space, then CHammerPolyMesh 0x1808bed50; Clipper mode 1"
+  },
+  {
+   "addr": "0x1808bed50",
+   "name": "CHammerPolyMesh::ClipFacesByPlane",
+   "kind": "f",
+   "note": "decompiled: thunk -> CPolygonMesh::ClipFacesByPlane 0x180c9db20 with eps"
+  },
+  {
+   "addr": "0x1802e1350",
+   "name": "CToolClipper::ClipSelectedFaces",
+   "kind": "f",
+   "note": "[I] decompiled: mode 1; side 1 negates the plane, side 2 does not remove (cut only)"
+  },
+  {
+   "addr": "0x1802e10e0",
+   "name": "CToolClipper::ClipWholeMesh",
+   "kind": "f",
+   "note": "[I] decompiled: mode 0 -> CMapMesh::SplitByPlane"
+  },
+  {
+   "addr": "0x1802e1540",
+   "name": "CToolClipper::CutEdges",
+   "kind": "f",
+   "note": "[I] decompiled: mode 2 -> CMapMesh::CutEdgeByPlane on a new mesh"
+  },
+  {
+   "addr": "0x180938c80",
+   "name": "CObjectSelectionSet::TransformWithTextureLock",
+   "kind": "f",
+   "note": "decompiled: vf64; builds the texture-lock mask and calls own vf 0x1d0 (Transform(M, mask, 0))"
+  },
+  {
+   "addr": "0x1809eb800",
+   "name": "CMapNode_TransformNode",
+   "kind": "f",
+   "note": "decompiled: node->vf25(M, flags) then vf 0x80(3)"
+  },
+  {
+   "addr": "0x180c9b450",
+   "name": "CHalfEdgeMesh::ClassifyEdgeChain",
+   "kind": "f",
+   "note": "decompiled: walks successors in the set; returns 0 empty, 2 open (2n steps or n<2), 3 closed (n steps, not through the twin), 4 branched, 1 other; outputs the walk order"
+  },
+  {
+   "addr": "0x180c9c830",
+   "name": "CPolygonMesh::ClassifyEdgeChain",
+   "kind": "f",
+   "note": "decompiled: wrapper of 0x180c9b450 converting the output to canonical halves"
+  },
+  {
+   "addr": "0x1808d2b60",
+   "name": "CHammerPolyMesh::TrimFaceRingToSelection",
+   "kind": "f",
+   "note": "decompiled: open ring -> span between first and last selected; closed ring -> drop the longest centre-distance run between consecutive selected faces; skipped for one island, fewer than 2 selected, or when the global flag (0x1824ccbf0)+0x58 is set"
+  },
+  {
+   "addr": "0x1808c7b40",
+   "name": "ComputePolylineLength",
+   "kind": "f",
+   "note": "decompiled: sum of |p_k - p_k-1| over a half-edge list's vertex positions"
+  },
+  {
+   "addr": "0x1808e8220",
+   "name": "CHammerPolyMesh::SetRailTextureCoordinates",
+   "kind": "f",
+   "note": "decompiled: per rail corner UV = (fixed, rho*scale + off) or swapped, rho = cumulative rail length; [I] name"
+  },
+  {
+   "addr": "0x180cb1760",
+   "name": "CPolygonMesh::BuildEdgePeelStrip",
+   "kind": "f",
+   "note": "decompiled: path via ClassifyEdgeChain, rails via 0x180cb1c60; per rib r the corner pairs (e, prev(e)) ordered by (side + r) & 1 so they run outwards; path out = [twin(P0), P0, P1, ...]; returns 2m"
+  },
+  {
+   "addr": "0x180c8e070",
+   "name": "CPolygonMesh::SliceBetweenChains",
+   "kind": "f",
+   "note": "decompiled: (chains, n, cuts, outChains, outEdges): all cut points per chain first (0x180d6d370), then per k a SplitFaceBetweenVertices chain to chain"
+  },
+  {
+   "addr": "0x180d6d370",
+   "name": "MeshChain_PlaceCuts",
+   "kind": "f",
+   "note": "decompiled: u = k/(cuts+1); snap to existing vertex within (1/(cuts+1))/100*max(1,|u|,|p|), else SplitEdge at the segment parameter and insert"
+  },
+  {
+   "addr": "0x180d6d970",
+   "name": "MeshChain_BuildAlongFace",
+   "kind": "f",
+   "note": "decompiled: vertex chain from one corner to the next along the face boundary, params from 0x180d6dc80"
+  },
+  {
+   "addr": "0x180d6dc80",
+   "name": "MeshChain_ComputeArcLengthParams",
+   "kind": "f",
+   "note": "decompiled: cumulative edge lengths normalized to [0,1]"
+  },
+  {
+   "addr": "0x180d6e4a0",
+   "name": "MeshChain_Reverse",
+   "kind": "f",
+   "note": "decompiled: reverses vertex order and maps params p -> 1-p"
+  },
+  {
+   "addr": "0x180cb5db0",
+   "name": "CPolygonMesh::SplitFaceBoundaryAtCorners",
+   "kind": "f",
+   "note": "[I] (face, corners, 4, out): the four side lists of a quad slice"
+  },
+  {
+   "addr": "0x180d18290",
+   "name": "CPolygonMesh::BevelEdges_MiterInsetCorners",
+   "kind": "f",
+   "note": "decompiled: offset lines of edge i and its partner; normals within cos(1 deg) -> corner at the midpoint of the closest points of the two lines, or the offset endpoint when within 5 deg of parallel"
+  },
+  {
+   "addr": "0x180d17ba0",
+   "name": "CPolygonMesh::BevelEdges_PlaceInsetCornersFallback",
+   "kind": "f",
+   "note": "[I] used only when 0x180d18290 returns false"
+  },
+  {
+   "addr": "0x180d1bbb0",
+   "name": "CPolygonMesh::BevelEdges_ApplyFaceUVProjections",
+   "kind": "f",
+   "note": "decompiled: per face record and channel, corner uv = (dot(p,U)/su + U.w, dot(p,V)/sv + V.w)"
+  },
+  {
+   "addr": "0x180d1b050",
+   "name": "CPolygonMesh::BevelEdges_PropagateUVProjections",
+   "kind": "f",
+   "note": "[I] inserts unmapped faces across edges with a neighbour's record; looped until false"
+  },
+  {
+   "addr": "0x1808e2c30",
+   "name": "CHammerPolyMesh::OnEndOperation",
+   "kind": "f",
+   "note": "decompiled: vtable 0x181769ed8 slot 10; faces with flags & 0xd -> recompute corner normals (0x1808c8e20); subdivision faces & 5 -> 0x1808d5810; 0x1808eaac0; listener +0x3538 vf1"
+  },
+  {
+   "addr": "0x1808c8e20",
+   "name": "CHammerPolyMesh::ComputeNormalsForFaces",
+   "kind": "f",
+   "note": "[I] faces -> vertices -> 0x1808c8bf0 (per corner normal via 0x180ca27f0)"
+  },
+  {
+   "addr": "0x180ccfa80",
+   "name": "CPolygonMesh::MarkFacesChanged",
+   "kind": "f",
+   "note": "decompiled: records face -> change-flag bits in the current operation's hash (mesh+0x3478)"
+  },
+  {
+   "addr": "0x180ccf9e0",
+   "name": "CPolygonMesh::MarkFacesOfVerticesChanged",
+   "kind": "f",
+   "note": "decompiled: faces connected to the vertices -> MarkFacesChanged(flags)"
+  },
+  {
+   "addr": "0x18091de80",
+   "name": "CPolyFaceSelectionSet::FindFaceRing",
+   "kind": "f",
+   "note": "decompiled: from face across edge, steps to the opposite edge in each face (0x180cbca00) both ways until open or closed"
+  },
+  {
+   "addr": "0x180cbca00",
+   "name": "CPolygonMesh::GetOppositeEdgeInFace",
+   "kind": "f",
+   "note": "decompiled: thunk to topology 0x180cbd050(h, -1)"
+  },
+  {
+   "addr": "0x180331d00",
+   "name": "CToolFastTexture::ApplyMapping",
+   "kind": "f",
+   "note": "decompiled: op 'FastTextureTool'; UVs from 0x1803315d0 written to the channel(s), faces flagged 0x10"
+  },
+  {
+   "addr": "0x1803315d0",
+   "name": "CToolFastTexture::ComputeUVs",
+   "kind": "f",
+   "note": "decompiled outline: tool+0x174/+0x178 dispatch to 0x180d3a170 / 0x180d30210(.,1|2), then UV bounds remapped to offset/size"
+  },
+  {
+   "addr": "0x180d19c70",
+   "name": "CPolygonMesh::BevelEdges_BuildSector",
+   "kind": "f",
+   "note": "decompiled: strip quads only; 0xb0-byte sector of 4 corners {pos, uv[2]} at +0/+0x2c/+0x58/+0x84 from the edge and its opposite edge in the quad"
+  },
+  {
+   "addr": "0x180d1b3e0",
+   "name": "CPolygonMesh::BevelEdges_JoinSectorAtCorner",
+   "kind": "f",
+   "note": "decompiled: neighbour strip end A-B (+0x58/+0x84) replaced by the projection of the sector midpoint nearest t=0.5 (0x180d14d30)"
+  },
+  {
+   "addr": "0x180d14d30",
+   "name": "BevelEdges_ProjectMidpointOntoSegment",
+   "kind": "f",
+   "note": "decompiled: closest points of P1, P2 on A-B (0x180bf5f00); keep the one with t nearer 0.5 (ties P2); uv = lerp(A.uv, B.uv, t)"
+  },
+  {
+   "addr": "0x180cbd9b0",
+   "name": "CHalfEdgeMesh::FindHalfEdgeIntoVertexInFace",
+   "kind": "f",
+   "note": "[I] used by the bevel cut walk"
+  },
+  {
+   "addr": "0x180cbd050",
+   "name": "CHalfEdgeMesh::GetOppositeHalfEdgeInFace",
+   "kind": "f",
+   "note": "decompiled: face valence k even and > 2 (<= max if max > 0): h advanced by next k/2 times, else invalid"
+  },
+  {
+   "addr": "0x1803300c0",
+   "name": "CToolFastTexture::Cmd_SetMapping",
+   "kind": "f",
+   "note": "decompiled: mode +0x174 = Square 0, Conforming 1, Quads 2, Planar 3, UseExisting 4; undo 'Change Mapping'; recompute and apply"
+  },
+  {
+   "addr": "0x180331190",
+   "name": "CToolFastTexture::ComputeMapping",
+   "kind": "f",
+   "note": "decompiled: Square -> 0x180d2a590(.,1), Conforming -> 0x180d2a590(.,0), Quads -> 0x180d2b0c0, Planar -> 0x180330a00 (view axes), UseExisting -> 0x180330c50 + 0x180331090"
+  },
+  {
+   "addr": "0x180d2a590",
+   "name": "UnwrapFacesConformal",
+   "kind": "f",
+   "note": "decompiled outline: chart setup, then 0x180d36df0(mode 1 square / 0 conforming)"
+  },
+  {
+   "addr": "0x180d36df0",
+   "name": "UnwrapChart_Solve",
+   "kind": "f",
+   "note": "decompiled: base solve 0x180d304c0, align; mode 1 adds square refinement 0x180d37240 and realigns; mode 2 picks by quality 0.95"
+  },
+  {
+   "addr": "0x180d304c0",
+   "name": "UnwrapChart_SolveBase",
+   "kind": "f",
+   "note": "decompiled: assembles the system (0x180d38360), iterative solve 0x180d2e5c0 (tol 1e-8, max(5n,200) iterations), writes the result (0x180d3a230)"
+  },
+  {
+   "addr": "0x180d37240",
+   "name": "UnwrapChart_SquareRefine",
+   "kind": "f",
+   "note": "[I] Square-mode refinement after the base solve; internals not read"
+  },
+  {
+   "addr": "0x180d2b0c0",
+   "name": "UnwrapFacesQuads",
+   "kind": "f",
+   "note": "[I] Fast Texture Quads layout (6.7 KB); not read"
+  },
+  {
+   "addr": "0x180d30210",
+   "name": "UnwrapChart_AlignToPins",
+   "kind": "f",
+   "note": "decompiled: A to the origin, rotate so A->B lies along +U (axis 1) or +V (axis 2)"
+  },
+  {
+   "addr": "0x180d3a170",
+   "name": "UnwrapChart_Rotate90",
+   "kind": "f",
+   "note": "decompiled: (u, v) -> (-v, u)"
+  },
+  {
+   "addr": "0x180330a00",
+   "name": "CToolFastTexture::ProjectPlanar",
+   "kind": "f",
+   "note": "[I] planar projection on the view axes"
+  },
+  {
+   "addr": "0x180d38360",
+   "name": "UnwrapChart_BuildLSCMSystem",
+   "kind": "f",
+   "note": "decompiled: A (2nTri x 2n-4 sparse) / B (dense, fixed DOFs) rows per triangle: row t = b_j*U_j - a_j*V_j, row t+nTri = a_j*U_j + b_j*V_j, (a_j,b_j) = (q_{j+2}-q_{j+1})/sqrt(2A); skips d<=0 or sqrt(d)<FLT_EPSILON; b = -(B*xf); M = A^T A (0x180d2fa30); rhs = A^T b; x0 = free uvs"
+  },
+  {
+   "addr": "0x180d2e5c0",
+   "name": "MatrixMath::SolveConjugateGradient",
+   "kind": "f",
+   "note": "decompiled: r = -(M x)+rhs, p = r; loop: alpha = rr/dot(Ap,p), x += alpha p, r -= alpha Ap (SAXPY2), stop when dot(r,r) < tol (squared), p = r + (rrNew/rr) p"
+  },
+  {
+   "addr": "0x180d3a230",
+   "name": "UnwrapChart_WriteSolution",
+   "kind": "f",
+   "note": "decompiled: per vertex (count = rows/2 + 2), free U/V components take x[idx]; fixed ones unchanged"
+  },
+  {
+   "addr": "0x180d36a00",
+   "name": "UnwrapChart_InitPlanarProjection",
+   "kind": "f",
+   "note": "decompiled: uv = position on the two largest bbox axes (drop smallest extent; ties keep x,y)"
+  },
+  {
+   "addr": "0x180d36430",
+   "name": "UnwrapChart_PinMinMaxU",
+   "kind": "f",
+   "note": "decompiled: flags = 0; flags[first min uv.x] = flags[max uv.x scanned from candidate n-1, strict >] = 3"
+  },
+  {
+   "addr": "0x180d31c70",
+   "name": "UnwrapChart_TriangleLocalFrame",
+   "kind": "f",
+   "note": "decompiled: X = norm(e1), Y = norm(cross(cross(X,e2),X)); conformal q1=(e1.X,0), q2=(e2.X,e2.Y); square (arg1) q1=(L,0), q2=(0,L), L=(|e1|+|e2|)/2"
+  },
+  {
+   "addr": "0x180d2fe10",
+   "name": "UnwrapChart_AddTriangleRows",
+   "kind": "f",
+   "note": "decompiled: writes the two LSCM rows of one triangle into sparse A (free) or dense B (fixed)"
+  },
+  {
+   "addr": "0x180d35110",
+   "name": "UnwrapChart_PickRightAngleCorner",
+   "kind": "f",
+   "note": "decompiled: one diagonal flag 0 at e -> corner (e+2)%3 if |cos| < cos45; no diagonal -> corner with smallest |cos| < cos45; else -1"
+  },
+  {
+   "addr": "0x180d32560",
+   "name": "UnwrapChart_MarkTriangulationDiagonals",
+   "kind": "f",
+   "note": "decompiled: char[3] per triangle, 0 for an edge shared by exactly two triangles of the same source face, else 1"
+  },
+  {
+   "addr": "0x180d34c30",
+   "name": "UnwrapChart_FindOuterBoundary",
+   "kind": "f",
+   "note": "decompiled: boundary loops (0x180d33e90); the unique loop with Newell z < 0 in UV (clockwise), else empty"
+  },
+  {
+   "addr": "0x180d33e90",
+   "name": "UnwrapChart_BuildBoundaryLoops",
+   "kind": "f",
+   "note": "decompiled: edges used by one triangle; next[a]=b, tag[a]=triFace; loops walked from each smallest unused vertex index, entries {vertex, tag}"
+  },
+  {
+   "addr": "0x180d37690",
+   "name": "UnwrapChart_PinBoundaryToRectangle",
+   "kind": "f",
+   "note": "decompiled: 4 sides (0x180d39e20), no triangle on one side, sides placed on the uv bbox edges from the side nearest (minU,minV); flags 1 vertical / 2 horizontal"
+  },
+  {
+   "addr": "0x180d39e20",
+   "name": "UnwrapChart_SplitBoundaryIntoSides",
+   "kind": "f",
+   "note": "decompiled: >= 4 loop entries; corners mode 1 then mode 0 (0x180d33b50), exactly 4; side s = corner s..corner s+1 inclusive"
+  },
+  {
+   "addr": "0x180d33b50",
+   "name": "UnwrapChart_FindBoundaryCorners",
+   "kind": "f",
+   "note": "decompiled: candidates score > 0 (0x180d316d0); 4 -> loop order; >4 -> sort desc, fail if s3-s4 < 10 deg, top 4 re-sorted by index"
+  },
+  {
+   "addr": "0x180d316d0",
+   "name": "UnwrapChart_BoundaryCornerAngle",
+   "kind": "f",
+   "note": "decompiled: 0 if mode 1 and tag differs from prev, 0 if reflex (signed area < 0); else acos(clamp(dot(dirIn,dirOut),0,1))*57.29578"
+  },
+  {
+   "addr": "0x180d39880",
+   "name": "UnwrapChart_PlaceSideOnSegment",
+   "kind": "f",
+   "note": "decompiled: arc-length t over current uv (t_last = 1), uv = (end-start)*t + start, flags |= flag"
+  },
+  {
+   "addr": "0x180d391b0",
+   "name": "UnwrapChart_SnapBoundaryToBounds",
+   "kind": "f",
+   "note": "decompiled: eps = 0.25*min boundary edge length; snap loop uv to bbox within eps (bit1 U, bit2 V, assigned); true if cU>3, cV>3, cBoth>1, cBoth != n"
+  },
+  {
+   "addr": "0x180bfb320",
+   "name": "ComputePolygonNewellPlane",
+   "kind": "f",
+   "note": "decompiled: Newell normal of a Vec3 polygon / (|N| + FLT_EPSILON), plus plane distance"
+  },
+  {
+   "addr": "0x180bfcdf0",
+   "name": "VectorNormalizeDouble",
+   "kind": "f",
+   "note": "decompiled: normalize a Vec3 in double precision, returns the length clamped to FLT_MAX"
+  },
+  {
+   "addr": "0x180c0a700",
+   "name": "CSparseMatrix::Set",
+   "kind": "f",
+   "note": "decompiled: set (row, col) keeping each row sorted by column; value 0 removes / is not stored"
+  },
+  {
+   "addr": "0x180c0a2a0",
+   "name": "CSparseMatrix::Transpose",
+   "kind": "f",
+   "note": "decompiled: counts per column, then fills rows in original row order"
+  },
+  {
+   "addr": "0x180c0a4d0",
+   "name": "CSparseMatrix::AppendInRowOrder",
+   "kind": "f",
+   "note": "decompiled: appends a non-zero (row, col, value) for rows built in ascending order"
+  },
+  {
+   "addr": "0x180d2fa30",
+   "name": "UnwrapChart_ComputeNormalMatrixRows",
+   "kind": "f",
+   "note": "decompiled: rows [a,b) of A^T*A: for every column j, sum over A^T row entries dense(A)[k][j]*a, appended if non-zero"
+  },
+  {
+   "addr": "0x180d2efe0",
+   "name": "CSparseMatrix::ToDense",
+   "kind": "f",
+   "note": "decompiled: dense copy of a sparse matrix"
+  },
+  {
+   "addr": "0x180d2f6e0",
+   "name": "MatrixMath::MultiplyDense",
+   "kind": "f",
+   "note": "decompiled: dense x dense, sequential sum per entry (ParallelFor above 0x10000 entries)"
+  },
+  {
+   "addr": "0x18057a3e0",
+   "name": "MatrixMath::MultiplySparseDense",
+   "kind": "f",
+   "note": "decompiled: sizes the result, ParallelFor 'MatrixMultiply' over rows (0x18057ba20)"
+  },
+  {
+   "addr": "0x18057ba20",
+   "name": "MatrixMath::MultiplySparseDenseRows",
+   "kind": "f",
+   "note": "decompiled: per row and output column, sequential sum over the row's stored entries"
+  },
+  {
+   "addr": "0x180c09b70",
+   "name": "MatrixMath::InnerProduct",
+   "kind": "f",
+   "note": "decompiled: 4-lane SIMD partial sums per chunk of <= 0x8000 groups, chunk = (l2+l3)+(l0+l1), chunks summed in order, scalar tail"
+  },
+  {
+   "addr": "0x180c09f10",
+   "name": "MatrixMath::SAXPY2",
+   "kind": "f",
+   "note": "decompiled: y1 = x1*a1 + y1 and y2 = x2*a2 + y2 in one pass (CG x and r update)"
+  },
+  {
+   "addr": "0x180d2ced0",
+   "name": "UnwrapFacesQuads_MeasureQuads",
+   "kind": "f",
+   "note": "decompiled: corners = shared vertices of slots (3,0),(0,1),(1,2),(2,3); width = mean of slot 0/2 lengths, height = mean of slot 3/1"
+  },
+  {
+   "addr": "0x180cbdc40",
+   "name": "CPolygonMesh::GetVertexSharedByEdges",
+   "kind": "f",
+   "note": "decompiled: the endpoint of edge A that is also an endpoint of edge B, else invalid"
+  },
+  {
+   "addr": "0x180cc7710",
+   "name": "CPolygonMesh::GetFaceAcrossEdge",
+   "kind": "f",
+   "note": "decompiled: thin wrapper (0x180cc7750) returning the other face of an edge"
+  },
+  {
+   "addr": "0x180cb1c60",
+   "name": "CHalfEdgeMesh::BuildEdgePeelRails",
+   "kind": "f",
+   "note": "decompiled: per path half-edge, walks both sides across quads only (next(next(h)) then twin) until a non-quad, open side or the start; A[2j]+=prev(h), A[2j+1]+=next(h), B mirrored"
+  },
+  {
+   "addr": "0x1800c4f60",
+   "name": "CHalfEdgeMesh::GetInvalidHandle",
+   "kind": "f",
+   "note": "decompiled: writes the static invalid handle (index 0x3fffff)"
+  },
+  {
+   "addr": "0x1808c6700",
+   "name": "CHalfEdgeMesh::GetFaceValence",
+   "kind": "f",
+   "note": "decompiled: counts the face's half-edges by following next from its first half-edge"
+  },
+  {
+   "addr": "0x180ccb7f0",
+   "name": "CHalfEdgeMesh::GetEdgeVertices",
+   "kind": "f",
+   "note": "decompiled: (h, &v0, &v1): v0 = head(twin(h)) (tail), v1 = head(h)"
+  },
+  {
+   "addr": "0x180ce2ab0",
+   "name": "CPolygonMesh::OnVertexAdded",
+   "kind": "f",
+   "note": "[I] name; decompiled: ITopologicalDataStore slot 0 (v, src): appends a vertex-data row, vertex+0x10 = row; copies src's row when src is valid"
+  },
+  {
+   "addr": "0x180ce1340",
+   "name": "CPolygonMesh::OnEdgeAdded",
+   "kind": "f",
+   "note": "[I] name; decompiled: ITopologicalDataStore slot 2 (h0, h1, src0, src1): corner rows for h0 then h1 (0x180c90c80), one edge-data row holding min(h0, h1); +0x40 = {edgeRow, corner}; copies src0's corner and edge row, then src1's"
+  },
+  {
+   "addr": "0x180ce2270",
+   "name": "CPolygonMesh::OnFaceTopologyChanging",
+   "kind": "f",
+   "note": "[I] name; decompiled: ITopologicalDataStore slot 6 (face): while an op records, adds the face to its change map (0x180cae780, flags 6) and snapshots subdivided faces (0x180d08730)"
+  },
+  {
+   "addr": "0x180c90c80",
+   "name": "CPolygonMeshFaceVertexStore::AddRow",
+   "kind": "f",
+   "note": "[I] name; decompiled: appends a corner row (stores the half-edge handle, grows the five streams, subdivision byte 0); returns the row"
+  }
+ ]
+}

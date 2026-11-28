@@ -1,0 +1,949 @@
+{
+ "dll": "hammer_20261124.dll",
+ "views": [
+  {
+   "addr": "0x18227f470",
+   "menu": "2d Top (x/y)",
+   "label": "Top",
+   "view_type": 0,
+   "render_mode": -1,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f4a0",
+   "menu": "2d Front(y/z)",
+   "label": "Front",
+   "view_type": 1,
+   "render_mode": -1,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f4d0",
+   "menu": "2d Side(x/z)",
+   "label": "Side",
+   "view_type": 2,
+   "render_mode": -1,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f500",
+   "menu": "",
+   "label": "",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": true
+  },
+  {
+   "addr": "0x18227f530",
+   "menu": "",
+   "label": "",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": true
+  },
+  {
+   "addr": "0x18227f560",
+   "menu": "3d Wire",
+   "label": "Wireframe",
+   "view_type": 3,
+   "render_mode": 0,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f590",
+   "menu": "3d Fullbright",
+   "label": "Fullbright",
+   "view_type": 3,
+   "render_mode": 1,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f5c0",
+   "menu": "3d High Contrast",
+   "label": "High Contrast",
+   "view_type": 3,
+   "render_mode": 2,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f5f0",
+   "menu": "3d Direct Only",
+   "label": "Direct",
+   "view_type": 3,
+   "render_mode": 3,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f620",
+   "menu": "3d Indirect Only",
+   "label": "Indirect",
+   "view_type": 3,
+   "render_mode": 4,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f650",
+   "menu": "3d Direct + Ambient",
+   "label": "Direct +",
+   "view_type": 3,
+   "render_mode": 5,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f680",
+   "menu": "3d All Lighting",
+   "label": "All Lighting",
+   "view_type": 3,
+   "render_mode": 6,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f6b0",
+   "menu": "",
+   "label": "",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": true
+  },
+  {
+   "addr": "0x18227f6e0",
+   "menu": "3d Tools Visualization",
+   "label": "Tools Visualization",
+   "view_type": 3,
+   "render_mode": 7,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f710",
+   "menu": "",
+   "label": "",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": true
+  },
+  {
+   "addr": "0x18227f740",
+   "menu": "",
+   "label": "",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": true
+  },
+  {
+   "addr": "0x18227f770",
+   "menu": "3d Asset Tag View",
+   "label": "Asset Tag View",
+   "view_type": 3,
+   "render_mode": 8,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f7a0",
+   "menu": "",
+   "label": "",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": true
+  },
+  {
+   "addr": "0x18227f7d0",
+   "menu": "",
+   "label": "",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": true
+  },
+  {
+   "addr": "0x18227f800",
+   "menu": "GPU Reference Path Tracer",
+   "label": "GPU Path Tracing",
+   "view_type": 3,
+   "render_mode": 9,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f830",
+   "menu": "GPU Path Tracing Options",
+   "label": "",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f860",
+   "menu": "GPU Preview Lighting",
+   "label": "GPU Preview Lighting",
+   "view_type": 3,
+   "render_mode": 9,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f890",
+   "menu": "GPU Preview Lighting Debug Mode",
+   "label": "",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f8c0",
+   "menu": "",
+   "label": "",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": true
+  },
+  {
+   "addr": "0x18227f8f0",
+   "menu": "GPU Ray Tracing Visualization",
+   "label": "GPU Ray Tracing Visualization",
+   "view_type": 3,
+   "render_mode": 9,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f920",
+   "menu": "",
+   "label": "",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": true
+  },
+  {
+   "addr": "0x18227f950",
+   "menu": "",
+   "label": "",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": true
+  },
+  {
+   "addr": "0x18227f980",
+   "menu": "",
+   "label": "",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": true
+  },
+  {
+   "addr": "0x18227f9b0",
+   "menu": "Game",
+   "label": "Game",
+   "view_type": 4,
+   "render_mode": -1,
+   "separator": false
+  },
+  {
+   "addr": "0x18227f9e0",
+   "menu": "Asset Browser",
+   "label": "Assets",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": false
+  },
+  {
+   "addr": "0x18227fa10",
+   "menu": "Object Properties",
+   "label": "Properties",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": false
+  },
+  {
+   "addr": "0x18227fa40",
+   "menu": "Entity I/O",
+   "label": "Entity I/O",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": false
+  },
+  {
+   "addr": "0x18227fa70",
+   "menu": "Terrain Graph",
+   "label": "Terrain Graph",
+   "view_type": -1,
+   "render_mode": -1,
+   "separator": false
+  }
+ ],
+ "tables": [
+  {
+   "addr": "0x1821fbbb0",
+   "stride": null,
+   "buttons": [
+    {
+     "addr": "0x1821fbbb0",
+     "icon": "pulse_editor/kill_cursor_with_tag.png",
+     "icon_active": "pulse_editor/cursor_kill.png",
+     "label": "A string associated with this Cursor, to use later for remote Kill or Wait requests. Cursors can have any number of Tags associated with them.",
+     "hash": "0x81a1cea0",
+     "context": null,
+     "command": null
+    }
+   ]
+  },
+  {
+   "addr": "0x18227eb08",
+   "stride": 48,
+   "buttons": [
+    {
+     "addr": "0x18227eb08",
+     "icon": "hammer/coordinate_frame_world.png",
+     "icon_active": "hammer/coordinate_frame_world_activated.png",
+     "label": "Use world space axes for gizmo",
+     "hash": "0xa9fceeb0",
+     "context": "HammerApp",
+     "command": "ToggleTransformSpace"
+    },
+    {
+     "addr": "0x18227eb38",
+     "icon": "hammer/coordinate_frame_local.png",
+     "icon_active": "hammer/coordinate_frame_local_activated.png",
+     "label": "Use selection's local space axes for gizmo",
+     "hash": "0xa9fceeb0",
+     "context": "HammerApp",
+     "command": "ToggleTransformSpace"
+    },
+    {
+     "addr": "0x18227eb68",
+     "icon": "hammer/workplane_tool_icon.png",
+     "icon_active": "hammer/workplane_tool_icon_activated.png",
+     "label": "Pick workplane from objects and surfaces",
+     "hash": "0xc2cca3a0",
+     "context": "HammerEditorSession",
+     "command": "ToolWorkPlane"
+    },
+    {
+     "addr": "0x18227eb98",
+     "icon": "hammer/workplane_reset_icon.png",
+     "icon_active": "hammer/workplane_reset_icon_activated.png",
+     "label": "Reset the workplane",
+     "hash": "0xd29fabc4",
+     "context": "HammerEditorSession",
+     "command": "ResetWorkPlaneAndCamera"
+    },
+    {
+     "addr": "0x18227ebc8",
+     "icon": "hammer/workplane_lock_icon.png",
+     "icon_active": "hammer/workplane_lock_icon_activated.png",
+     "label": "Lock the workplane",
+     "hash": "0x4ccae4b3",
+     "context": "HammerEditorSession",
+     "command": "LockWorkPlane"
+    },
+    {
+     "addr": "0x18227ebf8",
+     "icon": "hammer/toggle_transform_pin.png",
+     "icon_active": "hammer/toggle_transform_pin_activated.png",
+     "label": "Enable Transform Pins",
+     "hash": "0x4f2fda76",
+     "context": "HammerApp",
+     "command": "ToggleTransformPins"
+    }
+   ]
+  },
+  {
+   "addr": "0x18227ec58",
+   "stride": 48,
+   "buttons": [
+    {
+     "addr": "0x18227ec58",
+     "icon": "hammer/toggle_texture_lock.png",
+     "icon_active": "hammer/toggle_texture_lock_activated.png",
+     "label": "Texture lock",
+     "hash": "0x153a4d1d",
+     "context": "HammerApp",
+     "command": "ToggleTextureLock"
+    },
+    {
+     "addr": "0x18227ec88",
+     "icon": "hammer/toggle_texture_lock_scale.png",
+     "icon_active": "hammer/toggle_texture_lock_scale_activated.png",
+     "label": "Texture lock scale",
+     "hash": "0xb956dd22",
+     "context": "HammerApp",
+     "command": "ToggleTextureLockScale"
+    },
+    {
+     "addr": "0x18227ecb8",
+     "icon": "hammer/toggle_texture_lock_component.png",
+     "icon_active": "hammer/toggle_texture_lock_component_activated.png",
+     "label": "Texture lock component manipulations",
+     "hash": "0x7e319346",
+     "context": "HammerApp",
+     "command": "ToggleTextureLockComponent"
+    },
+    {
+     "addr": "0x18227ece8",
+     "icon": "hammer/toggle_select_through.png",
+     "icon_active": "hammer/toggle_select_through_activated.png",
+     "label": "Enable lasso select through",
+     "hash": "0x89585040",
+     "context": "HammerApp",
+     "command": "ToggleSelectThrough"
+    },
+    {
+     "addr": "0x18227ed18",
+     "icon": "common/toggle_select_intersecting.png",
+     "icon_active": "common/toggle_select_intersecting_activated.png",
+     "label": "Enable lasso select partial intersection",
+     "hash": "0x111b66d4",
+     "context": "HammerApp",
+     "command": "ToggleSelectIntersecting"
+    },
+    {
+     "addr": "0x18227ed48",
+     "icon": "hammer/toggle_select_backfacing.png",
+     "icon_active": "hammer/toggle_select_backfacing_activated.png",
+     "label": "Enable backface selection",
+     "hash": "0x3098d144",
+     "context": "HammerApp",
+     "command": "ToggleSelectBackfacing"
+    }
+   ]
+  },
+  {
+   "addr": "0x18227eda8",
+   "stride": 48,
+   "buttons": [
+    {
+     "addr": "0x18227eda8",
+     "icon": "hammer/run_map.png",
+     "icon_active": "hammer/run_map_activated.png",
+     "label": "Run map",
+     "hash": "0xe0879dc6",
+     "context": "HammerApp",
+     "command": "BuildMap"
+    },
+    {
+     "addr": "0x18227edd8",
+     "icon": "hammer/toggle_show_helpers.png",
+     "icon_active": "hammer/toggle_show_helpers_activated.png",
+     "label": "Show helpers",
+     "hash": "0xdbe2784b",
+     "context": "HammerApp",
+     "command": "ToggleShowHelpers"
+    }
+   ]
+  },
+  {
+   "addr": "0x18227ee10",
+   "stride": 56,
+   "buttons": [
+    {
+     "addr": "0x18227ee10",
+     "icon": "hammer/toggle_editor_objects.png",
+     "icon_active": "hammer/toggle_editor_objects_activated.png",
+     "label": "Show editor only objects",
+     "hash": "0xa71e9711",
+     "context": "HammerApp",
+     "command": "ToggleShowGameObjectsOnly"
+    },
+    {
+     "addr": "0x18227ee48",
+     "icon": "hammer/toggle_tools_materials.png",
+     "icon_active": "hammer/toggle_tools_materials_activated.png",
+     "label": "Show tools materials",
+     "hash": "0x2468b6ed",
+     "context": "HammerApp",
+     "command": "ToggleToolsMaterials"
+    },
+    {
+     "addr": "0x18227ee80",
+     "icon": "hammer/toggle_force_lights_on.png",
+     "icon_active": "hammer/toggle_force_lights_on_activated.png",
+     "label": "Force all lights on",
+     "hash": "0x220d7dc1",
+     "context": "HammerApp",
+     "command": "ToggleForceLightsOn"
+    },
+    {
+     "addr": "0x18227eeb8",
+     "icon": "hammer/toggle_vis_preview.png",
+     "icon_active": "hammer/toggle_vis_preview_activated.png",
+     "label": "Vis preview",
+     "hash": "0xcc77c953",
+     "context": "HammerApp",
+     "command": "ToggleShowVisContributorsOnly"
+    },
+    {
+     "addr": "0x18227eef0",
+     "icon": "hammer/toggle_selection_overlay.png",
+     "icon_active": "hammer/toggle_selection_overlay_activated.png",
+     "label": "Toggle selection overlay",
+     "hash": "0x3b8e9b92",
+     "context": "HammerApp",
+     "command": "ToggleSelectionOverlay"
+    },
+    {
+     "addr": "0x18227ef28",
+     "icon": "hammer/toggle_instance_overlay.png",
+     "icon_active": "hammer/toggle_instance_overlay_activated.png",
+     "label": "Gray out objects outside instance",
+     "hash": "0x20dcfd1f",
+     "context": "HammerApp",
+     "command": "ToggleInstanceOverlay"
+    },
+    {
+     "addr": "0x18227ef60",
+     "icon": "hammer/toggle_displacement_mapping.png",
+     "icon_active": "hammer/toggle_displacement_mapping_activated.png",
+     "label": "Toggle displacement mapping",
+     "hash": "0x9b37d2c4",
+     "context": "HammerApp",
+     "command": "ToggleDisplacementMapping"
+    },
+    {
+     "addr": "0x18227ef98",
+     "icon": "hammer/toggle_mesh_subdivision.png",
+     "icon_active": "hammer/toggle_mesh_subdivision_activated.png",
+     "label": "Toggle mesh subdivision",
+     "hash": "0xd879b091",
+     "context": "HammerApp",
+     "command": "ToggleMeshSubdivision"
+    },
+    {
+     "addr": "0x18227efd0",
+     "icon": "hammer/toggle_mesh_tiles_3d.png",
+     "icon_active": "hammer/toggle_mesh_tiles_3d_activated.png",
+     "label": "Toggle mesh tiles in 3D views",
+     "hash": "0xea3bd26f",
+     "context": "HammerApp",
+     "command": "ToggleMeshTiles3D"
+    },
+    {
+     "addr": "0x18227f008",
+     "icon": "hammer/toggle_mesh_tiles_2d.png",
+     "icon_active": "hammer/toggle_mesh_tiles_2d_activated.png",
+     "label": "Toggle mesh tiles in 2D views",
+     "hash": "0x356f1352",
+     "context": "HammerApp",
+     "command": "ToggleMeshTiles2D"
+    },
+    {
+     "addr": "0x18227f040",
+     "icon": "hammer/toggle_model_animation.png",
+     "icon_active": "hammer/toggle_model_animation_activated.png",
+     "label": "Toggle model animation",
+     "hash": "0x709fb7b0",
+     "context": "HammerApp",
+     "command": "ToggleModelAnimation"
+    },
+    {
+     "addr": "0x18227f078",
+     "icon": "hammer/restart_particles.png",
+     "icon_active": "hammer/restart_particles.png",
+     "label": "Restart particles",
+     "hash": "0x6c31211b",
+     "context": "HammerEditorSession",
+     "command": "RestartParticleEffects"
+    },
+    {
+     "addr": "0x18227f0b0",
+     "icon": "hammer/toggle_particles.png",
+     "icon_active": "hammer/toggle_particles_activated.png",
+     "label": "Toggle particles",
+     "hash": "0x3b5a9e2c",
+     "context": "HammerApp",
+     "command": "ToggleShowParticles"
+    },
+    {
+     "addr": "0x18227f0e8",
+     "icon": "hammer/toggle_grid_nav.png",
+     "icon_active": "hammer/toggle_grid_nav_activated.png",
+     "label": "Toggle grid navigation preview",
+     "hash": "0x2191cfe2",
+     "context": "HammerApp",
+     "command": "ToggleGridNav"
+    },
+    {
+     "addr": "0x18227f120",
+     "icon": "hammer/toggle_show_grass.png",
+     "icon_active": "hammer/toggle_show_grass_activated.png",
+     "label": "Toggle grass / detail props",
+     "hash": "0x5bad26a2",
+     "context": "HammerApp",
+     "command": "ToggleShowGrass"
+    },
+    {
+     "addr": "0x18227f158",
+     "icon": "hammer/toggle_show_lpv_grid.png",
+     "icon_active": "hammer/toggle_show_lpv_grid_activated.png",
+     "label": "Toggle LPV sample grid",
+     "hash": "0x5d4efa60",
+     "context": "HammerApp",
+     "command": "ToggleShowLPVSampleGrid"
+    },
+    {
+     "addr": "0x18227f190",
+     "icon": "hammer/toggle_show_light_overlap.png",
+     "icon_active": "hammer/toggle_show_light_overlap_activated.png",
+     "label": "Toggle Light Overlap",
+     "hash": "0x7afa8ea4",
+     "context": "HammerEditorSession",
+     "command": "ToggleShowLightOverlap"
+    },
+    {
+     "addr": "0x18227f1c8",
+     "icon": "hammer/toggle_overlay_shapes.png",
+     "icon_active": "hammer/toggle_overlay_shapes_activated.png",
+     "label": "Toggle Overlay Shapes",
+     "hash": "0x1bfcf998",
+     "context": "HammerEditorSession",
+     "command": "ToggleOverlayShapes"
+    },
+    {
+     "addr": "0x18227f200",
+     "icon": "hammer/toggle_nav_visibility.png",
+     "icon_active": "hammer/toggle_nav_visibility_activated.png",
+     "label": "Toggle Nav Always Visible",
+     "hash": "0x76459331",
+     "context": "HammerEditorSession",
+     "command": "ToggleNavAlwaysVisible"
+    },
+    {
+     "addr": "0x18227f238",
+     "icon": "hammer/toggle_nav_markup_visibility.png",
+     "icon_active": "hammer/toggle_nav_markup_visibility_activated.png",
+     "label": "Toggle Nav Markup",
+     "hash": "0x055ed9ef",
+     "context": "HammerEditorSession",
+     "command": "ToggleNavMarkupVisibility"
+    },
+    {
+     "addr": "0x18227f270",
+     "icon": "hammer/toggle_lighting_lock.png",
+     "icon_active": "hammer/toggle_lighting_lock_activated.png",
+     "label": "Lock Lighting Preview",
+     "hash": "0x1225f4b8",
+     "context": "HammerEditorSession",
+     "command": "ToggleLightingPreviewLock"
+    }
+   ]
+  },
+  {
+   "addr": "0x18227f318",
+   "stride": 56,
+   "buttons": [
+    {
+     "addr": "0x18227f318",
+     "icon": "hammer/toggle_enable_cordoning.png",
+     "icon_active": "hammer/toggle_enable_cordoning.png",
+     "label": "Toggle Cordoning",
+     "hash": "0x3c7a7ef9",
+     "context": "HammerEditorSession",
+     "command": "ToggleCordoning"
+    },
+    {
+     "addr": "0x18227f350",
+     "icon": "hammer/toggle_show_cordons.png",
+     "icon_active": "hammer/toggle_show_cordons.png",
+     "label": "Set Cordons Visible",
+     "hash": "0xfa53bfd6",
+     "context": "HammerEditorSession",
+     "command": "ToggleCordonsVisible"
+    },
+    {
+     "addr": "0x18227f388",
+     "icon": "hammer/new_cordon.png",
+     "icon_active": "hammer/new_cordon.png",
+     "label": "Create New Cordon",
+     "hash": "0xa65eda4b",
+     "context": "HammerEditorSession",
+     "command": "NewCordon"
+    }
+   ]
+  },
+  {
+   "addr": "0x18227f430",
+   "stride": null,
+   "buttons": [
+    {
+     "addr": "0x18227f430",
+     "icon": "hammer/toggle_show_entity_far_z.png",
+     "icon_active": "hammer/toggle_show_entity_far_z_activated.png",
+     "label": "Show fog entity far Z",
+     "hash": "0xd2a21e37",
+     "context": "HammerApp",
+     "command": "ToggleShowEntityFarZ"
+    }
+   ]
+  },
+  {
+   "addr": "0x18227fab0",
+   "stride": 40,
+   "buttons": [
+    {
+     "addr": "0x18227fab0",
+     "icon": "hammer/selection_mode_vertices.png",
+     "icon_active": "hammer/selection_mode_vertices_activated.png",
+     "label": "Vertices ",
+     "hash": "0xd128824c",
+     "context": "HammerEditorSession",
+     "command": "SelectionModeVertices"
+    },
+    {
+     "addr": "0x18227fad8",
+     "icon": "hammer/selection_mode_edges.png",
+     "icon_active": "hammer/selection_mode_edges_activated.png",
+     "label": "Edges    ",
+     "hash": "0x8dc402e4",
+     "context": "HammerEditorSession",
+     "command": "SelectionModeEdges"
+    },
+    {
+     "addr": "0x18227fb00",
+     "icon": "hammer/selection_mode_faces.png",
+     "icon_active": "hammer/selection_mode_faces_activated.png",
+     "label": "Faces    ",
+     "hash": "0xd300f665",
+     "context": "HammerEditorSession",
+     "command": "SelectionModeFaces"
+    },
+    {
+     "addr": "0x18227fb28",
+     "icon": "hammer/selection_mode_solids.png",
+     "icon_active": "hammer/selection_mode_solids_activated.png",
+     "label": "Meshes",
+     "hash": "0x82a1a484",
+     "context": "HammerEditorSession",
+     "command": "SelectionModeMeshes"
+    },
+    {
+     "addr": "0x18227fb50",
+     "icon": "hammer/selection_mode_objects.png",
+     "icon_active": "hammer/selection_mode_objects_activated.png",
+     "label": "Objects",
+     "hash": "0x5ac6dedc",
+     "context": "HammerEditorSession",
+     "command": "SelectionModeObjects"
+    },
+    {
+     "addr": "0x18227fb78",
+     "icon": "hammer/selection_mode_groups.png",
+     "icon_active": "hammer/selection_mode_groups_activated.png",
+     "label": "Groups",
+     "hash": "0x4ae6e130",
+     "context": "HammerEditorSession",
+     "command": "SelectionModeGroups"
+    },
+    {
+     "addr": "0x18227fba0",
+     "icon": "hammer/selection_mode_nav.png",
+     "icon_active": "hammer/selection_mode_nav_activated.png",
+     "label": "Navigation",
+     "hash": "0xcc0b9a1f",
+     "context": "HammerEditorSession",
+     "command": "SelectionModeNav"
+    }
+   ]
+  },
+  {
+   "addr": "0x18227fbf0",
+   "stride": 48,
+   "buttons": [
+    {
+     "addr": "0x18227fbf0",
+     "icon": "hammer/select_tool_icon.png",
+     "icon_active": "hammer/select_tool_icon_activated.png",
+     "label": "Selection Tool",
+     "hash": "0x47753b4e",
+     "context": "HammerEditorSession",
+     "command": "ManipulationModeSelection"
+    },
+    {
+     "addr": "0x18227fc20",
+     "icon": "hammer/move_tool_icon.png",
+     "icon_active": "hammer/move_tool_icon_activated.png",
+     "label": "Translate Tool",
+     "hash": "0xb1661cd5",
+     "context": "HammerEditorSession",
+     "command": "ManipulationModeTranslate"
+    },
+    {
+     "addr": "0x18227fc50",
+     "icon": "hammer/rotate_tool_icon.png",
+     "icon_active": "hammer/rotate_tool_icon_activated.png",
+     "label": "Rotate Tool",
+     "hash": "0xbe1e5922",
+     "context": "HammerEditorSession",
+     "command": "ManipulationModeRotate"
+    },
+    {
+     "addr": "0x18227fc80",
+     "icon": "hammer/scale_tool_icon.png",
+     "icon_active": "hammer/scale_tool_icon_activated.png",
+     "label": "Scale Tool",
+     "hash": "0xd4b18569",
+     "context": "HammerEditorSession",
+     "command": "ManipulationModeScale"
+    },
+    {
+     "addr": "0x18227fcb0",
+     "icon": "hammer/pivot_tool_icon.png",
+     "icon_active": "hammer/pivot_tool_icon_activated.png",
+     "label": "Pivot Tool",
+     "hash": "0xbc91f7ac",
+     "context": "HammerEditorSession",
+     "command": "ManipulationModePivot"
+    }
+   ]
+  },
+  {
+   "addr": "0x18227fd70",
+   "stride": 48,
+   "buttons": [
+    {
+     "addr": "0x18227fd70",
+     "icon": "hammer/entity_tool_icon.png",
+     "icon_active": "hammer/entity_tool_icon_activated.png",
+     "label": "Entity Tool",
+     "hash": "0x1efe2d4f",
+     "context": "HammerEditorSession",
+     "command": "ToolEntity"
+    },
+    {
+     "addr": "0x18227fda0",
+     "icon": "hammer/block_tool_icon.png",
+     "icon_active": "hammer/block_tool_icon_activated.png",
+     "label": "Block Tool",
+     "hash": "0x4d33f6b1",
+     "context": "HammerEditorSession",
+     "command": "ToolBlock"
+    },
+    {
+     "addr": "0x18227fdd0",
+     "icon": "hammer/path_tool_icon.png",
+     "icon_active": "hammer/path_tool_icon_activated.png",
+     "label": "Path Tool",
+     "hash": "0x2ab1024b",
+     "context": "HammerEditorSession",
+     "command": "ToolPath"
+    },
+    {
+     "addr": "0x18227fe00",
+     "icon": "hammer/polygon_tool_icon.png",
+     "icon_active": "hammer/polygon_tool_icon_activated.png",
+     "label": "Polygon Tool",
+     "hash": "0xda9b3693",
+     "context": "HammerEditorSession",
+     "command": "ToolPolygon"
+    },
+    {
+     "addr": "0x18227fe30",
+     "icon": "hammer/clipping_tool_icon.png",
+     "icon_active": "hammer/clipping_tool_icon_activated.png",
+     "label": "Clipping Tool",
+     "hash": "0x93d726ed",
+     "context": "HammerEditorSession",
+     "command": "ToolClipper"
+    },
+    {
+     "addr": "0x18227fe60",
+     "icon": "hammer/mirror_tool_icon.png",
+     "icon_active": "hammer/mirror_tool_icon_activated.png",
+     "label": "Mirror Tool",
+     "hash": "0x479c32c5",
+     "context": "HammerEditorSession",
+     "command": "ToolMirror"
+    },
+    {
+     "addr": "0x18227fe90",
+     "icon": "hammer/textureprojection_tool_icon.png",
+     "icon_active": "hammer/textureprojection_tool_icon_activated.png",
+     "label": "Texture Projection Tool",
+     "hash": "0x2a7dd0aa",
+     "context": "HammerEditorSession",
+     "command": "ToolTextureProjection"
+    },
+    {
+     "addr": "0x18227fec0",
+     "icon": "hammer/paint_tool_icon.png",
+     "icon_active": "hammer/paint_tool_icon_activated.png",
+     "label": "Paint Tool",
+     "hash": "0xe0257ea0",
+     "context": "HammerEditorSession",
+     "command": "ToolPaint"
+    },
+    {
+     "addr": "0x18227fef0",
+     "icon": "hammer/displacement_tool_icon.png",
+     "icon_active": "hammer/displacement_tool_icon_activated.png",
+     "label": "Displacement Tool",
+     "hash": "0xaf1aa4f3",
+     "context": "HammerEditorSession",
+     "command": "ToolDisplacement"
+    },
+    {
+     "addr": "0x18227ff20",
+     "icon": "hammer/tool_projection.png",
+     "icon_active": "hammer/tool_projection_activated.png",
+     "label": "Mesh Projection Tool",
+     "hash": "0x45afb12c",
+     "context": "HammerEditorSession",
+     "command": "ToolMeshProjection"
+    },
+    {
+     "addr": "0x18227ff50",
+     "icon": "hammer/physics_tool_icon.png",
+     "icon_active": "hammer/physics_tool_icon_activated.png",
+     "label": "Physics Tool",
+     "hash": "0x588c5f9a",
+     "context": "HammerEditorSession",
+     "command": "ToolPhysics"
+    },
+    {
+     "addr": "0x18227ff80",
+     "icon": "hammer/tool_locator.png",
+     "icon_active": "hammer/tool_locator_activated.png",
+     "label": "Place Locator Tool",
+     "hash": "0xe930c9f6",
+     "context": "HammerEditorSession",
+     "command": "ToolLocator"
+    },
+    {
+     "addr": "0x18227ffb0",
+     "icon": "hammer/asset_spray_tool_icon.png",
+     "icon_active": "hammer/asset_spray_tool_icon_activated.png",
+     "label": "Asset Spray Tool",
+     "hash": "0xaafd9509",
+     "context": "HammerEditorSession",
+     "command": "ToolAssetSpray"
+    },
+    {
+     "addr": "0x18227ffe0",
+     "icon": "hammer/tile_grid_tool_icon.png",
+     "icon_active": "hammer/tile_grid_tool_icon_activated.png",
+     "label": "Tile Editor",
+     "hash": "0x0e17f1c4",
+     "context": "HammerEditorSession",
+     "command": "ToolDotaTileEditor"
+    },
+    {
+     "addr": "0x182280010",
+     "icon": "hammer/toolstaticmodeloverlay_off.png",
+     "icon_active": "hammer/toolstaticmodeloverlay_on.png",
+     "label": "Static Overlay Tool",
+     "hash": "0x85767e77",
+     "context": "HammerEditorSession",
+     "command": "ToolStaticOverlay"
+    }
+   ]
+  },
+  {
+   "addr": "0x182280070",
+   "stride": null,
+   "buttons": [
+    {
+     "addr": "0x182280070",
+     "icon": "hammer/vertex_normal_paint.png",
+     "icon_active": "hammer/vertex_normal_paint_activated.png",
+     "label": "Vertex Normal Paint",
+     "hash": "0xa61daeb1",
+     "context": "HammerEditorSession",
+     "command": "ToolVertexNormalPaint"
+    }
+   ]
+  }
+ ]
+}

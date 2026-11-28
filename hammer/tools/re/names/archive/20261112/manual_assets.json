@@ -1,0 +1,190 @@
+{
+ "functions": [
+  {
+   "addr": "0x1801bdd40",
+   "name": "CQHammerAssetPane::CQHammerAssetPane",
+   "kind": "f",
+   "note": "ctor: embedded browser = AssetBrowserSystem vf18(this,1) -> +0x60; CProceduralWorkingSet_MapReferences -> +0xb0, CProceduralWorkingSet_Selection (vmat) -> +0xb8; SetupFilterPresets; selects preset +0x98 (Used in Map); connects AssetSelectionChanged"
+  },
+  {
+   "addr": "0x1801be8c0",
+   "name": "CQHammerAssetPane::SetupFilterPresets",
+   "kind": "f",
+   "note": "adds tabs Materials (vmat, 'decal!=1 ... tools.hide_in_hammer!=1'), Decals/Overlays (mask 0xcc), Models (vmdl, extra 'props'), Particles (vpcf), Prefabs (vmap, '/prefabs/'), Smart Props (vsmart), Used in Map, Selection via browser vf3; handles +0x68..+0xa0"
+  },
+  {
+   "addr": "0x1801be2e0",
+   "name": "CQHammerAssetPane::Destruct",
+   "kind": "f",
+   "note": "dtor body: AssetBrowserSystem vf19 destroys browser +0x60; unregisters EventHammerAssetSelected / EventSessionActiveMaterialChanged / EventDocumentAssetReferencesChanged listeners"
+  },
+  {
+   "addr": "0x1801be570",
+   "name": "CQHammerAssetPane::SetSession",
+   "kind": "f",
+   "note": "rebinds session/document listeners when the owning session changes (+0xa8); browser vf11(session+0x260)"
+  },
+  {
+   "addr": "0x1801c0420",
+   "name": "CQHammerAssetPane::ConnectDocumentListeners",
+   "kind": "f",
+   "note": "listens to EventDocumentAssetReferencesChanged_t and related document events (refreshes Used in Map)"
+  },
+  {
+   "addr": "0x1800779f0",
+   "name": "CQHammerAssetPane::qt_static_metacall",
+   "kind": "f",
+   "note": "slot 0 OnAssetSelectionChanged inlined: guard +0xc0, browser vf1 selected assets, first vmat -> CHammerApp::SetActiveMaterial"
+  },
+  {
+   "addr": "0x180077ba0",
+   "name": "CQHammerAssetPane::qt_metacall",
+   "kind": "f",
+   "note": "vf2; same inlined OnAssetSelectionChanged"
+  },
+  {
+   "addr": "0x1801bff80",
+   "name": "CQHammerAssetPane::OnHammerAssetSelected",
+   "kind": "f",
+   "note": "EventHammerAssetSelected_t: vpcf -> select in Particles preset (+0x80), vmdl -> Models preset (+0x70) via browser vf7"
+  },
+  {
+   "addr": "0x1801bffe0",
+   "name": "CQHammerAssetPane::OnSessionActiveMaterialChanged",
+   "kind": "f",
+   "note": "EventSessionActiveMaterialChanged_t: unless guard +0xc0, select the new material in the Materials preset (+0x68) via browser vf7"
+  },
+  {
+   "addr": "0x1801bd9e0",
+   "name": "CQHammerActiveMaterialDockWidget::OnPickerAssetSelected",
+   "kind": "f",
+   "note": "lambda _Do_call (AssetSelectionInfo_t): if a session is active, CHammerApp::SetActiveMaterial(picker vf1 GetAsset)"
+  },
+  {
+   "addr": "0x1801bd6a0",
+   "name": "CQHammerActiveMaterialDockWidget::OnActiveSessionChanged",
+   "kind": "f",
+   "note": "picker vf2 SetAsset(g_pHammerApp+0x290) or null; rebinds session listener"
+  },
+  {
+   "addr": "0x1801bd630",
+   "name": "CQHammerActiveMaterialDockWidget::ScalarDeletingDtor",
+   "kind": "f",
+   "note": "vf3: AssetBrowserSystem vf17 destroys the picker +0x68"
+  },
+  {
+   "addr": "0x180127970",
+   "name": "CHammerApp::SetActiveMaterial",
+   "kind": "f",
+   "note": "vmat-only; releases old +0x290 (vf 0xa8), stores + refs new (vf 0xa0); guard +0x298; fires EventSessionActiveMaterialChanged_t {old,new} to each session (+0xb8) and document (+8) with suppress count < 1"
+  },
+  {
+   "addr": "0x18014bc90",
+   "name": "CHammerEditorSession::OnHammerAssetSelected",
+   "kind": "f",
+   "note": "EventHammerAssetSelected_t handler: vmat -> CHammerApp::SetActiveMaterial"
+  },
+  {
+   "addr": "0x18014fe70",
+   "name": "ListenEventHammerAssetSelected",
+   "kind": "f",
+   "note": "registers a listener for EventHammerAssetSelected_t on an event dispatcher"
+  },
+  {
+   "addr": "0x1801bd8b0",
+   "name": "ListenEventSessionActiveMaterialChanged",
+   "kind": "f",
+   "note": "registers a listener for EventSessionActiveMaterialChanged_t"
+  },
+  {
+   "addr": "0x18017c5b0",
+   "name": "FireEventHammerAssetSelected",
+   "kind": "f",
+   "note": "dispatches EventHammerAssetSelected_t {asset} to a dispatcher (session+0xb8, document+8)"
+  },
+  {
+   "addr": "0x180179ab0",
+   "name": "CMapView::Cmd_MaterialTraceLift",
+   "kind": "f",
+   "note": "MapView/MaterialTraceLift (Shift+RMouse, Ctrl+M) and ModelTraceLift: bound arg = asset type; first asset of that type under cursor -> FireEventHammerAssetSelected; beep on miss"
+  },
+  {
+   "addr": "0x180179fa0",
+   "name": "CMapView::GatherAssetsUnderCursor",
+   "kind": "f",
+   "note": "trace mask 0x98: hit surface material, object asset names (vf 0x4c8), model, particle, second trace -> asset list"
+  },
+  {
+   "addr": "0x180179c40",
+   "name": "CMapView::FindAssetUnderCursorOfType",
+   "kind": "f",
+   "note": "GatherAssetsUnderCursor then first asset whose type (vf 0x50) matches"
+  },
+  {
+   "addr": "0x180381d20",
+   "name": "CToolPolyFaceSelection::Cmd_ApplyMaterialToSelection",
+   "kind": "f",
+   "note": "ToolFaceSelection/ApplyMaterialToSelection (Shift+T): beep if face set empty; undo 'Apply Material To Selection'; ApplyMaterialToFaceSet(doc, set, active material)"
+  },
+  {
+   "addr": "0x180382810",
+   "name": "CToolPolyFaceSelection::Cmd_LiftMaterialFromSelection",
+   "kind": "f",
+   "note": "ToolFaceSelection/LiftMaterialFromSelection (bindings.json); merged name Cmd_ApplyMaterialToSelection is wrong; SetActiveMaterial from the selected face"
+  },
+  {
+   "addr": "0x1803824c0",
+   "name": "CToolPolyFaceSelection::Cmd_PaintMaterial",
+   "kind": "f",
+   "note": "ToolFaceSelection/PaintMaterial (Ctrl+RMouse): undo 'Paint Material'; assigns the active material to the face under the cursor"
+  },
+  {
+   "addr": "0x1803848e0",
+   "name": "CToolPolyFaceSelection::Cmd_TraceAndLiftMaterial",
+   "kind": "f",
+   "note": "Shift+RMouse: FindAssetUnderCursorOfType('vmat') -> SetActiveMaterial; copies tile-mesh state for CMapTileMesh"
+  },
+  {
+   "addr": "0x18034a2a0",
+   "name": "CToolPainting::Cmd_TraceAndLiftMaterial",
+   "kind": "f",
+   "note": "ToolPainting/TraceAndLiftMaterial: GatherAssetsUnderCursor -> SetActiveMaterial"
+  },
+  {
+   "addr": "0x1803a1100",
+   "name": "CToolSelection::Cmd_ApplyMaterial",
+   "kind": "f",
+   "note": "ToolSelection/ApplyMaterial (Shift+T): undo 'Apply Material To Selected Objects'; each selected CMapMesh -> CMapMesh::AssignMaterialToFaces(mesh, name); children via 0x1803a1000"
+  },
+  {
+   "addr": "0x1803a1000",
+   "name": "CToolSelection::ApplyMaterialRecursive",
+   "kind": "f",
+   "note": "CMapMesh::AssignMaterialToFaces on the node, then recurses into children"
+  },
+  {
+   "addr": "0x180a67970",
+   "name": "ApplyMaterialToFaceSet",
+   "kind": "f",
+   "note": "CPolyFaceSelectionSet::GetSelectedFacesByMesh, then assigns the material per mesh (0x1809a8540)"
+  },
+  {
+   "addr": "0x180180b60",
+   "name": "CMapView::DropMaterialOnMesh",
+   "kind": "f",
+   "note": "drag-drop vmat: 3D view only; trace CMapMesh; undo 'Drag and Drop Material' unless preview; selection mode +0x160 == 5 -> hit face only (CHammerPolyMesh::AssignMaterialToFaces), else whole mesh"
+  },
+  {
+   "addr": "0x18017faa0",
+   "name": "CMapView::HandleAssetDrop",
+   "kind": "f",
+   "note": "drop path ('Drag and Drop Object'); calls DropMaterialOnMesh for materials [inferred]"
+  },
+  {
+   "addr": "0x18097c870",
+   "name": "HammerGameSettings_IsSmartPropsEnabled",
+   "kind": "f",
+   "note": "feature mask 0x82 (Generic Internal, CounterStrike) on game id +0x994; gates the Smart Props tab"
+  }
+ ]
+}

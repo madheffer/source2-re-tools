@@ -1,0 +1,2980 @@
+{
+ "functions": [
+  {
+   "addr": "0x1806ac5d0",
+   "name": "CGameData::LoadFromGameInfo",
+   "kind": "f",
+   "note": "gameinfo.gi Hammer block: UnitsFiles, ItemsFiles, 'fgd' (single) then 'fgd_files' subkeys (only files that exist); 'Failed to find mod fgd file from the gameinfo.gi file!'"
+  },
+  {
+   "addr": "0x1806ad0c0",
+   "name": "CGameData::LoadFGDFile",
+   "kind": "f",
+   "note": "reads file; tokenizer breakset whitespace and @()[]{}=&,:*|;'! ; loops '@'<ident>: class keyword table else exclude/include(recursive self-call)/gridnav/visgroupfilter/entitygroup; post-pass registers classes listed by global() helpers; 'Unable to find/read fgd file %s!'"
+  },
+  {
+   "addr": "0x1806addd0",
+   "name": "CGameData::ReportParseError",
+   "kind": "f",
+   "note": "'%s%s: FGD Parse error: %s %s' (file, line, msg, near token)"
+  },
+  {
+   "addr": "0x1806a6750",
+   "name": "GD_ClassTypeFromName",
+   "kind": "f",
+   "note": "case-blind lookup in g_GDClassTypeNames, 0 if not a class keyword"
+  },
+  {
+   "addr": "0x1821b97b0",
+   "name": "g_GDClassTypeNames",
+   "kind": "l",
+   "note": "{int type, char* keyword} x20: 1 baseclass,2 struct,3 overrideclass,4 pointclass,5 solidclass,6 npcclass,7 filterclass,8 moveclass,9 keyframeclass,10 pathclass,11 pathnodeclass,12 cableclass,13 navlinkclass,14 choreoanchorclass,15 modelgamedata,16 modelbreakcommand,17 modelanimevent,18 vdata,19 vdataderived"
+  },
+  {
+   "addr": "0x1806ae120",
+   "name": "CGameData::ParseClass",
+   "kind": "f",
+   "note": "new GDclass(0x120), header parse; types 4..13 add implicit tag point/solid/npc(+point)/filter/move/keyframe/path/pathnode/cable/navlink; duplicate -> error unless @OverrideClass (merge); OverrideClass of unknown class -> error"
+  },
+  {
+   "addr": "0x1806a4980",
+   "name": "GDclass::GDclass",
+   "kind": "f",
+   "note": "0x120 bytes; default color 0xffdc1edc = (220,30,220,255), bbox -8..8"
+  },
+  {
+   "addr": "0x1806a4aa0",
+   "name": "GDclass::~GDclass",
+   "kind": "f",
+   "note": "called on parse failure before free(0x120)"
+  },
+  {
+   "addr": "0x1806a5e90",
+   "name": "GDclass::MergeOverride",
+   "kind": "f",
+   "note": "@OverrideClass: merges the temp class into the existing one, temp then deleted"
+  },
+  {
+   "addr": "0x1806a5010",
+   "name": "GDclass::AddImplicitTag",
+   "kind": "f",
+   "note": "called with 'point','solid','npc',... per class type (inferred: adds to tag list)"
+  },
+  {
+   "addr": "0x1806a9c90",
+   "name": "GDclass::SetClassType",
+   "kind": "f",
+   "note": "sets +0xc class type from the @keyword"
+  },
+  {
+   "addr": "0x1806a6b20",
+   "name": "GDclass::ParseHeader",
+   "kind": "f",
+   "note": "name defaults '<unnamed>'; helpers until '='; class name; optional ':' description; '[' body ']'"
+  },
+  {
+   "addr": "0x1806a9180",
+   "name": "GDclass::ParseHelpers",
+   "kind": "f",
+   "note": "halfgridsnap (no parens, +0x10); <ident>{KV3}: 'metadata' -> +0xc0 else KV3 helper; <ident>( : base/size/color(r g b -> +8 rgba, +0x12)/tags(a,b) else generic helper"
+  },
+  {
+   "addr": "0x1806a8620",
+   "name": "GDclass::ParseGenericHelper",
+   "kind": "f",
+   "note": "helper 0x38 {CUtlString name, CUtlVector<CUtlString> params +8, bool isKV3 +0x20, KV3 +0x28}; comma separated params until ')'; appended to class +0x78"
+  },
+  {
+   "addr": "0x1806a8230",
+   "name": "GDclass::ParseBase",
+   "kind": "f",
+   "note": "base(a, b, ...); unknown base -> 'Undefined base class'; warns deprecated 'base=prefix'"
+  },
+  {
+   "addr": "0x1806a8df0",
+   "name": "GDclass::ParseSize",
+   "kind": "f",
+   "note": "size(x y z) -> centred +-half; size(minx miny minz, maxx maxy maxz); +0x90/+0x9c, flag +0x11"
+  },
+  {
+   "addr": "0x1806a96e0",
+   "name": "GDclass::ParseBody",
+   "kind": "f",
+   "note": "entries until ']': 'input' Name(type) / 'output' Name(type) ('input(' / 'output(' are variables), else GDinputvariable; same var with different type -> error"
+  },
+  {
+   "addr": "0x1806a8a40",
+   "name": "GDclass::ParseInputOutput",
+   "kind": "f",
+   "note": "sets originating_classname/filename/linenumber metadata; Name '(' type ')'; type 'api' -> expects_cpp_declaration; optional {KV3 metadata}; optional ':' description (+0x30)"
+  },
+  {
+   "addr": "0x1806b6080",
+   "name": "CClassInputOutputBase::SetTypeFromString",
+   "kind": "f",
+   "note": "11-entry table, writes +0x20; -1 = bad type"
+  },
+  {
+   "addr": "0x1821ba390",
+   "name": "g_GDIOTypeNames",
+   "kind": "l",
+   "note": "{int type, char*} x11: 0 void,1 integer,2 bool,2 boolean,3 string,4 float,5 vector,6 target_destination,7 color255,6 ehandle,8 script"
+  },
+  {
+   "addr": "0x1806b5560",
+   "name": "CClassInput::CClassInput",
+   "kind": "f",
+   "note": "0x38-byte object allocated for 'input' (inferred by call site)"
+  },
+  {
+   "addr": "0x1806b55f0",
+   "name": "CClassOutput::CClassOutput",
+   "kind": "f",
+   "note": "0x38-byte object allocated for 'output' (inferred by call site)"
+  },
+  {
+   "addr": "0x1806b1220",
+   "name": "GDinputvariable::Parse",
+   "kind": "f",
+   "note": "name '(' ['*' -> report] type ')' [ '[' meta ']' | '{' KV3 '}' ] [':' long name [':' default [':' desc]]] ['=' '[' choices|flags|tags ']']"
+  },
+  {
+   "addr": "0x1806b40e0",
+   "name": "GDinputvariable::SetTypeFromString",
+   "kind": "f",
+   "note": "type incl. subtype (resource:..., array/struct); failure 'is not a valid variable type'"
+  },
+  {
+   "addr": "0x1806b2280",
+   "name": "GDinputvariable::ParseMetadataBrackets",
+   "kind": "f",
+   "note": "[k = \"v\", ...]: group,important,randomizable,scale_world,scale_bone_relative,readonly,report,min,max,hidden,associated_key -> KV3 +0x70; else 'Unrecognized meta key'"
+  },
+  {
+   "addr": "0x1806b05e0",
+   "name": "GD_CheckValueForType",
+   "kind": "f",
+   "note": "validates a literal for a GDIVType (angle -> V_CheckStringToQAngle ...); 'Bad GD variable type'"
+  },
+  {
+   "addr": "0x1806b4dd0",
+   "name": "GDinputvariable::ValidateDefault",
+   "kind": "f",
+   "note": "'FGD Variable %s has bad default value %d (has bits set that are not valid choices)' and choices default check"
+  },
+  {
+   "addr": "0x1821b98f0",
+   "name": "g_GDVariableTypeTable",
+   "kind": "l",
+   "note": "93 x 24-byte {int GDIVType, ptr name, int storage(1 int,2 string,-2 array/struct), int flag(1 takes subtype, 256 map)}"
+  },
+  {
+   "addr": "0x1821ba270",
+   "name": "g_GDTypeAliasTable",
+   "kind": "l",
+   "note": "{name,type,...,CUtlString ext}: decal/sprite/material -> resource vmat, studio -> resource vmdl, particlesystem -> resource vpcf, ehandle -> target_destination"
+  },
+  {
+   "addr": "0x180051320",
+   "name": "GD_InitTypeAliases",
+   "kind": "f",
+   "note": "static init of g_GDTypeAliasTable"
+  },
+  {
+   "addr": "0x1806a84b0",
+   "name": "FGD_ParseKV3Block",
+   "kind": "f",
+   "note": "'{'..'}' parsed as KV3 text; 'KV3 syntax error: %s', unmatched brace error"
+  },
+  {
+   "addr": "0x1806ab650",
+   "name": "FGD_ParseDescription",
+   "kind": "f",
+   "note": "string literal for descriptions; 'Expected a string literal for description'"
+  },
+  {
+   "addr": "0x1806ae770",
+   "name": "CGameData::ParseExclude",
+   "kind": "f",
+   "note": "@exclude <class>; unknown class / base class errors"
+  },
+  {
+   "addr": "0x1806ae450",
+   "name": "CGameData::ParseEntityGroup",
+   "kind": "f",
+   "note": "@EntityGroup \"name\" { KV3 e.g. start_expanded }"
+  },
+  {
+   "addr": "0x1806ae950",
+   "name": "CGameData::ParseGridNav",
+   "kind": "f",
+   "note": "@gridnav(edgesize, offsetx, offsety, pickheight)"
+  },
+  {
+   "addr": "0x1806aa420",
+   "name": "CGameData::FindClassSlot",
+   "kind": "f",
+   "note": "hash map by class name (lowercased FNV-1a) at CGameData+0x18"
+  },
+  {
+   "addr": "0x1806ab1f0",
+   "name": "CGameData::FindClass",
+   "kind": "f",
+   "note": "GDclass* by name"
+  },
+  {
+   "addr": "0x1806abb70",
+   "name": "CGameData::GetClass",
+   "kind": "f",
+   "note": "GDclass* by index; count = *(int*)g_pGameData"
+  },
+  {
+   "addr": "0x1806a9ec0",
+   "name": "GDclass::FindVariable",
+   "kind": "f",
+   "note": "case-blind over +0x30 variable vector (name at var+8)"
+  },
+  {
+   "addr": "0x1806a78c0",
+   "name": "GDclass::SaveKV3",
+   "kind": "f",
+   "note": "schema save m_BaseClasses..m_Helpers; gives the GDclass layout"
+  },
+  {
+   "addr": "0x1824d7458",
+   "name": "g_pGameData",
+   "kind": "l",
+   "note": "CGameData* used by CreateEntity / ToolEntity / IO fixup"
+  },
+  {
+   "addr": "0x18080c820",
+   "name": "HelperRegistry_Register",
+   "kind": "f",
+   "note": "(name, factory, tier, flags) into 256-slot table, duplicates ignored"
+  },
+  {
+   "addr": "0x18080c5f0",
+   "name": "HelperRegistry_Create",
+   "kind": "f",
+   "note": "case-blind name lookup; mode 2 rejects tier 0, mode 1 rejects tier<2, flag bit1 filter; mode 3 warns once \"Can't find helper '%s' - fgd error?\""
+  },
+  {
+   "addr": "0x1824c5ac8",
+   "name": "g_nHelperFactories",
+   "kind": "l",
+   "note": "count"
+  },
+  {
+   "addr": "0x1824c5ad0",
+   "name": "g_HelperFactories",
+   "kind": "l",
+   "note": "{char* name; int tier; int flags; fn factory} x256 (0x18 each)"
+  },
+  {
+   "addr": "0x18009dbc0",
+   "name": "HelperFactory_accompany",
+   "kind": "f",
+   "note": "factory registered at 0x180049724 for helper 'accompany' tier 0 flags 0"
+  },
+  {
+   "addr": "0x18009fa50",
+   "name": "HelperFactory_arc_range",
+   "kind": "f",
+   "note": "factory registered at 0x180049744 for helper 'arc_range' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1800a0de0",
+   "name": "HelperFactory_axis",
+   "kind": "f",
+   "note": "factory registered at 0x180049764 for helper 'axis' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1800a1890",
+   "name": "HelperFactory_axis_range",
+   "kind": "f",
+   "note": "factory registered at 0x1800497a4 for helper 'axis_range' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1800a22d0",
+   "name": "HelperFactory_axisrotator",
+   "kind": "f",
+   "note": "factory registered at 0x1800497c4 for helper 'axisrotator' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1800c7e30",
+   "name": "HelperFactory_projectileemitter",
+   "kind": "f",
+   "note": "factory registered at 0x180049aa7 for helper 'projectileemitter' tier 0 flags 1"
+  },
+  {
+   "addr": "0x1800c7ec0",
+   "name": "HelperFactory_projectilebarrage",
+   "kind": "f",
+   "note": "factory registered at 0x180049ac7 for helper 'projectilebarrage' tier 0 flags 1"
+  },
+  {
+   "addr": "0x1800e5cf0",
+   "name": "HelperFactory_camera_path_node",
+   "kind": "f",
+   "note": "factory registered at 0x180049e24 for helper 'camera_path_node' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1800e7c90",
+   "name": "HelperFactory_camera_path",
+   "kind": "f",
+   "note": "factory registered at 0x180049e47 for helper 'camera_path' tier 0 flags 1"
+  },
+  {
+   "addr": "0x1800eeae0",
+   "name": "HelperFactory_conveyor",
+   "kind": "f",
+   "note": "factory registered at 0x18004a024 for helper 'conveyor' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1800f0fd0",
+   "name": "HelperFactory_hlxcoverpreview",
+   "kind": "f",
+   "note": "factory registered at 0x18004a047 for helper 'hlxcoverpreview' tier 0 flags 1"
+  },
+  {
+   "addr": "0x1800f8380",
+   "name": "HelperFactory_cubemap_fog",
+   "kind": "f",
+   "note": "factory registered at 0x18004a0c4 for helper 'cubemap_fog' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1800f9580",
+   "name": "HelperFactory_cubemap",
+   "kind": "f",
+   "note": "factory registered at 0x18004a0e4 for helper 'cubemap' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1800f9dd0",
+   "name": "HelperFactory_door_helper",
+   "kind": "f",
+   "note": "factory registered at 0x18004a1c4 for helper 'door_helper' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1800fa500",
+   "name": "HelperFactory_door_handle",
+   "kind": "f",
+   "note": "factory registered at 0x18004a1e4 for helper 'door_handle' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1800fb550",
+   "name": "HelperFactory_dotaGlobalLightHelper",
+   "kind": "f",
+   "note": "factory registered at 0x18004a204 for helper 'dotaGlobalLightHelper' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1800fd2f0",
+   "name": "HelperFactory_dotaLightInfoHelper",
+   "kind": "f",
+   "note": "factory registered at 0x18004a224 for helper 'dotaLightInfoHelper' tier 0 flags 0"
+  },
+  {
+   "addr": "0x180100c70",
+   "name": "HelperFactory_box_oriented",
+   "kind": "f",
+   "note": "factory registered at 0x18004a244 for helper 'box_oriented' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1801070b0",
+   "name": "HelperFactory_editor_model_preview",
+   "kind": "f",
+   "note": "factory registered at 0x18004a367 for helper 'editor_model_preview' tier 1 flags 0"
+  },
+  {
+   "addr": "0x180112520",
+   "name": "HelperFactory_helper_particle_glow",
+   "kind": "f",
+   "note": "factory registered at 0x18004a4a4 for helper 'helper_particle_glow' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1801132d0",
+   "name": "HelperFactory_error_indicator",
+   "kind": "f",
+   "note": "factory registered at 0x18004a4e4 for helper 'error_indicator' tier 0 flags 0"
+  },
+  {
+   "addr": "0x18011bae0",
+   "name": "HelperFactory_gameUnitModel",
+   "kind": "f",
+   "note": "factory registered at 0x18004a504 for helper 'gameUnitModel' tier 0 flags 0"
+  },
+  {
+   "addr": "0x18011c050",
+   "name": "HelperFactory_gameItemModel",
+   "kind": "f",
+   "note": "factory registered at 0x18004a524 for helper 'gameItemModel' tier 0 flags 0"
+  },
+  {
+   "addr": "0x18011f380",
+   "name": "HelperFactory_gradientfog",
+   "kind": "f",
+   "note": "factory registered at 0x18004a644 for helper 'gradientfog' tier 0 flags 0"
+  },
+  {
+   "addr": "0x18015a0d0",
+   "name": "HelperFactory_hyperbolic_helper",
+   "kind": "f",
+   "note": "factory registered at 0x18004aba4 for helper 'hyperbolic_helper' tier 0 flags 0"
+  },
+  {
+   "addr": "0x18015e800",
+   "name": "HelperFactory_lavastream",
+   "kind": "f",
+   "note": "factory registered at 0x18004abc7 for helper 'lavastream' tier 0 flags 1"
+  },
+  {
+   "addr": "0x180162310",
+   "name": "HelperFactory_lightortho",
+   "kind": "f",
+   "note": "factory registered at 0x18004ae94 for helper 'lightortho' tier 0 flags 0"
+  },
+  {
+   "addr": "0x180185a70",
+   "name": "HelperFactory_merged_model",
+   "kind": "f",
+   "note": "factory registered at 0x18004b5d4 for helper 'merged_model' tier 0 flags 0"
+  },
+  {
+   "addr": "0x18018cc20",
+   "name": "HelperFactory_mover_helper",
+   "kind": "f",
+   "note": "factory registered at 0x18004b837 for helper 'mover_helper' tier 0 flags 1"
+  },
+  {
+   "addr": "0x1801908d0",
+   "name": "HelperFactory_navlink_anim_preview",
+   "kind": "f",
+   "note": "factory registered at 0x18004b867 for helper 'navlink_anim_preview' tier 1 flags 0"
+  },
+  {
+   "addr": "0x180192380",
+   "name": "HelperFactory_orientedwidthheight",
+   "kind": "f",
+   "note": "factory registered at 0x18004b884 for helper 'orientedwidthheight' tier 0 flags 0"
+  },
+  {
+   "addr": "0x180198680",
+   "name": "HelperFactory_particle_rope",
+   "kind": "f",
+   "note": "factory registered at 0x18004b8c4 for helper 'particle_rope' tier 0 flags 0"
+  },
+  {
+   "addr": "0x18019a2b0",
+   "name": "HelperFactory_path_position",
+   "kind": "f",
+   "note": "factory registered at 0x18004b8e4 for helper 'path_position' tier 0 flags 0"
+  },
+  {
+   "addr": "0x18019c380",
+   "name": "HelperFactory_pathTangents",
+   "kind": "f",
+   "note": "factory registered at 0x18004b964 for helper 'pathTangents' tier 0 flags 0"
+  },
+  {
+   "addr": "0x18019cf60",
+   "name": "HelperFactory_path_vehicle_helper",
+   "kind": "f",
+   "note": "factory registered at 0x18004b984 for helper 'path_vehicle_helper' tier 0 flags 0"
+  },
+  {
+   "addr": "0x18019dba0",
+   "name": "HelperFactory_point",
+   "kind": "f",
+   "note": "factory registered at 0x18004b9a4 for helper 'point' tier 0 flags 0"
+  },
+  {
+   "addr": "0x18019fc10",
+   "name": "HelperFactory_postprocessing",
+   "kind": "f",
+   "note": "factory registered at 0x18004ba24 for helper 'postprocessing' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1801a0550",
+   "name": "HelperFactory_proxySelectionHelper",
+   "kind": "f",
+   "note": "factory registered at 0x18004ba54 for helper 'proxySelectionHelper' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1801a1a00",
+   "name": "HelperFactory_pulse_visualize",
+   "kind": "f",
+   "note": "factory registered at 0x18004ba74 for helper 'pulse_visualize' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1802b45e0",
+   "name": "HelperFactory_ranger_trap_cables",
+   "kind": "f",
+   "note": "factory registered at 0x18004c3c7 for helper 'ranger_trap_cables' tier 0 flags 1"
+  },
+  {
+   "addr": "0x1802b5fa0",
+   "name": "HelperFactory_rectangle",
+   "kind": "f",
+   "note": "factory registered at 0x18004c614 for helper 'rectangle' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1802b9a60",
+   "name": "HelperFactory_renderPipelineObject",
+   "kind": "f",
+   "note": "factory registered at 0x18004c694 for helper 'renderPipelineObject' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1802bcb00",
+   "name": "HelperFactory_smartPropConfigurationHelper",
+   "kind": "f",
+   "note": "factory registered at 0x18004c6b4 for helper 'smartPropConfigurationHelper' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1802c07e0",
+   "name": "HelperFactory_sweptplayerhull",
+   "kind": "f",
+   "note": "factory registered at 0x18004c984 for helper 'sweptplayerhull' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1802c3ef0",
+   "name": "HelperFactory_text",
+   "kind": "f",
+   "note": "factory registered at 0x18004caf4 for helper 'text' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1802c43f0",
+   "name": "HelperFactory_tileHeight",
+   "kind": "f",
+   "note": "factory registered at 0x18004cb34 for helper 'tileHeight' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1802c5950",
+   "name": "HelperFactory_tileShape",
+   "kind": "f",
+   "note": "factory registered at 0x18004cb54 for helper 'tileShape' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1802c6000",
+   "name": "HelperFactory_tileToggle",
+   "kind": "f",
+   "note": "factory registered at 0x18004cb74 for helper 'tileToggle' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1803ccbd0",
+   "name": "HelperFactory_vdata_model",
+   "kind": "f",
+   "note": "factory registered at 0x18004e1f4 for helper 'vdata_model' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1803cd700",
+   "name": "HelperFactory_vdata_sphere",
+   "kind": "f",
+   "note": "factory registered at 0x18004e214 for helper 'vdata_sphere' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1803ce200",
+   "name": "HelperFactory_waterfall",
+   "kind": "f",
+   "note": "factory registered at 0x18004e234 for helper 'waterfall' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1803cf1e0",
+   "name": "HelperFactory_waterplane",
+   "kind": "f",
+   "note": "factory registered at 0x18004e254 for helper 'waterplane' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1803d1f20",
+   "name": "HelperFactory_wobbler_helper",
+   "kind": "f",
+   "note": "factory registered at 0x18004e4f7 for helper 'wobbler_helper' tier 0 flags 1"
+  },
+  {
+   "addr": "0x1807d1af0",
+   "name": "HelperFactory_wirebox",
+   "kind": "f",
+   "note": "factory registered at 0x180051d54 for helper 'wirebox' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807d26e0",
+   "name": "HelperFactory_bakeambientocclusion",
+   "kind": "f",
+   "note": "factory registered at 0x180051d97 for helper 'bakeambientocclusion' tier 2 flags 0"
+  },
+  {
+   "addr": "0x1807d2ad0",
+   "name": "HelperFactory_bakeskylight",
+   "kind": "f",
+   "note": "factory registered at 0x180051db7 for helper 'bakeskylight' tier 2 flags 0"
+  },
+  {
+   "addr": "0x1807d4520",
+   "name": "HelperFactory_bakeresource",
+   "kind": "f",
+   "note": "factory registered at 0x180051dd7 for helper 'bakeresource' tier 2 flags 0"
+  },
+  {
+   "addr": "0x1807d5670",
+   "name": "HelperFactory_capsule",
+   "kind": "f",
+   "note": "factory registered at 0x180051e24 for helper 'capsule' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807d5de0",
+   "name": "HelperFactory_frustum",
+   "kind": "f",
+   "note": "factory registered at 0x180051e44 for helper 'frustum' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807d7320",
+   "name": "HelperFactory_iconsprite",
+   "kind": "f",
+   "note": "factory registered at 0x180051e84 for helper 'iconsprite' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807d8590",
+   "name": "HelperFactory_lightcone",
+   "kind": "f",
+   "note": "factory registered at 0x180052024 for helper 'lightcone' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807dabf0",
+   "name": "HelperFactory_light",
+   "kind": "f",
+   "note": "factory registered at 0x180052047 for helper 'light' tier 1 flags 0"
+  },
+  {
+   "addr": "0x1807ded90",
+   "name": "HelperFactory_line",
+   "kind": "f",
+   "note": "factory registered at 0x180052104 for helper 'line' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807e02d0",
+   "name": "HelperFactory_lodhint",
+   "kind": "f",
+   "note": "factory registered at 0x180052164 for helper 'lodhint' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807e05e0",
+   "name": "HelperFactory_fog",
+   "kind": "f",
+   "note": "factory registered at 0x180052187 for helper 'fog' tier 1 flags 0"
+  },
+  {
+   "addr": "0x1807e0ae0",
+   "name": "HelperFactory_tonemap",
+   "kind": "f",
+   "note": "factory registered at 0x1800521a7 for helper 'tonemap' tier 1 flags 0"
+  },
+  {
+   "addr": "0x1807e46e0",
+   "name": "HelperFactory_model",
+   "kind": "f",
+   "note": "factory registered at 0x180052227 for helper 'model' tier 2 flags 0"
+  },
+  {
+   "addr": "0x1807efba0",
+   "name": "HelperFactory_occluder",
+   "kind": "f",
+   "note": "factory registered at 0x180052344 for helper 'occluder' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807f0490",
+   "name": "HelperFactory_overlay",
+   "kind": "f",
+   "note": "factory registered at 0x180052367 for helper 'overlay' tier 1 flags 0"
+  },
+  {
+   "addr": "0x1807f2600",
+   "name": "HelperFactory_particle",
+   "kind": "f",
+   "note": "factory registered at 0x180052387 for helper 'particle' tier 1 flags 0"
+  },
+  {
+   "addr": "0x1807f6940",
+   "name": "HelperFactory_skybox",
+   "kind": "f",
+   "note": "factory registered at 0x1800523a7 for helper 'skybox' tier 2 flags 0"
+  },
+  {
+   "addr": "0x1807f78b0",
+   "name": "HelperFactory_leansphere",
+   "kind": "f",
+   "note": "factory registered at 0x1800523c4 for helper 'leansphere' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807f79a0",
+   "name": "HelperFactory_sphere",
+   "kind": "f",
+   "note": "factory registered at 0x1800523e4 for helper 'sphere' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807f8b30",
+   "name": "HelperFactory_viewer",
+   "kind": "f",
+   "note": "factory registered at 0x180052404 for helper 'viewer' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807f8f20",
+   "name": "HelperFactory_externalHelper",
+   "kind": "f",
+   "note": "factory registered at 0x180052427 for helper 'externalHelper' tier 1 flags 0"
+  },
+  {
+   "addr": "0x1807f93e0",
+   "name": "HelperFactory_drawangles",
+   "kind": "f",
+   "note": "factory registered at 0x180052444 for helper 'drawangles' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807f9580",
+   "name": "HelperFactory_drawangles_local",
+   "kind": "f",
+   "note": "factory registered at 0x180052464 for helper 'drawangles_local' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807f9e50",
+   "name": "HelperFactory_area_footprint",
+   "kind": "f",
+   "note": "factory registered at 0x180052484 for helper 'area_footprint' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807fb2b0",
+   "name": "HelperFactory_global",
+   "kind": "f",
+   "note": "factory registered at 0x180052707 for helper 'global' tier 1 flags 0"
+  },
+  {
+   "addr": "0x1807fb710",
+   "name": "HelperFactory_dotaskybox",
+   "kind": "f",
+   "note": "factory registered at 0x180052727 for helper 'dotaskybox' tier 1 flags 0"
+  },
+  {
+   "addr": "0x1807fc040",
+   "name": "HelperFactory_dota_obstruction",
+   "kind": "f",
+   "note": "factory registered at 0x180052744 for helper 'dota_obstruction' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807fc4c0",
+   "name": "HelperFactory_sequenceList",
+   "kind": "f",
+   "note": "factory registered at 0x180052764 for helper 'sequenceList' tier 0 flags 0"
+  },
+  {
+   "addr": "0x1807fdd00",
+   "name": "HelperFactory_volumetric_fog_controller",
+   "kind": "f",
+   "note": "factory registered at 0x180052787 for helper 'volumetric_fog_controller' tier 2 flags 0"
+  },
+  {
+   "addr": "0x1807fedd0",
+   "name": "HelperFactory_wind_controller",
+   "kind": "f",
+   "note": "factory registered at 0x1800527a7 for helper 'wind_controller' tier 2 flags 0"
+  },
+  {
+   "addr": "0x180800ee0",
+   "name": "HelperFactory_reference_map",
+   "kind": "f",
+   "note": "factory registered at 0x1800528d4 for helper 'reference_map' tier 0 flags 0"
+  },
+  {
+   "addr": "0x180801f90",
+   "name": "HelperFactory_point_deformer",
+   "kind": "f",
+   "note": "factory registered at 0x180052934 for helper 'point_deformer' tier 0 flags 0"
+  },
+  {
+   "addr": "0x180802d70",
+   "name": "HelperFactory_barnlight",
+   "kind": "f",
+   "note": "factory registered at 0x180052957 for helper 'barnlight' tier 1 flags 0"
+  },
+  {
+   "addr": "0x180806f20",
+   "name": "HelperFactory_rectlight",
+   "kind": "f",
+   "note": "factory registered at 0x180052977 for helper 'rectlight' tier 1 flags 0"
+  },
+  {
+   "addr": "0x1808099e0",
+   "name": "HelperFactory_omnilight",
+   "kind": "f",
+   "note": "factory registered at 0x180052997 for helper 'omnilight' tier 1 flags 0"
+  },
+  {
+   "addr": "0x180a63850",
+   "name": "HelperFactory_savedcamera_frustum",
+   "kind": "f",
+   "note": "factory registered at 0x180055874 for helper 'savedcamera_frustum' tier 0 flags 0"
+  },
+  {
+   "addr": "0x180827f50",
+   "name": "CEditGameClassProps::OnConstruction",
+   "kind": "f",
+   "note": "DmElement 'EditGameClassProps' (entity_properties) declares only 'classname' string +0x98; other keys are dynamic attributes"
+  },
+  {
+   "addr": "0x18083b580",
+   "name": "CMapGameDataNode::InitEntityPropertiesAttr",
+   "kind": "f",
+   "note": "+0x550 GDclass*=0, +0x558, +0x560; +0x17f8 new 0x18 vector; element attribute 'entity_properties' handle +0x538"
+  },
+  {
+   "addr": "0x180837750",
+   "name": "CMapGameDataNode::GetKeyValueInt",
+   "kind": "f",
+   "note": "walks entity_properties attributes (name attr+0x20) case-blind; absent flags key -> OR of FGD flag items with bDefault"
+  },
+  {
+   "addr": "0x180839ec0",
+   "name": "CMapGameDataNode::HasSpawnflag",
+   "kind": "f",
+   "note": "spawnflags item by caption (item 0x30: +0 value, +0x10 caption) -> (spawnflags & v)==v"
+  },
+  {
+   "addr": "0x180835180",
+   "name": "CMapGameDataNode::BuildGameDataToolAttrs",
+   "kind": "f",
+   "note": "per FGD variable a pooled CStringFGDToolAttr (0x180a98fe0); per non-FGD attribute another (0x180a98b40); skips ELEM_NAME__ENT_ATTR_TYPES"
+  },
+  {
+   "addr": "0x18083f6c0",
+   "name": "CMapGameDataNode::GetKeyChoicesSpec",
+   "kind": "f",
+   "note": "resource types -> 'AssetBrowse( %s[, *initialFilterString=%s] )'; bodygroup/modelstate/lod choices -> Hammer*Choices( modelkey ); vdata_choice/subclass_choice -> VDataChoice"
+  },
+  {
+   "addr": "0x1808117e0",
+   "name": "CMapEntityIONode::CMapEntityIONode",
+   "kind": "f",
+   "note": "0x528 bytes, 8 vtables; +0x4a0 runtime connection vector (0x50 each)"
+  },
+  {
+   "addr": "0x180989300",
+   "name": "CMapEntityIONode::OnConstruction",
+   "kind": "f",
+   "note": "relayPlugData (element, DmePlugList) +0x4d0; connectionsData (element array of DmeConnectionData) +0x4e8"
+  },
+  {
+   "addr": "0x1809841b0",
+   "name": "CDmeConnectionData::OnConstruction",
+   "kind": "f",
+   "note": "outputName str, targetType int (default 2), targetName str, inputName str, overrideParam str, delay float, timesToFire int"
+  },
+  {
+   "addr": "0x180984380",
+   "name": "CDmePlugList::OnConstruction",
+   "kind": "f",
+   "note": "names (string array), dataTypes (int array), plugTypes (int array), descriptions (string array)"
+  },
+  {
+   "addr": "0x180984ea0",
+   "name": "CMapEntityIONode::ApplyNameFixup",
+   "kind": "f",
+   "note": "vf157: prefixes targetname and connection targets/params unless empty, starting with ! * ? @, or an FGD class name; warns on param sent to non-target input"
+  },
+  {
+   "addr": "0x180987200",
+   "name": "CMapEntityIONode::AddConnection",
+   "kind": "f",
+   "note": "MakeRelay adds OnTrigger / Trigger connections through it (inferred)"
+  },
+  {
+   "addr": "0x180987e50",
+   "name": "CMapEntityIONode::RemoveConnection",
+   "kind": "f",
+   "note": "MakeRelay removes moved connections through it (inferred)"
+  },
+  {
+   "addr": "0x1809a0520",
+   "name": "EntityIOConnection_t::SaveKV3",
+   "kind": "f",
+   "note": "schema save sourceEntity, output, targetEntity, input, param, ioTargetType, delay, timesToFire, relayConnection (owner type inferred)"
+  },
+  {
+   "addr": "0x18087f700",
+   "name": "CMapDoc::CreateEntity",
+   "kind": "f",
+   "note": "node class from GD class type via factory table, default CMapEntity; vf 0x350 origin/angles, vf 0x860 SetClass(name,0,0); add to world; undo record"
+  },
+  {
+   "addr": "0x18099cfa0",
+   "name": "MapNodeFactory_ForGDClassType",
+   "kind": "f",
+   "note": "table lookup for type < 0x14"
+  },
+  {
+   "addr": "0x18099d6b0",
+   "name": "MapNodeFactory_BuildClassTypeTable",
+   "kind": "f",
+   "note": "each node factory lists GD class types (+0x58 count, +0x5c ids)"
+  },
+  {
+   "addr": "0x1824d9550",
+   "name": "g_MapNodeFactoryByGDClassType",
+   "kind": "l",
+   "note": "20 x factory*"
+  },
+  {
+   "addr": "0x1808893a0",
+   "name": "CMapDoc::CreateEntityGallery",
+   "kind": "f",
+   "note": "every class except base(1)/solid(5) and worldspawn on a grid from -1024 step 128 (wrap > 1024); undo 'Create entity gallery'"
+  },
+  {
+   "addr": "0x1806460d0",
+   "name": "VmapUpdate_v19_to_v20_EnvCubemapBoxKeys",
+   "kind": "f",
+   "note": "CMapEntity element: env_cubemap_box boxproject_mins/maxs -> box_mins/maxs (upgrade step, inferred)"
+  },
+  {
+   "addr": "0x180328730",
+   "name": "CToolEntity::CreateEntity",
+   "kind": "f",
+   "note": "undo 'New Entity'; CMapDoc::CreateEntity; FGD metadata default_pitch/default_yaw; 'create_entity' metadata; optional random yaw -180..180; selects new node"
+  },
+  {
+   "addr": "0x1803280b0",
+   "name": "CToolEntity::ApplyCreateEntityMetadata",
+   "kind": "f",
+   "note": "create_entity: class_name, subclass_name, target_field_name, entity_name, offset, is_parent"
+  },
+  {
+   "addr": "0x18020d6c0",
+   "name": "CQHammerEntityOutputWidget::Cmd_MakeRelay",
+   "kind": "f",
+   "note": "name prompt default relay_[<src>_]<output>; creates logic_relay, moves selected connections to it as OnTrigger, adds <output> -> relay Trigger; undo 'Make Relay'"
+  },
+  {
+   "addr": "0x180861b30",
+   "name": "CMapNode::AddBaseToolAttrs",
+   "kind": "f",
+   "note": "static attrs origin (fgd_type 0x24 world_point), angles (0x25 world_angle), scales, uniformScale, transform locked, transformPin, force hidden, editor only, customVisGroup, randomSeed"
+  },
+  {
+   "addr": "0x18140c980",
+   "name": "CBaseToolAttr::SetMetadataBool",
+   "kind": "f",
+   "note": "writes into attr KV3 metadata +0x60"
+  },
+  {
+   "addr": "0x18140ca80",
+   "name": "CBaseToolAttr::SetMetadataInt",
+   "kind": "f",
+   "note": "as above, int (fgd_type)"
+  },
+  {
+   "addr": "0x18140cb80",
+   "name": "CBaseToolAttr::SetMetadataString",
+   "kind": "f",
+   "note": "as above, string (serialization_name)"
+  },
+  {
+   "addr": "0x180a970d0",
+   "name": "CStringFGDToolAttr::CStringFGDToolAttr",
+   "kind": "f",
+   "note": "ToolAttr wrapping an FGD key / entity_properties attribute"
+  },
+  {
+   "addr": "0x180a99d10",
+   "name": "CStringFGDToolAttr::GetEditorWidgetSpec",
+   "kind": "f",
+   "note": "vf44: FGD type -> HammerEntityPicker(), SoundPicker(), AssetBrowse( vmap ), HammerObjectPicker([list:]%s), TextBlock(), CurveEditor(), Panorama*() ...; else IBaseToolAttr default"
+  },
+  {
+   "addr": "0x180819250",
+   "name": "CMapPath::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x1808250b0",
+   "name": "CMapPathNode::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x1808f4b60",
+   "name": "CMapMeshBase::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x1809b1460",
+   "name": "CMapMesh::AddRenderPhysicsToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x180904a50",
+   "name": "CMapStaticOverlay::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x18092c850",
+   "name": "CMapWorld::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x18098e970",
+   "name": "CMapInstance::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x180998470",
+   "name": "CMapPrefab::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x1809ce390",
+   "name": "CMapSmartProp::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x1809dccd0",
+   "name": "CMapDeformer::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x1809ec6a0",
+   "name": "CMapGroup::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x1809ef940",
+   "name": "CImagePlaneNode::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x1809fee90",
+   "name": "CMapTileMesh::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x180a0e6e0",
+   "name": "CMapCable::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x180a2c020",
+   "name": "CMapDeformerLattice::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x180a30230",
+   "name": "CMapDeformerSimple::AddToolAttrs",
+   "kind": "f",
+   "note": "called from the class's vf29 (GetToolAttrs) after CMapNode::AddBaseToolAttrs; registers static CConcreteToolAttr objects (list in ENTITIES.md)"
+  },
+  {
+   "addr": "0x180a92430",
+   "name": "CMapVariableSet::ValidateVariableName",
+   "kind": "f",
+   "note": "rejects empty and any of / \\ ? % * : | \" < > . then duplicates (owner class inferred)"
+  },
+  {
+   "addr": "0x182737cd0",
+   "name": "g_pSmartPropsSystem",
+   "kind": "l",
+   "note": "interface SmartPropsSystem_001 (interface table 0x181a3c1d0)"
+  },
+  {
+   "addr": "0x182737c38",
+   "name": "g_pPropertyEditorSystem",
+   "kind": "l",
+   "note": "interface PropertyEditorSystem_001"
+  },
+  {
+   "addr": "0x181761b78",
+   "name": "CToolAttrStringFGDProvider<CMapGameDataNode>::vftable",
+   "kind": "l",
+   "note": "13 slots: Get,Set,ResetToDefault,IsDefault,IsDisabled,IsHidden,IsSuppressed,GetChoices,GetEditorSpec,GetCommands,ExecuteCommand,AffectsOtherAttrs,Remove [D]"
+  },
+  {
+   "addr": "0x1821defb0",
+   "name": "g_ToolAttrStringFGDProvider_MapGameDataNode",
+   "kind": "l",
+   "note": "provider object passed to every pooled CStringFGDToolAttr (+0x10) [D]"
+  },
+  {
+   "addr": "0x1821def60",
+   "name": "g_StringFGDToolAttrPool",
+   "kind": "l",
+   "note": "pool keyed by (GDclass, GDvar, row) used by 0x180a98fe0 [D]"
+  },
+  {
+   "addr": "0x1821deee0",
+   "name": "g_GameDataClassVarListCache",
+   "kind": "l",
+   "note": "per-class row list cache keyed by class name (0x18083a0f0) [D]"
+  },
+  {
+   "addr": "0x18083de30",
+   "name": "CToolAttrStringFGDProvider<CMapGameDataNode>::GetValue",
+   "kind": "f",
+   "note": "-> CMapGameDataNode::GetAttrValueString 0x18083fa70 [D]"
+  },
+  {
+   "addr": "0x18083e280",
+   "name": "CToolAttrStringFGDProvider<CMapGameDataNode>::SetValue",
+   "kind": "f",
+   "note": "TargetCastForModify -> SetAttrValueString 0x1808409f0 [D]"
+  },
+  {
+   "addr": "0x18083e1f0",
+   "name": "CToolAttrStringFGDProvider<CMapGameDataNode>::ResetToDefault",
+   "kind": "f",
+   "note": "-> 0x1808406a0 [D]"
+  },
+  {
+   "addr": "0x18083dfc0",
+   "name": "CToolAttrStringFGDProvider<CMapGameDataNode>::IsDefault",
+   "kind": "f",
+   "note": "-> 0x1808400e0 (out = modified) [D]"
+  },
+  {
+   "addr": "0x18083e0b0",
+   "name": "CToolAttrStringFGDProvider<CMapGameDataNode>::IsDisabled",
+   "kind": "f",
+   "note": "-> 0x180840460 [D]"
+  },
+  {
+   "addr": "0x18083df40",
+   "name": "CToolAttrStringFGDProvider<CMapGameDataNode>::IsHidden",
+   "kind": "f",
+   "note": "-> 0x18083ffa0 [D]"
+  },
+  {
+   "addr": "0x18083e050",
+   "name": "CToolAttrStringFGDProvider<CMapGameDataNode>::IsSuppressed",
+   "kind": "f",
+   "note": "returns false [D]"
+  },
+  {
+   "addr": "0x18083d900",
+   "name": "CToolAttrStringFGDProvider<CMapGameDataNode>::GetChoices",
+   "kind": "f",
+   "note": "-> 0x18083ef10 [D]"
+  },
+  {
+   "addr": "0x18083dda0",
+   "name": "CToolAttrStringFGDProvider<CMapGameDataNode>::GetEditorSpec",
+   "kind": "f",
+   "note": "-> CMapGameDataNode::GetKeyChoicesSpec [D]"
+  },
+  {
+   "addr": "0x18083da40",
+   "name": "CToolAttrStringFGDProvider<CMapGameDataNode>::GetCommands",
+   "kind": "f",
+   "note": "-> 0x18083f400 [D]"
+  },
+  {
+   "addr": "0x18083d860",
+   "name": "CToolAttrStringFGDProvider<CMapGameDataNode>::ExecuteCommand",
+   "kind": "f",
+   "note": "-> 0x18083eb50 [D]"
+  },
+  {
+   "addr": "0x18083dec0",
+   "name": "CToolAttrStringFGDProvider<CMapGameDataNode>::AffectsOtherAttrs",
+   "kind": "f",
+   "note": "-> 0x18083fe60 [D]"
+  },
+  {
+   "addr": "0x18083e130",
+   "name": "CToolAttrStringFGDProvider<CMapGameDataNode>::RemoveValue",
+   "kind": "f",
+   "note": "SetKeyValue(key, empty) then 0x18083d3d0 [D]"
+  },
+  {
+   "addr": "0x18083fa70",
+   "name": "CMapGameDataNode::GetAttrValueString",
+   "kind": "f",
+   "note": "split name at '#': flags key#i -> '1'/'0' bit test via GetKeyValueInt; tag key#tag -> membership; ADD_CUSTOM_TAG -> pending text; else raw stored string or empty (no default) [D]"
+  },
+  {
+   "addr": "0x1808409f0",
+   "name": "CMapGameDataNode::SetAttrValueString",
+   "kind": "f",
+   "note": "flags key#i -> SetSpawnflagBits (value not starting '0' = on); tag -> Add/RemoveTag; ADD_CUSTOM_TAG -> pending map +0x1800; else SetKeyValue verbatim [D]"
+  },
+  {
+   "addr": "0x1808406a0",
+   "name": "CMapGameDataNode::ResetAttrToDefault",
+   "kind": "f",
+   "note": "writes GetDefaultValueString via SetKeyValue; flag bit -> item default; tag -> default membership [D]"
+  },
+  {
+   "addr": "0x1808400e0",
+   "name": "CMapGameDataNode::IsAttrDefault",
+   "kind": "f",
+   "note": "disabled -> default; plain: case-sensitive default==stored (bool vars by V_StringToBool); flags bit / tag membership compare; out=modified [D]"
+  },
+  {
+   "addr": "0x180840460",
+   "name": "CMapGameDataNode::IsAttrDisabled",
+   "kind": "f",
+   "note": "GDvar metadata enabled{variable,value|values} vs other key value (case-blind) or enabled{function,functionParams} via node vf271 [D]"
+  },
+  {
+   "addr": "0x18083ffa0",
+   "name": "CMapGameDataNode::IsAttrHidden",
+   "kind": "f",
+   "note": "IsAttrDisabled && hidden_when_readonly [D]"
+  },
+  {
+   "addr": "0x18083ef10",
+   "name": "CMapGameDataNode::GetAttrChoices",
+   "kind": "f",
+   "note": "GD item set, or dynamic: sequence 0x2c, parentAttachment 0x31, materialgroup 0x32, animgraph_enum 0x53, animgraph 0x54, npc_ability_name 0x55 [D]"
+  },
+  {
+   "addr": "0x18083f400",
+   "name": "CMapGameDataNode::GetAttrCommands",
+   "kind": "f",
+   "note": "attr_custom_commands, bindable_command_buttons, tag_list_add_custom (new_key.png) [D]"
+  },
+  {
+   "addr": "0x18083eb50",
+   "name": "CMapGameDataNode::ExecuteAttrCommand",
+   "kind": "f",
+   "note": "tag_list_add_custom: pending text ' ' and ',' -> '_', register custom tag (0x180831d80), clear pending; 1 handled [D]"
+  },
+  {
+   "addr": "0x18083fe60",
+   "name": "CMapGameDataNode::IsAttrControllingKey",
+   "kind": "f",
+   "note": "another var's enabled.variable == key, or enabled.function affected (vf272), or asset_specific_keys_destination [D]"
+  },
+  {
+   "addr": "0x18083e430",
+   "name": "CMapGameDataNode::SetKeyValue",
+   "kind": "f",
+   "note": "case-blind find; set via symbol (undo CUndoAttributeSetValueElement) or AddAttribute(type 5, exact case, prepended); notify vf267 / targetname vf270 only if changed case-blind [D]"
+  },
+  {
+   "addr": "0x18083d3d0",
+   "name": "CMapGameDataNode::RemoveKeyAttribute",
+   "kind": "f",
+   "note": "[I] called after SetKeyValue(key, empty) by provider Remove"
+  },
+  {
+   "addr": "0x18083e730",
+   "name": "CMapGameDataNode::SetSpawnflagBits",
+   "kind": "f",
+   "note": "GetKeyValueInt |/&~ bits; writes '%d' only if changed [D]"
+  },
+  {
+   "addr": "0x18083b1b0",
+   "name": "CMapGameDataNode::HasTag",
+   "kind": "f",
+   "note": "comma-tokenised stored value, case-blind [D]"
+  },
+  {
+   "addr": "0x180832200",
+   "name": "CMapGameDataNode::AddTag",
+   "kind": "f",
+   "note": "only if key attr exists and tag absent; appends ',tag' (or 'tag' if empty) [D]"
+  },
+  {
+   "addr": "0x18083d500",
+   "name": "CMapGameDataNode::RemoveTag",
+   "kind": "f",
+   "note": "rebuild comma list without tag (case-blind), drops ',' tokens [D]"
+  },
+  {
+   "addr": "0x18083b370",
+   "name": "TagList_Contains",
+   "kind": "f",
+   "note": "(tag, list) comma list membership [I from callers]"
+  },
+  {
+   "addr": "0x180836400",
+   "name": "CMapGameDataNode::GetDefaultValueString",
+   "kind": "f",
+   "note": "GDinputvariable::GetDefaultString; materialgroup default not in model groups -> first group [D]"
+  },
+  {
+   "addr": "0x1808373e0",
+   "name": "CMapGameDataNode::GetKeyValue",
+   "kind": "f",
+   "note": "case-blind; null if absent; optional out attr [D]"
+  },
+  {
+   "addr": "0x18083a5f0",
+   "name": "DmAttribute_GetStringValue",
+   "kind": "f",
+   "note": "type 5 only, else warning and null [D]"
+  },
+  {
+   "addr": "0x180837880",
+   "name": "CMapGameDataNode::GetDefaultSpawnflags",
+   "kind": "f",
+   "note": "[I] default int for a flags key, used by IsAttrDefault"
+  },
+  {
+   "addr": "0x180832b10",
+   "name": "CMapGameDataNode::FillMissingKeysWithDefaults",
+   "kind": "f",
+   "note": "from SetClass: every FGD var absent on entity_properties -> SetKeyValue(default); skips origin/angles/scales and asset-specific kv3; angles default to node if zero [D]"
+  },
+  {
+   "addr": "0x18083c8c0",
+   "name": "EntityProperties_RemoveCaseDuplicateKeys",
+   "kind": "f",
+   "note": "SetClass arg2: 'Found duplicate attributes: ...keeping...' [D strings, I details]"
+  },
+  {
+   "addr": "0x180833d50",
+   "name": "CMapGameDataNode::RemapSpawnflagsOnClassChange",
+   "kind": "f",
+   "note": "SetClass: ('spawnflags', oldClass, newClass) [I]"
+  },
+  {
+   "addr": "0x1814bbc70",
+   "name": "V_SplitAtFirst",
+   "kind": "f",
+   "note": "(str, sep, outLeft, outRight); attr names split at '#' [D]"
+  },
+  {
+   "addr": "0x180a98fe0",
+   "name": "CStringFGDToolAttrPool::GetForVariable",
+   "kind": "f",
+   "note": "pooled 0xe0 attr per (GDclass, GDvar, row) [D]"
+  },
+  {
+   "addr": "0x180a98b40",
+   "name": "CStringFGDToolAttrPool::GetForExtraKey",
+   "kind": "f",
+   "note": "pooled attr by key name for non-FGD keys; +0x28 = 1 (removable) [D]"
+  },
+  {
+   "addr": "0x180a989c0",
+   "name": "CStringFGDToolAttrPool::GetForVariableNoClass",
+   "kind": "f",
+   "note": "pool keyed by GDvar only (callers 0x180168405, 0x1809982a9) [D]"
+  },
+  {
+   "addr": "0x180a9a190",
+   "name": "CStringFGDToolAttr::Init",
+   "kind": "f",
+   "note": "+0x30 GDclass, +0x38 GDvar, +0x18 name, row copy +0x40, int/float ranges from min/max/step/biased [D]"
+  },
+  {
+   "addr": "0x180a99910",
+   "name": "CStringFGDToolAttr::GetEffectiveType",
+   "kind": "f",
+   "note": "row override type else GDvar full type else string(5) [D]"
+  },
+  {
+   "addr": "0x180a97390",
+   "name": "CStringFGDToolAttr::~CStringFGDToolAttr",
+   "kind": "f",
+   "note": "vf0 [D]"
+  },
+  {
+   "addr": "0x180a98100",
+   "name": "CStringFGDToolAttr::GetValueType",
+   "kind": "f",
+   "note": "vf5: GDIVType -> ToolAttr value type table (ENTITIES 5.4) [D]"
+  },
+  {
+   "addr": "0x180a97c40",
+   "name": "CStringFGDToolAttr::GetEditKind",
+   "kind": "f",
+   "note": "vf6: min&max 1, choice_name 3, suggestion_name 4, type switch, else choices non-empty 3 / 0 [D]"
+  },
+  {
+   "addr": "0x180a98310",
+   "name": "CStringFGDToolAttr::GetSubtype",
+   "kind": "f",
+   "note": "vf7: string/resource/vdata types only [D]"
+  },
+  {
+   "addr": "0x180a97b40",
+   "name": "CStringFGDToolAttr::GetMetadata",
+   "kind": "f",
+   "note": "vf8: row metadata merged over GDvar metadata [D]"
+  },
+  {
+   "addr": "0x180a97930",
+   "name": "CStringFGDToolAttr::GetValueInterface",
+   "kind": "f",
+   "note": "vf9 (folded, also CKV3FGDToolAttr): this+8 unless array/struct [D]"
+  },
+  {
+   "addr": "0x180a9a5a0",
+   "name": "CStringFGDToolAttr::IsEditable",
+   "kind": "f",
+   "note": "vf16: !disabled && !readonly [D]"
+  },
+  {
+   "addr": "0x180a9a370",
+   "name": "CStringFGDToolAttr::IsHidden",
+   "kind": "f",
+   "note": "vf17: provider IsHidden [D]"
+  },
+  {
+   "addr": "0x180a9a490",
+   "name": "CStringFGDToolAttr::IsSuppressed",
+   "kind": "f",
+   "note": "vf18: provider or suppressed_field [D]"
+  },
+  {
+   "addr": "0x180a97ae0",
+   "name": "CStringFGDToolAttr::GetDisplayName",
+   "kind": "f",
+   "note": "vf19: row, long name, name [D]"
+  },
+  {
+   "addr": "0x180a99600",
+   "name": "CStringFGDToolAttr::GetAutoExpand",
+   "kind": "f",
+   "note": "vf20: autoexpand_self / autoexpand_self_class [D]"
+  },
+  {
+   "addr": "0x180a99a60",
+   "name": "CStringFGDToolAttr::GetGroup",
+   "kind": "f",
+   "note": "vf21: row group else GDvar group [D]"
+  },
+  {
+   "addr": "0x180a99a90",
+   "name": "CStringFGDToolAttr::GetHelpInfo",
+   "kind": "f",
+   "note": "vf22: override_help_context_name/override_help_id, else class help ctx and 'Attribute.%s.%s' [D]"
+  },
+  {
+   "addr": "0x180a979c0",
+   "name": "CStringFGDToolAttr::GetDescription",
+   "kind": "f",
+   "note": "vf24: row, override_description, GDvar description [D]"
+  },
+  {
+   "addr": "0x180a99550",
+   "name": "CStringFGDToolAttr::GetSortPriority",
+   "kind": "f",
+   "note": "vf25: sort_priority [D]"
+  },
+  {
+   "addr": "0x180a99490",
+   "name": "CStringFGDToolAttr::IsRequired",
+   "kind": "f",
+   "note": "vf26: required [D]"
+  },
+  {
+   "addr": "0x180a9a470",
+   "name": "CStringFGDToolAttr::IsImportant",
+   "kind": "f",
+   "note": "vf27: GDvar important [D]"
+  },
+  {
+   "addr": "0x180a9a640",
+   "name": "CStringFGDToolAttr::ParticipatesInUndo",
+   "kind": "f",
+   "note": "vf28: participates_in_undo, default true [D]"
+  },
+  {
+   "addr": "0x180a9a630",
+   "name": "CStringFGDToolAttr::IsRemovable",
+   "kind": "f",
+   "note": "vf29: *out = +0x28 extra-key flag [D]"
+  },
+  {
+   "addr": "0x180a9a700",
+   "name": "CStringFGDToolAttr::RemoveValue",
+   "kind": "f",
+   "note": "vf30: provider Remove with change notify [D]"
+  },
+  {
+   "addr": "0x180a9a3b0",
+   "name": "CStringFGDToolAttr::IsDefault",
+   "kind": "f",
+   "note": "vf33: provider IsDefault [D]"
+  },
+  {
+   "addr": "0x180a9a780",
+   "name": "CStringFGDToolAttr::ResetToDefault",
+   "kind": "f",
+   "note": "vf34: provider Reset with change notify [D]"
+  },
+  {
+   "addr": "0x180a97420",
+   "name": "CStringFGDToolAttr::GetCommands",
+   "kind": "f",
+   "note": "vf37: provider GetCommands [D]"
+  },
+  {
+   "addr": "0x180a98940",
+   "name": "CStringFGDToolAttr::ExecuteCommand",
+   "kind": "f",
+   "note": "vf38: provider ExecuteCommand with change notify [D]"
+  },
+  {
+   "addr": "0x180a99760",
+   "name": "CStringFGDToolAttr::GetDefaultColor",
+   "kind": "f",
+   "note": "vf40: default_color [D]"
+  },
+  {
+   "addr": "0x180a99830",
+   "name": "CStringFGDToolAttr::GetIcon",
+   "kind": "f",
+   "note": "vf41: icon [D]"
+  },
+  {
+   "addr": "0x180a9a3f0",
+   "name": "CStringFGDToolAttr::IsValueEmpty",
+   "kind": "f",
+   "note": "vf42 [D]"
+  },
+  {
+   "addr": "0x180a97410",
+   "name": "CStringFGDToolAttr::MarkRebuildOnChange",
+   "kind": "f",
+   "note": "vf47: +0xc0 = 1 [D]"
+  },
+  {
+   "addr": "0x180a9a120",
+   "name": "CStringFGDToolAttr::NeedsRebuildOnChange",
+   "kind": "f",
+   "note": "vf48: +0xc0 || provider AffectsOtherAttrs || polymorphic_class [D]"
+  },
+  {
+   "addr": "0x180a978a0",
+   "name": "CStringFGDToolAttr::SetValueString",
+   "kind": "f",
+   "note": "IToolAttr_Value 0: string verbatim to provider Set, change-notify bracket [D]"
+  },
+  {
+   "addr": "0x180a97460",
+   "name": "CStringFGDToolAttr::GetValueString",
+   "kind": "f",
+   "note": "IToolAttr_Value 1 [D]"
+  },
+  {
+   "addr": "0x180a974f0",
+   "name": "CStringFGDToolAttr::GetChoices",
+   "kind": "f",
+   "note": "IToolAttr_Value 2: provider choices, choice_name/suggestion_name, GD item set [D]"
+  },
+  {
+   "addr": "0x180a97860",
+   "name": "CStringFGDToolAttr::GetIntRange",
+   "kind": "f",
+   "note": "IToolAttr_Value 3: +0xa0 if min&max [D]"
+  },
+  {
+   "addr": "0x180a97820",
+   "name": "CStringFGDToolAttr::GetFloatRange",
+   "kind": "f",
+   "note": "IToolAttr_Value 4: +0xb0 if min&max [D]"
+  },
+  {
+   "addr": "0x18140cee0",
+   "name": "ToolAttr_BeginChangeNotify",
+   "kind": "f",
+   "note": "global nest count per (root, attr); first -> ctx[0]->vf0 [D]"
+  },
+  {
+   "addr": "0x18140be40",
+   "name": "ToolAttr_EndChangeNotify",
+   "kind": "f",
+   "note": "matching end -> ctx[0]->vf1 [D]"
+  },
+  {
+   "addr": "0x18140c4a0",
+   "name": "ToolAttrContext_IsValid",
+   "kind": "f",
+   "note": "validity test of the 0x28 context [I from use]"
+  },
+  {
+   "addr": "0x180864400",
+   "name": "CMapNode::GetAttrValueString",
+   "kind": "f",
+   "note": "find ToolAttr by name (static or vf248), slot 9 value iface -> GetValueString [D]"
+  },
+  {
+   "addr": "0x1808564b0",
+   "name": "CMapNode::IToolAttr_Table::GetHelpInfo",
+   "kind": "f",
+   "note": "'hammer_embedded_properties', 'EmbeddedNode.%s' [D]"
+  },
+  {
+   "addr": "0x1806b0b10",
+   "name": "GDinputvariable::GetDefaultString",
+   "kind": "f",
+   "note": "flags '%i' OR defaults; int storage legacy/KV3 -> '%i'; string storage legacy or KV3_ValueToString [D]"
+  },
+  {
+   "addr": "0x1806b10f0",
+   "name": "GDinputvariable::HasMin",
+   "kind": "f",
+   "note": "metadata min [D]"
+  },
+  {
+   "addr": "0x1806b0d80",
+   "name": "GDinputvariable::GetMin",
+   "kind": "f",
+   "note": "[D]"
+  },
+  {
+   "addr": "0x1806b10a0",
+   "name": "GDinputvariable::HasMax",
+   "kind": "f",
+   "note": "metadata max [D]"
+  },
+  {
+   "addr": "0x1806b0d40",
+   "name": "GDinputvariable::GetMax",
+   "kind": "f",
+   "note": "[D]"
+  },
+  {
+   "addr": "0x1806b11d0",
+   "name": "GDinputvariable::HasStep",
+   "kind": "f",
+   "note": "metadata step [D]"
+  },
+  {
+   "addr": "0x1806b0e70",
+   "name": "GDinputvariable::GetStep",
+   "kind": "f",
+   "note": "[D]"
+  },
+  {
+   "addr": "0x1806b1020",
+   "name": "GDinputvariable::IsBiased",
+   "kind": "f",
+   "note": "metadata biased [D]"
+  },
+  {
+   "addr": "0x1806b1140",
+   "name": "GDinputvariable::HasRange",
+   "kind": "f",
+   "note": "min and max [D]"
+  },
+  {
+   "addr": "0x1806b1050",
+   "name": "GDinputvariable::HasEnabledCondition",
+   "kind": "f",
+   "note": "metadata enabled [D]"
+  },
+  {
+   "addr": "0x1806b0aa0",
+   "name": "GDinputvariable::GetEnabledVariable",
+   "kind": "f",
+   "note": "enabled.variable [D]"
+  },
+  {
+   "addr": "0x1806b09a0",
+   "name": "GDinputvariable::GetEnabledFunction",
+   "kind": "f",
+   "note": "enabled.function [D]"
+  },
+  {
+   "addr": "0x1806b0a20",
+   "name": "GDinputvariable::GetEnabledFunctionParams",
+   "kind": "f",
+   "note": "enabled.functionParams [D]"
+  },
+  {
+   "addr": "0x1806b4c40",
+   "name": "GDinputvariable::EnabledConditionMatches",
+   "kind": "f",
+   "note": "enabled.value or enabled.values, case-blind [D]"
+  },
+  {
+   "addr": "0x1806b2790",
+   "name": "GDinputvariable::IsHiddenWhenReadonly",
+   "kind": "f",
+   "note": "hidden_when_readonly [D]"
+  },
+  {
+   "addr": "0x1806b27c0",
+   "name": "GDinputvariable::IsImportant",
+   "kind": "f",
+   "note": "important [D]"
+  },
+  {
+   "addr": "0x1806b0fb0",
+   "name": "GDFullType::GetLevel",
+   "kind": "f",
+   "note": "(type, level) 0 = outer [D]"
+  },
+  {
+   "addr": "0x1806b0d20",
+   "name": "GDFullType::GetInnermost",
+   "kind": "f",
+   "note": "[D]"
+  },
+  {
+   "addr": "0x180841b50",
+   "name": "CGameDataClassVarList::Build",
+   "kind": "f",
+   "note": "rows: plain (allow_linking, fgd_type), flags key#%i bool rows, tags key#%s, custom tags, ADD_CUSTOM_TAG row; skips asset-specific kv3 [D]"
+  },
+  {
+   "addr": "0x18083a0f0",
+   "name": "CGameDataClassVarListCache::GetForNode",
+   "kind": "f",
+   "note": "[D]"
+  },
+  {
+   "addr": "0x180831d80",
+   "name": "CGameDataClassVarListCache::AddCustomTags",
+   "kind": "f",
+   "note": "register custom tags for (class, key), rebuild list [I]"
+  },
+  {
+   "addr": "0x1813edba0",
+   "name": "KV3_ValueToString",
+   "kind": "f",
+   "note": "bool true/false, %lld, %llu, %g, string, vectors space-joined [D]"
+  },
+  {
+   "addr": "0x1813ee3a0",
+   "name": "KV3_GetValueAsString",
+   "kind": "f",
+   "note": "CUtlString wrapper of 0x1813edba0 [D]"
+  },
+  {
+   "addr": "0x18149d5b0",
+   "name": "CToolAttrPropertyDomain::~CToolAttrPropertyDomain",
+   "kind": "f",
+   "note": "vf0 [D]"
+  },
+  {
+   "addr": "0x18149f460",
+   "name": "CToolAttrPropertyDomain::ForwardRootSlot3",
+   "kind": "f",
+   "note": "vf1: root vf3(ctx,arg) [D call, meaning I]"
+  },
+  {
+   "addr": "0x18149f440",
+   "name": "CToolAttrPropertyDomain::IsPathStale",
+   "kind": "f",
+   "note": "vf2 [D]"
+  },
+  {
+   "addr": "0x18149f4e0",
+   "name": "CToolAttrPropertyDomain::GetRootLabel",
+   "kind": "f",
+   "note": "vf3: root vf4 [D call]"
+  },
+  {
+   "addr": "0x1814a1670",
+   "name": "CToolAttrPropertyDomain::GetChildProperties",
+   "kind": "f",
+   "note": "vf4: skips attr slot 18 / domain slot 31 [D]"
+  },
+  {
+   "addr": "0x18149ecb0",
+   "name": "CToolAttrPropertyDomain::GetPropertyType",
+   "kind": "f",
+   "note": "vf5: ToolAttr value type -> editor type [D]"
+  },
+  {
+   "addr": "0x18149db70",
+   "name": "CToolAttrPropertyDomain::GetPropertyInfo",
+   "kind": "f",
+   "note": "vf6: suppress_expr, readonly_expr, propattr_*, inherit/override overlay [D]"
+  },
+  {
+   "addr": "0x18149ef00",
+   "name": "CToolAttrPropertyDomain::BeginModification",
+   "kind": "f",
+   "note": "vf7 -> listener vf0 [D]"
+  },
+  {
+   "addr": "0x18149f580",
+   "name": "CToolAttrPropertyDomain::EndModification",
+   "kind": "f",
+   "note": "vf8 -> listener vf1 [D]"
+  },
+  {
+   "addr": "0x1814a1150",
+   "name": "CToolAttrPropertyDomain::SetValueString",
+   "kind": "f",
+   "note": "vf9: Value slot 0, rebuild if attr slot 48 [D]"
+  },
+  {
+   "addr": "0x18149f9f0",
+   "name": "CToolAttrPropertyDomain::GetValueString",
+   "kind": "f",
+   "note": "vf10: '<UNKNOWN>' fallback [D]"
+  },
+  {
+   "addr": "0x18149fb70",
+   "name": "CToolAttrPropertyDomain::GetValueDisplayString",
+   "kind": "f",
+   "note": "vf11: vdata friendly name or choice caption [D]"
+  },
+  {
+   "addr": "0x18149faa0",
+   "name": "CToolAttrPropertyDomain::GetChildRootPath",
+   "kind": "f",
+   "note": "vf12 [D]"
+  },
+  {
+   "addr": "0x18149ff10",
+   "name": "CToolAttrPropertyDomain::GetChoices",
+   "kind": "f",
+   "note": "vf13 [D]"
+  },
+  {
+   "addr": "0x18149d610",
+   "name": "CToolAttrPropertyDomain::ArrayOperation",
+   "kind": "f",
+   "note": "vf14 op 0/1/2 [D]"
+  },
+  {
+   "addr": "0x18149f8b0",
+   "name": "CToolAttrPropertyDomain::GetArrayElementPath",
+   "kind": "f",
+   "note": "vf15 [D]"
+  },
+  {
+   "addr": "0x1814a0f90",
+   "name": "CToolAttrPropertyDomain::GetArrayCount",
+   "kind": "f",
+   "note": "vf16 [D]"
+  },
+  {
+   "addr": "0x18149f5b0",
+   "name": "CToolAttrPropertyDomain::ExecuteAttrCommand",
+   "kind": "f",
+   "note": "vf17: remove_attr, reset_attr, override_attr, inherit_attr, alert_attr, else attr slot 38/39 [D]"
+  },
+  {
+   "addr": "0x1814a1460",
+   "name": "CToolAttrPropertyDomain::SetRebuildNeeded",
+   "kind": "f",
+   "note": "vf19 +0x10 = 1 [D]"
+  },
+  {
+   "addr": "0x1814a0e00",
+   "name": "CToolAttrPropertyDomain::ClearRebuildNeeded",
+   "kind": "f",
+   "note": "vf20 [D]"
+  },
+  {
+   "addr": "0x1814a0b20",
+   "name": "CToolAttrPropertyDomain::GetHelp",
+   "kind": "f",
+   "note": "vf21 [D]"
+  },
+  {
+   "addr": "0x18149ec50",
+   "name": "CToolAttrPropertyDomain::HasKV3Value",
+   "kind": "f",
+   "note": "vf22 [D]"
+  },
+  {
+   "addr": "0x1814a12b0",
+   "name": "CToolAttrPropertyDomain::SetKV3Value",
+   "kind": "f",
+   "note": "vf23 [D]"
+  },
+  {
+   "addr": "0x18149fe50",
+   "name": "CToolAttrPropertyDomain::GetKV3Value",
+   "kind": "f",
+   "note": "vf24 [D]"
+  },
+  {
+   "addr": "0x1814a0cb0",
+   "name": "CToolAttrPropertyDomain::GetOrAddMapEntryPath",
+   "kind": "f",
+   "note": "vf25 [D]"
+  },
+  {
+   "addr": "0x18149db20",
+   "name": "CToolAttrPropertyDomain::CopyRootContext",
+   "kind": "f",
+   "note": "vf26 [D]"
+  },
+  {
+   "addr": "0x1814a0e10",
+   "name": "CToolAttrPropertyDomain::HandleEditContextQuery",
+   "kind": "f",
+   "note": "vf28 [D]"
+  },
+  {
+   "addr": "0x1814a0ee0",
+   "name": "CToolAttrPropertyDomain::HandleDomainQuery",
+   "kind": "f",
+   "note": "vf29 [D]"
+  },
+  {
+   "addr": "0x180165260",
+   "name": "CToolAttrPropertyDomain::IsEditorRebuildNeeded",
+   "kind": "f",
+   "note": "vf18 byte +0x10 (shared fold) [D]"
+  },
+  {
+   "addr": "0x1801d9ae0",
+   "name": "CToolAttrPropertyDomain::IsReadOnly",
+   "kind": "f",
+   "note": "vf30 byte +0x12 (shared fold) [D]"
+  },
+  {
+   "addr": "0x1814a1050",
+   "name": "PropertyPath_ResolveAttr",
+   "kind": "f",
+   "note": "(path, elementIndex) -> IBaseToolAttr* [D]"
+  },
+  {
+   "addr": "0x180157d60",
+   "name": "CHammerObjectPropertyDomain::GetPropertyInfo",
+   "kind": "f",
+   "note": "vf6: base + map-variable buttons [I]"
+  },
+  {
+   "addr": "0x1801583a0",
+   "name": "CHammerObjectPropertyDomain::BeginModification",
+   "kind": "f",
+   "note": "vf7: colour suspend, UndoRecordStateWithDesc 'Change: %s' for mode<2 [D]"
+  },
+  {
+   "addr": "0x180158550",
+   "name": "CHammerObjectPropertyDomain::EndModification",
+   "kind": "f",
+   "note": "vf8: modes 0/3 close undo, refresh nodes [D]"
+  },
+  {
+   "addr": "0x1801586d0",
+   "name": "CHammerObjectPropertyDomain::SetValueString",
+   "kind": "f",
+   "note": "vf9: map-variable redirect, FixSlashes compare, undo mark, incremental preview [D]"
+  },
+  {
+   "addr": "0x180159dd0",
+   "name": "CHammerObjectPropertyDomain::ArrayOperation",
+   "kind": "f",
+   "note": "vf14: undo mark then base [D]"
+  },
+  {
+   "addr": "0x180158b80",
+   "name": "CHammerObjectPropertyDomain::ExecuteAttrCommand",
+   "kind": "f",
+   "note": "vf17: map-variable commands [I]"
+  },
+  {
+   "addr": "0x180158a30",
+   "name": "CHammerObjectPropertyDomain::HandleEditContextQuery",
+   "kind": "f",
+   "note": "vf28: 'tools code' / 'Hammer' / map path [D]"
+  },
+  {
+   "addr": "0x18099f490",
+   "name": "EntityIOConnection_t::EntityIOConnection_t",
+   "kind": "f",
+   "note": "copy-ctor: defaults ioTargetType 7, timesToFire -1, delay 0, bools 0; copies via operator=; assigns unique serial +0x4c from g 0x18227b680 [D]"
+  },
+  {
+   "addr": "0x18099f5c0",
+   "name": "EntityIOConnection_t::operator=",
+   "kind": "f",
+   "note": "copies +0 src,+8 output,+0x10 target,+0x18 input,+0x20 param,+0x28 type,+0x40 delay,+0x44 timesToFire,+0x48/+0x49 bools,+0x30 KV3 paramMap; not the serial [D]"
+  },
+  {
+   "addr": "0x1809a1590",
+   "name": "EntityIOConnection_t::SetSourceEntity",
+   "kind": "f",
+   "note": "+0x00; null -> '<<null>>' [D]"
+  },
+  {
+   "addr": "0x1809a15b0",
+   "name": "EntityIOConnection_t::SetTargetEntity",
+   "kind": "f",
+   "note": "+0x10; null -> '<<null>>' [D]"
+  },
+  {
+   "addr": "0x1809a11e0",
+   "name": "EntityIOConnection_t::SetParam",
+   "kind": "f",
+   "note": "+0x20; resets m_paramMap (+0x30) to empty KV3 table [D]"
+  },
+  {
+   "addr": "0x1809a0c80",
+   "name": "EntityIOConnection_t::LoadParamMapFromElement",
+   "kind": "f",
+   "note": "reads dynamic attr 'paramMap' of DmeConnectionData into +0x30 [D]"
+  },
+  {
+   "addr": "0x1809a11c0",
+   "name": "EntityIOConnection_t::SaveParamMapToElement",
+   "kind": "f",
+   "note": "writes +0x30 to element attr 'paramMap' [D]"
+  },
+  {
+   "addr": "0x1809a0ca0",
+   "name": "EntityIOConnection_t::ApplyParamNameFixup",
+   "kind": "f",
+   "note": "prefix param (and paramMap string values) when case-blind equal to a renamed name and fixupable [D]"
+  },
+  {
+   "addr": "0x1802072d0",
+   "name": "EntityIOConnection_t::LoadKV3",
+   "kind": "f",
+   "note": "clipboard/schema load: sourceEntity output targetEntity input param ioTargetType delay timesToFire relayConnection fromGlobalRelay m_paramMap; missing members read from null KV [D]"
+  },
+  {
+   "addr": "0x180987360",
+   "name": "CMapEntityIONode::LoadConnectionsFromElements",
+   "kind": "f",
+   "note": "rebuilds +0x4a0 vector from connectionsData DmeConnectionData elements [D]"
+  },
+  {
+   "addr": "0x1809876b0",
+   "name": "CMapEntityIONode::SaveConnectionsToElements",
+   "kind": "f",
+   "note": "destroys old connectionsData elements, creates one DmeConnectionData per runtime connection [D]"
+  },
+  {
+   "addr": "0x180984590",
+   "name": "CMapEntityIONode::CopyFrom",
+   "kind": "f",
+   "note": "vf123: copies connections (operator=), merges plugs by name case-blind [D]"
+  },
+  {
+   "addr": "0x180984b30",
+   "name": "CMapEntityIONode::PreSerialize",
+   "kind": "f",
+   "note": "vf125 [slot purpose I]: plugs -> relayPlugData DmePlugList (names,dataTypes,plugTypes,descriptions), connections -> connectionsData"
+  },
+  {
+   "addr": "0x180984de0",
+   "name": "CMapEntityIONode::PostSerialize",
+   "kind": "f",
+   "note": "vf126 [I]: destroys temporary plug-list and connection elements"
+  },
+  {
+   "addr": "0x180984a20",
+   "name": "CMapEntityIONode::PostUnserialize",
+   "kind": "f",
+   "note": "vf127 [I]: reads plugs and connections from elements into runtime, then destroys the elements"
+  },
+  {
+   "addr": "0x18099f890",
+   "name": "EntityIOConnectionHandle_t::Resolve",
+   "kind": "f",
+   "note": "{int serial, short kind, short index, node*}; kind 0 re-finds index by serial +0x4c; kind 1/2 via node vf 0x800/0x808/0x820 [D/I]"
+  },
+  {
+   "addr": "0x18099f7b0",
+   "name": "EntityIOConnectionHandle_t::GetConnection",
+   "kind": "f",
+   "note": "kind 0 -> &node+0x4a8[index] [D]"
+  },
+  {
+   "addr": "0x1809a0240",
+   "name": "EntityIOConnectionHandle_t::GetSourceName",
+   "kind": "f",
+   "note": "+0x00 of connection (kind 0) [D]"
+  },
+  {
+   "addr": "0x1809a0350",
+   "name": "EntityIOConnectionHandle_t::GetTargetName",
+   "kind": "f",
+   "note": "+0x10 of connection (kind 0) [D]"
+  },
+  {
+   "addr": "0x18099fa00",
+   "name": "EntityIOConnectionHandle_t::GetInputName",
+   "kind": "f",
+   "note": "+0x18 of connection [D]"
+  },
+  {
+   "addr": "0x1809a04f0",
+   "name": "EntityIOConnectionHandle_t::IsValid",
+   "kind": "f",
+   "note": "kind < 3 and index >= 0 [D]"
+  },
+  {
+   "addr": "0x180989f50",
+   "name": "EntityIO_IsFixupableName",
+   "kind": "f",
+   "note": "non-empty, first char not ! * ? @ (mask 0xc0000201), optionally not an FGD class [D]"
+  },
+  {
+   "addr": "0x180bbb8b0",
+   "name": "CMapCheck_InvalidOutputs",
+   "kind": "f",
+   "note": "creates CMapCheckIssue_InvalidOutput per output whose target/input does not resolve [D]"
+  },
+  {
+   "addr": "0x180aaa530",
+   "name": "CEntityIOGraph::GetConnections",
+   "kind": "f",
+   "note": "[I details] enumerates node connections with resolution; special targets table, name lookup 0x180aa9aa0, input check vf 0x830"
+  },
+  {
+   "addr": "0x1821e1240",
+   "name": "g_EntityIOSpecialTargetNames",
+   "kind": "l",
+   "note": "5 x 0x24: !self 0, !activator 1, !caller 2, !player 3, !game_mode 4 [D]"
+  },
+  {
+   "addr": "0x1816d17c0",
+   "name": "g_CEntityIOTargetType_t_Values",
+   "kind": "l",
+   "note": "ENTITY_IO_TARGET_INVALID -1, ENTITYNAME 2, EHANDLE 6, ENTITYNAME_OR_CLASSNAME 7 [D]"
+  },
+  {
+   "addr": "0x18227b680",
+   "name": "g_nEntityIOConnectionSerial",
+   "kind": "l",
+   "note": "global counter for EntityIOConnection_t +0x4c [D]"
+  },
+  {
+   "addr": "0x18062cd00",
+   "name": "DmxUpdate_SetKeyString",
+   "kind": "f",
+   "note": "(elem, key, value, bCreate) used by every keyvalue upgrade step [D]"
+  },
+  {
+   "addr": "0x180156cd0",
+   "name": "CDmElement::GetValueString",
+   "kind": "f",
+   "note": "(elem, name) -> const char* of string attr or null [D]"
+  },
+  {
+   "addr": "0x1805c93f0",
+   "name": "CDmElement::RemoveAttribute",
+   "kind": "f",
+   "note": "(elem, name) [D]"
+  },
+  {
+   "addr": "0x1805c7dc0",
+   "name": "CDmElement::HasAttribute",
+   "kind": "f",
+   "note": "(elem, name, type; 0 = any type) [D]"
+  },
+  {
+   "addr": "0x1805c70f0",
+   "name": "CDmElement::AddAttribute",
+   "kind": "f",
+   "note": "(elem, symbol, type); prepends to attribute list (+0x48), undo CUndoAttributeAddRemove [D]"
+  },
+  {
+   "addr": "0x180642500",
+   "name": "DmxUpdate_GetKeyFloat",
+   "kind": "f",
+   "note": "[I] (elem, key, default float bits) used by v37->v38 light_spot conversion"
+  },
+  {
+   "addr": "0x1809d9e70",
+   "name": "CMapSmartProp::RebuildParameters",
+   "kind": "f",
+   "note": "destroys/reconstructs 0xa0 CMapSmartPropParameter array at +0x7e0/+0x7e8 from (+0x6a0)->vf0x28 descriptors (0xa8 each); syncs +0x5b0 store; InitializeParameter each; notifies doc [D]"
+  },
+  {
+   "addr": "0x1809d33a0",
+   "name": "CMapSmartPropParameter::InitializeParameter",
+   "kind": "f",
+   "note": "descriptor kind/type -> value type (table 0x18178c868), edit kind, choices, ranges, metadata editor/allow_linking/suppress_expr/readonly_expr [D]"
+  },
+  {
+   "addr": "0x1809d47f0",
+   "name": "CMapSmartProp::OnDefinitionResourceLoaded",
+   "kind": "f",
+   "note": "if +0x6de pending and state==3: reload definition (0x1809d68b0), RebuildParameters, doc notify 0x180894570 [D]"
+  },
+  {
+   "addr": "0x1809bdc20",
+   "name": "CMapSmartProp::AppendDynamicToolAttrs",
+   "kind": "f",
+   "note": "vf247: appends &params[i] for all +0x7e0 parameters [D]"
+  },
+  {
+   "addr": "0x1809bddb0",
+   "name": "CMapSmartProp::FindDynamicToolAttr",
+   "kind": "f",
+   "note": "vf248: V_stricmp_fast against param->GetName() [D]"
+  },
+  {
+   "addr": "0x1809bb700",
+   "name": "CMapSmartProp::GetToolAttrs",
+   "kind": "f",
+   "note": "vf29: AddBaseToolAttrs then AddToolAttrs (no parameters) [D]"
+  },
+  {
+   "addr": "0x1809be070",
+   "name": "CMapSmartProp::SaveNodeDataKV3",
+   "kind": "f",
+   "note": "vf245: markupAttributes, evaluationVersion, store (configuration, parameters), vertex-data caches [D]"
+  },
+  {
+   "addr": "0x1809bea10",
+   "name": "CMapSmartProp::LoadNodeDataKV3",
+   "kind": "f",
+   "note": "vf246: mirror of vf245; store load 0x1813b22f0 [D]"
+  },
+  {
+   "addr": "0x1809bd1d0",
+   "name": "CMapSmartProp::CreateProceduralUpdateJobs",
+   "kind": "f",
+   "note": "vf103: pushes new CMapSmartPropUpdateJob(node) [D]"
+  },
+  {
+   "addr": "0x1809d4860",
+   "name": "CMapSmartPropUpdateJob::Run",
+   "kind": "f",
+   "note": "vf2: FUN_1809d81b0(node, (+0x818>>1)&1); clears +0x818/+0x820; +0x6dc=1 [D]"
+  },
+  {
+   "addr": "0x1809c9a60",
+   "name": "CMapSmartProp::GetEvaluationBlockReason",
+   "kind": "f",
+   "note": "0 ok, 1 locked (+0x5a0), 2 definition missing, 3 evaluationVersion (+0x580) differs from definition [D]"
+  },
+  {
+   "addr": "0x18178c868",
+   "name": "g_SmartPropVarTypeToToolAttrValueType",
+   "kind": "l",
+   "note": "{-1,11,0,1,3,5,4,6,9,7}: String,Bool,Int,Float,Vec2,Vec3,Vec4,Color,Angles -> ToolAttr value type [D]"
+  },
+  {
+   "addr": "0x1809c65d0",
+   "name": "CMapSmartPropParameter::SetValueString",
+   "kind": "f",
+   "note": "IToolAttr_Value slot0: parse string to typed KV3 by value type, store set, mark +0x818|=2, vf236 refresh [D]"
+  },
+  {
+   "addr": "0x1809c63a0",
+   "name": "CMapSmartPropParameter::GetValueString",
+   "kind": "f",
+   "note": "IToolAttr_Value slot1: store value or default (+0x38) formatted by value type [D]"
+  },
+  {
+   "addr": "0x1809c6560",
+   "name": "CMapSmartPropParameter::GetChoices",
+   "kind": "f",
+   "note": "IToolAttr_Value slot2: choice vector only when edit kind == 3 [D]"
+  },
+  {
+   "addr": "0x1809c65b0",
+   "name": "CMapSmartPropParameter::GetIntRange",
+   "kind": "f",
+   "note": "IToolAttr_Value slot3: +0x48 range if int and min<max [D]"
+  },
+  {
+   "addr": "0x1809c6590",
+   "name": "CMapSmartPropParameter::GetFloatRange",
+   "kind": "f",
+   "note": "IToolAttr_Value slot4: +0x58 range if float and min<max [D]"
+  },
+  {
+   "addr": "0x1809d45d0",
+   "name": "CMapSmartPropParameter::IsEditable",
+   "kind": "f",
+   "note": "slot16: GetEvaluationBlockReason(node)==0 [D]"
+  },
+  {
+   "addr": "0x1809d4640",
+   "name": "CMapSmartPropParameter::IsRemovable",
+   "kind": "f",
+   "note": "slot29: *out=1; value type == -1 [D]"
+  },
+  {
+   "addr": "0x1809d2b00",
+   "name": "CMapSmartPropParameter::GetGroup",
+   "kind": "f",
+   "note": "slot21: '+Parameters' [D]"
+  },
+  {
+   "addr": "0x1809c6ad0",
+   "name": "CMapSmartPropParameter::GetDisplayName",
+   "kind": "f",
+   "note": "slot19: copies +0x30 (descriptor +0x18) [D]"
+  },
+  {
+   "addr": "0x1809d55a0",
+   "name": "CMapSmartPropParameter::RemoveValue",
+   "kind": "f",
+   "note": "slot30: deletes store entry (0x1813b3dd0), mark dirty, refresh [D]"
+  },
+  {
+   "addr": "0x1809d4290",
+   "name": "CMapSmartPropParameter::IsDefault",
+   "kind": "f",
+   "note": "slot33: stored KV3 == default [D]"
+  },
+  {
+   "addr": "0x1809d5cf0",
+   "name": "CMapSmartPropParameter::ResetToDefault",
+   "kind": "f",
+   "note": "slot34: store set(default), mark dirty, refresh [D]"
+  },
+  {
+   "addr": "0x1809ca340",
+   "name": "CMapSmartPropParameter::CopyValue",
+   "kind": "f",
+   "note": "slot36: copy same-id value from src node store to dst node store [D]"
+  },
+  {
+   "addr": "0x1813b4050",
+   "name": "CSmartPropParamValues::SetValue",
+   "kind": "f",
+   "note": "only existing id; returns true when KV3 changed [D]"
+  },
+  {
+   "addr": "0x1813b1dd0",
+   "name": "CSmartPropParamValues::GetValue",
+   "kind": "f",
+   "note": "copy KV3 of id; false if absent [D]"
+  },
+  {
+   "addr": "0x1813b1c80",
+   "name": "CSmartPropParamValues::FindById",
+   "kind": "f",
+   "note": "hashed id -> index (entries 0x20: id, name, KV3) [D]"
+  },
+  {
+   "addr": "0x1813b3dd0",
+   "name": "CSmartPropParamValues::RemoveValue",
+   "kind": "f",
+   "note": "erase entry, rehash [D]"
+  },
+  {
+   "addr": "0x1813b40c0",
+   "name": "CSmartPropParamValues::SyncFromDescriptors",
+   "kind": "f",
+   "note": "thunk to 0x1813b40d0 on +0x18 [D]"
+  },
+  {
+   "addr": "0x1813b40d0",
+   "name": "CSmartPropParamValues::SyncFromDescriptorsImpl",
+   "kind": "f",
+   "note": "add missing with default; update id/name; retype by KV3 type with string re-parse; drop stale [D]"
+  },
+  {
+   "addr": "0x1813b1a70",
+   "name": "CSmartPropParamValues::FindForDescriptor",
+   "kind": "f",
+   "note": "id+name, then name/display name case-blind, then id if type fits [D]"
+  },
+  {
+   "addr": "0x1813b2ce0",
+   "name": "CSmartPropParamValues::SaveKV3",
+   "kind": "f",
+   "note": "'configuration' (flagged entries) + 'parameters' [D]"
+  },
+  {
+   "addr": "0x1813b0f00",
+   "name": "CSmartPropParamValues::SaveParametersKV3",
+   "kind": "f",
+   "note": "parameters { values: [{parameterID, parameterName, value}] } [D]"
+  },
+  {
+   "addr": "0x1813b0c50",
+   "name": "SmartPropConfiguration_SaveKV3",
+   "kind": "f",
+   "note": "elementPath, randomSeed, choiceValue, m_LocatorConfig [D]"
+  },
+  {
+   "addr": "0x1813b22f0",
+   "name": "CSmartPropParamValues::LoadKV3",
+   "kind": "f",
+   "note": "called from CMapSmartProp vf246 [I mirror]"
+  },
+  {
+   "addr": "0x18086a160",
+   "name": "CMapNode::WriteNodeData",
+   "kind": "f",
+   "note": "serialise vf245 to KV3, write DM attr 'nodeData' if non-empty (from PreSave 0x180851dd0) [D]"
+  },
+  {
+   "addr": "0x180868d90",
+   "name": "CMapNode::RemoveNodeDataAttr",
+   "kind": "f",
+   "note": "removes named attr, destroying element / element-array children [D]"
+  },
+  {
+   "addr": "0x180867090",
+   "name": "CMapNode::MarkProceduralDirty",
+   "kind": "f",
+   "note": "true if node+0x37c != 0, else CMapDoc::MarkProceduralDirty(GetMapDoc(), node) [D]"
+  },
+  {
+   "addr": "0x18178c680",
+   "name": "CMapSmartPropUpdateJob::vftable",
+   "kind": "l",
+   "note": "4 slots, IProceduralUpdateJob [D]"
+  },
+  {
+   "addr": "0x1809d3100",
+   "name": "CMapSmartProp::GetSmartPropFilename",
+   "kind": "f",
+   "note": "getter of static attr smartPropFilename ('Smart Prop File', subtype vsmart) [D by fork]"
+  },
+  {
+   "addr": "0x1809d64a0",
+   "name": "CMapSmartProp::SetSmartPropFilename",
+   "kind": "f",
+   "note": "setter of static attr smartPropFilename [D by fork]"
+  },
+  {
+   "addr": "0x18149d790",
+   "name": "CToolAttrPropertyDomain::ArrayInsertElement",
+   "kind": "f",
+   "note": "ArrayOperation op 0: plain array vf2 Insert; polymorphic (vf11==2) -> 'New Item Type' picker of vf9 types -> vf10 InsertOfType [D]"
+  },
+  {
+   "addr": "0x1806b0920",
+   "name": "GDType_TakesSubtype",
+   "kind": "f",
+   "note": "g_GDVariableTypeTable flag byte +0x14 (1 = takes ':subtype'); row type override applies when false or row subtype set [D]"
+  },
+  {
+   "addr": "0x18083c660",
+   "name": "CDmElement_RemoveAttributesCaseBlind",
+   "kind": "f",
+   "note": "removes every attribute whose name matches case-blind [D]"
+  },
+  {
+   "addr": "0x18083a420",
+   "name": "EntityProperties_GetAttrTypesElement",
+   "kind": "f",
+   "note": "child element 'ELEM_NAME__ENT_ATTR_TYPES' of entity_properties [D]"
+  },
+  {
+   "addr": "0x180157560",
+   "name": "CHammerObjectPropertyDomain::AddMapVariableButtons",
+   "kind": "f",
+   "note": "mode 0 create / 1 break / 2 broken link; modes 1-2 set type string + spec 'HammerEditLinkedProperty()'; inserts 'show_map_variables' at index 0 [D]"
+  },
+  {
+   "addr": "0x180157760",
+   "name": "CHammerObjectPropertyDomain::ApplySpecForFgdType",
+   "kind": "f",
+   "note": "spec from GDIVType when empty: HammerEntityPicker, SoundPicker, AssetBrowse( vmap ), HammerObjectPicker( %s ) ... [D]"
+  },
+  {
+   "addr": "0x180866e70",
+   "name": "CMapNode::GetAttrFgdFullType",
+   "kind": "f",
+   "note": "fgd_type metadata or value type (table 0x181766d10) refined by edit kind; subtype from slot 7 [D]"
+  },
+  {
+   "addr": "0x1801579e0",
+   "name": "CHammerObjectPropertyDomain::CollectLocators",
+   "kind": "f",
+   "note": "[I] locators for world-gizmo attrs ('Select Locator')"
+  },
+  {
+   "addr": "0x1814b5080",
+   "name": "CQAttributeEditor_DomainAgnostic::ApplyToDomain",
+   "kind": "f",
+   "note": "vf47 shared by hammer pickers: per path vf52 value -> domain slot 9 [D]"
+  },
+  {
+   "addr": "0x1801a89d0",
+   "name": "CQAttributeEditor_EntityPicker::GetEditorValue",
+   "kind": "f",
+   "note": "vf52 combo text verbatim [D]"
+  },
+  {
+   "addr": "0x1814ec950",
+   "name": "CQAttributeEditor_SoundPicker::GetEditorValue",
+   "kind": "f",
+   "note": "vf52 line-edit text verbatim [D]"
+  },
+  {
+   "addr": "0x1801aa710",
+   "name": "CQAttributeEditor_ObjectPicker::GetEditorValue",
+   "kind": "f",
+   "note": "vf52 list value, else line-edit/combo text [D]"
+  },
+  {
+   "addr": "0x1814f5f30",
+   "name": "CQAttributeEditor_VDataChoice::GetEditorValue",
+   "kind": "f",
+   "note": "vf52 helper widget string [D]"
+  },
+  {
+   "addr": "0x1814e99d0",
+   "name": "CQAttributeEditor_ModelAnimName::GetEditorValue",
+   "kind": "f",
+   "note": "vf52 (folded, model-name pickers) helper widget string [D]"
+  },
+  {
+   "addr": "0x1814999f0",
+   "name": "CQAttributeEditor_CollisionProperty::GetEditorValue",
+   "kind": "f",
+   "note": "vf52 combo text [D]"
+  },
+  {
+   "addr": "0x1801fa090",
+   "name": "CQAttributeEditor_LocString::GetEditorValue",
+   "kind": "f",
+   "note": "vf52 (folded, also LinkedProperty) combo text [D]"
+  },
+  {
+   "addr": "0x1814ea8a0",
+   "name": "CQAttributeEditor_ModelMaterialGroupName::GetEditorValue",
+   "kind": "f",
+   "note": "vf52 helper widget string [D]"
+  },
+  {
+   "addr": "0x1801a6b40",
+   "name": "CQAttributeEditor_BodyGroupChoices::GetEditorValue",
+   "kind": "f",
+   "note": "vf52 per-group combo indices -> BodyGroupChoices_SerializeKV3 (KV3 text, no header); \"\" when no groups [D]"
+  },
+  {
+   "addr": "0x1801a5100",
+   "name": "CQAttributeEditor_AnimgraphPicker::GetEditorValue",
+   "kind": "f",
+   "note": "vf52 caption -> value (case-blind) else text [D]"
+  },
+  {
+   "addr": "0x180986580",
+   "name": "CMapEntityIONode::AddPlug",
+   "kind": "f",
+   "note": "(name|null, desc, plugType): existing returned case-blind; null -> V_MakeUniqueName('relayPlug'); origin 3 [D]"
+  },
+  {
+   "addr": "0x1814bb170",
+   "name": "V_MakeUniqueName",
+   "kind": "f",
+   "note": "base if free (case-blind) else strip trailing digits (unless leading '0') and append %d from N+1/1 [D]"
+  },
+  {
+   "addr": "0x1806b55b0",
+   "name": "CClassInputOutputBase::CClassInputOutputBase",
+   "kind": "f",
+   "note": "0x38: +8 KV3 meta, +0x18 name, +0x20 iotype=-1, +0x24 plugType, +0x28 origin, +0x30 desc [D]"
+  },
+  {
+   "addr": "0x18008d090",
+   "name": "CClassInputOutputBase::SetOrigin",
+   "kind": "f",
+   "note": "folded int setter +0x28: 1 FGD, 2 relayed, 3 relay plug [D]"
+  },
+  {
+   "addr": "0x180928800",
+   "name": "EntityIO_CollectRelayedPulseIO",
+   "kind": "f",
+   "note": "[I purpose] origin-2 entries from pulse_inparams/pulse_outparams, relay_origin_entity, \"%s (from '%s')\""
+  },
+  {
+   "addr": "0x18082bc70",
+   "name": "CMapGameDataNode::GetIOEntry",
+   "kind": "f",
+   "note": "vf256 (0x800): kind 1 input / 2 output over GDclass, node+0x570 asset gamedata, node+0x1788 [D]"
+  },
+  {
+   "addr": "0x18082be30",
+   "name": "CMapGameDataNode::FindIOEntryByHash",
+   "kind": "f",
+   "note": "vf257 (0x808) -> {kind,index} or {3,-1} [D]"
+  },
+  {
+   "addr": "0x18082bf30",
+   "name": "CMapGameDataNode::HashIOEntry",
+   "kind": "f",
+   "note": "vf260 (0x820) [D]"
+  },
+  {
+   "addr": "0x18080d7d0",
+   "name": "CMapEntityIONode::FindIOEntryByHash",
+   "kind": "f",
+   "note": "base vf257 -> {3,-1} [D]"
+  },
+  {
+   "addr": "0x180bbc9d0",
+   "name": "CMapCheck_MissingTargets",
+   "kind": "f",
+   "note": "no GDclass: key 'target'; else FGD vars type 1/2; non-empty, not special, !NameExists [D]"
+  },
+  {
+   "addr": "0x180bba2c0",
+   "name": "CMapCheckIssue_MissingTarget::GetDescription",
+   "kind": "f",
+   "note": "'Invalid target: key \"%s\" is set to value \"%s\".' [D]"
+  },
+  {
+   "addr": "0x180bba300",
+   "name": "CMapCheckIssue_MissingTarget::Fix",
+   "kind": "f",
+   "note": "undo mark, SetKeyValue(key, \"\") [D]"
+  },
+  {
+   "addr": "0x180aab800",
+   "name": "EntityIO_GetSpecialTargetIndex",
+   "kind": "f",
+   "note": "case-blind special names; -1 if none [D]"
+  },
+  {
+   "addr": "0x180aa9d10",
+   "name": "CEntityIOGraph::NameExists",
+   "kind": "f",
+   "note": "(name, bAllowClassnames): targetnames, +0x50, [+0x70], wildcard [D]"
+  },
+  {
+   "addr": "0x180aa8e20",
+   "name": "CEntityIOGraph::FindTargetNameEntry",
+   "kind": "f",
+   "note": "case-blind FNV map +0x30 [D]"
+  },
+  {
+   "addr": "0x180aa8cd0",
+   "name": "CEntityIOGraph::FindNameInSet",
+   "kind": "f",
+   "note": "case-blind FNV set, +0x50/+0x70 [D]"
+  },
+  {
+   "addr": "0x180aa8f70",
+   "name": "CEntityIOGraph::CountMatchingEntities",
+   "kind": "f",
+   "note": "'*'/'?' -> V_CompareNameWithWildcards over IO nodes, else exact [D]"
+  },
+  {
+   "addr": "0x180aa9670",
+   "name": "CEntityIOGraph::FindEntitiesByName",
+   "kind": "f",
+   "note": "exact case-blind or wildcard; optional visible-only [D]"
+  },
+  {
+   "addr": "0x180aaac60",
+   "name": "CEntityIOGraph::TargetHasInput",
+   "kind": "f",
+   "note": "special names OK; else every target vf 0x830 FindInput; out = origin [D]"
+  },
+  {
+   "addr": "0x180aab740",
+   "name": "CEntityIOGraph::IsTargetResolvable",
+   "kind": "f",
+   "note": "!self only if allowed; specials OK; else name lookup [D]"
+  },
+  {
+   "addr": "0x180aab2b0",
+   "name": "EntityIO_AllNodesHaveOutput",
+   "kind": "f",
+   "note": "every node vf 0x840 FindOutput; out = origin [D]"
+  },
+  {
+   "addr": "0x1802130d0",
+   "name": "CQHammerEntityOutputWidget::IsRowValid",
+   "kind": "f",
+   "note": "[owner I] output on source, target resolves, input on targets; no param check [D]"
+  },
+  {
+   "addr": "0x180211a20",
+   "name": "CQHammerEntityOutputWidget::UpdateRowIcons",
+   "kind": "f",
+   "note": "[owner I] eio_output_link{,_broken,_procedural}{,_mixed}; yellow (200,200,0) for origin 2 [D]"
+  },
+  {
+   "addr": "0x180203d80",
+   "name": "CQHammerEntityInputWidget::UpdateRowIcons",
+   "kind": "f",
+   "note": "[owner I] eio_input_link{,_broken,_procedural}{,_mixed}, eio_input{,_broken,_empty} [D]"
+  },
+  {
+   "addr": "0x1806425f0",
+   "name": "DmxUpdate_GetKeyInt",
+   "kind": "f",
+   "note": "(elem, key, default) [D by use]"
+  },
+  {
+   "addr": "0x180bfdbe0",
+   "name": "Color_SRGBBytesToLinear",
+   "kind": "f",
+   "note": "/255, clamp, sRGB EOTF [D]"
+  },
+  {
+   "addr": "0x180bfda50",
+   "name": "Color_LinearToSRGBBytes",
+   "kind": "f",
+   "note": "clamp, 0.0031308 / pow(1/2.4) / 1.055, x255, clamp, cvtss2si (round half even); alpha 255 [D]"
+  },
+  {
+   "addr": "0x1816db140",
+   "name": "CClassInputOutputBase::vftable",
+   "kind": "l",
+   "note": "plug / FGD I/O record [D]"
+  },
+  {
+   "addr": "0x1817fbfa8",
+   "name": "CMapCheckIssue_MissingTarget::vftable",
+   "kind": "l",
+   "note": "title 'Invalid Target' [D]"
+  },
+  {
+   "addr": "0x1821b7c20",
+   "name": "g_GravityGrabPhysicsClassNames",
+   "kind": "l",
+   "note": "attached_prop_physics, item_item_crate, prop_physics, prop_physics_override, prop_physics_respawnable [D]"
+  },
+  {
+   "addr": "0x181420500",
+   "name": "ChangeNotify_MarkDirty",
+   "kind": "f",
+   "note": "(registry, obj, mask, bits) [D]"
+  },
+  {
+   "addr": "0x181447670",
+   "name": "ChangeNotifier_AddDirtyBits",
+   "kind": "f",
+   "note": "notifier+8 |= bits; enqueue first time [D]"
+  },
+  {
+   "addr": "0x1814202a0",
+   "name": "ChangeNotifyRegistry_GetNotifier",
+   "kind": "f",
+   "note": "lazily creates 0xe8 notifier per type key [D]"
+  },
+  {
+   "addr": "0x1808873b0",
+   "name": "CMapDoc::MarkProceduralDirty",
+   "kind": "f",
+   "note": "pass = vf102; != -1 and +0x37c==0 -> +0x37c=1, insert doc+0x5d0+pass*0x20 [D]"
+  },
+  {
+   "addr": "0x18088f3f0",
+   "name": "CMapDoc::GetDirtyProceduralNodes",
+   "kind": "f",
+   "note": "(doc, pass, out) [D]"
+  },
+  {
+   "addr": "0x180892d80",
+   "name": "CMapDoc::UpdateDirtyProceduralObjects",
+   "kind": "f",
+   "note": "per pass: +0x37c=2, vf103 jobs, vf1, vf2 serial/threaded, vf3, +0x37c=0 [D]"
+  },
+  {
+   "addr": "0x18088d380",
+   "name": "CMapDoc::PreProceduralUpdate",
+   "kind": "f",
+   "note": "[I]"
+  },
+  {
+   "addr": "0x18009db80",
+   "name": "CMapNode::GetProceduralUpdatePass",
+   "kind": "f",
+   "note": "vf102 default -1 [D]"
+  },
+  {
+   "addr": "0x18009db90",
+   "name": "CMapCable::GetProceduralUpdatePass",
+   "kind": "f",
+   "note": "vf102 = 1 [D]"
+  },
+  {
+   "addr": "0x1800a0dd0",
+   "name": "CMapSmartProp::GetProceduralUpdatePass",
+   "kind": "f",
+   "note": "vf102 = 2 [D]"
+  },
+  {
+   "addr": "0x1800c60b0",
+   "name": "CMapStaticOverlay::GetProceduralUpdatePass",
+   "kind": "f",
+   "note": "vf102 = 3 [D]"
+  },
+  {
+   "addr": "0x180b72100",
+   "name": "KV3ToDmAttribute_Replace",
+   "kind": "f",
+   "note": "remove attr then KV3ToDmAttribute [D]"
+  },
+  {
+   "addr": "0x180b73b90",
+   "name": "KV3ToDmAttribute",
+   "kind": "f",
+   "note": "table -> element; subtype 1..7 -> value_with_specific_type; typed arrays; array_%i element arrays; name -> __dmekv3_attribute_will_be_name__ [D]"
+  },
+  {
+   "addr": "0x180b71eb0",
+   "name": "KV3_GetHomogeneousArrayDmType",
+   "kind": "f",
+   "note": "34..37, 47, 41..43 or 50 [D]"
+  },
+  {
+   "addr": "0x180b72080",
+   "name": "KV3_IsArrayOfDoubles",
+   "kind": "f",
+   "note": "[D]"
+  },
+  {
+   "addr": "0x180b72140",
+   "name": "KV3ToDmAttribute_SetValue",
+   "kind": "f",
+   "note": "double->float32; int64 outside int32 left 0 [D]"
+  },
+  {
+   "addr": "0x180b74140",
+   "name": "DmAttributeToKV3_ByName",
+   "kind": "f",
+   "note": "[D]"
+  },
+  {
+   "addr": "0x180b73910",
+   "name": "DmAttributeToKV3",
+   "kind": "f",
+   "note": "[D]"
+  },
+  {
+   "addr": "0x180b72b00",
+   "name": "DmElementToKV3",
+   "kind": "f",
+   "note": "specific_type/flags wrappers, else table in reverse list order [D]"
+  },
+  {
+   "addr": "0x180b72f00",
+   "name": "DmScalarToKV3",
+   "kind": "f",
+   "note": "int, float->double, bool, string(0x1a), blob, arrays (<32 floats compact) [D]"
+  },
+  {
+   "addr": "0x1813efd20",
+   "name": "KV3_GetSubtypeName",
+   "kind": "f",
+   "note": "table 0x181a3cd50 [D]"
+  },
+  {
+   "addr": "0x181a3cd50",
+   "name": "g_KV3SubtypeNames",
+   "kind": "l",
+   "note": "invalid, resource, resource_name, panorama, soundevent, subclass, entity_name, localize, ... [D]"
+  },
+  {
+   "addr": "0x1817ef018",
+   "name": "g_KV3BasicTypeToDmType",
+   "kind": "l",
+   "note": "bool 4, int 2, uint 15, double 3, string 5, blob 6, else 50 [D]"
+  },
+  {
+   "addr": "0x1817ef038",
+   "name": "g_KV3BasicTypeToDmArrayType",
+   "kind": "l",
+   "note": "bool 36, int 34, uint 47, double 35, string 37 [D]"
+  },
+  {
+   "addr": "0x180bfb8e0",
+   "name": "AngleVectors",
+   "kind": "f",
+   "note": "(angles, fwd, left?, up) via V_sincosf; 2nd output = AngleMatrix column 1 (sr*sp*cy - cr*sy); any output may be NULL [D]"
+  },
+  {
+   "addr": "0x180bf5070",
+   "name": "AngleMatrix",
+   "kind": "f",
+   "note": "QAngle -> 3x4 rotation (Source formula, V_sincosf), translation zeroed [D]"
+  },
+  {
+   "addr": "0x180bf51f0",
+   "name": "AngleMatrixWithOrigin",
+   "kind": "f",
+   "note": "AngleMatrix then column 3 = origin [D]"
+  },
+  {
+   "addr": "0x180bff510",
+   "name": "MatrixMultiply",
+   "kind": "f",
+   "note": "(a, out, b): out[i][j] = dpps(a.row i, b.col j) = (p0+p1)+(p2+p3), float32 [D]"
+  },
+  {
+   "addr": "0x180c00210",
+   "name": "MatrixInverseGeneral",
+   "kind": "f",
+   "note": "Gauss-Jordan on [M|I] with row map, pivot = largest |v| > 1e-6; returns false without writing [D]"
+  },
+  {
+   "addr": "0x180bfb5d0",
+   "name": "VectorAngles",
+   "kind": "f",
+   "note": "(angles out, forward, pseudoUp): left = rsqrt-normalised up x fwd; xy > 0.001 branch, atan2 * 57.295776 [D]"
+  },
+  {
+   "addr": "0x180aaac20",
+   "name": "EntityIO_IsSelfTargetAllowed",
+   "kind": "f",
+   "note": "!self permission: true unless source is a CMapPrefab, then CMapPrefab_AllowsSelfTarget [D]"
+  },
+  {
+   "addr": "0x18099a0d0",
+   "name": "CMapPrefab_AllowsSelfTarget",
+   "kind": "f",
+   "note": "FGD has point_prefab && targetName non-empty && +0x550 target IsWorld && prefabRuntimeEntity (+0x584) [D]"
+  },
+  {
+   "addr": "0x1810ba2c0",
+   "name": "BodyGroupChoices_SerializeKV3",
+   "kind": "f",
+   "note": "{name, index} pairs -> KV3 table of int64 (subtype 0x14) members -> tier0 SaveKV3Text_NoHeader flags 0 [D]"
+  },
+  {
+   "addr": "0x1810ba5c0",
+   "name": "BodyGroupChoices_SetPair",
+   "kind": "f",
+   "note": "find by global symbol, else append {symbol, index}; returns changed [D]"
+  },
+  {
+   "addr": "0x1813f7090",
+   "name": "KV3_SetMemberInt",
+   "kind": "f",
+   "note": "(kv, name token, int value, subtype): converts to table if needed, find-or-add member, set int64 [D]"
+  },
+  {
+   "addr": "0x1813eb190",
+   "name": "KV3Array_SwapElements",
+   "kind": "f",
+   "note": "(kv, a, b): swaps two element pointers when kv is an array and both indices are in range [D]"
+  },
+  {
+   "addr": "0x1814c0b50",
+   "name": "CKV3FGDToolAttr::Array_SwapElements",
+   "kind": "f",
+   "note": "IToolAttr_Array vf4 (domain array op 2): KV3Array_SwapElements then re-store [D]"
+  },
+  {
+   "addr": "0x1809a9480",
+   "name": "CConcreteToolAttr_StringVector::Array_SwapElements",
+   "kind": "f",
+   "note": "IToolAttr_Array vf4 for CUtlVector<CUtlString> attrs (folded, 3 classes): swaps two slots [D]"
+  },
+  {
+   "addr": "0x181444220",
+   "name": "CToolScene_UpdateDirtyBinding",
+   "kind": "f",
+   "note": "dirty bit 1: release all scene objects + parts, build callback mode 1; else release top list, mode 2, skip unchanged parts [D]"
+  },
+  {
+   "addr": "0x1814473e0",
+   "name": "RenderableBinding_ReleaseSceneObjects",
+   "kind": "f",
+   "note": "releases the binding's top-level scene objects (+0xb8/+0xc0) [D]"
+  },
+  {
+   "addr": "0x181447280",
+   "name": "RenderableBinding_ReleaseAllSceneObjects",
+   "kind": "f",
+   "note": "releases top-level objects and each part's objects (+0xd0/+0xd8 -> +0x98/+0xa0) [D]"
+  },
+  {
+   "addr": "0x1824cca68",
+   "name": "g_bThreadedProceduralJobs",
+   "kind": "l",
+   "note": "CommandLine()->ParmValue(token 0x3d828e37, 1) != 0, set once in UpdateDirtyProceduralObjects; switch name unknown [D]"
+  }
+ ]
+}

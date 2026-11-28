@@ -1,0 +1,118 @@
+# Reversing Hammer (CS2)
+
+Goal: a browser Hammer with 1:1 behavioural parity with Valve's. Every rule we port is
+settled by a decompile, a trace, or a capture, never by guessing from output.
+
+## Build under study
+
+The current build of every tracked DLL is recorded in `tools/re/builds.json`; after a CS2 update run
+`python tools/re/update_build.py run --apply` (see `docs/UPDATING.md`).
+
+
+| file | build | SHA-256 |
+|---|---|---|
+| `game/bin/win64/tools/hammer.dll` | 20261124 (39,615,128 bytes) | `32c72c7a62b6719e646e6ec7aa29d630c58ec2db1b03f49179cad33c2acdbe40` |
+
+Supporting DLLs archived alongside (see `tools/re/builds.json` for each one's build): toolframework2, toolscenenodes, meshsystem,
+propertyeditor, assetbrowser, assetsystem, smartprops, worldrenderer, scenesystem.
+All load at `0x180000000`; an address means nothing without its build.
+
+## Layout
+
+- `tools/re/binaries/` (gitignored) — copies of Valve builds, `<dll>_<yyyymmdd>.dll`;
+  `staging/` holds the copy Ghidra imported under its original name.
+- `tools/re/out/` (gitignored) — tool output, logs, inventories.
+- `tools/re/names/` — name lists.
+  - `hammer_<build>.json` — harvested from the PE (`harvest_names.py`).
+  - `manual_<area>.json` — names established by reading, `{"functions":[{"addr","name","kind","note"}]}`,
+    `kind` `f` function / `l` data label. **This is where addresses are kept.**
+  - `make_names.py` merges everything → `hammer_<build>.merged.json` and `.apply.tsv`.
+- `tools/ghidra_scripts/ApplyNamesNs.java` — applies the TSV with C++ namespaces.
+- `docs/data/` — machine-readable extracts (commands, bindings, element types, classes).
+- `docs/re/` — one document per subsystem.
+
+## Ghidra
+
+Project `hammer` in `D:\tools\ghidra_projects` (separate from source2-compiler's `cs2`).
+`tools/re/reva_serve.py` serves it over ReVa on **port 8081** (cs2's server owns 8080) and locks it.
+
+    D:/tools/reva-venv/Scripts/python -u tools/re/reva_serve.py > tools/re/out/reva_serve.log 2>&1
+    python tools/re/reva_call.py get-decompilation '{"programPath":"/hammer.dll","functionNameOrAddress":"0x180124b50","limit":200}'
+
+Re-applying names (stop the ReVa server first; headless needs the lock):
+
+    python tools/re/names/make_names.py
+    analyzeHeadless D:\tools\ghidra_projects hammer -process hammer.dll -noanalysis ^
+        -scriptPath tools\ghidra_scripts -postScript ApplyNamesNs.java tools\re\names\hammer_20261124.apply.tsv
+
+## PE-only tools (no Ghidra needed)
+
+| script | does |
+|---|---|
+| `inventory.py <dll> --out <json>` | exports, imports, RTTI classes (bases, vtables, slot counts), every code-referenced string with its functions |
+| `inv_summary.py <inv.json>` | static libraries / source files and RTTI class families |
+| `rtti_families.py <inv.json> <dir>` | element types, tools, manipulators, map nodes, Qt widgets, ToolAttr owners |
+| `harvest_names.py <dll> --out` | names from asserts, strings, RTTI slots (from source2-compiler) |
+| `bindings.py <dll> --out` | every bind-target descriptor, its commands and handler functions |
+| `hdis.py <dll> <addr>` | disassemble the containing function, imports/strings/names annotated |
+| `strwho.py <dll> <string>...` | code and data users of an exact string |
+| `vt.py`, `vtname.py`, `rtti_vtable.py`, `callers.py`, `findptr.py`, `xrefs.py` | from source2-compiler |
+| `pe_image.py` | function chunks (.pdata + leaves), references, build-independent fingerprints; used by the tools below |
+| `fnmap.py <old.dll> <new.dll>` | maps every function and data address of one build onto the next (see `docs/UPDATING.md`) |
+| `update_build.py status\|run [--apply]` | carries names, docs and extracts over to a new CS2 build, with an RTTI check (`docs/UPDATING.md`) |
+| `verify_names.py [--report docs/VERIFY.md]` | checks every hand-kept address (function starts, data labels, vtables, note evidence, duplicates) and every doc citation |
+| `names/reconcile.py` | gives each address one name across the manual files (`manual_00_resolved.json` decides) |
+| `ui_buttons.py` | hammer.dll's static toolbar/palette button tables and the view/render-mode menu → `docs/data/ui_buttons.json` |
+| `keybindings.py` | the three key-binding files Hammer loads, macros applied → `docs/data/keybindings.json` |
+
+## Established mechanisms
+
+- **Bind targets / commands.** Every `IBindTarget` (app, session, each tool, manipulators, widgets)
+  has a `CBindTargetDescriptor<T>`. Most are static. `CBindableCamera`, `CQToolSceneWidget`,
+  `CQSessionCycleWidget`, `C2DCanvasCamera` and `CGlobalHotkeyCommands` build theirs in a
+  constructor.
+  - Descriptor: `+0` vtbl, `+8` context hash, `+0x10` "<Context>", `+0x18` "<Class>", `+0x20` file,
+    `+0x28` line, `+0x40/+0x48` entry vector.
+  - Entry (0x240 bytes, `CBindableCommand<T>`): `+8` name, `+0x10` hash. The hash is
+    `MurmurHash2(lower(name), len, 0x31415926)`; `0x180098160` lower-cases via `ToLowerFast`, and
+    `0x18009d730` is a strlen wrapper.
+  - Entry flags: `+0x20` required target bind flags, `+0x24` modifier index (-1 = none), `+0x28`
+    capture flags, `+0x2c` flags (consumer unknown), `+0x30` small-drag flag, `+0x38` enable
+    predicate.
+  - Callbacks: eight `std::function` phase slots (0x40 bytes, impl at +0x38) at
+    `+0x40+0x40·phase`. Phases are listed in `docs/re/APP.md`.
+
+  An entry is found by hash or created, so a command appears once per callback or flag store.
+  `tools/re/bindings.py` merges those per descriptor. It reads the registration runs with register,
+  stack, frame and xmm tracking, so each callback lands on the entry it is stored into.
+
+  Entry lookup takes one of two forms:
+  - **A:** inline. `HASH_FN`, HashString or inlined MurmurHash2, then search, alloc 0x240, and store
+    the name at `[E+8]`.
+  - **B:** a small FindOrAdd helper that returns E. Some helpers have the name built in.
+
+  Callback stores take one of five forms:
+  - **S:** `SWAP_FN(&{vtbl, PMF[, args]}, E+slot)` (`0x1800ba840`).
+  - **I:** the same move inlined, so the impl pointer is written at `E+slot+0x38`.
+  - **O:** an out-of-line `slot = &pmf`.
+  - **K:** `Set(E, phase=edx, pmf)`. The setter does `movsxd/inc/shl 6/add`.
+  - **F:** `Set(E, &pmf, args in r9/stack)` into one fixed slot.
+
+  Setters and helpers are recognized by reading the callee. Bound arguments (`std::bind`) come from
+  the setter's arguments, or, for S/I, from the offsets the `_Func_impl` `_Do_call` (vtbl[2]) reads.
+  That is how `PauseGame`/`UnpauseGame` and `NextSession`/`PreviousSession` share one handler.
+
+  A command with no callback is handled in one of three ways:
+  - **Modifier** (`+0x24 != -1`): the manager starts it as an active command (`EXEC-BEGIN-MODIFIER`),
+    and the target polls `IBindTarget_IsModifierActive(id, idx)` (`0x1813069c0` → `0x18130fcb0`).
+  - **Polled:** the target calls `IBindTarget_GetCommandValue(target, hash)` (`0x181306470` →
+    `0x18130eb20`), which returns 0/0.25/0.5/1.0 from the active command's state. The 10 camera
+    move/turn keys work this way, read in `0x1814a6a70`.
+  - **Declared only:** the entry carries flags and runs no code (5 `CToolDotaTileEditor` object
+    commands).
+
+  Keybindings (`core/tools/keybindings/hammer_key_bindings.txt`, KV3) map `m_Context` +
+  `m_Command` to inputs. See `docs/data/bindings.json`, whose fields are documented in the
+  `bindings.py` docstring.
+- **Never attach to cs2.exe.** Dynamic traces run against the workshop tools process (`cs2.exe -tools`)
+  only after asking, with `-insecure`.

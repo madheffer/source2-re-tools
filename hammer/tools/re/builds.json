@@ -1,0 +1,147 @@
+{
+ "current": "20261124",
+ "note": "Managed by update_build.py. Each tracked DLL: where it ships under game/bin/win64, and the archived build under tools/re/binaries/<stem>_<build>.dll.",
+ "dlls": {
+  "hammer": {
+   "game_path": "tools/hammer.dll",
+   "stem": "hammer",
+   "build": "20261124",
+   "sha256": "32c72c7a62b6719e646e6ec7aa29d630c58ec2db1b03f49179cad33c2acdbe40",
+   "size": 39615128,
+   "last_change": "rebuilt"
+  },
+  "tf2": {
+   "game_path": "toolframework2.dll",
+   "stem": "toolframework2",
+   "build": "20261124",
+   "sha256": "c9f97fad6e8eb7551fbc99758045ec5a9e1d05699ce57aebe727d1375711d908",
+   "size": 13708952,
+   "last_change": "restamped"
+  },
+  "tsn": {
+   "game_path": "toolscenenodes.dll",
+   "stem": "toolscenenodes",
+   "build": "20261124",
+   "sha256": "79839049632550328f2fec9ccf881ab145220ec7a2ad39306a0b610cbe44614f",
+   "size": 14936728,
+   "last_change": "rebuilt"
+  },
+  "ms": {
+   "game_path": "meshsystem.dll",
+   "stem": "meshsystem",
+   "build": "20261124",
+   "sha256": "512cdd932f90e9b629821f32a4ba5e41d02e6a709f238e7e2e0e112b0dfd8e3d",
+   "size": 1664664,
+   "last_change": "restamped"
+  },
+  "pe": {
+   "game_path": "propertyeditor.dll",
+   "stem": "propertyeditor",
+   "build": "20261124",
+   "sha256": "36165197d83cd423c39a86b7c4f83c44bc34d0d1b04b7a299a6263882bc78358",
+   "size": 1522840,
+   "last_change": "restamped"
+  },
+  "ab": {
+   "game_path": "assetbrowser.dll",
+   "stem": "assetbrowser",
+   "build": "20261124",
+   "sha256": "84878f157859f5a89b1eff09ac06bc78862fe909419bc02094c56ce0a4ceff27",
+   "size": 3726488,
+   "last_change": "restamped"
+  },
+  "as": {
+   "game_path": "assetsystem.dll",
+   "stem": "assetsystem",
+   "build": "20261124",
+   "sha256": "a83f1c864b96925f5b455cf2b5e496f01ac75a33f3918ecf1e13c63403247b2e",
+   "size": 5703320,
+   "last_change": "rebuilt"
+  },
+  "sp": {
+   "game_path": "smartprops.dll",
+   "stem": "smartprops",
+   "build": "20261124",
+   "sha256": "09c910b00ac435f20cc8cc79e6b3a0d1c26d3be95339aeca09bf5ea5cde7960e",
+   "size": 1511576,
+   "last_change": "restamped"
+  },
+  "wr": {
+   "game_path": "worldrenderer.dll",
+   "stem": "worldrenderer",
+   "build": "20261124",
+   "sha256": "6fb802d58cb40411c10e3d1c85c8502078f5111a11b720809479d180e052343c",
+   "size": 2029720,
+   "last_change": "restamped"
+  },
+  "ss": {
+   "game_path": "scenesystem.dll",
+   "stem": "scenesystem",
+   "build": "20261124",
+   "sha256": "3d73e223e09da84d507f661316fd2d01c24f85d6403f3d8850dc4ab868103352",
+   "size": 7094936,
+   "last_change": "restamped"
+  },
+  "t0": {
+   "game_path": "tier0.dll",
+   "stem": "tier0",
+   "build": "20261124",
+   "sha256": "0bcd160dfa72d9f97fbf85095d59baad18fca61f20d840e83a5bd9f7635d5c32",
+   "size": 3979416,
+   "note": "tracked since 2026-11-28 (tier0: process flags in BUILD_RENDER.md; engine2: ToolService side of LoadMapInEngine)",
+   "last_change": "unchanged"
+  },
+  "e2": {
+   "game_path": "engine2.dll",
+   "stem": "engine2",
+   "build": "20261124",
+   "sha256": "c525a3f56b3eb6be6de5efaeb4fed753c11689cc60cf7eb3bfa6e38730611c74",
+   "size": 7457432,
+   "note": "tracked since 2026-11-28 (tier0: process flags in BUILD_RENDER.md; engine2: ToolService side of LoadMapInEngine)",
+   "last_change": "unchanged"
+  }
+ },
+ "history": [
+  {
+   "build": "20261112",
+   "dlls": {
+    "hammer": {
+     "sha256": "a0909b95ae283f3b259ec634d8a5f797256d26239f87859bd1459d4598224fa0"
+    },
+    "tf2": {
+     "sha256": "0248760abc9e216779b36b7739c5ebe3478a0faef26ed69f50cf6cfd98fff899"
+    },
+    "tsn": {
+     "sha256": "610f5905d940a2d2954be315e2689860a2466c13c5e8232d387dbe186e8b2de5"
+    },
+    "ms": {
+     "sha256": "a2ee7346f4b9a7ca75df18f68b8bfbfaed6a90b8dd0152f2318d9d22b144c04b"
+    },
+    "pe": {
+     "sha256": "3082327f5d1fc3db5b2da686318d60a36b8350de99e514539b54e22cd2f01942"
+    },
+    "ab": {
+     "sha256": "cc1645c89ebf0126b3c59154ae3f29c9542f3688d256119a621a1db89023fca4"
+    },
+    "as": {
+     "sha256": "d44b187870e2f655f8151e3aebccc82a914fb15661f32d394d1b218c8d3416ac"
+    },
+    "sp": {
+     "sha256": "50f75b4a692ef7d4ffa36bc3ef27f465474f5cdb50f7d94c649309b8d0202f1e"
+    },
+    "wr": {
+     "sha256": "ffad0bc72f64228a36aa2e370b8e6e3b29ae6b0747d42436d40b2ce25be5723d"
+    },
+    "ss": {
+     "sha256": "03525e62f9ccdc00a9e53c64c50cbc0601c26e33d052466bee02d64a21c9d5c1"
+    },
+    "t0": {
+     "sha256": "0bcd160dfa72d9f97fbf85095d59baad18fca61f20d840e83a5bd9f7635d5c32"
+    },
+    "e2": {
+     "sha256": "c525a3f56b3eb6be6de5efaeb4fed753c11689cc60cf7eb3bfa6e38730611c74"
+    }
+   }
+  }
+ ]
+}

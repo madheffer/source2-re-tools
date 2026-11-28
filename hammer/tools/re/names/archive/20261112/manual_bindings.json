@@ -1,0 +1,76 @@
+{
+ "functions": [
+  {
+   "addr": "0x18009d730",
+   "name": "MurmurHash2_BindString",
+   "kind": "f",
+   "note": "(str, seed): strlen, then tail-jumps to MurmurHash2_Bind 0x180098160 (which lower-cases via CBufferString::ToLowerFast first); used by CQSessionCycleWidget's descriptor for PreviousSession"
+  },
+  {
+   "addr": "0x1800a6090",
+   "name": "CBaseBindableCommand::ClearCallbacks",
+   "kind": "f",
+   "note": "destroys the eight std::function phase slots +0x200 down to +0x40 (impl at slot+0x38, vf4 delete); called from the descriptor teardown loop (e.g. 0x1800b0672)"
+  },
+  {
+   "addr": "0x18133e3c0",
+   "name": "CBindTargetDescriptor_C2DCanvasCamera::Init",
+   "kind": "f",
+   "note": "constructed descriptor 2DCanvasCamera (q2dcanvas.cpp): PanCamera, MouseZoom, RecenterView, ZoomIn/ZoomOut, DebugUnlockZoom; MurmurHash2 inlined, FindOrAdd helper 0x18133f640"
+  },
+  {
+   "addr": "0x18144a100",
+   "name": "CBindTargetDescriptor_CQToolSceneWidget::Init",
+   "kind": "f",
+   "note": "constructed descriptor ToolSceneWidget: DebugToolScene, DefaultPreviewCamera (fixed-slot setter 0x181449fb0)"
+  },
+  {
+   "addr": "0x1813481a0",
+   "name": "CBindTargetDescriptor_CGlobalHotkeyCommands::Init",
+   "kind": "f",
+   "note": "constructed descriptor GlobalHotkeys (inputglobalhotkeys.cpp): ShowConsole, SwitchToEngineWindow, ShowAllCommandsPopup, widget/input debuggers, FocusChainDebug_*; MurmurHash2 inlined, FindOrAdd helper 0x18134af40"
+  },
+  {
+   "addr": "0x18148ab70",
+   "name": "CBindTargetDescriptor_CQSessionCycleWidget::Init",
+   "kind": "f",
+   "note": "constructed descriptor SessionCycleWidget (qbaseeditorwnd.cpp): KeepActive (modifier 0, +0x40/+0x1c0), NextSession/PreviousSession on one handler 0x18148c560 with bound bool 1/0 at std::function +0x18"
+  },
+  {
+   "addr": "0x1813069d0",
+   "name": "IBindTarget_IsModifierActive",
+   "kind": "f",
+   "note": "(targetId, modifier): GetInputBindManager() -> CQInputBindManager::IsModifierActive 0x18130fcc0; how tools read callback-less modifier commands (entry +0x24 != -1), ~178 call sites"
+  },
+  {
+   "addr": "0x18130fcc0",
+   "name": "CQInputBindManager::IsModifierActive",
+   "kind": "f",
+   "note": "scans active commands (+0xa0 count, +0xa8 array): live (0x181306930), command target's vf 0x38 (bind target id) == targetId and command +0x24 == modifier"
+  },
+  {
+   "addr": "0x18130fd50",
+   "name": "CQInputBindManager::IsNonModifierCommandActive",
+   "kind": "f",
+   "note": "(targetId): any live active command of that target whose command +0x24 == -1; wrapper 0x181306a00"
+  },
+  {
+   "addr": "0x181306480",
+   "name": "IBindTarget_GetCommandValue",
+   "kind": "f",
+   "note": "(target, MurmurHash2(lower(command))): GetInputBindManager() -> 0x18130eb30; polls held commands that have no callbacks (CBindableCamera move/turn keys)"
+  },
+  {
+   "addr": "0x18130eb30",
+   "name": "CQInputBindManager::GetCommandValue",
+   "kind": "f",
+   "note": "finds the live active command for the target with command hash (+0x10) == hash and maps its state (+0x44): 4 -> 0.25, 5 -> 0.5, 6/7 -> 1.0, otherwise 0"
+  },
+  {
+   "addr": "0x1814a6a80",
+   "name": "CBindableCamera::PollMoveCommands",
+   "kind": "f",
+   "note": "reads MoveCamera{Forward,Backward,Left,Right,Up,Down}3D, PitchCamera{Up,Down}, YawCamera{Left,Right} through IBindTarget_GetCommandValue by hash and forms forward-back, left-right, up-down, pitch, yaw differences; those ten commands have no callbacks"
+  }
+ ]
+}

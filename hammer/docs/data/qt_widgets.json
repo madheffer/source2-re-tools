@@ -1,0 +1,5816 @@
+[
+ {
+  "class": "CQ2DCanvas",
+  "bases": [
+   "QOpenGLWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "C2DCanvasBase",
+   "I2DCanvas"
+  ],
+  "vtable": "0x181a2d0c0",
+  "slots": 49,
+  "secondary": [
+   "0x181a2d250",
+   "0x181a2d290"
+  ]
+ },
+ {
+  "class": "CQAddPropertyDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e040b0",
+  "slots": 50,
+  "secondary": [
+   "0x181e04070"
+  ]
+ },
+ {
+  "class": "CQAdjustableDateInput",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a55310",
+  "slots": 45,
+  "secondary": [
+   "0x181a55480"
+  ]
+ },
+ {
+  "class": "CQAnimGraphParamCombo",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181a58888",
+  "slots": 45,
+  "secondary": [
+   "0x181a589f8",
+   "0x181a58a38"
+  ]
+ },
+ {
+  "class": "CQAnimGraphTagCombo",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181a58ec0",
+  "slots": 45,
+  "secondary": [
+   "0x181a59030",
+   "0x181a59070"
+  ]
+ },
+ {
+  "class": "CQArithmeticPopup",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a31a40",
+  "slots": 47,
+  "secondary": [
+   "0x181a31bc0"
+  ]
+ },
+ {
+  "class": "CQAssetSelectionWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IAssetSelectionListener"
+  ],
+  "vtable": "0x181a4c218",
+  "slots": 45,
+  "secondary": [
+   "0x181a4c388",
+   "0x181a4c3c8"
+  ]
+ },
+ {
+  "class": "CQAssetSprayCommonUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e21788",
+  "slots": 45,
+  "secondary": [
+   "0x181e218f8"
+  ]
+ },
+ {
+  "class": "CQAssetSprayUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e21248",
+  "slots": 45,
+  "secondary": [
+   "0x181e21208"
+  ]
+ },
+ {
+  "class": "CQAssetTagMenu",
+  "bases": [
+   "QMenu",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e04518",
+  "slots": 45,
+  "secondary": [
+   "0x181e04688"
+  ]
+ },
+ {
+  "class": "CQAssetsUnderMouseMenu",
+  "bases": [
+   "QMenu",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e042a8",
+  "slots": 45,
+  "secondary": [
+   "0x181e04418"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_AnimGraphParam",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a51b88",
+  "slots": 55,
+  "secondary": [
+   "0x181a51d48"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_AnimGraphParamBool",
+  "bases": [
+   "CQAttributeEditor_AnimGraphParam",
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a46920",
+  "slots": 55,
+  "secondary": [
+   "0x181a46ae0"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_AnimGraphParamEnum",
+  "bases": [
+   "CQAttributeEditor_AnimGraphParam",
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a46720",
+  "slots": 55,
+  "secondary": [
+   "0x181a468e0"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_AnimGraphParamEnumValue",
+  "bases": [
+   "CQAttributeEditor_AnimGraphParamEnum",
+   "CQAttributeEditor_AnimGraphParam",
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a46b20",
+  "slots": 55,
+  "secondary": [
+   "0x181a46ce0"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_AnimGraphParamFloat",
+  "bases": [
+   "CQAttributeEditor_AnimGraphParam",
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a46520",
+  "slots": 55,
+  "secondary": [
+   "0x181a466e0"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_AnimGraphTagName",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a52408",
+  "slots": 54,
+  "secondary": [
+   "0x181a525c0"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_AnimgraphPicker",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e04a90",
+  "slots": 54,
+  "secondary": [
+   "0x181e04c48"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_Base",
+  "bases": [
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a499a0",
+  "slots": 52,
+  "secondary": [
+   "0x181a49b48"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_BodyGroupChoices",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e04d18",
+  "slots": 54,
+  "secondary": [
+   "0x181e04ed0"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_CollisionProperty",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a47d98",
+  "slots": 54,
+  "secondary": [
+   "0x181a47f50"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_CustomVisGroup",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e04f50",
+  "slots": 54,
+  "secondary": [
+   "0x181e04f10"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_DomainAgnosticPlural",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a49b88",
+  "slots": 55,
+  "secondary": [
+   "0x181a49d48"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_EntityPicker",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e05148",
+  "slots": 54,
+  "secondary": [
+   "0x181e05108"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ImpulseResponse",
+  "bases": [
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e046f8",
+  "slots": 52,
+  "secondary": [
+   "0x181e048a0"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_LODLevelChoices",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e05448",
+  "slots": 54,
+  "secondary": [
+   "0x181e05600"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_LinkedProperty",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e12bd0",
+  "slots": 54,
+  "secondary": [
+   "0x181e12b90"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_LocString",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a505d8",
+  "slots": 54,
+  "secondary": [
+   "0x181a50790"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_LockedInt",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a50ec0",
+  "slots": 54,
+  "secondary": [
+   "0x181a51078"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ModelAnimGraph2Identifier",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4eb40",
+  "slots": 54,
+  "secondary": [
+   "0x181a4ecf8"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ModelAnimName",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4e800",
+  "slots": 55,
+  "secondary": [
+   "0x181a4e9c0"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ModelAnimNameWithDeltas",
+  "bases": [
+   "CQAttributeEditor_ModelAnimName",
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a45d38",
+  "slots": 55,
+  "secondary": [
+   "0x181a45ef8"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ModelAttachmentName",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4ed50",
+  "slots": 54,
+  "secondary": [
+   "0x181a4ef08"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ModelBodyGroupName",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4f430",
+  "slots": 54,
+  "secondary": [
+   "0x181a4f5e8"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ModelBoneName",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4f040",
+  "slots": 54,
+  "secondary": [
+   "0x181a4f1f8"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ModelBreakPieceName",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a52200",
+  "slots": 54,
+  "secondary": [
+   "0x181a523b8"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ModelHitboxSetName",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a51ff8",
+  "slots": 54,
+  "secondary": [
+   "0x181a521b0"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ModelMaterialGroupName",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4f238",
+  "slots": 54,
+  "secondary": [
+   "0x181a4f3f0"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ModelStateChoices",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IModelConfigWidgetTarget"
+  ],
+  "vtable": "0x181e056e8",
+  "slots": 54,
+  "secondary": [
+   "0x181e05678",
+   "0x181e056b8"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_MultiFloat",
+  "bases": [
+   "CQAttributeEditor_MultiValueBase",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a46130",
+  "slots": 53,
+  "secondary": [
+   "0x181a462e0"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_MultiInt",
+  "bases": [
+   "CQAttributeEditor_MultiValueBase",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a46320",
+  "slots": 53,
+  "secondary": [
+   "0x181a464d0"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_MultiValueBase",
+  "bases": [
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a50a18",
+  "slots": 53,
+  "secondary": [
+   "0x181a50bc8"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ObjectPicker",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IObjectListContainer"
+  ],
+  "vtable": "0x181e05950",
+  "slots": 54,
+  "secondary": [
+   "0x181e05b08",
+   "0x181e05938"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ParentAttachmentName",
+  "bases": [
+   "CQAttributeEditor_ModelAttachmentName",
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a45f38",
+  "slots": 54,
+  "secondary": [
+   "0x181a460f0"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ParticleConfigName",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a51908",
+  "slots": 54,
+  "secondary": [
+   "0x181a51ac0"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_SoundPicker",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4f8f0",
+  "slots": 54,
+  "secondary": [
+   "0x181a4faa8"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_SurfaceProp",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a503e0",
+  "slots": 54,
+  "secondary": [
+   "0x181a50598"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_ToolImage",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a51110",
+  "slots": 54,
+  "secondary": [
+   "0x181a512c8"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_URL_String",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a507e0",
+  "slots": 54,
+  "secondary": [
+   "0x181a50998"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_VDataChoice",
+  "bases": [
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a51548",
+  "slots": 54,
+  "secondary": [
+   "0x181a51700"
+  ]
+ },
+ {
+  "class": "CQAttributeEditor_VectorColor",
+  "bases": [
+   "CQAttributeEditor_DomainAgnosticPlural",
+   "CQAttributeEditor_DomainAgnostic",
+   "CQAttributeEditor_Base",
+   "CQPoolableWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a51348",
+  "slots": 55,
+  "secondary": [
+   "0x181a51508"
+  ]
+ },
+ {
+  "class": "CQAutoScrollingTextEdit",
+  "bases": [
+   "QTextEdit",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de5c08",
+  "slots": 54,
+  "secondary": [
+   "0x181de5bc8"
+  ]
+ },
+ {
+  "class": "CQAutoVisGroupDockWidget",
+  "bases": [
+   "CQDockWidgetExtended",
+   "QDockWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e063e0",
+  "slots": 46,
+  "secondary": [
+   "0x181e06558"
+  ]
+ },
+ {
+  "class": "CQAutoVisGroupEditor",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e06098",
+  "slots": 45,
+  "secondary": [
+   "0x181e06008",
+   "0x181e06048"
+  ]
+ },
+ {
+  "class": "CQAutoVisGroupTreeItem",
+  "bases": [
+   "QTreeWidgetItem"
+  ],
+  "vtable": "0x181e066d0",
+  "slots": 7,
+  "secondary": []
+ },
+ {
+  "class": "CQAutoVisGroupTreeWidget",
+  "bases": [
+   "QTreeWidget",
+   "QTreeView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e06750",
+  "slots": 93,
+  "secondary": [
+   "0x181e06710"
+  ]
+ },
+ {
+  "class": "CQBakedLightingBuilderWidget",
+  "bases": [
+   "CQMapBuilderWidget",
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de5498",
+  "slots": 49,
+  "secondary": [
+   "0x181de5458"
+  ]
+ },
+ {
+  "class": "CQBaseEditorOptionsWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4a608",
+  "slots": 45,
+  "secondary": [
+   "0x181a4a778"
+  ]
+ },
+ {
+  "class": "CQBaseEditorSessionCheckin",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4d5c8",
+  "slots": 50,
+  "secondary": [
+   "0x181a4d760"
+  ]
+ },
+ {
+  "class": "CQBaseEditorSessionStatus",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4daa8",
+  "slots": 50,
+  "secondary": [
+   "0x181a4dc40"
+  ]
+ },
+ {
+  "class": "CQBaseEditorWnd",
+  "bases": [
+   "CQMainWindow",
+   "QMainWindow",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a45310",
+  "slots": 57,
+  "secondary": [
+   "0x181a454e0"
+  ]
+ },
+ {
+  "class": "CQBaseMaterialPaintParameters",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e28460",
+  "slots": 49,
+  "secondary": [
+   "0x181e28420"
+  ]
+ },
+ {
+  "class": "CQBindNameFilterWidget",
+  "bases": [
+   "QLineEdit",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2f1c8",
+  "slots": 45,
+  "secondary": [
+   "0x181a2f338"
+  ]
+ },
+ {
+  "class": "CQBindableCommandAction",
+  "bases": [
+   "QAction",
+   "QObject"
+  ],
+  "vtable": "0x181a247d0",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "CQBindableCommandPushButton",
+  "bases": [
+   "QPushButton",
+   "QAbstractButton",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a24830",
+  "slots": 48,
+  "secondary": [
+   "0x181a249b8"
+  ]
+ },
+ {
+  "class": "CQBindableCommandToolButton",
+  "bases": [
+   "QToolButton",
+   "QAbstractButton",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a249f8",
+  "slots": 48,
+  "secondary": [
+   "0x181a24b80"
+  ]
+ },
+ {
+  "class": "CQBindableWidgetInfo",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181a235a0",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "CQBuildActionsWidget",
+  "bases": [
+   "CQMapBuilderWidget",
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de4438",
+  "slots": 49,
+  "secondary": [
+   "0x181de45c8"
+  ]
+ },
+ {
+  "class": "CQBuildMapDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de4290",
+  "slots": 50,
+  "secondary": [
+   "0x181de4250"
+  ]
+ },
+ {
+  "class": "CQClickableLabel",
+  "bases": [
+   "QLabel",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a28518",
+  "slots": 45,
+  "secondary": [
+   "0x181a28688"
+  ]
+ },
+ {
+  "class": "CQColorDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a32198",
+  "slots": 50,
+  "secondary": [
+   "0x181a32330"
+  ]
+ },
+ {
+  "class": "CQColorDialog_ColorGradient",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a326d0",
+  "slots": 45,
+  "secondary": [
+   "0x181a32840"
+  ]
+ },
+ {
+  "class": "CQColorDialog_ColorGrid",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a32520",
+  "slots": 45,
+  "secondary": [
+   "0x181a32690"
+  ]
+ },
+ {
+  "class": "CQColorSampler",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a34258",
+  "slots": 45,
+  "secondary": [
+   "0x181a343c8"
+  ]
+ },
+ {
+  "class": "CQColorSwatch",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2c340",
+  "slots": 51,
+  "secondary": [
+   "0x181a2c4e0"
+  ]
+ },
+ {
+  "class": "CQColorWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a32370",
+  "slots": 45,
+  "secondary": [
+   "0x181a324e0"
+  ]
+ },
+ {
+  "class": "CQComboBoxNoWheelFocusStealing",
+  "bases": [
+   "QComboBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a25120",
+  "slots": 47,
+  "secondary": [
+   "0x181a252a0"
+  ]
+ },
+ {
+  "class": "CQComboxBoxNoFocus",
+  "bases": [
+   "QComboBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4b378",
+  "slots": 47,
+  "secondary": [
+   "0x181a4b4f8"
+  ]
+ },
+ {
+  "class": "CQCommandHistoryDockWidget",
+  "bases": [
+   "CQDockWidgetExtended",
+   "QDockWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0d160",
+  "slots": 46,
+  "secondary": [
+   "0x181e0d2d8"
+  ]
+ },
+ {
+  "class": "CQCommandHistoryWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e071b0",
+  "slots": 45,
+  "secondary": [
+   "0x181e07320"
+  ]
+ },
+ {
+  "class": "CQCommandListWidget",
+  "bases": [
+   "QTableWidget",
+   "QTableView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e06ed0",
+  "slots": 91,
+  "secondary": [
+   "0x181e06e90"
+  ]
+ },
+ {
+  "class": "CQConnectHelper_QObject",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181a26860",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "CQConnectHelper_QString",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181a4a260",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "CQConnectHelper_QWidget",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181a25e28",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "CQConnectHelper_bool",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181e1e258",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "CQConnectHelper_int",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181a26800",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "CQConnectHelper_intvoid",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181e044b8",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "CQCordonEditor",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e074c0",
+  "slots": 45,
+  "secondary": [
+   "0x181e07630"
+  ]
+ },
+ {
+  "class": "CQCordonEditorDockWidget",
+  "bases": [
+   "CQDockWidgetExtended",
+   "QDockWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0d318",
+  "slots": 46,
+  "secondary": [
+   "0x181e0d490"
+  ]
+ },
+ {
+  "class": "CQCordonTreeWidget",
+  "bases": [
+   "QTreeWidget",
+   "QTreeView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e07890",
+  "slots": 93,
+  "secondary": [
+   "0x181e07850"
+  ]
+ },
+ {
+  "class": "CQCreateTileGridDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e07c20",
+  "slots": 50,
+  "secondary": [
+   "0x181e07db8"
+  ]
+ },
+ {
+  "class": "CQDataCheckBox",
+  "bases": [
+   "QCheckBox",
+   "QAbstractButton",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4d7a0",
+  "slots": 48,
+  "secondary": [
+   "0x181a4d928"
+  ]
+ },
+ {
+  "class": "CQDockWidgetExtended",
+  "bases": [
+   "QDockWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a27cf0",
+  "slots": 46,
+  "secondary": [
+   "0x181a27e68"
+  ]
+ },
+ {
+  "class": "CQDoubleSpinBoxEmbedded",
+  "bases": [
+   "QDoubleSpinBox",
+   "QAbstractSpinBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2a6d0",
+  "slots": 52,
+  "secondary": [
+   "0x181a2a878"
+  ]
+ },
+ {
+  "class": "CQDoubleSpinBoxMath",
+  "bases": [
+   "QDoubleSpinBox",
+   "QAbstractSpinBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a31858",
+  "slots": 52,
+  "secondary": [
+   "0x181a31a00"
+  ]
+ },
+ {
+  "class": "CQDragOverlayWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a37d40",
+  "slots": 46,
+  "secondary": [
+   "0x181a37eb8"
+  ]
+ },
+ {
+  "class": "CQDraggableWidgetList",
+  "bases": [
+   "CQScrollableWidgetList",
+   "QScrollArea",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a37918",
+  "slots": 49,
+  "secondary": [
+   "0x181a37aa8"
+  ]
+ },
+ {
+  "class": "CQDynamicWidget",
+  "bases": [
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IDynamicWidgetHost"
+  ],
+  "vtable": "0x181a36ad0",
+  "slots": 45,
+  "secondary": [
+   "0x181a36c40",
+   "0x181a36c80"
+  ]
+ },
+ {
+  "class": "CQDynamicWidgetHelper",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181a36a70",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "CQElidedLabel",
+  "bases": [
+   "QLabel",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181db8488",
+  "slots": 45,
+  "secondary": [
+   "0x181db85f8"
+  ]
+ },
+ {
+  "class": "CQEngineEntityMenu",
+  "bases": [
+   "QMenu",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e07eb0",
+  "slots": 45,
+  "secondary": [
+   "0x181e08020"
+  ]
+ },
+ {
+  "class": "CQEntityClassComboBox",
+  "bases": [
+   "CQSmartComboBox",
+   "CQComboBoxNoWheelFocusStealing",
+   "QComboBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e08060",
+  "slots": 49,
+  "secondary": [
+   "0x181e081f0"
+  ]
+ },
+ {
+  "class": "CQEntityInputOutputCombo",
+  "bases": [
+   "CQSmartComboBox",
+   "CQComboBoxNoWheelFocusStealing",
+   "QComboBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e08278",
+  "slots": 49,
+  "secondary": [
+   "0x181e08408"
+  ]
+ },
+ {
+  "class": "CQEntityNameCombo",
+  "bases": [
+   "CQSmartComboBox",
+   "CQComboBoxNoWheelFocusStealing",
+   "QComboBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e08650",
+  "slots": 49,
+  "secondary": [
+   "0x181e087e0"
+  ]
+ },
+ {
+  "class": "CQEntityPickButton",
+  "bases": [
+   "QToolButton",
+   "QAbstractButton",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IPickEntityTarget"
+  ],
+  "vtable": "0x181e088b8",
+  "slots": 48,
+  "secondary": [
+   "0x181e08878",
+   "0x181e08a40"
+  ]
+ },
+ {
+  "class": "CQEntityReportDlgUI",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget",
+   "IAssetSelectionListener"
+  ],
+  "vtable": "0x181def5e8",
+  "slots": 50,
+  "secondary": [
+   "0x181def780",
+   "0x181def7c0",
+   "0x181def810"
+  ]
+ },
+ {
+  "class": "CQFilterListGroupbox",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a54c38",
+  "slots": 45,
+  "secondary": [
+   "0x181a54da8"
+  ]
+ },
+ {
+  "class": "CQFilteredTreeWidget",
+  "bases": [
+   "CQTreeWidgetWithHover",
+   "QTreeWidget",
+   "QTreeView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a348f0",
+  "slots": 94,
+  "secondary": [
+   "0x181a34be8"
+  ]
+ },
+ {
+  "class": "CQFlowingLayout",
+  "bases": [
+   "QLayout",
+   "QObject",
+   "QLayoutItem"
+  ],
+  "vtable": "0x181a37b70",
+  "slots": 16,
+  "secondary": [
+   "0x181a37bf8"
+  ]
+ },
+ {
+  "class": "CQFocusChainDebugger",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a33300",
+  "slots": 45,
+  "secondary": [
+   "0x181a33470"
+  ]
+ },
+ {
+  "class": "CQGenericFilterBar",
+  "bases": [
+   "CQDynamicWidget",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IDynamicWidgetHost",
+   "CGenericFilterDomain::IListener"
+  ],
+  "vtable": "0x181a4bf90",
+  "slots": 45,
+  "secondary": [
+   "0x181a4c100",
+   "0x181a4c140",
+   "0x181a4c150"
+  ]
+ },
+ {
+  "class": "CQGenericFilterCompleter",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181a56bb8",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "CQGenericFilterCompleterConfig",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a56f18",
+  "slots": 45,
+  "secondary": [
+   "0x181a57088"
+  ]
+ },
+ {
+  "class": "CQGenericFilterCompleterConfigDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a570c8",
+  "slots": 50,
+  "secondary": [
+   "0x181a57260"
+  ]
+ },
+ {
+  "class": "CQGenericFilterCompleterPopup",
+  "bases": [
+   "QListView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a56c18",
+  "slots": 87,
+  "secondary": [
+   "0x181a56ed8"
+  ]
+ },
+ {
+  "class": "CQGenericFilterDomainCompleterData",
+  "bases": [
+   "QObject",
+   "CGenericFilterDomain::IListener"
+  ],
+  "vtable": "0x181a572a0",
+  "slots": 11,
+  "secondary": [
+   "0x181a57300"
+  ]
+ },
+ {
+  "class": "CQGenericFilterEditor",
+  "bases": [
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "CGenericFilterDomain::IListener"
+  ],
+  "vtable": "0x181a55d58",
+  "slots": 45,
+  "secondary": [
+   "0x181a55ec8",
+   "0x181a55f08"
+  ]
+ },
+ {
+  "class": "CQGenericFilterLineEdit",
+  "bases": [
+   "QLineEdit",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4bde0",
+  "slots": 45,
+  "secondary": [
+   "0x181a4bf50"
+  ]
+ },
+ {
+  "class": "CQGenericFilterRow_Base",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a54de8",
+  "slots": 46,
+  "secondary": [
+   "0x181a54f60"
+  ]
+ },
+ {
+  "class": "CQGenericFilterRow_KeyValue_Asset",
+  "bases": [
+   "CQGenericFilterRow_Base",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a55678",
+  "slots": 46,
+  "secondary": [
+   "0x181a557f0"
+  ]
+ },
+ {
+  "class": "CQGenericFilterRow_KeyValue_Number",
+  "bases": [
+   "CQGenericFilterRow_Base",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a55158",
+  "slots": 46,
+  "secondary": [
+   "0x181a552d0"
+  ]
+ },
+ {
+  "class": "CQGenericFilterRow_KeyValue_String",
+  "bases": [
+   "CQGenericFilterRow_Base",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a54fa0",
+  "slots": 46,
+  "secondary": [
+   "0x181a55118"
+  ]
+ },
+ {
+  "class": "CQGenericFilterRow_KeyValue_Subasset",
+  "bases": [
+   "CQGenericFilterRow_Base",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a55830",
+  "slots": 46,
+  "secondary": [
+   "0x181a559a8"
+  ]
+ },
+ {
+  "class": "CQGenericFilterRow_KeyValue_Timestamp",
+  "bases": [
+   "CQGenericFilterRow_Base",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a554c0",
+  "slots": 46,
+  "secondary": [
+   "0x181a55638"
+  ]
+ },
+ {
+  "class": "CQGenericFilterRow_List",
+  "bases": [
+   "CQGenericFilterRow_Base",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a55ba0",
+  "slots": 46,
+  "secondary": [
+   "0x181a55d18"
+  ]
+ },
+ {
+  "class": "CQGenericFilterRow_Name",
+  "bases": [
+   "CQGenericFilterRow_Base",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a559e8",
+  "slots": 46,
+  "secondary": [
+   "0x181a55b60"
+  ]
+ },
+ {
+  "class": "CQGlobalToolsCornerWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolFrameworkAudioSettingsListener"
+  ],
+  "vtable": "0x181a4e130",
+  "slots": 45,
+  "secondary": [
+   "0x181a4e2a0",
+   "0x181a4e2e0"
+  ]
+ },
+ {
+  "class": "CQGraphEditorLogItem",
+  "bases": [
+   "QGraphicsTextItem",
+   "QGraphicsObject",
+   "QObject",
+   "QGraphicsItem"
+  ],
+  "vtable": "0x1816df650",
+  "slots": 11,
+  "secondary": [
+   "0x1816df6b0"
+  ]
+ },
+ {
+  "class": "CQGraphEditorNodeItem",
+  "bases": [
+   "QGraphicsWidget",
+   "QGraphicsObject",
+   "QObject",
+   "QGraphicsItem",
+   "QGraphicsLayoutItem"
+  ],
+  "vtable": "0x1816ddf50",
+  "slots": 37,
+  "secondary": [
+   "0x1816de080",
+   "0x1816de1a8"
+  ]
+ },
+ {
+  "class": "CQGraphEditorNodePaletteWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x1816de8f0",
+  "slots": 45,
+  "secondary": [
+   "0x1816dea60"
+  ]
+ },
+ {
+  "class": "CQGraphEditorPlugItem",
+  "bases": [
+   "QGraphicsItem"
+  ],
+  "vtable": "0x1816ddaf8",
+  "slots": 36,
+  "secondary": []
+ },
+ {
+  "class": "CQGraphEditorSignItem",
+  "bases": [
+   "QGraphicsPixmapItem",
+   "QGraphicsItem"
+  ],
+  "vtable": "0x1816df528",
+  "slots": 36,
+  "secondary": []
+ },
+ {
+  "class": "CQGraphViewportWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x1816dd370",
+  "slots": 45,
+  "secondary": [
+   "0x1816dd4e0"
+  ]
+ },
+ {
+  "class": "CQGrassAssetElementPreviewWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1f6b8",
+  "slots": 45,
+  "secondary": [
+   "0x181e1f828"
+  ]
+ },
+ {
+  "class": "CQGrassLayerParametersWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1fa30",
+  "slots": 45,
+  "secondary": [
+   "0x181e1fba0"
+  ]
+ },
+ {
+  "class": "CQGrassSlotTextureWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IAssetSelectionListener"
+  ],
+  "vtable": "0x181e1f868",
+  "slots": 45,
+  "secondary": [
+   "0x181e1f9d8",
+   "0x181e1f678"
+  ]
+ },
+ {
+  "class": "CQGridNavBuilderWidget",
+  "bases": [
+   "CQMapBuilderWidget",
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de49c8",
+  "slots": 49,
+  "secondary": [
+   "0x181de4988"
+  ]
+ },
+ {
+  "class": "CQHammerActiveMaterialDockWidget",
+  "bases": [
+   "CQDockWidgetExtended",
+   "QDockWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e08ae0",
+  "slots": 46,
+  "secondary": [
+   "0x181e08aa0"
+  ]
+ },
+ {
+  "class": "CQHammerAssetPane",
+  "bases": [
+   "CQHammerPane",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e08ef8",
+  "slots": 45,
+  "secondary": [
+   "0x181e08eb8"
+  ]
+ },
+ {
+  "class": "CQHammerEntityIOPane",
+  "bases": [
+   "CQHammerPane",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e09068",
+  "slots": 45,
+  "secondary": [
+   "0x181e091d8"
+  ]
+ },
+ {
+  "class": "CQHammerEntityIOSharedBase",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e13e20",
+  "slots": 48,
+  "secondary": [
+   "0x181e13de0"
+  ]
+ },
+ {
+  "class": "CQHammerEntityIOWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e13fa8",
+  "slots": 45,
+  "secondary": [
+   "0x181e14118"
+  ]
+ },
+ {
+  "class": "CQHammerEntityInputWidget",
+  "bases": [
+   "CQHammerEntityIOSharedBase",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e13a98",
+  "slots": 48,
+  "secondary": [
+   "0x181e13a58"
+  ]
+ },
+ {
+  "class": "CQHammerEntityOutputWidget",
+  "bases": [
+   "CQHammerEntityIOSharedBase",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e151b8",
+  "slots": 48,
+  "secondary": [
+   "0x181e15120",
+   "0x181e15160"
+  ]
+ },
+ {
+  "class": "CQHammerEntityRelayWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e09888",
+  "slots": 45,
+  "secondary": [
+   "0x181e09848",
+   "0x181e099f8"
+  ]
+ },
+ {
+  "class": "CQHammerGeneralOptions",
+  "bases": [
+   "CQBaseEditorOptionsWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0ea28",
+  "slots": 45,
+  "secondary": [
+   "0x181e0eb98"
+  ]
+ },
+ {
+  "class": "CQHammerGlobalModeBar",
+  "bases": [
+   "QToolBar",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0a420",
+  "slots": 45,
+  "secondary": [
+   "0x181e0a3e0"
+  ]
+ },
+ {
+  "class": "CQHammerGlobalTonemapSetting",
+  "bases": [
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0b710",
+  "slots": 45,
+  "secondary": [
+   "0x181e0b6d0"
+  ]
+ },
+ {
+  "class": "CQHammerGlobalViewBar",
+  "bases": [
+   "QToolBar",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0b880",
+  "slots": 45,
+  "secondary": [
+   "0x181e0b9f0"
+  ]
+ },
+ {
+  "class": "CQHammerGotoCoordsDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0ba58",
+  "slots": 50,
+  "secondary": [
+   "0x181e0bbf0"
+  ]
+ },
+ {
+  "class": "CQHammerInstancePathToolbar",
+  "bases": [
+   "QToolBar",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0bd50",
+  "slots": 45,
+  "secondary": [
+   "0x181e0bec0"
+  ]
+ },
+ {
+  "class": "CQHammerMainWnd",
+  "bases": [
+   "CQBaseEditorWnd",
+   "CQMainWindow",
+   "QMainWindow",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0cd98",
+  "slots": 57,
+  "secondary": [
+   "0x181e0cf68"
+  ]
+ },
+ {
+  "class": "CQHammerMapViewPane",
+  "bases": [
+   "CQHammerPane",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0d6f0",
+  "slots": 45,
+  "secondary": [
+   "0x181e0d860"
+  ]
+ },
+ {
+  "class": "CQHammerObjectPropertyDockWidget",
+  "bases": [
+   "CQDockWidgetExtended",
+   "QDockWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0d908",
+  "slots": 46,
+  "secondary": [
+   "0x181e0da80"
+  ]
+ },
+ {
+  "class": "CQHammerObjectPropertyPane",
+  "bases": [
+   "CQHammerPane",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0dac0",
+  "slots": 45,
+  "secondary": [
+   "0x181e0dc30"
+  ]
+ },
+ {
+  "class": "CQHammerObjectPropertyPopup",
+  "bases": [
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e0df68",
+  "slots": 45,
+  "secondary": [
+   "0x181e0e0d8",
+   "0x181e0e118"
+  ]
+ },
+ {
+  "class": "CQHammerObjectPropertyWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0e820",
+  "slots": 45,
+  "secondary": [
+   "0x181e0e990"
+  ]
+ },
+ {
+  "class": "CQHammerOptions",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0ec20",
+  "slots": 50,
+  "secondary": [
+   "0x181e0edb8"
+  ]
+ },
+ {
+  "class": "CQHammerPaneContainer",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e0fed8",
+  "slots": 45,
+  "secondary": [
+   "0x181e0fe98",
+   "0x181e0fe48"
+  ]
+ },
+ {
+  "class": "CQHammerPaneDockWidget",
+  "bases": [
+   "CQDockWidgetExtended",
+   "QDockWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IPaneContainerListener"
+  ],
+  "vtable": "0x181e0fc90",
+  "slots": 46,
+  "secondary": [
+   "0x181e0fc50",
+   "0x181e0fe38"
+  ]
+ },
+ {
+  "class": "CQHammerPerfDockWidget",
+  "bases": [
+   "CQDockWidgetExtended",
+   "QDockWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e10440",
+  "slots": 46,
+  "secondary": [
+   "0x181e10400"
+  ]
+ },
+ {
+  "class": "CQHammerProgressDialog",
+  "bases": [
+   "QProgressDialog",
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181df8338",
+  "slots": 50,
+  "secondary": [
+   "0x181df84d0"
+  ]
+ },
+ {
+  "class": "CQHammerSelectModeBar",
+  "bases": [
+   "QToolBar",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e10b68",
+  "slots": 45,
+  "secondary": [
+   "0x181e10b28"
+  ]
+ },
+ {
+  "class": "CQHammerSplitterFrame",
+  "bases": [
+   "CQSplittableMdiFrame",
+   "QMdiSubWindow",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e10e78",
+  "slots": 47,
+  "secondary": [
+   "0x181e10e38"
+  ]
+ },
+ {
+  "class": "CQHammerStatusBar",
+  "bases": [
+   "QStatusBar",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e11448",
+  "slots": 45,
+  "secondary": [
+   "0x181e11408"
+  ]
+ },
+ {
+  "class": "CQHammerToolsBar",
+  "bases": [
+   "QToolBar",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e12128",
+  "slots": 45,
+  "secondary": [
+   "0x181e120e8"
+  ]
+ },
+ {
+  "class": "CQHammerUndoHistoryDockWidget",
+  "bases": [
+   "CQDockWidgetExtended",
+   "QDockWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e12338",
+  "slots": 46,
+  "secondary": [
+   "0x181e122f8"
+  ]
+ },
+ {
+  "class": "CQHammerWorldPropertyPopup",
+  "bases": [
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e12648",
+  "slots": 45,
+  "secondary": [
+   "0x181e12608",
+   "0x181e125b8"
+  ]
+ },
+ {
+  "class": "CQHighlightDropProxyStyle",
+  "bases": [
+   "QProxyStyle",
+   "QCommonStyle",
+   "QStyle",
+   "QObject"
+  ],
+  "vtable": "0x181e192f8",
+  "slots": 34,
+  "secondary": []
+ },
+ {
+  "class": "CQHotkeyTable",
+  "bases": [
+   "QTableWidget",
+   "QTableView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2ccd8",
+  "slots": 91,
+  "secondary": [
+   "0x181a2cfb8"
+  ]
+ },
+ {
+  "class": "CQInputBindEditor",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a29d88",
+  "slots": 45,
+  "secondary": [
+   "0x181a29ef8"
+  ]
+ },
+ {
+  "class": "CQInputBindManager",
+  "bases": [
+   "QObject",
+   "IToolFrameListener",
+   "IHelpChangeListener"
+  ],
+  "vtable": "0x181a24bc0",
+  "slots": 11,
+  "secondary": [
+   "0x181a24c20",
+   "0x181a24c40"
+  ]
+ },
+ {
+  "class": "CQInputBindMenu",
+  "bases": [
+   "QMenu",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2efa8",
+  "slots": 45,
+  "secondary": [
+   "0x181a2f118"
+  ]
+ },
+ {
+  "class": "CQInputDebugger",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2e970",
+  "slots": 45,
+  "secondary": [
+   "0x181a2eae0"
+  ]
+ },
+ {
+  "class": "CQInputKeyStateVisualizer",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2eb20",
+  "slots": 45,
+  "secondary": [
+   "0x181a2ec90"
+  ]
+ },
+ {
+  "class": "CQLayerRenameDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e24a18",
+  "slots": 50,
+  "secondary": [
+   "0x181e24bb0"
+  ]
+ },
+ {
+  "class": "CQLineEditWithArrowEvents",
+  "bases": [
+   "QLineEdit",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181db79e0",
+  "slots": 45,
+  "secondary": [
+   "0x181db7b50"
+  ]
+ },
+ {
+  "class": "CQLineEditWithFocus",
+  "bases": [
+   "QLineEdit",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a293b8",
+  "slots": 45,
+  "secondary": [
+   "0x181a29528"
+  ]
+ },
+ {
+  "class": "CQLinkableSplitter",
+  "bases": [
+   "QSplitter",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a262d8",
+  "slots": 46,
+  "secondary": [
+   "0x181a26450"
+  ]
+ },
+ {
+  "class": "CQLinkableSplitterHandle",
+  "bases": [
+   "QSplitterHandle",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a26490",
+  "slots": 45,
+  "secondary": [
+   "0x181a26600"
+  ]
+ },
+ {
+  "class": "CQLodBuilderWidget",
+  "bases": [
+   "CQMapBuilderWidget",
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de50f8",
+  "slots": 49,
+  "secondary": [
+   "0x181de50b8"
+  ]
+ },
+ {
+  "class": "CQMainWindow",
+  "bases": [
+   "QMainWindow",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a29188",
+  "slots": 46,
+  "secondary": [
+   "0x181a29300"
+  ]
+ },
+ {
+  "class": "CQMapBuildPresetWidget",
+  "bases": [
+   "CQMapBuilderWidget",
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de57f8",
+  "slots": 49,
+  "secondary": [
+   "0x181de5988"
+  ]
+ },
+ {
+  "class": "CQMapBuilderCmdLineWidget",
+  "bases": [
+   "CQStylizedGroupBoxControllable",
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de4d68",
+  "slots": 45,
+  "secondary": [
+   "0x181de4d28"
+  ]
+ },
+ {
+  "class": "CQMapBuilderConsoleCommandsWidget",
+  "bases": [
+   "CQStylizedGroupBoxControllable",
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de4818",
+  "slots": 45,
+  "secondary": [
+   "0x181de47d8"
+  ]
+ },
+ {
+  "class": "CQMapBuilderWidget",
+  "bases": [
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de5a08",
+  "slots": 49,
+  "secondary": [
+   "0x181de59c8"
+  ]
+ },
+ {
+  "class": "CQMapCheckDlg",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e130b8",
+  "slots": 50,
+  "secondary": [
+   "0x181e13078"
+  ]
+ },
+ {
+  "class": "CQMapChoiceGroupWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e13640",
+  "slots": 45,
+  "secondary": [
+   "0x181e13600",
+   "0x181e135b0"
+  ]
+ },
+ {
+  "class": "CQMapDocObjectMarkupWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IMarkupAttributeEditorListener"
+  ],
+  "vtable": "0x181e154d8",
+  "slots": 45,
+  "secondary": [
+   "0x181e15648",
+   "0x181e154c0"
+  ]
+ },
+ {
+  "class": "CQMapInfoDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e15fa8",
+  "slots": 50,
+  "secondary": [
+   "0x181e15f68"
+  ]
+ },
+ {
+  "class": "CQMapManifestTreeWidget",
+  "bases": [
+   "QTreeWidget",
+   "QTreeView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e16d60",
+  "slots": 93,
+  "secondary": [
+   "0x181e16d20"
+  ]
+ },
+ {
+  "class": "CQMapManifestWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e16b98",
+  "slots": 45,
+  "secondary": [
+   "0x181e16b08",
+   "0x181e16b48"
+  ]
+ },
+ {
+  "class": "CQMapScreenshotDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e170a8",
+  "slots": 50,
+  "secondary": [
+   "0x181e17068"
+  ]
+ },
+ {
+  "class": "CQMapVariableCombo",
+  "bases": [
+   "CQSmartComboBox",
+   "CQComboBoxNoWheelFocusStealing",
+   "QComboBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e17418",
+  "slots": 49,
+  "secondary": [
+   "0x181e175a8"
+  ]
+ },
+ {
+  "class": "CQMapVariableReferenceList",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e17740",
+  "slots": 45,
+  "secondary": [
+   "0x181e17700"
+  ]
+ },
+ {
+  "class": "CQMapVariablesWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e17f18",
+  "slots": 45,
+  "secondary": [
+   "0x181e18088",
+   "0x181e17ec8"
+  ]
+ },
+ {
+  "class": "CQMapView",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IMapViewWindow"
+  ],
+  "vtable": "0x181e18220",
+  "slots": 45,
+  "secondary": [
+   "0x181e18390",
+   "0x181e181d0"
+  ]
+ },
+ {
+  "class": "CQMarkupAttributeEditor",
+  "bases": [
+   "QScrollArea",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4b1a8",
+  "slots": 49,
+  "secondary": [
+   "0x181a4b338"
+  ]
+ },
+ {
+  "class": "CQMarkupAttributeItem",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4b538",
+  "slots": 45,
+  "secondary": [
+   "0x181a4b6a8"
+  ]
+ },
+ {
+  "class": "CQMarkupAttributeItemList",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4b758",
+  "slots": 45,
+  "secondary": [
+   "0x181a4b8c8"
+  ]
+ },
+ {
+  "class": "CQMarkupAttributeWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4aff8",
+  "slots": 45,
+  "secondary": [
+   "0x181a4b168"
+  ]
+ },
+ {
+  "class": "CQMaterialTableItem",
+  "bases": [
+   "QTableWidgetItem"
+  ],
+  "vtable": "0x181e1fe20",
+  "slots": 7,
+  "secondary": []
+ },
+ {
+  "class": "CQMdiArea",
+  "bases": [
+   "QMdiArea",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a25a80",
+  "slots": 49,
+  "secondary": [
+   "0x181a25c10"
+  ]
+ },
+ {
+  "class": "CQMdiWindowsList",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a25c50",
+  "slots": 50,
+  "secondary": [
+   "0x181a25de8"
+  ]
+ },
+ {
+  "class": "CQMenuOperationAction",
+  "bases": [
+   "QAction",
+   "QObject"
+  ],
+  "vtable": "0x181a4b968",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "CQModelAnimCombo",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181a57ae0",
+  "slots": 45,
+  "secondary": [
+   "0x181a57c50",
+   "0x181a57c90"
+  ]
+ },
+ {
+  "class": "CQModelAnimGraph2IdentifierCombo",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181a57cc0",
+  "slots": 45,
+  "secondary": [
+   "0x181a57e30",
+   "0x181a57e70"
+  ]
+ },
+ {
+  "class": "CQModelAttachmentCombo",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181a57eb0",
+  "slots": 45,
+  "secondary": [
+   "0x181a58020",
+   "0x181a58060"
+  ]
+ },
+ {
+  "class": "CQModelBodyGroupCombo",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181a58488",
+  "slots": 45,
+  "secondary": [
+   "0x181a585f8",
+   "0x181a58638"
+  ]
+ },
+ {
+  "class": "CQModelBoneNameCombo",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181a580c0",
+  "slots": 45,
+  "secondary": [
+   "0x181a58230",
+   "0x181a58270"
+  ]
+ },
+ {
+  "class": "CQModelBreakPieceCombo",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181a58ce0",
+  "slots": 45,
+  "secondary": [
+   "0x181a58e50",
+   "0x181a58e90"
+  ]
+ },
+ {
+  "class": "CQModelConfigPopupFrame",
+  "bases": [
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4a0b0",
+  "slots": 45,
+  "secondary": [
+   "0x181a4a220"
+  ]
+ },
+ {
+  "class": "CQModelConfigWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a49f00",
+  "slots": 45,
+  "secondary": [
+   "0x181a4a070"
+  ]
+ },
+ {
+  "class": "CQModelHitboxSetCombo",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181a58b00",
+  "slots": 45,
+  "secondary": [
+   "0x181a58c70",
+   "0x181a58cb0"
+  ]
+ },
+ {
+  "class": "CQModelMaterialGroupCombo",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181a582a0",
+  "slots": 45,
+  "secondary": [
+   "0x181a58410",
+   "0x181a58450"
+  ]
+ },
+ {
+  "class": "CQMultiSelectWidget",
+  "bases": [
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a286c8",
+  "slots": 45,
+  "secondary": [
+   "0x181a28838"
+  ]
+ },
+ {
+  "class": "CQNavBuilderWidget",
+  "bases": [
+   "CQMapBuilderWidget",
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de4b98",
+  "slots": 49,
+  "secondary": [
+   "0x181de4b58"
+  ]
+ },
+ {
+  "class": "CQNoDeleteWidgetAction",
+  "bases": [
+   "QWidgetAction",
+   "QAction",
+   "QObject"
+  ],
+  "vtable": "0x181a2f158",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "CQNodeTypeItemModel",
+  "bases": [
+   "QStandardItemModel",
+   "QAbstractItemModel",
+   "QObject"
+  ],
+  "vtable": "0x1816deaa0",
+  "slots": 45,
+  "secondary": []
+ },
+ {
+  "class": "CQNodeTypeSortFilterProxyModel",
+  "bases": [
+   "QSortFilterProxyModel",
+   "QAbstractProxyModel",
+   "QAbstractItemModel",
+   "QObject"
+  ],
+  "vtable": "0x1816dec10",
+  "slots": 53,
+  "secondary": []
+ },
+ {
+  "class": "CQNoisePreviewWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e28670",
+  "slots": 45,
+  "secondary": [
+   "0x181e28630"
+  ]
+ },
+ {
+  "class": "CQOutliner",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e18bd8",
+  "slots": 45,
+  "secondary": [
+   "0x181e18b50"
+  ]
+ },
+ {
+  "class": "CQOutlinerDockWidget",
+  "bases": [
+   "CQDockWidgetExtended",
+   "QDockWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e19480",
+  "slots": 46,
+  "secondary": [
+   "0x181e19440"
+  ]
+ },
+ {
+  "class": "CQOutlinerItem",
+  "bases": [
+   "QStandardItem"
+  ],
+  "vtable": "0x181e18b90",
+  "slots": 8,
+  "secondary": []
+ },
+ {
+  "class": "CQOutlinerSortFilterProxyModel",
+  "bases": [
+   "QSortFilterProxyModel",
+   "QAbstractProxyModel",
+   "QAbstractItemModel",
+   "QObject"
+  ],
+  "vtable": "0x181e18d48",
+  "slots": 53,
+  "secondary": []
+ },
+ {
+  "class": "CQPaintToolUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e282b0",
+  "slots": 45,
+  "secondary": [
+   "0x181e285f0"
+  ]
+ },
+ {
+  "class": "CQParticleConfigCombo",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181a51740",
+  "slots": 45,
+  "secondary": [
+   "0x181a518b0",
+   "0x181a518f0"
+  ]
+ },
+ {
+  "class": "CQPasteSpecialDlgUI",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e199b0",
+  "slots": 50,
+  "secondary": [
+   "0x181e19970"
+  ]
+ },
+ {
+  "class": "CQPhysicsBuilderWidget",
+  "bases": [
+   "CQMapBuilderWidget",
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de5288",
+  "slots": 49,
+  "secondary": [
+   "0x181de5418"
+  ]
+ },
+ {
+  "class": "CQPixelSeparator",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2b978",
+  "slots": 45,
+  "secondary": [
+   "0x181a2bae8"
+  ]
+ },
+ {
+  "class": "CQPopUpScroller",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a31678",
+  "slots": 45,
+  "secondary": [
+   "0x181a317e8"
+  ]
+ },
+ {
+  "class": "CQProblemsReportWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IMapCheckProgressListener"
+  ],
+  "vtable": "0x181de3ee0",
+  "slots": 45,
+  "secondary": [
+   "0x181de3ea0",
+   "0x181de3e90"
+  ]
+ },
+ {
+  "class": "CQPropertyWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a30258",
+  "slots": 95,
+  "secondary": [
+   "0x181a30558"
+  ]
+ },
+ {
+  "class": "CQPulseParameterMapWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e14cc0",
+  "slots": 45,
+  "secondary": [
+   "0x181e14e30"
+  ]
+ },
+ {
+  "class": "CQPulseSingleParameterCommandWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e14f58",
+  "slots": 45,
+  "secondary": [
+   "0x181e150c8"
+  ]
+ },
+ {
+  "class": "CQPulseSingleParameterCommandWidgetFactory",
+  "bases": [
+   "IPropertyCustomCommandFactory"
+  ],
+  "vtable": "0x181e14e70",
+  "slots": 2,
+  "secondary": []
+ },
+ {
+  "class": "CQRadialWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e19b90",
+  "slots": 45,
+  "secondary": [
+   "0x181e19b50"
+  ]
+ },
+ {
+  "class": "CQRemapVertexDataDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1a308",
+  "slots": 50,
+  "secondary": [
+   "0x181e1a2c8"
+  ]
+ },
+ {
+  "class": "CQResizingPixmapWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181db8638",
+  "slots": 45,
+  "secondary": [
+   "0x181db87a8"
+  ]
+ },
+ {
+  "class": "CQRichItemListPickerDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181db8070",
+  "slots": 50,
+  "secondary": [
+   "0x181db8208"
+  ]
+ },
+ {
+  "class": "CQRichItemListPickerWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181db7ec0",
+  "slots": 45,
+  "secondary": [
+   "0x181db8030"
+  ]
+ },
+ {
+  "class": "CQSavedCameraDockWidget",
+  "bases": [
+   "CQDockWidgetExtended",
+   "QDockWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1a510",
+  "slots": 46,
+  "secondary": [
+   "0x181e1a4d0"
+  ]
+ },
+ {
+  "class": "CQSavedCameraPanel",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1af90",
+  "slots": 45,
+  "secondary": [
+   "0x181e1b100"
+  ]
+ },
+ {
+  "class": "CQSavedCameraTreeWidget",
+  "bases": [
+   "QTreeWidget",
+   "QTreeView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1ac60",
+  "slots": 93,
+  "secondary": [
+   "0x181e1af50"
+  ]
+ },
+ {
+  "class": "CQScreenCaptureOverlay",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a340a8",
+  "slots": 45,
+  "secondary": [
+   "0x181a34218"
+  ]
+ },
+ {
+  "class": "CQScrollableWidgetList",
+  "bases": [
+   "QScrollArea",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a37748",
+  "slots": 49,
+  "secondary": [
+   "0x181a378d8"
+  ]
+ },
+ {
+  "class": "CQSearchReplaceDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1b2b0",
+  "slots": 51,
+  "secondary": [
+   "0x181e1b450"
+  ]
+ },
+ {
+  "class": "CQSelectMeshPropertyDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e207a8",
+  "slots": 50,
+  "secondary": [
+   "0x181e20768"
+  ]
+ },
+ {
+  "class": "CQSelectionListItemDelegate",
+  "bases": [
+   "QStyledItemDelegate",
+   "QAbstractItemDelegate",
+   "QObject"
+  ],
+  "vtable": "0x181db82a8",
+  "slots": 23,
+  "secondary": []
+ },
+ {
+  "class": "CQSelectionSetCreateDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1b530",
+  "slots": 50,
+  "secondary": [
+   "0x181e1b6c8"
+  ]
+ },
+ {
+  "class": "CQSelectionSetEditor",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e1b860",
+  "slots": 45,
+  "secondary": [
+   "0x181e1b820",
+   "0x181e1b7d0"
+  ]
+ },
+ {
+  "class": "CQSelectionSetEditorDockWidget",
+  "bases": [
+   "CQDockWidgetExtended",
+   "QDockWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e0cfa8",
+  "slots": 46,
+  "secondary": [
+   "0x181e0d120"
+  ]
+ },
+ {
+  "class": "CQSelectionSetTreeItem",
+  "bases": [
+   "QTreeWidgetItem"
+  ],
+  "vtable": "0x181e1c2a0",
+  "slots": 7,
+  "secondary": []
+ },
+ {
+  "class": "CQSelectionSetTreeWidget",
+  "bases": [
+   "QTreeWidget",
+   "QTreeView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1c320",
+  "slots": 93,
+  "secondary": [
+   "0x181e1c2e0"
+  ]
+ },
+ {
+  "class": "CQSessionCycleWidget",
+  "bases": [
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget"
+  ],
+  "vtable": "0x181a45520",
+  "slots": 45,
+  "secondary": [
+   "0x181a45690",
+   "0x181a456d0"
+  ]
+ },
+ {
+  "class": "CQSessionOptionsMenuObject",
+  "bases": [
+   "CQVirtualSlot",
+   "QObject"
+  ],
+  "vtable": "0x181df8688",
+  "slots": 15,
+  "secondary": []
+ },
+ {
+  "class": "CQSharedToolsMenu",
+  "bases": [
+   "QMenu",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4e2f0",
+  "slots": 45,
+  "secondary": [
+   "0x181a4e460"
+  ]
+ },
+ {
+  "class": "CQSimpleDraggableWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e21938",
+  "slots": 46,
+  "secondary": [
+   "0x181e21ab0"
+  ]
+ },
+ {
+  "class": "CQSimpleProgressDialog",
+  "bases": [
+   "CQHammerProgressDialog",
+   "QProgressDialog",
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IMapDocProgressListner"
+  ],
+  "vtable": "0x181df81a0",
+  "slots": 50,
+  "secondary": [
+   "0x181df8140",
+   "0x181df8180"
+  ]
+ },
+ {
+  "class": "CQSlider",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2c6b8",
+  "slots": 79,
+  "secondary": [
+   "0x181a2c938"
+  ]
+ },
+ {
+  "class": "CQSliderInt",
+  "bases": [
+   "CQSlider",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2c978",
+  "slots": 79,
+  "secondary": [
+   "0x181a2cbf8"
+  ]
+ },
+ {
+  "class": "CQSliderLineEditFloat",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a29568",
+  "slots": 45,
+  "secondary": [
+   "0x181a296d8"
+  ]
+ },
+ {
+  "class": "CQSmartComboBox",
+  "bases": [
+   "CQComboBoxNoWheelFocusStealing",
+   "QComboBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a252e0",
+  "slots": 49,
+  "secondary": [
+   "0x181a25470"
+  ]
+ },
+ {
+  "class": "CQSmartComboBoxSortFilterProxyModel",
+  "bases": [
+   "QSortFilterProxyModel",
+   "QAbstractProxyModel",
+   "QAbstractItemModel",
+   "QObject"
+  ],
+  "vtable": "0x181a254b0",
+  "slots": 53,
+  "secondary": []
+ },
+ {
+  "class": "CQSmartLineEdit",
+  "bases": [
+   "QLineEdit",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2e0f0",
+  "slots": 45,
+  "secondary": [
+   "0x181a2e260"
+  ]
+ },
+ {
+  "class": "CQSoundPickerDialog",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4f730",
+  "slots": 47,
+  "secondary": [
+   "0x181a4f8b0"
+  ]
+ },
+ {
+  "class": "CQSpinBox",
+  "bases": [
+   "CQPropertyWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2a8b8",
+  "slots": 108,
+  "secondary": [
+   "0x181a2ac20"
+  ]
+ },
+ {
+  "class": "CQSpinBoxDouble",
+  "bases": [
+   "CQSpinBox",
+   "CQPropertyWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2ac60",
+  "slots": 111,
+  "secondary": [
+   "0x181a2afe0"
+  ]
+ },
+ {
+  "class": "CQSplittableMdiFrame",
+  "bases": [
+   "QMdiSubWindow",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a26640",
+  "slots": 47,
+  "secondary": [
+   "0x181a267c0"
+  ]
+ },
+ {
+  "class": "CQSplitter",
+  "bases": [
+   "QSplitter",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2bb28",
+  "slots": 46,
+  "secondary": [
+   "0x181a2bca0"
+  ]
+ },
+ {
+  "class": "CQSplitterHandle",
+  "bases": [
+   "QSplitterHandle",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2bce0",
+  "slots": 45,
+  "secondary": [
+   "0x181a2be50"
+  ]
+ },
+ {
+  "class": "CQSprayedAssetElementPreviewWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e21618",
+  "slots": 45,
+  "secondary": [
+   "0x181e215d8"
+  ]
+ },
+ {
+  "class": "CQSprayedAssetElementUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IAssetSelectionListener"
+  ],
+  "vtable": "0x181e21418",
+  "slots": 45,
+  "secondary": [
+   "0x181e21588",
+   "0x181e215c8"
+  ]
+ },
+ {
+  "class": "CQSprayedAssetPreviewUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolFrameListener"
+  ],
+  "vtable": "0x181e20ee8",
+  "slots": 45,
+  "secondary": [
+   "0x181e213b8",
+   "0x181e213f8"
+  ]
+ },
+ {
+  "class": "CQSprayedAssetsListUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e21058",
+  "slots": 45,
+  "secondary": [
+   "0x181e211c8"
+  ]
+ },
+ {
+  "class": "CQStatusDataCheckBox",
+  "bases": [
+   "QCheckBox",
+   "QAbstractButton",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4dc80",
+  "slots": 48,
+  "secondary": [
+   "0x181a4de08"
+  ]
+ },
+ {
+  "class": "CQStatusWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a245a0",
+  "slots": 45,
+  "secondary": [
+   "0x181a24710"
+  ]
+ },
+ {
+  "class": "CQSteamAudioBuilderWidget",
+  "bases": [
+   "CQMapBuilderWidget",
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de4090",
+  "slots": 49,
+  "secondary": [
+   "0x181de4050"
+  ]
+ },
+ {
+  "class": "CQStringInputDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a26c80",
+  "slots": 50,
+  "secondary": [
+   "0x181a26e18"
+  ]
+ },
+ {
+  "class": "CQStylizedGroupBox",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a23870",
+  "slots": 45,
+  "secondary": [
+   "0x181a239e0"
+  ]
+ },
+ {
+  "class": "CQStylizedGroupBoxControllable",
+  "bases": [
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a23f60",
+  "slots": 45,
+  "secondary": [
+   "0x181a240d0"
+  ]
+ },
+ {
+  "class": "CQSurfacePropPicker",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181a58668",
+  "slots": 45,
+  "secondary": [
+   "0x181a587d8",
+   "0x181a58818"
+  ]
+ },
+ {
+  "class": "CQSyncFileDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a4d330",
+  "slots": 50,
+  "secondary": [
+   "0x181a4d4c8"
+  ]
+ },
+ {
+  "class": "CQTableWidgetCustomRoleNumericSort",
+  "bases": [
+   "QTableWidgetItem"
+  ],
+  "vtable": "0x181e153b0",
+  "slots": 7,
+  "secondary": []
+ },
+ {
+  "class": "CQTableWidgetItemSortNumeric",
+  "bases": [
+   "QTableWidgetItem"
+  ],
+  "vtable": "0x181e14f18",
+  "slots": 7,
+  "secondary": []
+ },
+ {
+  "class": "CQTableWidgetItem_SeverityEnum",
+  "bases": [
+   "QTableWidgetItem"
+  ],
+  "vtable": "0x181e13010",
+  "slots": 7,
+  "secondary": []
+ },
+ {
+  "class": "CQTerrainElementCreateDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e2b7c0",
+  "slots": 50,
+  "secondary": [
+   "0x181e2b780"
+  ]
+ },
+ {
+  "class": "CQTerrainGraphEditorPane",
+  "bases": [
+   "CQHammerPane",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1cd00",
+  "slots": 45,
+  "secondary": [
+   "0x181e1cea0"
+  ]
+ },
+ {
+  "class": "CQTerrainGraphEditorPopup",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1cf20",
+  "slots": 45,
+  "secondary": [
+   "0x181e1cee0"
+  ]
+ },
+ {
+  "class": "CQTerrainGraphEditorView",
+  "bases": [
+   "CGraphEditorView",
+   "CGraphEditorBaseView",
+   "QGraphicsView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e1d380",
+  "slots": 52,
+  "secondary": [
+   "0x181e1d340",
+   "0x181e1d2f0"
+  ]
+ },
+ {
+  "class": "CQTerrainGraphEditorWidget",
+  "bases": [
+   "CGraphEditorWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e1d150",
+  "slots": 45,
+  "secondary": [
+   "0x181e1d110",
+   "0x181e1d0c0"
+  ]
+ },
+ {
+  "class": "CQTestTerrainItemWidget",
+  "bases": [
+   "CQMapBuilderWidget",
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de4648",
+  "slots": 49,
+  "secondary": [
+   "0x181de4608"
+  ]
+ },
+ {
+  "class": "CQTextureParametersWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1e490",
+  "slots": 45,
+  "secondary": [
+   "0x181e1e450"
+  ]
+ },
+ {
+  "class": "CQTexturePreviewWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1e8a8",
+  "slots": 45,
+  "secondary": [
+   "0x181e1ea18"
+  ]
+ },
+ {
+  "class": "CQTextureReplaceWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1ecf0",
+  "slots": 45,
+  "secondary": [
+   "0x181e1ecb0"
+  ]
+ },
+ {
+  "class": "CQTextureScalePopup",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1e2b8",
+  "slots": 50,
+  "secondary": [
+   "0x181e1e218"
+  ]
+ },
+ {
+  "class": "CQTileSetMaterialsWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget",
+   "IAssetSelectionListener"
+  ],
+  "vtable": "0x181e1fc70",
+  "slots": 45,
+  "secondary": [
+   "0x181e1fde0",
+   "0x181e1fc10",
+   "0x181e1fc60"
+  ]
+ },
+ {
+  "class": "CQTileSetPropertyItem",
+  "bases": [
+   "QListWidgetItem"
+  ],
+  "vtable": "0x181e20718",
+  "slots": 8,
+  "secondary": []
+ },
+ {
+  "class": "CQTileSetPropertyWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e204e8",
+  "slots": 45,
+  "secondary": [
+   "0x181e20658",
+   "0x181e20698"
+  ]
+ },
+ {
+  "class": "CQTonemappingControlsWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a28d60",
+  "slots": 45,
+  "secondary": [
+   "0x181a28ed0"
+  ]
+ },
+ {
+  "class": "CQToolBevelUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e21dd0",
+  "slots": 45,
+  "secondary": [
+   "0x181e21f40"
+  ]
+ },
+ {
+  "class": "CQToolBlockUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e22008",
+  "slots": 45,
+  "secondary": [
+   "0x181e22178"
+  ]
+ },
+ {
+  "class": "CQToolBridgeUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e223b0",
+  "slots": 45,
+  "secondary": [
+   "0x181e22520"
+  ]
+ },
+ {
+  "class": "CQToolClipperUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e22580",
+  "slots": 45,
+  "secondary": [
+   "0x181e226f0"
+  ]
+ },
+ {
+  "class": "CQToolDotaTileEditorUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e24bf8",
+  "slots": 45,
+  "secondary": [
+   "0x181e24d68"
+  ]
+ },
+ {
+  "class": "CQToolEdgeArcUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e24f28",
+  "slots": 45,
+  "secondary": [
+   "0x181e24ee8"
+  ]
+ },
+ {
+  "class": "CQToolEdgeCutUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e25368",
+  "slots": 45,
+  "secondary": [
+   "0x181e254d8"
+  ]
+ },
+ {
+  "class": "CQToolEdgeSelectionUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e25af0",
+  "slots": 45,
+  "secondary": [
+   "0x181e25ab0"
+  ]
+ },
+ {
+  "class": "CQToolEntityUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e25d70",
+  "slots": 45,
+  "secondary": [
+   "0x181e25d30"
+  ]
+ },
+ {
+  "class": "CQToolFaceBevelUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e26098",
+  "slots": 45,
+  "secondary": [
+   "0x181e26208"
+  ]
+ },
+ {
+  "class": "CQToolFaceSelectionUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e26a98",
+  "slots": 45,
+  "secondary": [
+   "0x181e26a58"
+  ]
+ },
+ {
+  "class": "CQToolFastTexturePopup",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e274e8",
+  "slots": 45,
+  "secondary": [
+   "0x181e274a8"
+  ]
+ },
+ {
+  "class": "CQToolMeshDisplacementUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e22f68",
+  "slots": 45,
+  "secondary": [
+   "0x181e22f28"
+  ]
+ },
+ {
+  "class": "CQToolMeshProjectionUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e27aa0",
+  "slots": 45,
+  "secondary": [
+   "0x181e27a60"
+  ]
+ },
+ {
+  "class": "CQToolNavMeshPolyclipUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e28140",
+  "slots": 45,
+  "secondary": [
+   "0x181e28100"
+  ]
+ },
+ {
+  "class": "CQToolPaintingUI_Alpha",
+  "bases": [
+   "CQBaseMaterialPaintParameters",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e29190",
+  "slots": 49,
+  "secondary": [
+   "0x181e29150"
+  ]
+ },
+ {
+  "class": "CQToolPaintingUI_Color",
+  "bases": [
+   "CQBaseMaterialPaintParameters",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e29530",
+  "slots": 49,
+  "secondary": [
+   "0x181e294f0"
+  ]
+ },
+ {
+  "class": "CQToolPaintingUI_DetailDensity",
+  "bases": [
+   "CQToolPaintingUI_Value",
+   "CQBaseMaterialPaintParameters",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e29360",
+  "slots": 49,
+  "secondary": [
+   "0x181e29320"
+  ]
+ },
+ {
+  "class": "CQToolPaintingUI_Heightoffset",
+  "bases": [
+   "CQBaseMaterialPaintParameters",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e29758",
+  "slots": 49,
+  "secondary": [
+   "0x181e29718"
+  ]
+ },
+ {
+  "class": "CQToolPaintingUI_Multiblend",
+  "bases": [
+   "CQBaseMaterialPaintParameters",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e29a40",
+  "slots": 49,
+  "secondary": [
+   "0x181e29a00"
+  ]
+ },
+ {
+  "class": "CQToolPaintingUI_Value",
+  "bases": [
+   "CQBaseMaterialPaintParameters",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e28fc0",
+  "slots": 49,
+  "secondary": [
+   "0x181e28f80"
+  ]
+ },
+ {
+  "class": "CQToolPathUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e29cc0",
+  "slots": 45,
+  "secondary": [
+   "0x181e29c80"
+  ]
+ },
+ {
+  "class": "CQToolPhysicsUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e2a0c0",
+  "slots": 45,
+  "secondary": [
+   "0x181e2a080"
+  ]
+ },
+ {
+  "class": "CQToolPropertyBar",
+  "bases": [
+   "CQDockWidgetExtended",
+   "QDockWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e2a240",
+  "slots": 46,
+  "secondary": [
+   "0x181e2a3b8"
+  ]
+ },
+ {
+  "class": "CQToolSceneSettingsPopup",
+  "bases": [
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a42160",
+  "slots": 45,
+  "secondary": [
+   "0x181a422d0"
+  ]
+ },
+ {
+  "class": "CQToolSceneWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindableCameraScene",
+   "IToolSceneWindow",
+   "IBindTarget"
+  ],
+  "vtable": "0x181a3fbc0",
+  "slots": 55,
+  "secondary": [
+   "0x181a3fd80",
+   "0x181a3fdc0",
+   "0x181a3fe58",
+   "0x181a3fe78"
+  ]
+ },
+ {
+  "class": "CQToolSceneWidgetAutoUpdate",
+  "bases": [
+   "CQToolSceneWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindableCameraScene",
+   "IToolSceneWindow",
+   "IBindTarget",
+   "IToolFrameListener"
+  ],
+  "vtable": "0x181a3fec8",
+  "slots": 57,
+  "secondary": [
+   "0x181a40098",
+   "0x181a400d8",
+   "0x181a40170",
+   "0x181a40190",
+   "0x181a401e0"
+  ]
+ },
+ {
+  "class": "CQToolSceneWidgetButton",
+  "bases": [
+   "CQToolSceneWidgetAutoUpdate",
+   "CQToolSceneWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IBindableCameraScene",
+   "IToolSceneWindow",
+   "IBindTarget",
+   "IToolFrameListener"
+  ],
+  "vtable": "0x181a40250",
+  "slots": 57,
+  "secondary": [
+   "0x181a40420",
+   "0x181a40460",
+   "0x181a404f8",
+   "0x181a40518",
+   "0x181a40568"
+  ]
+ },
+ {
+  "class": "CQToolSelectionUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e2aa58",
+  "slots": 45,
+  "secondary": [
+   "0x181e2abc8"
+  ]
+ },
+ {
+  "class": "CQToolStaticOverlayUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e2b430",
+  "slots": 45,
+  "secondary": [
+   "0x181e2b5a0"
+  ]
+ },
+ {
+  "class": "CQToolTerrainUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e2b998",
+  "slots": 45,
+  "secondary": [
+   "0x181e2b958"
+  ]
+ },
+ {
+  "class": "CQToolTextureProjectionUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e2be18",
+  "slots": 45,
+  "secondary": [
+   "0x181e2bf88"
+  ]
+ },
+ {
+  "class": "CQToolThickenUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e2c158",
+  "slots": 45,
+  "secondary": [
+   "0x181e2c118"
+  ]
+ },
+ {
+  "class": "CQToolTransformUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e2c408",
+  "slots": 45,
+  "secondary": [
+   "0x181e2c578"
+  ]
+ },
+ {
+  "class": "CQToolVertexSelectionUI",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e2c5c8",
+  "slots": 45,
+  "secondary": [
+   "0x181e2c738"
+  ]
+ },
+ {
+  "class": "CQToolWorkplaneUI",
+  "bases": [
+   "QGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e2cbc0",
+  "slots": 45,
+  "secondary": [
+   "0x181e2cd30"
+  ]
+ },
+ {
+  "class": "CQTreeWidgetWithArrowEvents",
+  "bases": [
+   "QTreeWidget",
+   "QTreeView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181db7b90",
+  "slots": 93,
+  "secondary": [
+   "0x181db7e80"
+  ]
+ },
+ {
+  "class": "CQTreeWidgetWithHover",
+  "bases": [
+   "QTreeWidget",
+   "QTreeView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a345b8",
+  "slots": 94,
+  "secondary": [
+   "0x181a348b0"
+  ]
+ },
+ {
+  "class": "CQUVWidget",
+  "bases": [
+   "CQ2DCanvas",
+   "QOpenGLWidget",
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "C2DCanvasBase",
+   "I2DCanvas",
+   "IBindTarget"
+  ],
+  "vtable": "0x181e272e8",
+  "slots": 49,
+  "secondary": [
+   "0x181e272a8",
+   "0x181e27248",
+   "0x181e271f8"
+  ]
+ },
+ {
+  "class": "CQUndoHistoryWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IUndoListener"
+  ],
+  "vtable": "0x181a29ff0",
+  "slots": 45,
+  "secondary": [
+   "0x181a2a160",
+   "0x181a2a1a0"
+  ]
+ },
+ {
+  "class": "CQUndoListWidget",
+  "bases": [
+   "QTableWidget",
+   "QTableView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2a1b0",
+  "slots": 91,
+  "secondary": [
+   "0x181a2a490"
+  ]
+ },
+ {
+  "class": "CQVDataChoicePicker",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice",
+   "IToolsResourceListener"
+  ],
+  "vtable": "0x181a4c5a8",
+  "slots": 45,
+  "secondary": [
+   "0x181a4c718",
+   "0x181a4c758"
+  ]
+ },
+ {
+  "class": "CQVector3Editor",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e2bc50",
+  "slots": 45,
+  "secondary": [
+   "0x181e2bdc0"
+  ]
+ },
+ {
+  "class": "CQVisBuilderWidget",
+  "bases": [
+   "CQMapBuilderWidget",
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de4f28",
+  "slots": 49,
+  "secondary": [
+   "0x181de4ee8"
+  ]
+ },
+ {
+  "class": "CQWidgetDebugHighlight",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a33708",
+  "slots": 45,
+  "secondary": [
+   "0x181a33878"
+  ]
+ },
+ {
+  "class": "CQWidgetDebugger",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a338f8",
+  "slots": 45,
+  "secondary": [
+   "0x181a33a68"
+  ]
+ },
+ {
+  "class": "CQWidgetDebuggerTreeItem",
+  "bases": [
+   "QTreeWidgetItem"
+  ],
+  "vtable": "0x181a338b8",
+  "slots": 7,
+  "secondary": []
+ },
+ {
+  "class": "CQWorldRendererBuilderWidget",
+  "bases": [
+   "CQMapBuilderWidget",
+   "CQStylizedGroupBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181de5628",
+  "slots": 49,
+  "secondary": [
+   "0x181de57b8"
+  ]
+ },
+ {
+  "class": "CQtImageCache",
+  "bases": [
+   "IQtImageCache"
+  ],
+  "vtable": "0x181a28030",
+  "slots": 6,
+  "secondary": []
+ },
+ {
+  "class": "QAction",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181a2a610",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "QActionGroup",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181a2a670",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "QButtonGroup",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181a28b38",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "QCheckBox",
+  "bases": [
+   "QAbstractButton",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a28180",
+  "slots": 48,
+  "secondary": [
+   "0x181a28308"
+  ]
+ },
+ {
+  "class": "QChooseMapVariableDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e06ab0",
+  "slots": 50,
+  "secondary": [
+   "0x181e06c48"
+  ]
+ },
+ {
+  "class": "QColorDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2c168",
+  "slots": 50,
+  "secondary": [
+   "0x181a2c300"
+  ]
+ },
+ {
+  "class": "QComboBox",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a350a8",
+  "slots": 47,
+  "secondary": [
+   "0x181a35228"
+  ]
+ },
+ {
+  "class": "QCompleter",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181a250b0",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "QDialogButtonBox",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a31fe8",
+  "slots": 45,
+  "secondary": [
+   "0x181a32158"
+  ]
+ },
+ {
+  "class": "QDockWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a35888",
+  "slots": 45,
+  "secondary": [
+   "0x181a359f8"
+  ]
+ },
+ {
+  "class": "QDoubleSpinBox",
+  "bases": [
+   "QAbstractSpinBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e12858",
+  "slots": 52,
+  "secondary": [
+   "0x181e12818"
+  ]
+ },
+ {
+  "class": "QDoubleValidator",
+  "bases": [
+   "QValidator",
+   "QObject"
+  ],
+  "vtable": "0x181a29340",
+  "slots": 14,
+  "secondary": []
+ },
+ {
+  "class": "QDrag",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181a2c108",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "QFileSystemWatcher",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181a368f8",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "QFormLayout",
+  "bases": [
+   "QLayout",
+   "QObject",
+   "QLayoutItem"
+  ],
+  "vtable": "0x181a56aa8",
+  "slots": 16,
+  "secondary": [
+   "0x181a56b30"
+  ]
+ },
+ {
+  "class": "QFrame",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a236c0",
+  "slots": 45,
+  "secondary": [
+   "0x181a23830"
+  ]
+ },
+ {
+  "class": "QGridLayout",
+  "bases": [
+   "QLayout",
+   "QObject",
+   "QLayoutItem"
+  ],
+  "vtable": "0x181a28070",
+  "slots": 16,
+  "secondary": [
+   "0x181a280f8"
+  ]
+ },
+ {
+  "class": "QGroupBox",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a23c00",
+  "slots": 45,
+  "secondary": [
+   "0x181a23d70"
+  ]
+ },
+ {
+  "class": "QHBoxLayout",
+  "bases": [
+   "QBoxLayout",
+   "QLayout",
+   "QObject",
+   "QLayoutItem"
+  ],
+  "vtable": "0x1816dc700",
+  "slots": 16,
+  "secondary": [
+   "0x1816dc788"
+  ]
+ },
+ {
+  "class": "QHeaderView",
+  "bases": [
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a36078",
+  "slots": 89,
+  "secondary": [
+   "0x181a36358"
+  ]
+ },
+ {
+  "class": "QImage",
+  "bases": [
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2e2d0",
+  "slots": 7,
+  "secondary": []
+ },
+ {
+  "class": "QIntValidator",
+  "bases": [
+   "QValidator",
+   "QObject"
+  ],
+  "vtable": "0x181a2e078",
+  "slots": 14,
+  "secondary": []
+ },
+ {
+  "class": "QItemSelectionModel",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181e18f58",
+  "slots": 17,
+  "secondary": []
+ },
+ {
+  "class": "QLabel",
+  "bases": [
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x1816dc920",
+  "slots": 45,
+  "secondary": [
+   "0x1816dca90"
+  ]
+ },
+ {
+  "class": "QLineEdit",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x1816de280",
+  "slots": 45,
+  "secondary": [
+   "0x1816de3f0"
+  ]
+ },
+ {
+  "class": "QListView",
+  "bases": [
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e15c68",
+  "slots": 87,
+  "secondary": [
+   "0x181e15f28"
+  ]
+ },
+ {
+  "class": "QListWidget",
+  "bases": [
+   "QListView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2e650",
+  "slots": 91,
+  "secondary": [
+   "0x181a2e930"
+  ]
+ },
+ {
+  "class": "QListWidgetItem",
+  "bases": [],
+  "vtable": "0x181e0ebd8",
+  "slots": 8,
+  "secondary": []
+ },
+ {
+  "class": "QMainWindow",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a36710",
+  "slots": 46,
+  "secondary": [
+   "0x181a36888"
+  ]
+ },
+ {
+  "class": "QMenu",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a23db0",
+  "slots": 45,
+  "secondary": [
+   "0x181a23f20"
+  ]
+ },
+ {
+  "class": "QMenuBar",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a28fd8",
+  "slots": 45,
+  "secondary": [
+   "0x181a29148"
+  ]
+ },
+ {
+  "class": "QMimeData",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x1816dd768",
+  "slots": 14,
+  "secondary": []
+ },
+ {
+  "class": "QOutlinerTreeView",
+  "bases": [
+   "QTreeView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e18fe8",
+  "slots": 89,
+  "secondary": [
+   "0x181e192b8"
+  ]
+ },
+ {
+  "class": "QPixmap",
+  "bases": [
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a2c0c8",
+  "slots": 7,
+  "secondary": []
+ },
+ {
+  "class": "QProgressBar",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a35520",
+  "slots": 46,
+  "secondary": [
+   "0x181a35698"
+  ]
+ },
+ {
+  "class": "QProgressDialog",
+  "bases": [
+   "QDialog",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e38f90",
+  "slots": 50,
+  "secondary": [
+   "0x181e38f50"
+  ]
+ },
+ {
+  "class": "QPushButton",
+  "bases": [
+   "QAbstractButton",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a23a38",
+  "slots": 48,
+  "secondary": [
+   "0x181a23bc0"
+  ]
+ },
+ {
+  "class": "QRadioButton",
+  "bases": [
+   "QAbstractButton",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a28b98",
+  "slots": 48,
+  "secondary": [
+   "0x181a28d20"
+  ]
+ },
+ {
+  "class": "QRegularExpressionValidator",
+  "bases": [
+   "QValidator",
+   "QObject"
+  ],
+  "vtable": "0x181a31f78",
+  "slots": 13,
+  "secondary": []
+ },
+ {
+  "class": "QRubberBand",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x1816dc550",
+  "slots": 45,
+  "secondary": [
+   "0x1816dc6c0"
+  ]
+ },
+ {
+  "class": "QScrollArea",
+  "bases": [
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a28348",
+  "slots": 49,
+  "secondary": [
+   "0x181a284d8"
+  ]
+ },
+ {
+  "class": "QScrollBar",
+  "bases": [
+   "QAbstractSlider",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a35ad8",
+  "slots": 46,
+  "secondary": [
+   "0x181a35c50"
+  ]
+ },
+ {
+  "class": "QSlider",
+  "bases": [
+   "QAbstractSlider",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a28980",
+  "slots": 46,
+  "secondary": [
+   "0x181a28af8"
+  ]
+ },
+ {
+  "class": "QSliderNoMouseWheel",
+  "bases": [
+   "QSlider",
+   "QAbstractSlider",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181e1e640",
+  "slots": 46,
+  "secondary": [
+   "0x181e1e600"
+  ]
+ },
+ {
+  "class": "QSortFilterProxyModel",
+  "bases": [
+   "QAbstractProxyModel",
+   "QAbstractItemModel",
+   "QObject"
+  ],
+  "vtable": "0x181a29768",
+  "slots": 53,
+  "secondary": []
+ },
+ {
+  "class": "QSpacerItem",
+  "bases": [
+   "QLayoutItem"
+  ],
+  "vtable": "0x181a54bb0",
+  "slots": 16,
+  "secondary": []
+ },
+ {
+  "class": "QSpinBox",
+  "bases": [
+   "QAbstractSpinBox",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a26a98",
+  "slots": 52,
+  "secondary": [
+   "0x181a26c40"
+  ]
+ },
+ {
+  "class": "QSplitter",
+  "bases": [
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x1816dcad0",
+  "slots": 46,
+  "secondary": [
+   "0x1816dcc48"
+  ]
+ },
+ {
+  "class": "QStackedLayout",
+  "bases": [
+   "QLayout",
+   "QObject",
+   "QLayoutItem"
+  ],
+  "vtable": "0x181a36960",
+  "slots": 16,
+  "secondary": [
+   "0x181a369e8"
+  ]
+ },
+ {
+  "class": "QStandardItem",
+  "bases": [],
+  "vtable": "0x1816de238",
+  "slots": 8,
+  "secondary": []
+ },
+ {
+  "class": "QStandardItemModel",
+  "bases": [
+   "QAbstractItemModel",
+   "QObject"
+  ],
+  "vtable": "0x181a29918",
+  "slots": 45,
+  "secondary": []
+ },
+ {
+  "class": "QStringListModel",
+  "bases": [
+   "QAbstractListModel",
+   "QAbstractItemModel",
+   "QObject"
+  ],
+  "vtable": "0x181e15af8",
+  "slots": 45,
+  "secondary": []
+ },
+ {
+  "class": "QTabWidget",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a35df8",
+  "slots": 47,
+  "secondary": [
+   "0x181a35f78"
+  ]
+ },
+ {
+  "class": "QTableView",
+  "bases": [
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a29a88",
+  "slots": 87,
+  "secondary": [
+   "0x181a29d48"
+  ]
+ },
+ {
+  "class": "QTableWidget",
+  "bases": [
+   "QTableView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a25760",
+  "slots": 91,
+  "secondary": [
+   "0x181a25a40"
+  ]
+ },
+ {
+  "class": "QTableWidgetItem",
+  "bases": [],
+  "vtable": "0x181a25720",
+  "slots": 7,
+  "secondary": []
+ },
+ {
+  "class": "QTextBrowser",
+  "bases": [
+   "QTextEdit",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a36428",
+  "slots": 59,
+  "secondary": [
+   "0x181a36608"
+  ]
+ },
+ {
+  "class": "QTextDocument",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181db7968",
+  "slots": 14,
+  "secondary": []
+ },
+ {
+  "class": "QTextEdit",
+  "bases": [
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x1816ddd58",
+  "slots": 54,
+  "secondary": [
+   "0x1816ddf10"
+  ]
+ },
+ {
+  "class": "QTimer",
+  "bases": [
+   "QObject"
+  ],
+  "vtable": "0x181a2a5b0",
+  "slots": 11,
+  "secondary": []
+ },
+ {
+  "class": "QToolBar",
+  "bases": [
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x1816de430",
+  "slots": 45,
+  "secondary": [
+   "0x1816de5a0"
+  ]
+ },
+ {
+  "class": "QToolButton",
+  "bases": [
+   "QAbstractButton",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a33540",
+  "slots": 48,
+  "secondary": [
+   "0x181a336c8"
+  ]
+ },
+ {
+  "class": "QTreeView",
+  "bases": [
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x1816de5e0",
+  "slots": 89,
+  "secondary": [
+   "0x1816de8b0"
+  ]
+ },
+ {
+  "class": "QTreeWidget",
+  "bases": [
+   "QTreeView",
+   "QAbstractItemView",
+   "QAbstractScrollArea",
+   "QFrame",
+   "QWidget",
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x181a3f788",
+  "slots": 93,
+  "secondary": [
+   "0x181a3fa78"
+  ]
+ },
+ {
+  "class": "QTreeWidgetItem",
+  "bases": [],
+  "vtable": "0x181a3f748",
+  "slots": 7,
+  "secondary": []
+ },
+ {
+  "class": "QVBoxLayout",
+  "bases": [
+   "QBoxLayout",
+   "QLayout",
+   "QObject",
+   "QLayoutItem"
+  ],
+  "vtable": "0x1816dc810",
+  "slots": 16,
+  "secondary": [
+   "0x1816dc898"
+  ]
+ },
+ {
+  "class": "QWidget",
+  "bases": [
+   "QObject",
+   "QPaintDevice"
+  ],
+  "vtable": "0x1816dc3a0",
+  "slots": 45,
+  "secondary": [
+   "0x1816dc510"
+  ]
+ },
+ {
+  "class": "QWidgetItem",
+  "bases": [
+   "QLayoutItem"
+  ],
+  "vtable": "0x181a37ae8",
+  "slots": 16,
+  "secondary": []
+ }
+]
