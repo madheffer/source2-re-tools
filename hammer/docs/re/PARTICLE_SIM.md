@@ -220,14 +220,9 @@ orientation), m_bLocalCoords' rotation.
 
 ## 8. Renderer (C_OP_RenderSprites)
 
-Vtable 0x18052f018 (render 0x1802c23a0 …): **not read**. The preview draws each particle as a
-camera-facing quad of half-size radius · m_flRadiusScale, rolled by the roll attribute
-· m_flRollScale, coloured colour · m_vecColorScale, alpha · m_flAlphaScale; additive for the
-ADD-family m_nOutputBlendMode values (ADD, BLEND_ADD, HALF_BLEND_ADD, NEG_HALF_BLEND_ADD), alpha
-blended otherwise. The texture (m_vecTexturesInput) is not loaded: a soft round disc stands in.
-Orientation types, min/max size and fade sizes, animation, lighting, feathering and the shader are
-**open**. A later pass can load the first texture through thumbsrv's
-`GET /texture?path=….vtex&mip=N`.
+Read: docs/re/PARTICLE_RENDER.md. The draw is CS2's own spritecard programs fed the vertex streams and control
+buffers particles.dll builds (slot 37 0x1802ceb40, 0x1802c7510, 0x1802c31c0, 0x1802c9f20), with the sheet atlas
+rendersystemdx11 keeps; `web/src/features/particle-render/`.
 
 ## 9. Browser mapping
 
@@ -241,7 +236,7 @@ Orientation types, min/max size and fade sizes, animation, lighting, feathering 
 | `sim-function.ts`, `function-registry.ts` | function instances, seeds, the ported classes |
 | `particle-system.ts` | §1 (ParticleSystemSim: restart, stop, step, advance, stats) |
 | `emitters.ts`, `initializers.ts`, `operators.ts` | §5–7 |
-| `sprite-batch.ts`, `sprite-mesh.ts`, `components/ParticleSimScene.tsx` | §8 |
+| `components/ParticleSimScene.tsx` | runs the simulation, draws each renderer through `features/particle-render/sprite-renderer.ts` (§8) |
 
 "Allocated" in the stats is the peak particle count since the restart (what the engine counts as
 allocated is **open**). Stop Sim stops the emitters and lets the particles live out; Stop Sim With
@@ -256,5 +251,5 @@ Sim does beyond stopping emission is **open**.
 - Continuous emitter catch-up (0x1801058f0), parent / snapshot / killed-parent emission (§5).
 - RandomColor tint, RandomVector even distribution, sphere CP orientation (§6).
 - Force generators, constraints, BasicMovement's new code path, InterpolateRadius ease, Decay rope (§7).
-- The sprite renderer and textures (§8); every other function class (the preview lists the ones it
+- Every function class other than those above and C_OP_RenderSprites (§8) (the preview lists the ones it
   skips).

@@ -39,6 +39,10 @@ Project `hammer` in `D:\tools\ghidra_projects` (separate from source2-compiler's
     D:/tools/reva-venv/Scripts/python -u tools/re/reva_serve.py > tools/re/out/reva_serve.log 2>&1
     python tools/re/reva_call.py get-decompilation '{"programPath":"/hammer.dll","functionNameOrAddress":"0x180124b50","limit":200}'
 
+Programs in the project: `/hammer.dll` (20261112), `/particles_20261124.dll`, `/pet_20261124.dll`,
+`/rendersystemdx11_20261124.dll` (imported 2026-11-30 with ReVa's import-file + analyze-program; the binaries are
+copies in `tools/re/binaries/`). `docs/re/PARTICLE_RENDER.md` was read from the last three.
+
 Re-applying names (stop the ReVa server first; headless needs the lock):
 
     python tools/re/names/make_names.py
