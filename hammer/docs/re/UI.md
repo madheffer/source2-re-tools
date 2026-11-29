@@ -344,6 +344,59 @@ keybinding files exist under `core/tools`.
 The combos are disabled while no session is active. `Update` (`0x1801f4c00`) runs every frame from the
 main-window frame function `0x1801d63d0`.
 
+### Active view frame [D]
+
+Addresses are 20261124; decompiled in Ghidra on 20261112, where these functions are byte-identical (the
+20261112 address is given in brackets where it differs).
+
+Each map view's HUD (`CMapViewHUD`, an IToolRenderCallbacks made in `CMapView::Init 0x18016df20`, view at
+HUD+0x70) runs a screen-space step (`0x18016b520`) that draws a red frame with `0x181410fa0`
+[`0x181410fb0`] `(ctx, min, max, colour)`: `(3,3)-(w-3,h-3)` and `(4,4)-(w-4,h-4)`, colour `0xff0000ff`
+(opaque red), so a 2 px red frame inset 3 px (`0x18016b694`). The view draws it when:
+
+1. its IToolRenderableViewHost slot 3 (`0x18016b360`, `view+0x80 != 0`) is true. The ctor
+   (`0x18016d3b0`) zeroes +0x80 and no CMapView or CMapViewMgr code writes it [gap: who sets it; nothing
+   in editing does]; or
+2. the manager's `+0x168` is non-zero [gap: what it counts] and the view is the manager's designated view:
+   the first entry of `+0x40/+0x48`. `CMapViewMgr::CreateView 0x180181fb0` appends every new view to both
+   `+0x58/+0x60` and `+0x40/+0x48`; the only removal is the pane container re-attaching to another manager
+   (`0x1801d77d0`, memmove and count-1, then a new CreateView at the end); nothing reorders it. So it is
+   the first view the session frame created: slot 0 (pane containers create theirs in `0x1801d6b40`).
+   Only an empty list or a null first entry falls back to a scan of `+0x58/+0x60`: the first visible 3D
+   view (type > 2, `+0xd8` set, non-zero size) whose render mode `+0x88` is **not** 9, else the first
+   visible 3D view in mode 9, else the first 3D view that is not visible.
+
+The manager's hot view (`+0x38`) is **not** read by the frame. Hovering, right-clicking or a camera drag
+in another view never moves it.
+
+**What the hot view is.** Only mouse capture sets it. CMapView's IBindTarget (vtable `0x181dfd6d0`)
+slot 2 `0x180179310` writes `mgr+0x38 = view`; slot 3 `0x180179320` writes `mgr+0x38 = 0`. Their only
+caller is the bind manager's `0x18130c9e0` [`0x18130c9f0`] `(mgr, QWidget*, on)`, which runs slot 2 (on)
+or slot 3 (off) on each bind target registered for that widget that is still in the active list
+(`0x18130fdd0` [`0x18130fde0`] on `mgr+0x68`). It is called from:
+- `CQInputBindManager::StartActiveCommand 0x18130d8f0` [`0x18130d900`], phase 0 of a command whose
+  descriptor flags (`+0x28`) have bit 0 ("Begin mouse capture [%i]: %s"): on the first push onto the capture
+  stack (`mgr+0x110/+0x118`) it sets the Qt::BlankCursor (10) override when bit 1 is set, stores capture
+  mode `+0x144` (1 for bit 2, 2 for bit 3), then calls it with on=1. Phase 6 calls `0x18130d470`;
+- `0x18130d470` [`0x18130d480`] (end capture): pops; when the stack is empty calls it with on=0 and
+  restores the cursor;
+- `0x18130cef0` [`0x18130cf00`]: the same teardown when the captured widget has become hidden.
+
+`CQInputBindManager::BeginCommand` (`0x18130c810` [`0x18130c820`]) starts a command with phase 0 unless
+`0x1813126f0` [`0x181312700`] suppresses it: a command whose descriptor `+0x30 != 1` and vf1(2) is true is
+suppressed while another such command is active. MapView/ShowContextMenu and Camera/MouseControlCamera2D are
+both bound to RMouse in a 2D view, so a right-click begins the camera capture on press and ends it on
+release; that changes `mgr+0x38` but not the frame.
+
+**What the hot view does.** `CMapViewMgr::PaintViews 0x180183720` (not forced): when the hot view is
+visible, sized and dirty (camera moved `0x181442460(view+0x4b0)`, `+0x512`, or `+0xa0` camera-active), it
+paints the hot view plus every other visible view with `+0xa0` set, and stops. Otherwise it paints every
+visible 3D view and every 2D view that is dirty, and a view with `+0xd6` (context menu request) then runs
+`IMapViewWindow vf3` (`CQMapView::ShowContextMenu`).
+
+The same pass also prints "Loading map" (with up to 10 dots) / "Map not loaded" / "Wrong map loaded" in
+red at (10, 15) for game views (`+0x84 == 4`).
+
 ### Viewport panes
 
 **Pane container.** Each pane is a `CQHammerPaneContainer` (ctor `0x1801e7ff0`, bind context

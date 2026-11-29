@@ -11,7 +11,7 @@ write into `hammer/docs/`, never into the repo's top-level `docs/`.
 
 - Build: hammer.dll **20261124**, SHA-256 `32c72c7a62b6719e646e6ec7aa29d630c58ec2db1b03f49179cad33c2acdbe40`
   (previous: 20261112, kept in `tools/re/names/archive/20261112/` and `docs/updates/`)
-- 2,056 hand-kept addresses, 0 errors against 20261124 (`docs/VERIFY.md`); about 20k harvested, RTTI
+- 2,062 hand-kept addresses, 0 errors against 20261124 (`docs/VERIFY.md`); about 20k harvested, RTTI
   and binding names in `tools/re/names/hammer_20261124.merged.json`
 - The 20261112 → 20261124 update: 120,623 hammer functions matched; 14,343 vtables and 361,421 slots agree
   (`docs/updates/20261112_to_20261124.md`)

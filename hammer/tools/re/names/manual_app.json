@@ -418,13 +418,13 @@
    "addr": "0x180179310",
    "name": "CMapView::OnBindTargetActivated",
    "kind": "f",
-   "note": "IBindTarget(+8) slot 2: mgr+0x38 = this (hot view)"
+   "note": "IBindTarget(+8) slot 2: mgr+0x38 = this (hot view). Only caller 0x18130c9e0 on=1 (mouse capture begin); not read by the active view frame [D, Ghidra 20261112 decompile, byte-identical in 20261124]"
   },
   {
    "addr": "0x180179320",
    "name": "CMapView::OnBindTargetDeactivated",
    "kind": "f",
-   "note": "IBindTarget(+8) slot 3: mgr+0x38 = 0"
+   "note": "IBindTarget(+8) slot 3: mgr+0x38 = 0 (unconditional). Only caller 0x18130c9e0 on=0 (last capture end) [D, Ghidra 20261112 decompile, byte-identical in 20261124]"
   },
   {
    "addr": "0x180179a90",
@@ -826,7 +826,7 @@
    "addr": "0x18130c810",
    "name": "CQInputBindManager::BeginCommand",
    "kind": "f",
-   "note": "allocs CActiveCommand (0x50), pushes to +0xa0, logs 'EXEC-BEGIN: %s'/'EXEC-BEGIN_SUPPRESSED', invokes phase 0, phase 5 immediately if not a held command"
+   "note": "new CActiveCommand (0x50), suppressed flag +0x4c = 0x1813126f0; logs EXEC-BEGIN / EXEC-BEGIN_SUPPRESSED; unsuppressed: StartActiveCommand(0), and phase 5 at once if not held (+0x38); then UpdateActiveBindTargets [D, Ghidra 20261112 decompile, byte-identical in 20261124]"
   },
   {
    "addr": "0x18130d080",
@@ -850,7 +850,7 @@
    "addr": "0x18130d8f0",
    "name": "CQInputBindManager::StartActiveCommand",
    "kind": "f",
-   "note": "mouse-capture commands (cmd+0x28 bit0) log 'Begin mouse capture [%i]: %s'; then invokes phase"
+   "note": "phase 0 of a cmd+0x28 bit0 command: 'Begin mouse capture [%i]: %s'; first push on capture stack mgr+0x110/+0x118 sets Qt::BlankCursor override if bit1, capture mode +0x144 (bit2 -> 1, bit3 -> 2), then 0x18130c9e0(widget,1). Phase 6: 0x18130d470 + 'End mouse capture'. Then CActiveCommand::Invoke(phase) [D, Ghidra 20261112 decompile, byte-identical in 20261124]"
   },
   {
    "addr": "0x18130dd70",
@@ -1715,6 +1715,30 @@
    "name": "CBindTargetDescriptor::FindCommandByName",
    "kind": "f",
    "note": "[D] used by the Camera descriptor init 0x1814a1a90 to set command flags (+0x28 |= 7 on drag commands: bit0 mouse capture) and masks (+0x20 = 2 for 3D, 1 for 2D)"
+  },
+  {
+   "addr": "0x18130c9e0",
+   "name": "CQInputBindManager::SetWidgetBindTargetsActive",
+   "kind": "f",
+   "note": "(mgr, QWidget*, bool on): for each registered widget entry (mgr+0x70) whose QPointer is the widget, collects its bind targets and calls slot 2 (on) / slot 3 (off) on those still in mgr+0x68 (0x18130fdd0). Callers: StartActiveCommand (on=1), 0x18130d470 and 0x18130cef0 (on=0) [D, Ghidra 20261112 decompile, byte-identical in 20261124]"
+  },
+  {
+   "addr": "0x18130cef0",
+   "name": "CQInputBindManager::DropHiddenCaptures",
+   "kind": "f",
+   "note": "while the top captured widget isHidden: pop, and at 0 the same teardown as 0x18130d470 [D, Ghidra 20261112 decompile, byte-identical in 20261124]"
+  },
+  {
+   "addr": "0x18130d470",
+   "name": "CQInputBindManager::EndMouseCapture",
+   "kind": "f",
+   "note": "pops the capture stack (mgr+0x110); at 0 calls 0x18130c9e0(widget,0) (hot view cleared), restores the override cursor [D, Ghidra 20261112 decompile, byte-identical in 20261124]"
+  },
+  {
+   "addr": "0x1813126f0",
+   "name": "CQInputBindManager::IsCommandSuppressed",
+   "kind": "f",
+   "note": "true when the command descriptor +0x30 != 1 and vf1(2), and another active command (FUN_181306920 true) has the same property [D, Ghidra 20261112 decompile, byte-identical in 20261124]"
   }
  ]
 }

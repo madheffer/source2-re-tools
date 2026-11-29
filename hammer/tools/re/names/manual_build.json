@@ -976,7 +976,7 @@
    "addr": "0x180183720",
    "name": "CMapViewMgr::PaintViews",
    "kind": "f",
-   "note": "[decompiled] from AppRunFrame after FrameUpdate: paints the focus view and dirty views, or every visible sized view that is 3D (+0x84 > 2) or dirty; stops after a view with +0xd6"
+   "note": "[decompiled] from AppRunFrame after FrameUpdate. Unforced: if the hot view (mgr+0x38, set only during mouse capture) is visible, sized and dirty (camera moved 0x181442460(view+0x4b0), +0x512, or +0xa0 camera-active) it paints the hot view plus other visible views with +0xa0, and stops; else every visible sized view that is 3D (+0x84 > 2) or dirty; a painted view with +0xd6 clears it, runs IMapViewWindow vf3 (context menu) and stops [D, Ghidra 20261112]"
   },
   {
    "addr": "0x1801846b0",

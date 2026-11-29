@@ -1535,6 +1535,18 @@
    "name": "g_PaintDetailDensityAttrHashes",
    "kind": "l",
    "note": "4 x {hash, idx} material string attrs that enable Detail Density"
+  },
+  {
+   "addr": "0x18016b360",
+   "name": "CMapView::IsActive",
+   "kind": "f",
+   "note": "IToolRenderableViewHost slot 3: view+0x80 != 0. Ctor zeroes +0x80; no CMapView/CMapViewMgr writer found (gap) [D, Ghidra 20261112 decompile, byte-identical in 20261124]"
+  },
+  {
+   "addr": "0x18016b520",
+   "name": "CMapViewHUD::DrawScreenSpace",
+   "kind": "f",
+   "note": "per-view HUD step (view at HUD+0x70): active view frame at 0x18016b694 (two outlines 3 and 4 px in, 0xff0000ff, 0x181410fa0) when view slot 3 (+0x80) or (mgr+0x168 > 0 and view == mgr+0x48[0], else scan: first visible 3D mode != 9, first visible 3D mode 9, first hidden 3D); never reads mgr+0x38. Also Loading map / Map not loaded text for type 4 [D, Ghidra 20261112 decompile, byte-identical in 20261124]"
   }
  ]
 }
