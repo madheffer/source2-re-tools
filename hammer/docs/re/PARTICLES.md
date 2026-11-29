@@ -495,7 +495,7 @@ keyboard routing skips events from there. The pieces map to this document as fol
 | `particle-edit.ts` | the PetSession commands: AddFunction, Delete, Toggle (m_bDisableOperator), drag reorder; a value set back to its default is removed |
 | `pet-layout.ts`, `components/PetDocks.tsx` | §4.1: the docks, their default layout and sizes, the window lock |
 | `function-types.ts`, `components/FunctionsPane.tsx`, `FunctionTypeHeader.tsx`, `FunctionButton.tsx`, `FunctionRow.tsx`, `ChildRow.tsx`, `PetCommandButton.tsx` | §4.2: header row, command buttons (styles verbatim), Base Properties, per-type headers in pet.dll's order, row buttons (fonts and colours), remove buttons, drag handle |
-| `components/PreviewPane.tsx` | §4.3: the toolbar. The simulation is not ported, and the view says so |
+| `components/PreviewPane.tsx` | §4.3: the toolbar; the view runs the active system through `features/particle-sim` (`PARTICLE_SIM.md`) at the Controls dock's simulation rate, draws its ground (None / Grid / Plane) and, with Draw Control Point Axes, the axes; the overlay shows the simulation's Active/Max/Allocated; functions it does not run yet are listed under the view |
 | `components/ControlsPane.tsx`, `PreviewSettings.tsx` | §4.4: the configuration row and its six icon buttons, Control Points, Preview, simulation rate / ground / gravity (0 0 -800) / wind. The model controls stay disabled until the preview loads a model |
 | `components/UndoPane.tsx` | §4.4b |
 | `components/PropertiesPane.tsx`, `PropertyFilterBar.tsx`, `property-view.ts` | §4.4d: "(Property Name Filter)", the settings menu (Show Hidden Attributes, Raw Edit Mode, Show Groups, Expand / Collapse All), rows over a help panel |
