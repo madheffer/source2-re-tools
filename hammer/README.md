@@ -2,7 +2,7 @@
 
 Reverse engineering of CS2 Hammer, `hammer.dll` (`game/bin/win64/tools`) and the tool DLLs under it
 (toolframework2, toolscenenodes, meshsystem, propertyeditor, assetbrowser, assetsystem, smartprops,
-worldrenderer, scenesystem). It started in cs2-hammer-browser (a browser Hammer held to 1:1 parity with
+worldrenderer, scenesystem), and the Particle Editor `tools/pet.dll` with `particles.dll` (`docs/re/PARTICLES.md`, builds 20261124). It started in cs2-hammer-browser (a browser Hammer held to 1:1 parity with
 Valve's editor) and was carried over at its commit `f61cc82` on 2026-11-28. New Hammer RE work goes here.
 
 The folder is laid out as its own root (`docs/`, `tools/re/`), so the scripts run unchanged:
@@ -23,7 +23,7 @@ write into `hammer/docs/`, never into the repo's top-level `docs/`.
 | [docs/UPDATING.md](docs/UPDATING.md) | carrying every address over to a new CS2 build: `tools/re/update_build.py` (`pe_image.py` chunks with masked fingerprints, `fnmap.py` matching by bytes / refs / strings / order / RTTI anchors, vtable slot check, `builds.json` manifest) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | modules, libraries, class families and commands of hammer.dll |
 | [docs/REVERSING.md](docs/REVERSING.md) | tools, the Ghidra "hammer" project and its ReVa server (port 8081), conventions, how names are kept |
-| [docs/re/](docs/re/) | per subsystem: `APP` (shell, input binding manager, MurmurHash2 command ids), `DOCUMENT` (.vmap / DMX), `MESH`, `ENTITIES` (FGD, properties, I/O), `BUILD_RENDER`, `UI` (layout, toolbars, panes), `SELECTION`, `ASSETBROWSER` |
+| [docs/re/](docs/re/) | per subsystem: `APP` (shell, input binding manager, MurmurHash2 command ids), `DOCUMENT` (.vmap / DMX), `MESH`, `ENTITIES` (FGD, properties, I/O), `BUILD_RENDER`, `UI` (layout, toolbars, panes), `SELECTION`, `ASSETBROWSER`, `PARTICLES` (the Particle Editor, pet.dll + particles.dll schema, and propertyeditor.dll's editor host) |
 | [docs/data/](docs/data/) | extracts from the DLLs: commands, key bindings and bind targets, UI layout and buttons, tool panels, selection rules, asset browser, element types, classes, Qt widgets |
 | [docs/updates/](docs/updates/) | what each build update changed |
 | [tools/re/](tools/re/) | the scripts (update tool, verifier, extractors for bindings / keybindings / UI buttons, xref and RTTI helpers) and `names/` (per-build name tables, `manual_*.json`) |
@@ -33,7 +33,7 @@ write into `hammer/docs/`, never into the repo's top-level `docs/`.
 
 ## Setup
 
-Python 3.10+ with `pefile capstone`; the Ghidra side needs Ghidra 12 with pyghidra and ReVa. The installs are
+Python 3.10+ with `pefile capstone` (`unicorn` for the schema scripts); the Ghidra side needs Ghidra 12 with pyghidra and ReVa. The installs are
 found from environment variables (`tools/re/paths.py`): `HAMMER_BINARIES` (default `tools/re/binaries/`,
 archived `<dll>_<yyyymmdd>.dll` copies, never committed), `HAMMER_GHIDRA_ROOT`, `GHIDRA_INSTALL_DIR`,
 `HAMMER_REVA_PORT` (8081, so it can run beside the compiler's project on 8080) and `CS2_GAME` (the install's `game/`).

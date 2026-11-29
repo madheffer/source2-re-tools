@@ -64,6 +64,8 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
 | `names/reconcile.py` | gives each address one name across the manual files (`manual_00_resolved.json` decides) |
 | `ui_buttons.py` | hammer.dll's static toolbar/palette button tables and the view/render-mode menu → `docs/data/ui_buttons.json` |
 | `keybindings.py` | the three key-binding files Hammer loads, macros applied → `docs/data/keybindings.json` |
+| `schema_dump.py <dll> --out` | a module's schema from its CSchemaRegistration tables: classes, fields, enums, metadata; types and defaults by emulating the module's own code (`schema_types.py`, `schema_defaults.py`, unicorn) |
+| `particle_schema.py` | particles.dll's schema + function names + pet.dll's commands and keys → `docs/data/particle_schema.json` (`docs/re/PARTICLES.md`) |
 
 ## Established mechanisms
 
