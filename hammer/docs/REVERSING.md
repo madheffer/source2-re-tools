@@ -44,6 +44,8 @@ Programs in the project: `/hammer.dll` (20261112), `/particles_20261124.dll`, `/
 copies in `tools/re/binaries/`). `docs/re/PARTICLE_RENDER.md` was read from the last three.
 `/scenesystem_20261124.dll` and `/toolscenenodes_20261124.dll` were imported the same way for
 `docs/re/PET_LIGHTING.md` (with pet.dll; assetpreview.dll read with capstone from the install).
+`/materialsystem2_20261124.dll` (the install's materialsystem2.dll, unchanged in that build) was imported the same
+way for PET_LIGHTING's tone mapping (§6).
 
 Re-applying names (stop the ReVa server first; headless needs the lock):
 

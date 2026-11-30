@@ -2,7 +2,7 @@
 
 How Valve's Particle Editor lights its preview, from the binaries of build 20261124: pet.dll (the tool-scene
 widget is linked into it), toolscenenodes.dll (loads the background map), scenesystem.dll (fills the view's
-buffers), assetpreview.dll (the background colour). Ghidra project "hammer" (ReVa :8081):
+buffers), assetpreview.dll (the background colour), materialsystem2.dll (the post-processing constants, §6). Ghidra project "hammer" (ReVa :8081):
 `/pet_20261124.dll`, `/toolscenenodes_20261124.dll`, `/scenesystem_20261124.dll` (imported and analysed this
 pass); assetpreview.dll read with capstone (`tools/re/disasm.py`, `rtti_vtable.py`) from the install.
 Tags: [D] decompiled / read, [I] inferred, [O] open. The view mode and rig selection are in
@@ -19,6 +19,7 @@ L = LB[0x120].rgb            ClearColor, linear                           (0.045
   + Σ barn lights            the fill light_environment, directional      (0.55, 0.55, 0.55)
   + (LB[0x7c], LB[0x8c], LB[0x9c])   the sky ambient's constant term      (0.6259, 0.7307, 0.9019)
 pixel: colour × (L × m_flDiffuseAmount + m_flSelfIllumAmount)            (spritecard PS, PC c0.y / c0.x)
+display: blended in linear HDR, then post_process's filmic curve, exposure 1, white 2^4   (§6)
 ```
 
 LB = PerViewLightingConstantBufferGpu_t. The vertex program's members: `_m4` = 0x70 (3 × vec4, .w read),
@@ -109,14 +110,56 @@ Simplifications, each marked in the code:
   test reads it for a directional light without fades.
 - [I] record +0x1b8, +0x1c0, +0x1c4 taken as 1 (light object scales not traced).
 
-## 6. Open [O]
+## 6. Tone mapping [D]
 
-- Tone mapping. CS2 blends the sprites in a linear HDR target and tone-maps after: `toolsscene_default.vpost`
-  (exposure 1, filmic: shoulder 0.15, linear 0.5 / 0.1, toe 0.2 / 0.02 / 0.3, white point 4, screen bloom
-  0.0368). The post shader's curve is known (source2-compiler `docs/PARTICLE_RENDERING.md` §9:
-  `min(c·scalar·PP._m0·2.8, PP._m7)`, Hable with PP._m1.._m6, ·PP._m8), but which vpost field fills which PP
-  member, and where 2.8 comes from, is not traced. The browser still encodes each fragment to sRGB before
-  blending, so lit sprites (L ≈ 2.9) clip where PET's curve would roll off.
+The sprites blend in a linear HDR target (their output is linear, unclamped); post_process.vfx then maps it to
+the display. materialsystem2.dll 20261124 (Ghidra `/materialsystem2_20261124.dll`, imported this pass) and the
+post_process pixel program (thumbsrv `/shader?name=post_process`, D_COLORBUFFER_TONEMAPSPACE 0):
+
+- **The vpost.** The background map's post_processing_volume: `postprocessing
+  lighting/postprocessing/editor/toolsscene_default.vpost`, `enableexposure 1`, `minexposure 1`,
+  `maxexposure 1`. The compiled `toolsscene_default.vpost_c` (game/csgo) holds `m_toneMapParams`: exposure bias
+  0, shoulder 0.15, linear strength 0.5, linear angle 0.1, toe strength 0.2, toe num 0.02, toe denom 0.3,
+  white point 4. `m_bHasColorCorrection = false` (its 32³ LUT is the identity), no vignette, no local
+  contrast, screen bloom 0.0368. PostProcessingTonemapParameters_t (schema field records 0x18014a9a0..) puts
+  those at +0x00..+0x1c.
+- **Blend.** A CPostProcessingSystem virtual, 0x180057960, blends the volumes' blocks; the tonemap block goes through 0x18005a3b0 (weighted sum, normalised when the weights pass
+  1) into the state (+0xec..+0x124).
+- **PostProcessingConstantBuffer_t** (0x48 bytes) is written by 0x18005ad60:
+
+  | member | value |
+  | --- | --- |
+  | _m0 | `V_powf(2, exposureBias)` |
+  | _m1.._m6 | shoulder, linear strength, linear angle, toe strength, toe num, toe denom |
+  | _m7 | `V_powf(2, whitePoint)`: the white point is in stops (4 → 16) |
+  | _m8 | 1 / curve(_m7), curve below |
+  | _m9.._m17 | the shadow / highlight terms, only with the state flag (+0x128); not read by this combo |
+
+- **The pixel program**: `x = min(c · PV._m0 · PP._m0 · 2.8, PP._m7)`;
+  `t = ((x(Ax + CB) + DE) / (x(Ax + B) + DF) − E/F) · PP._m8` with A..F = _m1.._m6; exact sRGB encode;
+  `pow(c, FullScreenGamma / 2.2)` (2.2: identity). **2.8 is a literal in the program**, not a CPU value.
+  With these params, scene 1.0 → 0.559, 2.9 → 0.860, 16/2.8 = 5.71 → 1.
+  - VRF (`ScenePostProcessVolume.cs` TonemapSettings) uploads the white point as `WhitePoint · 2.8`; the binary
+    uploads `2^WhitePoint`. The port follows the binary.
+- **PV._m0, g_flToneMapScalarLinear** (pet.dll 0x1803e1d40, the tool scene's tonemap): CToolScene +0x10c8 is the
+  mode of the "Tonemapping" popup (0x180401810: None / Auto / Override; the ctor 0x1803ef9a0 sets 0 = None,
+  +0x10cc = 1.0). None sets CTonemapSystem (scenesystem vtable 0x1805f9d08) vf 0x28 with vf 0x30's value, which
+  is a constant 1.0 (0x18018d230). Override uses +0x10cc (slider −3..6 in stops, 0x1803e1780 = log2). Auto
+  returns the system's scalar (vf 8 = +0x10), clamped by the volume's 1..1. **Scalar 1** in every mode at
+  defaults. [I] a fresh install has no saved mode.
+
+Browser: `web/src/features/toolscene-post/` (`tonemap.ts` = 0x18005ad60 and the program's curve;
+`components/ToolScenePost.tsx` renders PET's scene into an RGBA16F target, 4× MSAA, and draws the curve to the
+canvas). The spritecard material no longer encodes its output.
+- [I] The empty view is cleared to the HDR value the curve maps to the pane's `#2e2e2e`. PET's own background
+  (ClearColor 60 60 60, or the env_sky `sky_default_grey` × 0.22) is not settled.
+- [I] The grid, plane and axes (three.js helpers, not PET's) go through the curve too; at their values the
+  curve is close to the identity.
+- [I] D_COLORBUFFER_TONEMAPSPACE 0 (the forward target holds plain linear colour).
+
+## 7. Open [O]
+
+- Screen bloom (`m_flScreenBloomStrength` 0.0368, BLOOM_BLEND_SCREEN): needs the bloom pyramid; not ported.
 - PerViewConstantBufferCsgo_t fog: left zero (the background map has no fog entity; what tools mode writes is
   not traced).
 - The "+ Headlight" rigs (a camera-parented sun, (−1,0,0) view space, 245 250 255 × 0.75): not ported; with
