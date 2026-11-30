@@ -131,3 +131,10 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   `bindings.py` docstring.
 - **Never attach to cs2.exe.** Dynamic traces run against the workshop tools process (`cs2.exe -tools`)
   only after asking, with `-insecure`.
+- **Material thumbnails (2026-11-29 … 12-01).** assetpreview / scenesystem / client / materialsystem2 sites for the
+  thumbnail render, the light rig's background map, ClearColor, the envmap normalization and the `time()` clock:
+  `docs/re/THUMBNAIL_RE_SITES.md`, summarized with every rule, the captures and the open items in
+  `docs/re/LIT_THUMBNAILS.md` (rules in `SHADERS.md` §7.10-7.12, pipeline in `ASSETBROWSER.md` §4.1). RenderDoc
+  captures of Hammer's own render are taken only in cubehost (`--renderdoc-thumbnails`), CS2 and Steam closed, caches
+  and console.log backed up and restored byte for byte; scripts in `tools/thumbcap/`. Browser: cs2hammer-web branch
+  claude/affectionate-hofstadter-8996b3 (b2ccef8).

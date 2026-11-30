@@ -320,7 +320,7 @@ type (`'vmat'` or `'vmdl'`).
 
 The session handler turns a vmat into `SetActiveMaterial`, which in turn moves the browser selection (§2.5).
 
-Two tools have their own lift command. Both call `SetActiveMaterial` directly, through
+Two tools have their own lift command. Their chord (Shift+RMouse) ties with MapView/MaterialTraceLift, and every equal-length match runs (APP.md §5), so in those tools both lifts fire. The middle mouse button is never a material action: MMouse is LassoSelect in the selection tools. Both call `SetActiveMaterial` directly, through
 `CMapView::FindAssetUnderCursorOfType` `0x180179c40`:
 
 - `ToolFaceSelection/TraceAndLiftMaterial` (Shift+RMouse, `0x1803848e0`). It also copies the tile-mesh
@@ -337,7 +337,7 @@ LiftMaterialFromSelection callback.
 |---|---|---|---|---|
 | `ToolSelection/ApplyMaterial` | Shift+T | `0x1803a1100` | "Apply Material To Selected Objects" | each selected object that IsA `CMapMesh`: mark undo, `CMapMesh::AssignMaterialToFaces(mesh, name)` `0x1809a8550`; recurse into children `0x1803a1000` |
 | `ToolFaceSelection/ApplyMaterialToSelection` | Shift+T | `0x180381d20` | "Apply Material To Selection" | beep if the face set is empty (vf 0xd8); `0x180a67960(doc, faceSet, name)` → per mesh `GetSelectedFacesByMesh` → assign |
-| `ToolFaceSelection/PaintMaterial` | Ctrl+RMouse | `0x1803824c0` | "Paint Material" | assigns to the face under the cursor |
+| `ToolFaceSelection/PaintMaterial` | Ctrl+RMouse | `0x1803824c0` | "Paint Material" | the hovered face only (tool+0x488 → `0x180a67810`, a one-face list); the face selection is ignored; an invalid hover (`0x1809253f0`) beeps |
 | `ToolFaceSelection/ApplyMaterialByHotspot(PerFace)` | Alt+H | `0x180381e40` | — | see `docs/re/MESH.md` |
 
 The material name is always the active material's name, `g_pHammerApp+0x290` vf0.
@@ -424,6 +424,159 @@ The "Load Source Asset in Associated Editor" buttons in hammer.dll (`0x180203d80
 - **Preview** (render modes, Show Compiled Textures, Texture Browser, Actual Size, mip view).
 - Options: Show Full Paths, Show Raw Output, Show Original Contents, Show Debug Feature/Variable/Aggregate
   States, Sanitize Materials, Suppress Compilation, Force Compile, Auto Reload Shaders.
+
+### 4.1 Material thumbnails (2026-11-29)
+
+The whole record (RE sites, captures, chronology, open items): LIT_THUMBNAILS.md.
+
+The Active Material preview and the asset browser tiles show the asset system's thumbnail of the material.
+assetpreview.dll is the 20261124 build (scratch Ghidra decompiles); scenesystem is 20261015 (ReVa) or 20261124.
+
+- **Cache** [D, assetpreview strings, `toolutils2/assetthumbnailcache.cpp`]: `game/<mod>/tools_thumbnail_cache.sqlite3`,
+  `Thumbnails (AssetPath TEXT PRIMARY KEY, Fingerprint INTEGER, PNGData BLOB)`. The same material can be cached with
+  different pixels under the same fingerprint (`reflectivity_30`: 212 in three caches, 177 in `ze_doom_p2`): an
+  older build or another source (thumbnails can also come from Valve's server, `asset_thumbnails_server_download`).
+- **Pipeline** [D]: `FUN_180706490` per asset type. A vcompmat returns the PNG stored in the file
+  (`m_KVthumbnail.vcompmat_thumbnail`); an econ item uses the image named by its `asset_thumbnail` attribute; every
+  other asset (vmat, vmdl, …) is rendered. The renderer is `FUN_180025f20(gen, asset, 256, 256, RGB888)`:
+  - it builds a CToolScene and creates the node and rig (`FUN_180025860`);
+  - it ticks the scene twice by 0.1 s, fits the camera (`FUN_180025a50`), and renders **one** frame with readback
+    (`FUN_1806c4810`);
+  - QImage(RGB888) → QPixmap → PNG.
+- **Scene for a vmat** [D, `FUN_18001b230`]: a CToolSceneMaterialPreview (`FUN_1806d04a0`) with rig type 2
+  (MATERIAL_THUMBNAIL; enum PREVIEW 0, THUMBNAIL 1, MATERIAL_THUMBNAIL 2) and no grid. Exceptions:
+  - material int `Sky` → a sky node and no rig;
+  - attribute 0x59200c29 → a particle preview;
+  - string attribute `PreviewModel` ending in `.vmdl` → shape 3, the material on that model (this is why
+    `csgo_composite_inputs` thumbnails show the AK-47), camera fitted to the model bounds.
+  - Mode (`FUN_1806d37a0`): `Decal` 1 → projected onto a gray_50 plane; `UI` 1 → rendered to a texture and shown
+    through `materials/tools/ui_material_preview_on_model.vmat` (`ui_texture_on_model.vfx`: unlit
+    `texture(g_tCodeSuppliedColor) × g_vColorTint`); bool 0x98bed7f6 (layer blend) → over gray_50; else plain.
+- **Plane** [D, `FUN_1806d3b80` → `FUN_1806d2590` / `FUN_1806d1590`]: built while the node is created, before the
+  rig. Bounds (0, 0, −1)–(32, 32·h/w, 1) for a wide representative texture (x shrinks for a tall one); a 21 × 21
+  grid in z = 0, u along +x, v = 1 − t along +y (v = 0 on the top edge). Material attributes
+  `MaterialEditorPreviewRectangleWidth/Height/UMin/UMax/VMin/VMax` override size and UVs.
+- **Camera** [D, `FUN_1806da5a0` fit mode 2]: perspective, FOV 30° horizontal (tanV = tanH·h/w), near 5,
+  far 20000, angles (90, 90, 0) (down −Z, right +X, up +Y), distance d = max(halfX/tanH, halfY/tanV) above
+  maxs.z. The limiting axis is centred; the other puts the plane's top (or left) edge on the frame edge, so a 2:1
+  texture fills the top half. [I] the plane fills the frame edge to edge in the captures, which a top of z = 0 gives
+  (the decompile adds maxs.z, 1 in the build bounds).
+- **Light rig** [D, `core/toolscenelightrigs.vdata` `MaterialThumbnail`; its lights are built but do not reach the
+  thumbnail's buffers, see the capture below; placement `CLightingControlRig::
+  ReloadLightRigConfig` 0x1806e02aa → `FUN_1806df1c0` / `FUN_1806df870` / `FUN_1806deab0` / `FUN_1806f9f50`]:
+  - class defaults (`FUN_1806f1000`, `FUN_1806f1960`): colour white, brightness 1, radius 10000, distance 1.5;
+  - bounds from the preview node's GetBounds (its 0xd8..0xec, the plane's), c = centre, r = half the diagonal
+    (22.65 for the square plane); the rig root sits at c with no rotation;
+  - sun: direction (1, 0, 0.3), colour SrgbGammaToLinear(white) × 1, shadows, source radius 0.5°;
+  - relative point lights at c + r·2·normalize(m_vPosition): (16, 61.3, 0) and (16, 16, 45.3); brightness
+    rescaled to 0.5·(D² + 1) (D = 2r), quadratic falloff, no shadows;
+  - every light reaches the scene system (the node base constructor sets +0x91, the creation gate) and gets
+    object flag 0x1000 (+0x78);
+  - background (60, 60, 60) passed as c/255 (ClearColor 0x3bd56002); exposure {2^−6, 2^6, …} on the controller.
+- **Capture of Hammer's own thumbnail render** [C, 2026-11-29]: reflectivity_30 rendered by assetpreview in cubehost
+  (CS2's engine and Workshop Tools in our own process, CS2 and Steam closed, D3D11), with the development-only
+  `r_renderdoc_capture_thumbnail_rendering` set by the host (cs2-map-compiler tools/cubehost `--renderdoc-thumbnails-when`;
+  assetpreview 20261124 global RVA 0x3023ce0, value at +0x58). It shows:
+  - the view: camera (16, 16, 60.71) looking down −Z, 256 × 256, projection 1/tan 15°, near 5, far 20000; the plane
+    drawn twice (2400 indices: depth prepass, then the lit pass into an RGBA16F HDR target cleared to 0.040915);
+  - **the scene is lit by `maps/editor/toolscene_thumbnail.vmap`**, not by the MaterialThumbnail rig's own lights
+    (no rig light is in the buffers):
+    - its light_environment, brightness 1.6, shadows, angles (50, 219.71, 0), is the view's sun (0x7990 = (0.49446,
+      0.41071, 0.76604, 0.04), 0x79a0 = 1.6);
+    - its second light_environment, brightness 0.4, angles (4.08, 45.96, −22.93), is the only barn record. Its edge
+      mask is (1, 1), so the programs' `smoothstep(1, mask, |x|)` is 0 and it adds nothing;
+    - its env_sky (toolscene_nuke_environment, 0.75) and a baked env_combined_light_probe_volume are bound as an
+      envmap and a 3D probe texture (bake in `toolscene_thumbnail_bakeresourcecache.vpk`);
+  - the lit pass is uniform: HDR 0.410 everywhere = 0.2961 (albedo) × (1.6 × 0.766 + 0.159), the 0.159 being the
+    baked indirect;
+  - post: g_flToneMapScalarLinear 1.0; the post pass writes through a B8G8R8A8_UNORM view: 0.410 → byte 171 (the
+    tonemap and one sRGB encode). The cache holds 212–213 = sRGB(171/255): the readback to the RGB888 image encodes
+    again [I]. The clear 0.040915 gives 130 (cache 129).
+- **Correction (2026-11-30): the scene and the post chain** [D: csgo/pak01 `toolscenelightrigs.vdata`, which overrides
+  core's; C: the RenderDoc pixel debugger on the capture]:
+  - CS2's own MaterialThumbnail rig has **no suns and no point lights**, background **(57, 57, 57)**, exposure off and
+    `m_BackgroundMap = maps/editor/toolscene_thumbnail.vmap`: the map is the whole light. Which code loads it [D]:
+    `CLightingControlRig::UpdateBackgroundMap` (assetpreview 0x1806e05b0, from ApplyRig 0x1806df1c0 ←
+    ReloadLightRigConfig 0x1806e0270) reads m_MapName of rig+0x88 (`m_BackgroundMap`; m_bRender3DSkybox at +0xe0 of
+    it), compares it with the loaded name (this+0x58), creates a node with `g_pToolSceneNodeFactory` (0x182f9a148)
+    vf 0x58, loads the map with the node's vf 1 (name, 1, m_bRender3DSkybox, 0), adds it to the tool scene (vf 2) and
+    keeps it at this+0x18f0. The map name lives only in the vdata. The browser reads the map file (`server/src/api/routes/toolscenes.mjs`,
+    `features/assets/toolscene.ts`).
+  - Lighting at a reflectivity_30 pixel: sun 1.226178 + the 0.4 fill light 0.028519 (its barn edge mask is 0x3f7ffffe =
+    0.9999998, so `smoothstep(1, mask, |x|)` is 1) + baked probe 0.126221 = 1.380918, × albedo 0.296875 = 0.40996, the
+    target's value. The probe is the volume bake `_bakeresourcecache/maps/editor/toolscene_thumbnail_baked/
+    env_light_probe_volume_47.vtex` (47 = the volume's nodeID; 40 × 40 × 240 BC6H, six direction slabs; the decoded
+    texels equal the GPU's), read through `D_BAKED_LIGHTING_FROM_PROBE = 1`. SHADERS.md §7.11.
+  - The plane lies at z = 1 (the bounds' maxs.z), the eye at (16, 16, 60.7128) [C].
+  - HDR clear = SrgbGammaToLinear(57 / 255) = 0.0409152 (capture 0.040915199): assetpreview stores the rig colour as
+    c / 255 (`FUN_1806c51d0`) and passes it as ClearColor 0x3bd56002 (`FUN_1806c1980`); the Tools pipeline clears with
+    its linear value: client.dll `FUN_1811fc6c0` (layer setup `FUN_1811d9d30`) finds the attribute by a SIMD hash
+    compare and applies SrgbGammaToLinear (clamped) to x, y, z into the "Clear Color Depth Stencil" layer's clear
+    (+0x5d4); without ClearColor the clear is 0 [D].
+  - Cache bytes: the interactive path (asset browser, `FUN_180706490` → RGB888 readback) stores
+    round(255·(b/255)^(1/2.2)) of the post byte b (every pixel of the capture against the caches: 11 → 61, 58 → 130,
+    171 → 212/213). `AssetPreviewSystem_001` GenerateThumbnails (vtable slot 0x1b8, `FUN_180024890`; the batch path)
+    stores the post byte itself for plane materials (reflectivity_30 171, metal_door 249, background 57) and uses
+    fingerprint style 2 (`FUN_180701a30`).
+- **Reference data.** dkr_remix is a community port that ships its own compiled `metal_door` and
+  `urban_trees_branches03`: its cache is not base-CS2 data (the earlier 16-19 levels on those two were that). Base
+  references: 59 materials rendered by Hammer's own code through the batch path (cs2-map-compiler cubehost
+  `--thumbnail-batch`, addon s2c_cubeprobe, which overrides no material; every cache restored byte for byte after the
+  run, hash checked) and the 21 weapon materials of `game/csgo`'s interactive cache.
+- **Captures (2026-11-30)** [C]: 22 materials rendered by Hammer's own thumbnail code in cubehost with RenderDoc
+  (`--renderdoc-thumbnails`; CS2 and Steam closed; every cache and console.log restored byte for byte, hash checked):
+  runs 09.05 (aa_fade, default_composite_inputs, urban_trees_branches03, metal_door), 14.33 (ten: routeboard, star
+  brick, pano_alpha, motorcycle glove, glass_lvl1, overpass_fountain, ancient blend wall, decals/89, aa_vertigo,
+  crystal_internal) and 19.34 (eight: both tropical foliages, bronze, mp3_detail, overpass_fountain, chicken, negev
+  composite inputs, pillow). Each capture's final 8-bit frame is the thumbnail the batch stores, and its
+  PerViewConstantBuffer_t holds the clocks the render used (g_flRealTime +296, g_flGameTime +300). The rules these
+  captures settled are in SHADERS.md §7.12.
+- **Clocks.** A time-dependent thumbnail (csgo_foliage's sway on g_flGameTime, water scroll, `time()` expressions)
+  depends on Hammer's uptime at the render: g_flRealTime is the uptime, g_flGameTime the real time of the render
+  before. The browser renders with its own uptime; `setThumbnailClock(real, game)` (thumbnail-scene.ts) pins both, and
+  with a capture's clocks the render equals that capture's. A cached thumbnail of such a material without a capture
+  cannot be reproduced exactly (its clock is not stored).
+- **Lit render vs the captures, at their clocks** (RMS levels over RGB; batch frames compared at the post byte,
+  composites byte for byte):
+
+  | material | shader | RMS |
+  |---|---|---|
+  | aa_vertigo / aa_fade | csgo_customweapon (composite) | 0.13 / 0.16 |
+  | mach_negev_composite_inputs | csgo_composite_inputs (on its PreviewModel) | 0.20 |
+  | glass_lvl1 / crystal_internal | csgo_glass (OIT / opaque refraction) | 0.20 / 0.27 |
+  | decals/89 | csgo_lightmappedgeneric (overlay) | 0.38 |
+  | pano_alpha | panorama_alpha (no CsgoForward mode: nothing drawn) | 0.00 |
+  | train_logo_station_routeboard / star_style brick | csgo_static_overlay | 0.99 / 2.30 |
+  | metal_door | csgo_vertexlitgeneric | 1.21 |
+  | bronze | csgo_complex (metal) | 1.41 |
+  | hr_ancient / hr_aztec tropical foliage | csgo_foliage (sway) | 2.26 / 2.72 |
+  | mp3_detail | csgo_unlitgeneric (OIT, `time()` scroll) | 2.36 |
+  | motorcycle_basic_black | csgo_customglove (composite) | 2.65 |
+  | urban_trees_branches03 | csgo_foliage | 2.81 |
+  | default_composite_inputs | csgo_composite_inputs | 3.08 |
+  | ancient blend wall | csgo_environment_blend | 4.40 |
+  | chicken_silkie_purple | csgo_character (on its PreviewModel) | 4.48 |
+  | interior_bed_pillow_1_a | csgo_complex (detail, specular cube) | 6.76 |
+  | overpass_fountain (14.33 / 19.34) | csgo_water_fancy | 17.3 / 17.6 |
+
+  overpass_fountain: bands, debris and foam land where Hammer's do; the colour is 0.62 × Hammer's in HDR at the traced
+  water pixel (60, 200) (0.0117 against 0.0188), stone and water alike. The term carrying it is not yet found.
+- **Lit render vs the base references (whole set, 2026-11-30 evening)**: 80 references (59 batch, 21 interactive),
+  rendered with the page's own clock: 76 drawn, ≤ 1 level 50, ≤ 3 66, ≤ 6 70, ≤ 12 73, > 12 3 (median 0.70). Above 12:
+  hr_aztec / hr_ancient tropical foliage (61.7 / 48.6: their sway follows the clock; 2.7 / 2.3 at a capture's
+  clocks) and overpass_fountain (22.4). Not drawn (4): crate_cph2024_promo_de_vertigo and sig_lekro_gold (a
+  texture-array slot read another way: the packer refuses it), sig_kyousuke_gold (20 samplers, 17 after packing,
+  over WebGL2's 16 units), kc_sticker_display_case (the render times out).
+- **Weapon paints and composites** [C: aa_fade, aa_vertigo, motorcycle glove]: a screen-space program whose shader sets
+  `BoolAttribute(ui, true)`, drawn straight into the 8-bit target, no lit pass, no post; textures with their authored
+  mips; the pattern coordinates come from the RGBA16F position map (default_pos_pfm) read as half floats.
+- **csgo_composite_inputs** [C]: the composite into the 2048 × 2048 UI target, then the PreviewModel's default mesh
+  group through ui_material_preview_on_model, through the post chain.
+
+Browser: `material-thumbnail.ts` (`LIT_THUMBNAILS` on; `lit-thumbnail.ts`, the captured rule over the colour texture,
+stands in only when a program cannot be drawn), `thumbnail-camera.ts` (plane, blend bands),
+`thumbnail-scene.ts` (rig, bindings, clocks), `thumbnail-view.ts` (captured view constants), `thumbnail-render.ts`
+(prepass, OIT, composites, preview models), `thumbnail-model.ts`, `thumbnail-composite.ts`, `thumbnail-post.ts`.
 
 ## 5. Gaps
 
