@@ -46,6 +46,9 @@ copies in `tools/re/binaries/`). `docs/re/PARTICLE_RENDER.md` was read from the 
 `docs/re/PET_LIGHTING.md` (with pet.dll; assetpreview.dll read with capstone from the install).
 `/materialsystem2_20261124.dll` (the install's materialsystem2.dll, unchanged in that build) was imported the same
 way for PET_LIGHTING's tone mapping (§6).
+client.dll (install, 20261124) was read as raw machine code for PET_LIGHTING §8 (the Csgo per-view buffer) and §10
+(bloom); its copy is tools/re/binaries/client_20261124.dll. The bloom programs came from thumbsrv `--shader-src`
+dumps (thumbsrv `/shader` returns wrong programs for some shaders with dynamic combo rules).
 
 Re-applying names (stop the ReVa server first; headless needs the lock):
 

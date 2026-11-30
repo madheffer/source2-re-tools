@@ -151,19 +151,162 @@ post_process pixel program (thumbsrv `/shader?name=post_process`, D_COLORBUFFER_
 Browser: `web/src/features/toolscene-post/` (`tonemap.ts` = 0x18005ad60 and the program's curve;
 `components/ToolScenePost.tsx` renders PET's scene into an RGBA16F target, 4× MSAA, and draws the curve to the
 canvas). The spritecard material no longer encodes its output.
-- [I] The empty view is cleared to the HDR value the curve maps to the pane's `#2e2e2e`. PET's own background
-  (ClearColor 60 60 60, or the env_sky `sky_default_grey` × 0.22) is not settled.
-- [I] The grid, plane and axes (three.js helpers, not PET's) go through the curve too; at their values the
-  curve is close to the identity.
-- [I] D_COLORBUFFER_TONEMAPSPACE 0 (the forward target holds plain linear colour).
+- What sits behind and around the sprites (the sky, the grid and ground plane in the curve, the axes after it) is
+  §9.
+- D_COLORBUFFER_TONEMAPSPACE is **2** by default (client.dll FUN_1811ec180 ~0x1811ed6f9..0x1811ed80c:
+  `r_csgo_no_shader_resolve` 0 → 1 + `r_csgo_msaa_resolve_apply_exposure_scale` 1). The MSAA resolve writes the
+  exposed colour as c / (1 + max c), and post_process decodes c / (1 − max c) without the exposure multiply. Per
+  pixel that is the identity, so the browser's plain linear target × exposure gives the same sum as space 0. The
+  bloom bright pass (§10) averages before decoding, and the port encodes each texel first to match.
 
-## 7. Open [O]
+## 7. Light rigs and the headlight [D]
 
-- Screen bloom (`m_flScreenBloomStrength` 0.0368, BLOOM_BLEND_SCREEN): needs the bloom pyramid; not ported.
-- PerViewConstantBufferCsgo_t fog: left zero (the background map has no fog entity; what tools mode writes is
-  not traced).
-- The "+ Headlight" rigs (a camera-parented sun, (−1,0,0) view space, 245 250 255 × 0.75): not ported; with
-  "Dark" it does not apply.
+`toolscenelightrigs.vdata` (csgo copy; CToolSceneLightRig, KV3): PET lists the DEFAULT-type rigs, in file order
+(the THUMBNAIL / MATERIAL_THUMBNAIL ones are the asset thumbnails'). CLightingControlRig (ctor 0x1803fb8c0) starts
+at index 0 (+0x1904 = 0) = "Dark". The rest: "Dark + Headlight", "Light" / "+ Headlight"
+(`toolscene_default_light.vmap`), "Nuke Basic" / "+ Headlight", "Nuke Basic Mono" / "+ Headlight", "Dust2 Basic" /
+"+ Headlight", "Dust2 Environment". Every one of these maps points its post_processing_volume at the same
+`toolsscene_default.vpost` (exposure 1..1, except Dust2 Environment's 0.9..1.1, which only Auto mode reads).
+
+- Applying a rig (0x1803fc880): each m_Suns entry (0x54 bytes) goes through 0x1803fcf30 (position = m_vPosition,
+  plus the scene centre with m_bRelativePositioning; direction = m_vDirection, or m_vLookAt − position when it is
+  zero; normalised) and 0x1803fc1f0, which parents the light to the camera node (CToolScene +0x58, via the rig's
+  +0x30) when m_bParentToCamera. The light gets colour = linear(m_Color byte / 255, 0x18056df60) × m_flBrightness
+  and type 2 = directional (0x18040fe90: +0xb8 = 1 + 1). 0x18040f7f0 hands it to the scene system as a light whose
+  directional colour is that colour as is (point and spot lights scale it by 100 × radius).
+- The sun element's defaults (vector growth 0x18040a9e0): position, direction, look-at 0; colour 255 255 255 255;
+  axis scale 1; radius 10000; brightness 1; light source radius 0; distance 1.5; relative positioning and
+  parent-to-camera false; cascade distances 0; **m_bCastShadows false**. Field names and offsets come from the
+  parsers 0x18040aff0 / 0x18040c6b0.
+- The headlight (`m_vDirection -1 0 0`, `m_Color 245 250 255`, `m_flBrightness 0.75`, `m_flRadius 500`,
+  `m_bParentToCamera`) is therefore an unshadowed directional light: not the CSM sun (the map's key keeps that,
+  §3) but one more barn light. It adds linear(245, 250, 255) × 0.75 = (0.685, 0.718, 0.75) to the sprite light sum.
+  - [I] m_vDirection is read as "towards the light", like a light_environment's desc direction (§2), so
+    (−1, 0, 0) in the camera frame places the light at the camera. The sprite sum adds a directional barn light's
+    colour whatever its direction, so the image does not depend on it.
+- m_Background, m_Grid and m_Exposure: stored, not read (§9).
+
+Browser: `toolscene-lighting/light-rigs.ts` (the rig table, `rigSunLight`), `background-map.ts` (`applyPetRig`,
+one map per rig, `followPetCamera` re-aims camera-parented suns each frame), `components/PetRigLights.tsx`, and
+the rig list in the preview toolbar (PET's pLightRigButton; its menu look is not ported). `scripts/sync-game.mjs`
+copies every rig map. Not drawn: Dust2 Environment's map geometry (props, skybox reference), only its lights.
+
+## 8. PerViewConstantBufferCsgo_t [D]
+
+Written only by client.dll 20261124 (renderingpipeline_csgo.cpp): AddLayersToView 0x1811dd410 calls the writer
+0x181202c70 (0x290 bytes) for the main layer (gameinfo.gi maps the "Tools" pipeline to "CSGO").
+spritecard reads 0x04 / 0x08 (gradient / cubemap fog on), 0x20 (cluster-position switch), 0x230 (the view origin
+subtracted before the barn matrices), 0x24c (the light-cluster pixel scale) and, inside the fog branches, 0x170..0x220.
+
+- Fog is off in PET: the gradient fill 0x18121c7a0 needs view attribute 0x6e0fad7e (or the scene view's fog byte,
+  cleared by scenesystem's view ctor 0x18011d1cf), and the cubemap fill 0x18121bca0 needs `r_csgo_enable_cubemap_fog`
+  and attribute 0x765c7d3c. Only hammer.dll's fog-entity helpers (0x18011fb7c, 0x18017eb34) set them, and none of
+  pet.dll, toolscenenodes.dll or particles.dll does. Every fog member is read inside those branches, so zero is
+  exactly PET's result.
+- 0x20 = 0 (flag bit 4, main layer).
+- 0x230 = the camera origin when HighPrecisionLighting is on (attribute 0xc5cc03cf, 0x18120abdc), and scenesystem
+  then builds the barn matrices camera-relative (0x1801b15d6..0x1801b164d). The browser keeps both absolute (0 and
+  world matrices): the same sum.
+- **0x24c = 1.0** (`r_csgo_mboit_force_mixed_resolution` off; 2 = `r_csgo_mixed_resolution_particles_scale` only
+  in the Low Res Particles layer). The browser writes it (`lighting-images.ts`).
+- [I] PET's view takes the "Tools" pipeline, and its sprites draw in the main layer rather than the Low Res
+  Particles one.
+
+## 9. Sky, ground and axes [D]
+
+Render order (pet 0x1803f3b00 → 0x1803f2010): the "tools" render pipeline (SceneUtils vf 0xd0 with
+murmur2("tools") 0x785be7a7, falling back to "forward") into scratchColor, with its post passes; an "UnlitPostPass"
+layer (only objects with flag 0x20000); wireframe and debug overlays; "BackBufferBlit" to the output.
+
+- **Sky, always on.** The widget (0x1803e3490) sets scene attribute 0x987b4595 = murmur2("rendersky") from widget
+  +0x296a, which the ctor 0x1803dfd40 and init 0x1803e17c0 set to 1; nothing else writes it (only the inset view
+  turns it off). toolscenenodes' CSkyboxHelper reads env_sky (0x1802455d0) and builds the sky object (0x180245c60),
+  whose tint +0xe8 = tint_color × brightnessscale: 0.22 for "Dark", 1 for "Light", 1.05 / 1 / 1 for Nuke and Dust2.
+  sky.vfx's pixel program (`/shader?name=sky`, every combo 0): `max(cube(rotZ(g_flRotation) · dir + (0, 0,
+  g_flHorizonOffset)) × 2^g_flBrightnessExposureBias × 2^g_flRenderOnlyExposureBias × g_vTint, 0)`, dir = the view
+  ray in the sky's object space (g_matSkyWsToOs). `sky_default_grey.vmat`: a 512² BC6H cube, R = G = B, linear zenith
+  0.090, horizon 0.252, nadir 0.138; × 0.22 through the curve it displays 38 at the zenith, 66 at the horizon, 47 at
+  the nadir. It covers the clear colour everywhere.
+  - ClearColor reaches the pipeline as 60/255 raw (0x1803f66e0 does not linearise; attribute 0x3bd56002). [O]
+    Whether the pipeline clears with it raw or decoded. The sky hides it.
+- **The rig's m_Background, m_Grid, m_Exposure** (parse 0x18040b8e0: +0x58 / +0x60 {m_bEnabled, m_Color},
+  +0x68 {m_bEnabled, m_flMinEV, m_flMaxEV}, +0x80 m_Sky; class defaults 0x18040f420: Background off, Grid on,
+  Exposure off with −2 / +2). The apply (0x1803fc880) stores Background / Grid at rig +0x1910 / +0x190c, but a
+  displacement scan of pet.dll finds no reader. So neither changes ClearColor or the grid. m_Exposure, when enabled,
+  hands {2^minEV, 2^maxEV, 1, −1, −1, 100} to the scene's tonemap controller (0x1803f6920 → vf 0x20); all of PET's
+  rigs leave it off.
+- **Ground** (the Controls dock's None / Grid / Plane, ParticlePreviewState_t m_groundType at document +0x1cc,
+  default Grid; 0x180058690):
+  - Grid = the widget's CToolSceneGrid (ctor 0x1804000f0, draw 0x1803ff5f0, colour 0x1804002d0(grid, 0xffffffff)):
+    spacing 20, half-count 5 → 11 lines each way over −100..100, white; each centre line's positive half red /
+    green (0xff0000ff / 0xff00ff00). [I] Red along +X, green along +Y. An ordinary scene object (flags 1 |
+    0x840000000000), so tone-mapped; white displays as about 197.
+  - Plane = CToolRenderableGroundPlane (ctor 0x1803b9430 from the preview ctor 0x1800575fd, draw 0x1803b9a90):
+    one 200 × 200 quad at z = 0, uv = pos / 10 + 0.5, `materials/tools/hlmv_ground.vmat` (generic.vfx,
+    F_RENDER_BACKFACES; grey with a black cross, so a line every 10 units). Lit and tone-mapped.
+- **Control-point axes** = CToolSceneAxis (ctor 0x1803df420: flag 0x20000, length +0xd0 = 1;
+  CToolAxisObjectDesc::DrawArray X red, Y green, Z blue along the control point's transform). The UnlitPostPass
+  layer draws them, after the pipeline's post: untonemapped primaries.
+
+Browser: `toolscene-sky/` (`sky.ts`: env_sky, the sky's rotation, the program; `sky-texture.ts`: the cube from
+thumbsrv `/texture f32` as a 6-layer RGBA16F array), drawn first into ToolScenePost's HDR target;
+`particles/components/PetGrid.tsx`, `PetGroundPlane.tsx`; the axes on three.js layer 1, drawn after post_process.
+- [I] The ground plane's lighting: generic.vfx's forward lit program is not run (the engine textures it binds in
+  PET's view are not traced). The browser uses its diffuse term for an upward normal: albedo × (Σ colour ×
+  max(0, toLight.z) + the sun's sky ambient up).
+- [O] The axes' drawn length (+0xd0 = 1 × the control point's transform; the browser keeps 24 units). Whether the
+  UnlitPostPass depth-tests against the scene; the browser draws the axes on top.
+- [O] "Groundplane is Water": its look is not traced (a flat stand-in).
+- [O] Built-in material #3 (the grid's); its 0 / 1 vertex colours decode the same either way.
+
+## 10. Bloom [D]
+
+client.dll 20261124's CS2 pipeline (CRenderingPipelineCsgo; PET asks for "Tools", pet 0x1803f2dc0, which
+gameinfo.gi aliases to "CSGO") runs it; neither scenesystem nor materialsystem2 does. Attribute and combo names are
+MurmurHash2 hashes (seed 0x31415926). The path PET takes with default convars (compute bloom off): bright pass →
+Gaussian pyramid → post_process D_BLOOM 1, D_BLOOM_MODE 0.
+
+- **Constants** (FUN_1811ec180, 0x1811ed982..0x1811edad2): m = max(add, screen, blur) (0x1801b9730 is max). When
+  m ≥ 1e-5 and the view qualifies: g_vNormalizedBloomStrengths = (add, screen, blur) / m,
+  g_vUnNormalizedBloomStrengths = (add, screen, blur); otherwise (1, 0, 0) and (1, 0, 0). g_flBloomScale = m.
+  Blur weights are normalised by their sum (enum ADD 0, SCREEN 1, BLUR 2: materialsystem2 0x180130430..470).
+  Toolscene: scale 0.0368, normalised (0, 1, 0), unnormalised (0, 0.0368, 0). The screen strength sets the bloom's
+  amplitude in the bright pass; post_process gets the share, 1.
+- **Bright pass** (FUN_181205b60, downsample_bloomthreshold, "QuarterRes" = view >> 2): four bilinear taps over each
+  4×4 block of the resolved colour, decoded c / (1 − max c), × saturate(dot(c, (.3, .59, .11)) / W − T / W) ×
+  g_flBloomScale, + g_tQuarterResEffectsColor. g_vThresholdParams = (−T/W, 1/W, skybox), W ≥ 1e-4.
+  m_flSkyboxBloomStrength and m_flBloomStartValue are read by no program on this path.
+- **Pyramid** (CGaussianBloomBlurRenderer vtable 0x181d2afb0; down FUN_1811fb1f0, up FUN_181200c50): the 4x flag
+  (+0x90) is 1, so 4 levels: L0 = quarter res, L1..L3 each a 2×2 bilinear downsample of the previous. Every level is
+  blurred horizontally then vertically: offsets (−2.196197, −0.430063, 1, 2.196197) px, weights (0.121597, 0.529213,
+  0.227595, 0.121597), clamped to the last texel centre.
+- **Upsample**: L2' = tent(L3) · w4t4 + L2 · w3t3; L1' = tent(L2') + L1 · w2t2 (3×3 tent, `r_bloom_tent_filter_radius`
+  3.1 px); "BloomBuffer" (quarter res) = 0.25 · box4(L1' at ±1 px) + L0 · (w0t0 + w1t1). Tints at
+  0x1812014ae..0x181201752. The middle steps add the current level through a dual-source blend; the port sums in
+  the shader.
+- **post_process**: B = g_tBloom at min(uv, clamp) (g_vBloomUvScaleClamp, 0x181214b82). Blur term
+  c·(1 − u.z) + B·n.z·e; additive c + B·n.x; then the curve and the sRGB encode; screen term
+  s = saturate(B·e / (B·e + 0.187) · 1.035) · n.y, blended in display space: t + s − t·s.
+- **PET runs it**: its only switch is view attribute 0x7202b8dc = (CToolScene +0xa70 == 0), and the ctor
+  (0x1803efe01) writes 1 there with no other writer in pet.dll. It hands the chain its own blended vpost (attribute
+  0xdeff7e36 = CToolScene +0x7a8).
+- VRF sets g_flBloomScale = the additive strength only, so it shows no bloom for this vpost; the binary uses the max.
+
+Browser: `toolscene-post/bloom.ts` (constants, the five programs' maths), `bloom-chain.ts` (render targets and
+passes, RGBA16F), and post_process's terms in `tonemap.ts`. Checked numerically: an HDR 10 square gives
+quarter res 0.368 = 10 · saturate((10 − 1.974)/2.364) · 0.0368.
+- [O] The box vs Jimenez 13-tap bright pass depends on renderer +0x108 (not traced); the port uses the box.
+- [O] View +0x1b8 (PET's view type): outside {0, 2, 3, 4} the strengths fall back to additive 1.
+- [O] g_tQuarterResEffectsColor is taken as black (PET's wireframe-only effects buffer).
+
+## 11. Open [O]
+
 - Light probe volume / baked cubemap: the sprite light sum does not read them (D_BAKED_LIGHTING_FROM_PROBE not
   in the combo); other materials in PET's preview would.
 - 0x7506b3e2, 0x871db7be (§2) and the light object scales (§5).
+- The open items of §9 (axes length and depth test, the water ground, the ground plane's real lit program) and
+  §10 (box vs Jimenez bright pass, PET's view type, the effects buffer).
+- Tooling: thumbsrv `/shader` returns the wrong program for some shaders with dynamic combo rules (found on
+  gaussian_bloom_blur, where BLUR_PASS 3 + tent came back as the 4x Karis downsample). The programs used here are
+  unaffected: spritecard and sky are requested with every dynamic combo 0 (index 0 whatever the rules), and
+  post_process came back as asked. The bloom maths came from thumbsrv `--shader-src` dumps.
