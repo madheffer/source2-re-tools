@@ -206,9 +206,10 @@ Lighting comes from the light rig (`toolscenelightrigs.vdata`, csgo copy; 0x1803
 "Dark" rig adds no light and loads `maps/editor/toolscene_default.vmap` — key light_environment (direction
 (−0.4945, −0.4107, −0.766), white, 1.6, sky ambient 211 226 248 × 0.96), fill (0.6933, 0.7171, −0.0712) × 0.55,
 env_sky `materials/editor/sky_default_grey.vmat` × 0.22, a baked light probe volume, post processing
-`toolsscene_default.vpost` (exposure 1, filmic tonemap). **[O]**: those lights are not in the browser's lighting
-buffer yet (a lit sprite gets the empty view's ambient only; self-illuminated ones are right), CS2's linear HDR
-target and tonemap (the port encodes to sRGB before blending).
+`toolsscene_default.vpost` (exposure 1, filmic tonemap). How those lights reach the vertex program's light sum
+(ClearColor + the sun's colour + barn lights + the sky ambient) is `PET_LIGHTING.md`; the browser fills PET's own
+buffers from the map (`features/toolscene-lighting/`). **[O]**: CS2's linear HDR target and tonemap (the port
+encodes to sRGB before blending, `PET_LIGHTING.md` §6).
 
 Two platform changes in the translator for spritecard: `gl_ClipDistance` through WEBGL_clip_cull_distance, and the
 vertex program's depth compare `textureLod(shadow, p, 0)` written as `textureGrad(shadow, p, 0, 0)` (the same

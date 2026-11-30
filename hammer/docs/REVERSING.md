@@ -42,6 +42,8 @@ Project `hammer` in `D:\tools\ghidra_projects` (separate from source2-compiler's
 Programs in the project: `/hammer.dll` (20261112), `/particles_20261124.dll`, `/pet_20261124.dll`,
 `/rendersystemdx11_20261124.dll` (imported 2026-11-30 with ReVa's import-file + analyze-program; the binaries are
 copies in `tools/re/binaries/`). `docs/re/PARTICLE_RENDER.md` was read from the last three.
+`/scenesystem_20261124.dll` and `/toolscenenodes_20261124.dll` were imported the same way for
+`docs/re/PET_LIGHTING.md` (with pet.dll; assetpreview.dll read with capstone from the install).
 
 Re-applying names (stop the ReVa server first; headless needs the lock):
 
