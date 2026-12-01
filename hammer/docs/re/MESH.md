@@ -1898,3 +1898,29 @@ later op's result:
 inside a `BeginOperation`/`EndOperation` bracket that records the changed elements, the
 counterpart of the modification counters Hammer snapshots. The undo diff falls out of that
 bracket, and the renderer only re-uploads the dirty faces.
+
+**Face texture tools in the port (2026-12-01).** What the browser implements of §6 and UI.md's face-tool texture
+widget, and where:
+- **Data.** `PolyMesh.tex` holds each face's channel-0 parameters `{u, v, scale}` (faceData `textureAxisU:0`,
+  `textureAxisV:0`, `textureScale:0`) in the same display space as `verts` (`U' = R·S⁻¹·U` from the node's
+  angles/scales on load, back on save); `PolyMesh.lightmapBias` holds `lightmapScaleBias:0`. Both are read by
+  `lib/vmap/load.ts`, written by `lib/vmap/polygon-mesh-writer.ts` (new topology) or `lib/vmap/texture-writer.ts`
+  (same topology, only when the arrays were replaced), copied by `cloneMesh` (undo snapshots).
+- **UVs.** A parameter edit recomputes only the edited faces' corner UVs from the §6 formula with world positions
+  (`lib/mesh/texture-params.ts` `setFaceTex`); Align Cylinder and Flip UVs write corner UVs directly (`setFaceUVs`).
+  Checked on base-CS2 maps: parameter-driven faces match the formula to whole tiles, rotated/scaled nodes included.
+- **Ops.** `lib/mesh/texture-params.ts` (Texture State functors, display rules), `lib/mesh/texture-align.ts`
+  (extremes, Justify/Fit, Align World/Face/View, Cylinder, Flips); `features/face-texture/` holds the widget cache
+  and slots (`face-texture-ops.ts`, `texture-slots.ts`), the commands (`face-texture-align.ts`,
+  `face-texture-commands.ts`), the lightmap slider (`face-texture-lightmap.ts`, `components/LightmapResolution.tsx`),
+  the spin boxes (`components/TextureSpinBox.tsx`) and the Texture Rescale popup (`components/texture-scale-dialog.tsx`).
+  `features/tools/components/ToolPanel.tsx` lays out tool_panels.json `grid` sections and binds those slots.
+- **Assumptions [I] / open.**
+  - Corner UVs follow the parameters after SetFaceTextureParameters (Hammer's own UV writer was not decompiled);
+    a face whose UVs were unwrapped by hand snaps to its parameter mapping when its parameters are edited.
+  - Align View: which camera basis vectors `0x1814223c0` / `0x1814223f0` return is not settled; the port uses
+    screen right / screen down (upright, unmirrored).
+  - Align Cylinder's texture size is the mesh's first material's in Hammer; the port uses the first selected face's.
+  - The work plane is the identity (no work plane in the port), so Align World offsets and the cylinder axis use
+    world space.
+  - After the Scale dialog Hammer does not refresh the spin boxes; the port's spin boxes show the new values.
