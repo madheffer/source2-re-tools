@@ -631,7 +631,42 @@ Colours are uint32 with byte 0 = R, byte 1 = G, byte 2 = B; `0x180847520` forces
 | `EdgeSelectionPreviewEdgeLength` | +0x25c | true | hovered edge length label |
 | `ShowSelectedEdgesAngles` | +0x25f | true | the angle between two selected edges |
 
-## 8. Not settled
+## 8. Transforming the selection: the translate gizmo [D] (build 20261112)
+
+**Selection set transform** (CObjectSelectionSet, vtable 0x181777258):
+
+| slot | address | does |
+| --- | --- | --- |
+| vf57 | 0x180933760 | begin: sets +0xd0 = 1 and +0xd4 = the transform kind, calls vf 0x220, sets every selected node's selection state to 2 (0x18086bf10), then calls each node's +0xe0 handler vf0(1, kind) |
+| vf58 | 0x1809336d0 | per tick: applies the matrix to each **selected** node (0x1809eb800); unless flags & 0x50, also vf 0x1e0; then vf 0x160 |
+| vf59 | 0x180933580 | per tick, one matrix per node (array of 0x40-byte matrices) |
+| vf61 | 0x180933610 | per tick from a transform record (0x1809eb700 per node), vf 0x1e0 with its translation unless flags & 0x50 |
+| vf62 | 0x180934600 | end: each node's +0xe0 handler vf1, restores the selection state from +0xd8, vf 0x160, vf 0x228, clears +0xd0 / +0xd4 |
+
+A drag touches the selected nodes only; nothing walks or copies the rest of the document per tick.
+
+**CTranslateGizmoHelper** (vtable 0x1816db8e8). vf43 0x1806beec0 starts the drag: it picks the drag
+plane (0x1806be5e0: for an axis handle, of the two planes containing the axis, the one whose normal is
+more parallel to the view ray) and stores the grab point (+0x240) and the plane normal (+0x138).
+vf53 0x1806bfbd0 is the drag update:
+
+1. P = the cursor ray hit on the drag plane (0x1806b8e80; clamped to 0.95 × the view's far distance).
+2. D = P − grab point, constrained: an axis handle (0x1806b7240 true) keeps D = axis · dot(axis, D)
+   (axis from 0x1806b8260); a plane handle removes the normal: D −= n · dot(n, D).
+3. If snapping is on (vf 0x178), Q = pivot (+0x1e4) + D goes through the tool's snapper (helper +0x18,
+   vf4 at +0x20) with the constraint (type 1 = axis with its direction, 2 = plane with its normal).
+   D = snapped Q − pivot, constrained again as in step 2. When the snapper reports a snap (return 1)
+   the difference to the unsnapped D is kept at +0x26c (the distance readout), otherwise +0x26c = 0.
+4. D is the translation of the transform (+0x30 / +0x40 / +0x50, matrix built by 0x180bfcfa0).
+
+So the **pivot** lands on the grid on the dragged axis or plane (absolute, not the delta), and the
+pivot's other coordinates never change: dragging a floor at z = −8 along X leaves it at z = −8.
+vf52 0x1806bf6c0 is the surface-drop variant (snaps to the trace hit, flag +0x100).
+
+Port: `web/src/features/viewport/gizmo-snap.ts` (`constrainedSnap`), used by `Gizmo.tsx` and
+`CompGizmo.tsx`; the per-tick write replaces only the selected nodes (`editNodes`, docs/PERFORMANCE.md).
+
+## 9. Not settled
 
 1. **Command order on LMouse release.** For a box to apply, BoxSelect's end (or MoveSelected's)
    must run before Select's end, which resets the state. The loop that releases the active commands

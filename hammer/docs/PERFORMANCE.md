@@ -1,0 +1,97 @@
+# Performance rules (web/)
+
+How the editor stays at frame rate on real maps. Read this before writing anything that runs per
+mouse move, per frame or per drag tick. The rules come from a profile, not taste: the first gizmo drag
+on a base CS2 map (`csgo/maps/editor/zoo/cache_zoo.vmap`: 1 560 nodes, 377 meshes, 16 572 faces)
+stalled the main thread for about 700 ms on every mouse move, which froze the editor. Every rule below
+is one of the causes found there.
+
+## The rule behind the rules: work proportional to what changed
+
+A drag moves one node. Something that costs O(map) per mouse move is a bug, however fast it is on the
+18-node sample map. Hammer is built the same way: CObjectSelectionSet snapshots the selection once at
+the start of a transform (vf57 `0x180933760`), applies each tick to the selected nodes only (vf58
+`0x1809336d0`), and finishes once (vf62). When Valve's structure for an operation is known, copy it;
+it is usually the efficient shape as well as the correct one ([do as Valve does](REVERSING.md)).
+
+## Document edits
+
+- **Never mutate a node.** Return a new object for a node that changes; leave every other node as the
+  same object. Object identity is the cache key for everything downstream (React memo, geometry,
+  `WeakMap` caches). One stray mutation means a stale view; one stray copy means a full rebuild.
+- **Hot paths use `editNodes(desc, ids, fn, chain)`**, which replaces only the nodes in `ids`. `edit()`
+  deep-copies the whole document (`cloneNodes`) and gives every node a new identity, so every view
+  of every node rebuilds. It is fine for a menu command, never for a drag, stroke or slider.
+- **One undo group per gesture.** Give every write of one drag the same chain id
+  (`drag:<id>:<serial>`). The document is snapshotted once, when the group starts, never per tick.
+- **Return early when nothing changed.** Pointer events fire far more often than the snapped value
+  changes; compare before writing (see `Gizmo.tsx`).
+
+## Store subscriptions
+
+- **Never `useHammer()` without a selector.** It re-renders on every store change, including the fps
+  counter, the cursor text and hover, which change on every mouse move.
+- **Select the smallest value that drives the render**: a primitive (`s.selection.length`), or a
+  derived list wrapped in `useShallow` so it only re-renders when the result changes.
+- **Panels that show the document select row data, not `s.nodes`.** The outliner selects one string
+  per node (id, kind, hidden, label), VisGroups one per group, the asset pane the referenced paths.
+  Moving a node changes none of those, so none of them re-render during a drag.
+- **Selectors run on every store change, in every mounted component.** Keep them to one cheap pass at
+  most. Per-node derived data that is expensive (material references, bounds) is cached in a
+  `WeakMap` keyed by the node part it comes from (`assets/map-references.ts`).
+
+## Views of map nodes
+
+- **Node components are memoized** (`NodeObject`), and their props are per node: pass `hover` only to
+  the node it names, not to all of them.
+- **Long lists reuse their elements** (`features/viewport/element-cache.ts`): an unchanged node gets
+  the identical React element back, so React skips it without even comparing props. A list of 10 000
+  nodes then costs one element after a move, not 10 000.
+- **No per-node scans of the whole map.** `nodes.some(...)` inside a component rendered once per node
+  is O(N²) per store change. Compute it once in the parent and pass it down (`unlitMap` in `Scene`).
+- **GPU buffers rebuild only when their source object changes.** Geometry `useMemo`s depend on the
+  mesh object, not on derived arrays, and are disposed in an effect. A move changes the node's
+  group transform, not its vertex buffers.
+
+## Transient, high-frequency state
+
+Cursor text, fps, hover and drag previews change many times per second. Components that render many
+children should not read them; read them in the small component that displays them, or keep them in
+a module variable or ref (as `manipulatorHover` and `useTransforming` do) when nothing needs to render.
+
+## Checklist for a change that runs per frame or per move
+
+1. What does one tick cost on `cache_zoo.vmap`? If it grows with the map, fix the structure first.
+2. Does it write the document with `editNodes` and a chain id, and skip writes that change nothing?
+3. Does every component it touches subscribe with a selector that ignores the parts that changed?
+4. Does any node outside the change get a new identity?
+5. How does Hammer structure the same operation (begin / update / end, what is snapshotted)? Check
+   the decompile before inventing a structure.
+
+## Measuring
+
+- Use headless Edge against the dev server, not your own browser (its extensions and other tabs skew
+  the numbers), and a real base CS2 map, not the sample map: load a `.vmap` and append its nodes, or
+  open it through File > Open.
+- Record a CPU profile over the gesture (CDP `Profiler.start` / `stop`, or the Performance panel) and
+  read the totals per source file; watch `longtask` entries (any task over 50 ms is a dropped frame).
+- Numbers from the dev server include React's development overhead; compare before and after on the
+  same build.
+
+Baseline after the drag fix (dev server, headless Edge, cache_zoo nodes added to the sample map,
+2 views, 120 drag ticks of the floor along X):
+
+| | before | after |
+| --- | --- | --- |
+| long tasks during the drag | 65, ~700 ms each | 4 |
+| frame time p95 | 750 ms | 33 ms |
+| per tick: meshes rebuilt / document copies | 377 / 2 | 0 / 0 (one copy per drag) |
+
+## Known costs still open
+
+- The selection outline (`models/selection-outline.ts`) renders the scene four times per frame (view,
+  depth of the other objects, selected objects twice). It is the largest per-frame cost on big maps and
+  does not depend on dragging.
+- `Scene` still walks the node list once per document change (cheap with the element cache, but O(N)).
+- A moved mesh rebuilds its own UVs every tick, because world-aligned UVs depend on the origin.
+- Object Properties re-renders on every tick of a drag, as it shows the live origin.

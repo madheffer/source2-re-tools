@@ -157,3 +157,8 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
 - **Texture Rescale dialog and Lightmap Resolution (2026-12-01).** CQTextureScalePopup (layout, statics, lock,
   slots, the multiply functor and undo text) and the widget's lightmap slider (fill, label format, face attr 22
   write): `docs/re/UI.md` "Scale dialog and Lightmap Resolution". PE-only on hammer_20261124.dll.
+- **Translate gizmo and selection transform (2026-12-01).** CTranslateGizmoHelper's drag start (vf43, the drag-plane
+  choice) and update (vf53): constrained delta, pivot + delta through the snapper with the axis / plane constraint,
+  re-constrained, so only the dragged axis or plane snaps, absolutely; CObjectSelectionSet begin / per-tick / end
+  (vf57 / vf58 / vf62), which touch the selected nodes only: `docs/re/SELECTION.md` §8. The browser's per-tick cost
+  rules that follow from it: `docs/PERFORMANCE.md`. Ghidra (ReVa :8081) on hammer.dll 20261112.
