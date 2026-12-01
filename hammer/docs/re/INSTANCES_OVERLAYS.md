@@ -1,0 +1,299 @@
+# Instances, opening an instance for editing, and the view overlay layers (hammer.dll 20261112)
+
+All addresses are build 20261112 (Ghidra "/hammer.dll"). [D] = read in the decompile, [I] = inferred.
+Builds on TOOLBAR.md Appendix B §5 (COverlayRenderable, SetupRenderLayers) and DOCUMENT.md §6.
+
+## 1. CMapInstance and how it draws
+
+- Layout [D]: ctor 0x18098d880 sets the vtable 0x18177cf50 and the embedded instance interface at
+  **+0x528** (vtable 0x18177d9e8, returned by node vf230 GetReferenceOwner 0x18098cdc0). `target`
+  element attr +0x538, resolved target **+0x550**, target handle +0x558, flags +0x55c (bytes 55c/55d/55e
+  = 1, **+0x55f = active**, +0x560), visexclude +0x561.
+- Interface vtable 0x18177d9e8 [D]: vf0 0x18098cde0 → the instance (this−0x528); vf1 0x1807570a0 →
+  +0x28 = the target (+0x550); vf3 0x18098cdf0 CanActivate = instance vf267 != 1; vf5 0x18098ce10 /
+  vf6 0x18098ce20 → **0x18098f980(instance, 1 / 0)** (OnActivate / OnDeactivate); vf7 0x18098ce30
+  refresh; vf8 0x18098cea0 GetName = "Instance" (or "Instance %i" of +0x300); vf9 0x18098ced0 icon
+  `instance_path_instance.png`; vf10 0x18098cee0 Contains(node, recurse) → 0x18085e9b0.
+- Where the target lives [D]: CreateInstanceFromSelection (0x18087f830, "Create instance from %d
+  objects") makes a CMapGroup at the selection centre (or the single object's transform), adds it to
+  the active world (0x1808794d0 with the world as parent), makes the CMapInstance with the same origin
+  and angles, SetTarget 0x18098fc40, adds it with parent 0 (= the active instance's target, else the
+  world, §2), reparents the selection into the group and selects the instance. So targets are ordinary
+  world children; errors: "No objects are selected.", "Cannot create an instance which only contains
+  another single instance", "The selection mode must be groups, objects, or meshes in order to create
+  an instance".
+- Drawing [D]: CMapInstance::vf227 0x18098b080 (only with a target, visible +0x370, +0x55c) pushes
+  itself on the instance path and calls the target's vf227 with the path matrix. 0x1808a4400: for each
+  path entry, innermost first, `M = inst.vf0xa0 (transform) · target.vf0xa8 (inverse)`, accumulated
+  `acc = M · acc`. Nested instances extend the path.
+- Closed targets [D]: 0x18098f980(inst, 0) sets the target's origin and angles to zero (vf 0x350) with
+  undo recording off (0x180890d90(doc, 0)); so a closed target sits at the world origin.
+- **Why a target never draws in place** [D]: CMapNode::vf227 0x180855520 (CollectRenderables), recursing
+  into its children, skips every child with target referrers (`0x180864c00(child, 0) >= 1`), open or not.
+  So a target's content is only drawn through instances: closed, through each referrer's path; open,
+  through the active instance, whose path matrix is then the identity because activation moved the
+  target onto it. (vf107's target test only covers CMapProxy nodes; CMapNode::vf2's debug bounds skip
+  targets too.) Real data: train_zoo.vmap has 8 CMapInstance nodes sharing one CMapGroup target, parked
+  at the origin with no rotation, as 0x18098f980(inst, 0) leaves it.
+
+**Port** (`web/src/lib/vmap/load.ts` [shared], `features/instances/instance-copies.ts`): the loader keeps
+the target's node id in `props.target` and the instance's `scales` in `props.scales` (DMX stays the
+source of truth; load → save is byte-identical, checked on cache_zoo). Nodes inside a target no open
+instance references are not drawn in place (vf227 above); each drawn instance draws copies of its
+target's descendants transformed by the path matrix (stable negative ids, nested paths, cached per
+source node and matrix). A pick on a copy picks the outermost instance. The instance node itself still
+draws the browser's group box. Mesh copies keep their source's texture coordinates: stored UVs, or for
+meshes without them the UVs computed at the source's own place once /matinfo has the texture sizes
+(`known-texture-size.ts`) — Hammer draws the target's render mesh through the matrix, it never
+re-projects. Saving: a new CMapInstance is written in the schema's attribute order and its `target`
+reference set once every node has its element (`lib/vmap/instance-target.ts`, `save.ts` [shared]).
+Cost on train_zoo (12 486 nodes, 8 instances): ~6.5 ms per document change for index and copies.
+
+## 2. Opening (activating) and closing an instance
+
+The document's active-instance stack is **doc+0x98** (+0x10 count, +0x18 data): 0x180931a60 = top,
+0x180931b80 = empty, 0x1809319f0 clear, **0x180931cc0 push** (no-op if present), **0x180931b90 pop**
+(then selects the popped instance, 0x180890cb0(doc, inst, 1, 0)), 0x180932710 set path; all go through
+**0x180931ee0** (apply a new stack: vf6 on removed entries, vf5 on added ones, then
+**0x180887820(doc, oldTop, newTop)**: selection cleared (0x1808a2f10(sel, 0, 1, 0)), the world walked
+with 0x180894b60 (visibility/selectable re-evaluation), **EventActiveInstanceChanged_t** posted
+(0x18086f1e0) when the top changed). [D]
+
+- **Activate** 0x18088dfa0(doc, iface) [D]: CanActivate; undo "Activate %s" (name "Instance") on the
+  selection; CUndoManager_MarkElement(doc+0x98) — the stack is undoable; prefab: "Enter Prefab" in the
+  prefab map's history; push.
+- **0x18098f980(inst, 1)** [D]: if +0x55f already equals the request, return. With a target: deactivate
+  every other instance referencing the same target (0x180861500), then 0x1809903b0: undo off, target
+  vf 0x350(inst origin +0xa0, inst angles +0xac) — **the target moves onto the instance** (scales not
+  touched); +0x55f/+0x560 = 1; posts an instance event; vf236(1).
+- **Deactivate** 0x18088bc60 = **HammerEditorSession::ExitActiveEditScope 0x180143e00** (Ctrl+Backspace)
+  [D]: if the stack is non-empty: undo "Deactivate %s", MarkElement(doc+0x98), doc+0x684++, pop,
+  0x180881e10(doc), prefab: "Exit Prefab".
+- **ToolSelection/ActivateObject** (LMouseDoubleClick) Cmd_ActivateObject 0x1803a6d50 [D]: hit test
+  (flags 8, radius 1); **nothing hit → Deactivate**; else root = vf94(selection mode, Groups→Objects);
+  OnActivate list (vf93); a workplane marker / saved camera are handled; otherwise
+  **ActivateNode 0x180138b20**: needs IsEditable 0x180881d60; lattice control point → parent; mesh
+  (vf39) → nothing; CMapDotaTileGrid → tool 25; vf230 null → ShowObjectProperties 0x1800ce7a0; else if
+  the active tool is 0 → 0x180138c40 (CMapPrefab: file path / version control checks, "Map '%s' is
+  currently opened by: %s") → Activate.
+- **New nodes** [D]: 0x1808794d0(doc, node, parent 0) puts new nodes into the active instance's target
+  (interface vf1), else the world. Port: `newNodeParentOf()` in the create paths the browser has: New
+  Entity (`entities/create-entity.ts`), Paste (`edit/clipboard.ts`), Paste Special
+  (`edit/paste-special.ts`), Insert Image Plane (`edit/objects.ts`) [shared, one-line edits]. There is no
+  block / mesh creation tool in the browser yet; cordons stay world children [I].
+- **Other open referrers of the same target** [D]: 0x18098f980(inst, 1) first runs 0x18098f980(other, 0)
+  on every other referrer. In the editor this cannot be reached: only an editable node can be
+  activated, i.e. one inside the open instance's target, and an instance of target T inside T is a cycle
+  (CMapDoc_PasteNodes refuses it: "Cannot paste an instance inside of itself."). Not ported.
+- Work plane [D, WORKPLANE.md §6]: the session's EventActiveInstanceChanged_t handler 0x180138a20.
+
+**Port** (`features/instances/active-instance.ts`, `stack-edit.ts`, `instance-commands.ts`): the stack
+is kept on the instance nodes (`MapNode.instanceActive`, 1-based position, `types/document.ts`
+[shared]) so the undo snapshot carries it. Activate = one `editNodes` group "Activate Instance": the
+target subtree is moved onto the instance (origin + angles), the instance pushed, the selection cleared,
+then `workplane/instance-lock.ts onActiveInstanceChanged(instance)`. Deactivate = "Deactivate
+Instance": the target parked at the origin, the instance popped and selected, `onActiveInstanceChanged
+(below | null, closed)`. Undo restores both (Hammer re-runs vf5/vf6 on the restored stack). Commands:
+ToolSelection/ActivateObject (double-click: empty pick → close; instance with the Selection tool →
+open; mesh → nothing; other nodes → Object Properties) and HammerEditorSession/ExitActiveEditScope
+(`app/register-commands.ts` [shared]).
+
+## 3. Editing scope (selectable flag)
+
+[D] 0x180894ca0(mgr, node) per node after a visibility change:
+`node+0x371 = visible && (activeCMapInstance(node) || (inActiveWorld && (top ? top.Contains(node, 0)
+: !0x18085e960(node))))`; 0x180881d60 IsEditable is the same test without the visibility.
+- 0x18085e960: node or an ancestor has `target` referrers (0x180864c00 counts referrers whose vf267 is
+  0 / 1, cached at +0x388/+0x38c).
+- 0x18085e9b0(node, inst, recurse): walk up; reaching inst's target → true; reaching another target →
+  false, or (recurse 1) true if any of its referrers is contained; vf32 world → false.
+- Hit tests skip nodes with +0x371 clear (SELECTION.md §3.2).
+
+**Port** (`features/instances/instance-index.ts`, `scoped-pick.ts`; `ViewController.tsx` [shared]):
+`editable()`; clicks skip out-of-scope hits and map copies to their instance; Groups-mode climbing
+stops at the scope; box/lasso skip out-of-scope nodes. With no instance in the map nothing changes.
+
+## 4. Gray out objects outside the instance
+
+[D] 0x18086d1a0(node, top): `node+0x374 = (top && !top.Contains(node, 1)) | (an ancestor's interface
+contains it ... ) << 1`. SetupRenderLayers (TOOLBAR App. B §5): with a top (bVar6) and view render
+mode > 2, layer **ActiveInstanceStencil** (ref 2, scene-object flag 0x200000, depth LESS_EQUAL) and the
+overlay HammerEnabledOverlayLayer (white, a = trunc(0.18·255) = 45, stencil 2 GREATER stored) when
+DrawInstanceOverlay (ToggleInstanceOverlay, +0xe9, default on).
+
+**Port** (`features/instances/overlay-layers.ts`, `models/selection-outline.ts` [shared],
+`SelectionOutlinePass.tsx` [shared], `Scene.tsx` [shared]): 3D views in Direct / Indirect / Direct + /
+All Lighting / Tools Visualization / Asset Tag View; the contained nodes (real nodes and copies of
+contained instances) go into a depth-tested stencil bit; white at 45/255 where the replayed stencil
+value is below 2.
+
+## 5. The overlay pass: stencil replay, prefab and highlight layers
+
+Layer order in SetupRenderLayers 0x180173d60 [D]: PrefabSelectionStencilNoDepth (ref 4, flag 0x80000,
+ALWAYS) → copy to B; SelectionStencilNoDepth (6, 0x100000) → R; PrefabSelectionStencil (3, depth) → A;
+SelectionStencil (5, depth) → G; ActiveInstanceStencil (2); HighlightStencil (7, no scene-object flag,
+tool-render layer token **0x1d001cd8**, depth ALWAYS). Overlays: PrefabOverlayLayer (EQUAL 3,
+(255,64,45,46)), SelectionOverlayLayer (EQUAL 5, (255,183,45,46)), HighlightOverlayLayer (EQUAL 7,
+SelectionAdd (64,255,64) at 46, always), instance overlay (2 GREATER). [I] draw order = creation order.
+
+**Port**: the overlay pass draws stencil bits (1/2 selection, 4/8 prefab, 16 instance, 32 highlight),
+copies them into two masks and replays the final stencil value in the composite shader, then tints by
+that value as above; the ring shader is unchanged (its B/A ring = prefab).
+- **Which stencil a node's objects go into** [D]: `0x18085f5a0(node, renderCtx, noSelection)` returns the
+  scene-object flags a node draws with (CMapSmartProp::vf2 0x1809bbbb0 passes them to the render context,
+  0x18141fdc0; tool renderables set them the same way, e.g. CToolLocator vf2 0x180336e30 draws with
+  0x100000). With `sel` = node+0x1f0 != 0 (selected, unless noSelection), `edit` = node+0x371 (in scope),
+  `path` = ctx+0x80 (a 3-byte record while drawn through an instance path; p[0], p[1], p[2]):
+  ```
+  inScope = path ? p[2] : edit;   prefabPath = path ? ((p[2] && node+0x385) || p[0]) : node+0x385
+  scoped  = !(node+0x374 & 1) ? inScope : 0                    // not outside the active instance
+  if (path ? p[1] : 0) || node+0x384:            0x100000      // SelectionStencil
+  else if prefabPath:                            0x80000       // PrefabSelectionStencil
+  else if !(sel && node+0x380 & 1):              scoped ? 0x200000 : 0   // ActiveInstanceStencil
+  else if (!path || scoped) && !(node+0x374 & 2): 0x100000
+  else:                                          0x80000
+  | 0x1000000000 when node vf116 (IsStaticGeometry)
+  ```
+  So 0x80000 is "selected, but seen through a reference": a selected node drawn through a path that is
+  not in scope, or a node inside a non-active reference owner (node+0x374 bit 1, set by 0x18086d1a0), or
+  any node of a prefab path (p[0]) / with node+0x385. The writers of the path record ctx+0x80 and of
+  node+0x380 / +0x384 / +0x385 were not traced, so the port keeps: selected CMapPrefab nodes and the copies
+  of their map in the prefab layer, a selected instance's copies in the selection layer [I].
+- **Highlight**: mechanism only, no producers in the browser. Object-mode hover (CToolSelection::vf44
+  0x1803a0270) calls node vf154 (0x4d0) / vf155 (0x4d8), which only CMapDeformerLattice / CMapSmartProp /
+  CMapLatticeControlPointLocator implement. The token 0x1d001cd8 is the render-layer id that
+  **toolscenenodes.dll** FUN_1804b5c40 (a tool-scene model node's draw, "detailObject" /
+  "detailFadeStartSize") puts on its draws when its 5th argument (a highlight flag) is set
+  (`local_1fc = 0x1d001cd8`); it is a constant, not a hashed string (no string in hammer, scenesystem,
+  toolscenenodes or materialsystem2 hashes to it, nor to the overlay layer ids 0x0c90a1b8 / 0xa0e318a6 /
+  0xb1829bde; only HammerEnabledOverlayLayer is a CUtlStringToken). Who passes the flag (a vtable call at
+  toolscenenodes 0x180ae0360) was not traced; ordinary meshes and entities get no hover tint.
+
+## 6. Creating, replacing, baking and collapsing
+
+Commands (bindings.json): HammerEditorSession **CreateInstanceFromSelection** 0x180143e20 → CMapDoc
+0x18087f830, **BakeSelectedInstances** 0x180143e50, **CollapseSelectedPrefabs** 0x180142280,
+**CollapseAllPrefabs** 0x180142300; ToolSelection **ReplaceSelectionWithInstance** 0x1803a57d0; prefab
+files: CreatePrefabFromSelection(Centered) 0x1801428d0, ConvertInstanceToPrefab 0x180142a00,
+ReplaceInstanceWithPrefab 0x180142b30, EditSelectedPrefab 0x180142d50, OpenPrefabs 0x180142e20,
+ReloadPrefabs 0x180142fa0, SavePrefabs 0x180143330, SaveActivePrefab (HammerApp 0x180125470),
+TogglePrefabVisibility 0x180142cf0, ImportPrefab 0x180141ff0.
+
+- Create [D]: messages "No objects are selected." / "The selection mode must be groups, objects, or
+  meshes in order to create an instance" / "Cannot create an instance which only contains another single
+  instance"; undo "Create instance from %d objects"; transform: one object → its origin and angles,
+  several → the selection bounds' centre and the caller's angles (session: doc+0xda8, not traced; [I]
+  zero); a CMapGroup in the world (the open prefab's world when one is open), a CMapInstance with the same
+  transform targeting it added with parent 0 (the open instance's target); the selection moved into the
+  group (vf57); the instance selected.
+- Bake [D]: undo "Bake Instances", selection cleared; per selected instance 0x18087a230: hidden (+0x370
+  clear) → deleted; else CMapInstance::vf268 0x18098a670 → 0x18098dfe0: CloneObjects (mode 4) of the target
+  under the instance's parent, the clone moved to the instance's origin/angles (vf 0x350; scales unused),
+  a non-group clone wrapped in a new CMapGroup, the clone's **CMapProxy** nodes deleted (0x180942480
+  collects class CMapProxy with flags 8), the instance's own children moved into the clone; the instance
+  deleted (vf 0x868 false); the results added to the selection (op 2). The target stays.
+- ReplaceSelectionWithInstance [D]: the first selected object is selected alone (0x1801e15e0) and made
+  into an instance (0x18087f830, angles from the tool 0x1800cf7b0); the instance is cloned (CloneObjects
+  mode 4, same target) onto every other selected object's origin and angles (vf 0x88 / 0x90) and **each of
+  those objects is deleted** (0x180880d70 → 0x18088efb0(doc, node, 3)); the instance and its clones are
+  selected. One undo group (the create's).
+- Collapse prefabs [D]: undo "Collapse Selected Prefabs" (0x18087b070 over the selected prefabs) / "Collapse
+  All Prefabs" (0x18087aa30 over every prefab); each goes through 0x18087a230 like a bake. [I] CMapPrefab's
+  own vf268 (and its entity-name fixup with targetName / fixupEntityNames) was not read; names are kept.
+
+**Port**: `features/instances/instance-build.ts` (pure, tested): create, replace, bake, collapse, with
+the messages and undo texts; registered in `instance-commands.ts`. Collapse uses the loaded prefab map
+(§7) and skips a prefab whose map is not loaded.
+
+## 7. Prefabs
+
+- [D] CMapPrefab : CMapInstance with `targetMapPath`, `loadIfNested`. LoadTargetMap (Step_LoadingPrefab
+  0x18099a1f0, DOCUMENT.md §6): one shared CMapFileManager::OpenReference per file, `maps/error.vmap`
+  fallback, deeper than one level only with loadIfNested. Drawn by the instance vf227 with the prefab
+  map's world (at the origin) as the target.
+- Opening a prefab [D]: 0x180138c40 checks the file (version control: "Map '%s' is currently opened by:
+  %s"), then the same Activate 0x18088dfa0, with "Enter Prefab" / "Exit Prefab" recorded in the **prefab
+  map's own undo history** (+0x240); edits go to that map (the stack's vf0x10 is the prefab map; the
+  undo history is picked by walking the path for the second CMapPrefab with a loaded map, 0x18088bc60)
+  and are saved by SaveActivePrefab / SavePrefabs.
+- **Files on this install**: base CS2 ships **no prefab sources**. game/csgo/maps/prefabs holds 45
+  compiled .vpk (skyboxes etc.); content/csgo/maps has 16 .vmap (editor scenes, zoos, templates), none
+  with a CMapPrefab (train_zoo has the only CMapInstance nodes, 8). Prefab .vmap sources exist only in
+  addon content (content/csgo_addons/<addon>/maps/...).
+- **Port**: server route `GET /api/content?path=&addon=` (`web/server/src/api/routes/content.mjs`; off
+  unless HAMMER_CONTENT_DIR names the install's `content` folder; HAMMER_ADDON = default addon; .vmap
+  under maps/ only; search content/csgo_addons/<addon>, then content/csgo; `server/test/content.test.mjs`;
+  `create-api.mjs`, `config.mjs` [shared]). Client `features/instances/prefab-maps.ts` loads each target
+  map once and redraws the views; a prefab draws its map (its own instances resolved inside it) through
+  its transform as copies owned by the prefab, also when the prefab sits inside an instance target;
+  nested prefabs only with loadIfNested; a selected prefab and its copies use the prefab stencil. No
+  error.vmap fallback (none in base content). The browser does not know a session's addon (files are
+  opened by name), hence HAMMER_ADDON.
+- **Prefab editing [ported; coordinator pass 2026-12-01].** Handlers [D]: EditSelectedPrefab 0x180142d50
+  (exactly one selected node → 0x180138c40: version-control "Map '%s' is currently opened by: %s" check, not
+  modelled, then the shared Activate 0x18088dfa0); ExitActiveEditScope 0x180143e00 (0x18088bc60 walks the
+  instance path for the prefab whose map owns the undo history); SaveActivePrefab 0x180125470 (the active
+  instance must be a CMapPrefab; its map is saved, status `Saved "<name>"`, else QApplication::beep);
+  SavePrefabs 0x180143330 (the selected prefabs' maps).
+  Port (`features/instances/prefab-content.ts`, `prefab-edit.ts`): instead of a second live document, Enter
+  brings the prefab map's content into the session document under a hidden **edit root** (a CMapGroup child
+  of the prefab, standing in for the prefab map's world), moved into world space by the prefab transform; the
+  prefab gets `instanceActive` and `props.target` = the edit root, so the instance scope, gray-out and
+  new-node rules (§2-4) apply unchanged (`targetOf` accepts an open CMapPrefab). The session's undo / redo
+  are swapped for the prefab's own history while it is open and restored on Exit (Hammer's per-map
+  CMapDocHistory). Exit sends the root's subtree back through the inverse transform (`invertAffine`, the
+  general 3×3 inverse, scales included); nodes not edited go back as the original objects, so an unedited
+  prefab map saves byte-identically; new nodes get fresh ids at the map's top level. The session's own save
+  drops the edit root's subtree and the prefab's `target` / `instanceActive` (`withoutPrefabEdits`).
+  Saving goes through **PUT /api/content** (`web/server/src/api/routes/content.mjs`): off unless
+  HAMMER_CONTENT_WRITE=1, signed in, `x-hammer-request`, same origin, DMX header checked; overwrites the file
+  the search finds, `create=1` makes a missing one in the first search location (tests:
+  `server/test/content.test.mjs`).
+- **The other prefab commands [D handlers; ported, `prefab-commands.ts`]:**
+  - CreatePrefabFromSelection(_Centered) 0x1801428d0: "No objects are selected." / "The selection mode must
+    be groups, objects, or meshes in order to create a prefab" (status 4); save dialog 0x1801423c0(&path, 1);
+    undo "Create prefab from selection"; 0x180880290: CMapDoc_CreatePrefabMapFromNodes, origin (0,0,0) or,
+    centred, the single node's origin / the selection centre rounded per axis floor(x + 0.5) (0x18089f310),
+    angles from the work plane (0x180924bb0), the selection replaced; 0x1801427d0 writes the file. [I: the
+    content is stored prefab-local (inverse of the prefab transform) so it keeps its place.]
+  - ConvertInstanceToPrefab 0x180142a00 ("The selection must be a single instance.", undo "Convert instance
+    to prefab", 0x18087e1b0), ReplaceInstanceWithPrefab 0x180142b30 (open dialog, undo "Replace instance with
+    prefab", the prefab at the instance transform, selected), ImportPrefab 0x180141ff0 ("Import Prefab",
+    "Map file(*.vmap)", undo "Import Prefab", 0x180880210: a new CMapPrefab added where new nodes go, default
+    transform), OpenPrefabs 0x180142e20 (each selected prefab's map opens as a session), ReloadPrefabs
+    0x180142fa0 (asks "All prefabs referencing maps used by the selected prefabs will be reloaded from disk.
+    Any unsaved changes will be lost. Are you sure?", then reloads), TogglePrefabVisibility 0x180142cf0
+    (doc+0xac8 via 0x180891b40 → mask bit 0x40 → **CMapPrefab::vf107 0x180992f60 returns false when bit 0x40
+    is set**, so the prefab and everything drawn through it is hidden; `viewport/view-filter.ts`
+    `prefabsHidden`). AddPrefabsToVersionControl / CheckoutPrefabs (Perforce) post "Version control is not
+    available in the browser editor".
+  - The file dialogs are a path prompt (content-relative maps/....vmap) [I: dialog form].
+- Bug found and fixed on the way: `instance-copies.ts` read a missing `scales` prop as 0 (Number('') = 0),
+  collapsing any node without that prop; now the default.
+
+## 8. Not ported / open
+
+- Prefab editing: nested prefabs inside an open prefab are untested; session switching while a prefab is open
+  keeps the open state per session key, but parked documents are not re-checked. The version-control checks
+  of 0x180138c40 are not modelled.
+- Mesh copies without stored UVs built before /matinfo answers keep world-aligned UVs until the next
+  document change.
+- The writers of the path record ctx+0x80 and node+0x380/+0x384/+0x385 (§5), the caller passing the
+  highlight flag in toolscenenodes, 0x18086d1a0 bit 2's reader, CMapPrefab vf268's name fixup.
+- Entity helper boxes: the batched box's pick mesh carries the stencil flag
+  (`viewport/components/NodeObject.tsx` [shared]), so boxes are outlined and tinted when selected, stay
+  out of the gray-out inside the open instance, and are outlined as a selected instance's copies.
+- Not checked visually (no dev server on :5179 for the headless Edge script during these passes).
+
+## 9. Performance
+
+The index (`instance-index.ts`) and the copies (`instance-copies.ts`) are cached per node array and,
+after an editNodes change, carried over to the new array when no changed node is (or was) an instance or
+a prefab, changed parent, or sits inside a target: `stores/editor/edit-trail.ts` [shared, new] records each
+editNodes call (the array it replaced, the new array, the changed nodes; consecutive calls chain, so a
+reader that skipped intermediate arrays still finds its base), `document-slice.ts` [shared] records it.
+The carried-over index is the same object, patched with the changed nodes, so every cache keyed on it
+(copies, active-instance contents, overlay layers) stays valid: a drag of an unrelated node costs
+O(dragged nodes), and a map without instances or prefabs does no instance work per edit
+(`incremental.test.ts`). A change that touches instances (or `edit()`, undo, a session switch) rebuilds
+in one pass (~6.5 ms on train_zoo, 12 486 nodes).

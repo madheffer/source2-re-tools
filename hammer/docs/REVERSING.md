@@ -215,3 +215,14 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   Relays, the Entity Report and the Map Properties popup. Also the key-dispatch rule of HandleInputCode 0x18130f050
   (one drag-kind and one plain command per press, innermost bind target first) behind Alt+Enter. PE tools on
   hammer.dll / propertyeditor.dll 20261124; ReVa on server_20261105 / engine2_20261015 / vphysics2_20260924.
+- **Toolbar gap pass (2026-12-01).** Everything the Editing / View toolbar entries need, reversed and ported:
+  the work plane and pivot picker (`docs/re/WORKPLANE.md`), transform pins (`TRANSFORM_PINS.md`), entity
+  helpers, map lights, Force lights on and Light Overlap with the baked shadow channel assignment
+  (`HELPERS_LIGHTS.md`), particles / model animation / paths / ropes / snapshots in the map views
+  (`MAP_PARTICLES_ANIMATION.md`), collision models, mesh subdivision and the UV2 channel
+  (`COLLISION_SUBDIV_UV.md`), instances, prefabs (editing in place, every prefab command,
+  TogglePrefabVisibility → CMapPrefab::vf107) and the overlay stencil layers (`INSTANCES_OVERLAYS.md`), static
+  overlays and the overlay tool, nav and nav links, grass and the LPV grid (`OVERLAYS_NAV_DETAIL.md`), the
+  Build Map dialog, tonemap scale and auto exposure, view distance, cordon extras (`BUILD_TONEMAP_MISC.md`),
+  the map check (`MAP_CHECK.md`). Status table and remaining gaps: `TOOLBAR.md` §4-5. Ghidra (ReVa :8081) on
+  hammer.dll 20261112, plus client / scenesystem / particles / toolscenenodes 20261124 and compiled shaders.

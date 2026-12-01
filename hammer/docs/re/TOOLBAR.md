@@ -109,96 +109,71 @@ The toolbar's "Show editor only objects" button is checked while **ShowGameObjec
 
 ## 4. Port status (browser)
 
-**Code:**
-- `web/src/config/hammer-settings.ts`: the settings table.
-- `features/toolbar/toolbar-commands.ts`: flips the setting, posts the prompt, and keeps the saved keys
-  in local storage (`utils/saved-settings.ts`).
-- `features/toolbar/toolbar-buttons.ts`: the buttons' checked states.
+Updated 2026-12-01 after the gap pass. Each area has its own RE document (addresses build 20261112, every
+claim [D]/[I]); this table says what the browser does now.
 
-**Tests:** `cordon.test.ts`, `cordon-visibility.test.ts`, `gizmo-snap.test.ts`.
+| area / buttons | browser now | RE doc | code |
+|---|---|---|---|
+| **Settings layer** (all toggles) | Each setting has Hammer's default, saved key and status prompt; the saved ones persist (local storage) | §1-3 here | `config/hammer-settings.ts`, `features/toolbar/toolbar-commands.ts`, `utils/saved-settings.ts` |
+| **World / local gizmo axes**, TAB | Ported: int setting, both buttons, prompts, TAB tap (and hold → pivot picker, 0.2 s), local axes and local snapping; world = the work plane's axes | Appendix A, WORKPLANE.md | `viewport/commands/transform-space-commands.ts`, `gizmo-frame.ts`, `gizmo-snap.ts` |
+| **Pick workplane / Reset / Lock**, pivot picker | Ported: CToolWorkPlane (surface / object / plane picks, gizmo, Esc), work plane grid in 2D and 3D, plane snapping, 2D cameras rebuilt from the plane, ReorientCameraToWorkplane, LockWorkplane (instance enter/leave rule), CMapWorkplaneMarker (Ctrl+D, double-click, drawing), " Local Workplane" button, pivot picker with vertex / face / box-corner snapping, occlusion and preview, Ctrl snapping toggle | WORKPLANE.md | `features/workplane/` |
+| **Transform pins** | Ported: load/save, follow (translate, rotate, typed values, nudge, align, Object Properties origin/angles), two-way pins, the four commands with undo texts and prompts, helper lines, Pinned To rows | TRANSFORM_PINS.md | `features/transform-pins/`, `lib/vmap/transform-pin.ts` |
+| **Texture lock ×3** | Settings only, as in Hammer: the lock mask is built but no code reads bits 1/2/4 | Appendix E | — |
+| **UV Set** | Ported: state, label, menu, cycle; texture ops honour the set (SetFaceTextureParameters / justify / align / flip / Weld UVs edge and vertex); UV2 loads and saves | Appendix C, COLLISION_SUBDIV_UV.md | `features/uv-sets/`, `lib/mesh/uv-channels.ts` |
+| **Lasso through / intersecting / backface** | Ported | SELECTION.md §7 | `viewport/pick-sides.ts` |
+| **Run map** | Ported: CQBuildMapDialog (presets, settings, command line byte for byte, actions, console preview, log, status), map check before build, compile through the server (`/api/build` → source2-compiler `s2c compile-map`, off unless HAMMER_S2C) | BUILD_TONEMAP_MISC.md, MAP_CHECK.md | `features/build-map/`, `features/map-check/`, `web/server/src/services/map-build.mjs` |
+| **Show helpers / editor only objects** | Ported: every FGD helper class Hammer draws (sphere, angles, line, vecline, boxes, frustum, capsule, rectangle, arc range, text, lightcone, oriented width/height, icon sprites with selection border, light shapes), vf43/45/46/47 rules, editor-only filter, model helper vf46 | HELPERS_LIGHTS.md | `features/helpers/`, `viewport/view-filter.ts` |
+| **Show tools materials / Vis preview** | Ported: per-material face hiding from the asset index's material attributes, node filter for vis contributors | Appendix B | `viewport/material-filter.ts`, `viewport/view-filter.ts` |
+| **Force all lights on** + map lighting | Ported: map lights (omni2 / barn / rect / environment) in the lit modes with Hammer's unit conversion, enabled / directlight rules, force override | HELPERS_LIGHTS.md §4 | `features/map-lights/` |
+| **Light overlap** | Ported: baked shadow channel assignment (DSatur), overlap volumes and colours, 0.5 s update | HELPERS_LIGHTS.md §6 | `features/map-lights/light-overlap.ts`, `shadow-assignment.ts` |
+| **Show collision models** | Ported: mesh collision by physics type (hulls / soup), prop physics shapes (thumbsrv `/modelphys`), the three debug lists | COLLISION_SUBDIV_UV.md | `features/collision/` |
+| **Selection overlay** | Ported: selected objects tinted through the stencil, face-mode fill gate, yellow face edges | Appendix B §5, INSTANCES_OVERLAYS.md §5 | `models/selection-outline.ts` |
+| **Gray out outside instance** + instances / prefabs | Ported: CMapInstance drawing and editing scope, activate / deactivate, create / bake / replace / collapse, gray-out, prefab overlay colour, prefab maps (`/api/content`), prefab editing in place with its own undo, every prefab command, TogglePrefabVisibility | INSTANCES_OVERLAYS.md | `features/instances/` |
+| **Mesh subdivision** | Ported: subdivision data load/save, the patch surface (with paint and normals), set level / bake / update UVs, levels kept through mesh ops | COLLISION_SUBDIV_UV.md §2 | `lib/mesh/subdivision*.ts`, `features/subdivision/` |
+| **Model animation** | Ported: sequence choice (StartingAnim / IdleAnim / activity with weights), the clock rule, CPU skinning, frame-0 reset (thumbsrv `/modelanim`) | MAP_PARTICLES_ANIMATION.md | `features/model-animation/` |
+| **Particles / Restart** | Ported: info_particle_system / env_particle_glow / path_particle_rope_clientside in the 3D views with control points (orientation, data / tint CPs), snapshots (thumbsrv `/vsnap`), rope constraint and cable renderer, restart rules | MAP_PARTICLES_ANIMATION.md | `features/map-particles/`, `features/paths/` |
+| **Grass / detail props** | Settings only — exact parity: CS2 content has no detail props or terrain grass | OVERLAYS_NAV_DETAIL.md §3 | — |
+| **LPV sample grid** | Setting only: the grid needs compiled light-probe data (one shipped map has it) | OVERLAYS_NAV_DETAIL.md §4 | — |
+| **Overlay shapes** + static overlays | Ported: CMapStaticOverlay load/save (byte-identical), projection onto meshes and models, batching, box handles, Overlay Shapes, the overlay tool (CToolStaticOverlay) | OVERLAYS_NAV_DETAIL.md §1, §6 | `features/static-overlays/` |
+| **Nav always visible / markup** | Ported: doc flags, filter bits 0x80 / 0x100, nav mesh drawing from the map's .nav (thumbsrv `/nav`), CMapNavLink drawing | OVERLAYS_NAV_DETAIL.md §2 | `features/nav/` |
+| **Cordons** (toggle, visible, new) | Ported: root flags saved, CMapCordon load/save, oriented overlap hiding, drawing with the helper model and pick pass, New Cordon via ScreenToWorkplane | Appendix C, BUILD_TONEMAP_MISC.md | `features/cordons/` |
+| **Cycle view distance** | Ported: table, far plane, icon; ViewDistanceNext/Prev with MouseWheelControlsFarPlane; ShowEntityFarZ | Appendix C, BUILD_TONEMAP_MISC.md | `viewport/commands/view-distance-commands.ts`, `viewport/view-far-plane.ts` |
+| **Tonemap Scale** | Ported: popup, modes, override, saved settings, CTonemapSystem auto exposure (measured only when the range allows), scale applied to the lights | BUILD_TONEMAP_MISC.md §2 | `features/tonemap/` |
+| **Paths** (found on the way) | Ported: CMapPath / CMapPathNode drawing (Bézier lines, node spheres), the Path tool core | MAP_PARTICLES_ANIMATION.md §11-12, HELPERS_LIGHTS.md §2.8 | `features/paths/` |
 
-**Checked in headless Edge** over the DevTools protocol: New Cordon, cordoning hiding what lies outside,
-and the cordon outline. **Checked in the app pane** (no WebGL there): the button states, prompts,
-dialogs, the UV Set menu, and the view-distance icon cycling.
+Also fixed during the pass: RMouse camera look (bind-manager drag-kind rule), DMX writer string table
+(`m_nFieldDataStates`), entity angles precision on save, overlay paste class, vertex paint never loaded or
+saved, instance copies collapsing without a `scales` prop.
 
-| button | browser | where |
-|---|---|---|
-| World / local gizmo axes | **ported**: the int setting, both buttons' checked states, the prompts from the event, and TAB tap. Local axes are the entity's angles. Meshes are stored with their rotation folded in, so their local frame is identity. Local snapping runs in the gizmo frame. | `viewport/commands/transform-space-commands.ts`, `gizmo-frame.ts`, `gizmo-snap.ts`, `Gizmo.tsx` |
-| Pick workplane | the tool is selected, but **the work plane tool itself is not ported** | gap |
-| Reset the workplane | the plane part is a no-op (only the default plane exists); **the camera re-orient is not ported** | gap |
-| Lock the workplane | state and saved key; its only effect (entering an instance) needs instances | gap |
-| Transform pins | state only; **pins are not modelled** (no `transformPin` data) | gap |
-| Texture lock ×3 | **ported** as state, prompts and saved keys. Hammer builds the lock mask, but **nothing reads bits 1/2/4** (Appendix E). Translate and rotate keep the texture on the mesh, scale bakes positions only, and component moves keep UVs. The browser already behaves this way. | — |
-| UV Set | **ported**: state, the "UV Set: …" label, menu checks and CycleEditUVSet. The browser models only texture channel 0, so UV2 has nothing to edit. | gap (UV2 channel) |
-| Lasso through / intersecting | already ported (SELECTION.md §7); prompts added | — |
-| Backface selection | **ported**: object clicks and face picks hit both sides. Box and lasso apply cullBack: a vertex, edge or face needs a face toward the camera. | `viewport/pick-sides.ts`, `ViewController.tsx` |
-| Run map | opens nothing yet (compiling is server-side and not wired up) | gap |
-| Show helpers | state only; vf129 nodes are not modelled, and entity helpers (the CBaseHelper vf43 classes) are not drawn as separate helpers | gap |
-| Show editor only objects | **ported**: unselected `editorOnly` nodes and always-editor-only classes (CImagePlaneNode, `CMap*Locator`) are hidden, and a hidden parent hides its children. Tools materials are hidden too. | `viewport/view-filter.ts`, `material-filter.ts` |
-| Show tools materials | **ported**: material slots with `tools.toolsmaterial` are hidden on unselected meshes, with the attributes read from the asset index. Blocklight materials keep drawing (bit 4, not traced). | `viewport/material-filter.ts`, `MeshNode.tsx` |
-| Force all lights on | state and prompt; **map lights are not rendered** in the map views | gap |
-| Vis preview | **ported**. The node filter keeps prop_static with visoccluder, FGD classes tagged VisPreview and meshes without visexclude, and drops locators. The face filter hides alphatest, translucent, detail, and nodraw materials that are not acceptvis, visblocker or sky. `bShaderBlended` is not in the asset index. | `view-filter.ts`, `material-filter.ts` |
-| Show collision models | state only; **collision drawing is not ported** | gap |
-| Selection overlay | **ported**: the selected objects' depth-tested coverage is tinted (255,183,45) at 46/255, using the outline's stencil. In face mode, selected faces are filled only when the overlay is on; their yellow edges are always drawn. | `models/selection-outline.ts`, `MeshNode.tsx` |
-| Gray out outside instance | state and prompt; **instances cannot be opened** in the browser | gap |
-| Mesh subdivision | state and prompt; **subdivision meshes are not modelled** | gap |
-| Model animation | state only; **models are drawn in their bind pose**, with no sequence playback | gap |
-| Restart particles / Toggle particles | state and prompt; **the map views draw no particle effects** | gap |
-| Grass / detail props | state, prompt and saved key; **no detail props or terrain grass** | gap |
-| LPV sample grid | state and prompt; the renderable is client-side | gap |
-| Light overlap | state only; needs the baked shadow assignment and light rendering | gap |
-| Overlay shapes | state only (default off); static overlays are not drawn | gap |
-| Nav always visible / markup | state only; nav meshes are not drawn and the flags' readers are not settled | gap |
-| Toggle Cordoning / Set Cordons Visible / New Cordon | **ported**, see the details below the table | `features/cordons/` |
-| Cycle View Distance | **ported**: the BackPlane table, saved; the 3D far plane (and NearPlane 10); the button icon per row, or view_distance_other | `viewport/commands/view-distance-commands.ts`, `Toolbar.tsx` |
-| Tonemap Scale | label "Tonemap Scale: AUTO" (TonemapMode 1); **the popup and the map views' tonemap are not ported** | gap |
+## 5. Remaining gaps
 
-**Cordons in the browser:**
-- The root flags are saved in the .vmap; turning cordoning on with no cordons shows the "No Cordons" warning.
-- CMapCordon nodes load and save, with origin = box centre and scales = box size.
-- Cordoning hides leaves that lie outside every visible cordon, in the views and in box selection.
-- The outline is red, yellow when selected, width 3.
-- New Cordon takes its box from the first 2D view (half-size 128/min(zoom,128), kept inside ±4096),
-  records the undo "Create Cordon '<name>'", makes cordons visible and selects the new cordon.
+Each RE document ends with its own open list; the ones that are still gaps in behaviour:
 
-## 5. Gaps and open RE items
+- **Anim graphs** (MAP_PARTICLES_ANIMATION.md §13): Hammer runs AnimGraph2 in the map views; the two base
+  CS2 map props that use graphs (chicken, egg) need 21 / 11 node types (state machines, conditions,
+  selectors, Blend1D, layers, look-at). Not ported.
+- **Particles**: drawing in 2D views (the vis-mode pipeline that reads FullBright / HighContrast was not
+  found), snapshot_mesh, skinned / generator snapshot functions, constraint types other than the rope
+  spring, the engine's cable shader (approximated).
+- **Tools Visualization modes** (shows UV2 among others): the materials' runtime submenu is not ported, so
+  channel 1 is never drawn.
+- **Static overlays**: MaterialAdjustmentParams' shader effect, hotspot cycling in the overlay tool, the tool's
+  panel.
+- **Collision**: Valve's mesh simplifier, the collision-group filter (physics group table), exact patch
+  normals for subdivision.
+- **Nav**: hull choice, extra edge sets; nav link handle picking and model preview; the Nav Links map check
+  (needs nav link type vdata).
+- **Map check**: Proxy Target Cycle (group proxies not modelled), the progress dialog; Missing reference uses
+  approximated per-class reference lists.
+- **Tonemap**: the GPU luminance histogram (a mean-luminance stand-in measures instead).
+- **LPV grid**: needs compiled light-probe data.
+- **Lights**: sky / indirect light of unbaked maps (inferred), shadows, cookies.
+- **Path tool**: AdjustRadiusScale, the class combo, dragging path points.
+- **RE only** (behaviour ported, a detail unsettled): see each document's open list.
 
-**Port gaps.** These need systems the browser does not have yet:
-- work plane: the work plane tool and the camera re-orient;
-- objects: transform pins, helpers as separate drawables, instance editing (gray-out, workplane lock),
-  subdivision;
-- rendering: map lights (force lights on, light overlap), collision drawing, model animation, particles
-  in the map views, detail props and grass, the LPV grid, static overlays, nav meshes, the tonemap popup;
-- texturing: the UV2 channel;
-- the Build Map dialog;
-- cordons: the helper model and its width-8 pass, and cordon rotation in the overlap test;
-- selection: the prefab-selection and hover overlay layers, and the ToolPivotPicker hold (the pivot
-  picker tool);
-- view distance: ViewDistanceNext/Prev need MouseWheelControlsFarPlane (no UI), and ShowEntityFarZ (fog
-  farz as the far plane) is not ported.
-
-**RE not settled.** Each appendix has its own list. In short:
-- the component-mode gizmo frames;
-- the default work plane's value (identity assumed);
-- which helper classes override vf45/vf46;
-- what the mesh builder does with slot bit 4;
-- who writes world+0x2e15;
-- who reads the nav flags;
-- which sequence model animation plays;
-- what the LPV grid looks like;
-- the light-overlap volume shapes;
-- who listens to ForceLightsOn;
-- who uses the CollisionWireframe colours;
-- how exact the cordon overlap test is (0x180c38f30);
-- the tonemap popup's slots;
-- whether build 20261124 wires the texture-lock bits.
-
-**Corrections to other docs:**
-- ENTITIES.md and BUILD_RENDER.md say selected objects get no tint. COverlayRenderable (Appendix B §5)
-  draws a full-screen tint into SelectionOverlayLayer, so they do.
-- ADDRESSES.md names 0x18080c900 `CMapNode::GetParent`; in 20261112 it returns node+0x370 (the
-  visibility state).
-
+**Corrections to other docs:** ENTITIES.md / BUILD_RENDER.md said selected objects get no tint (corrected
+there); TOOLBAR.md D §7 said collision replaces the normal draw — it does not (COLLISION_SUBDIV_UV.md);
+ADDRESSES.md names 0x18080c900 `CMapNode::GetParent`, in 20261112 it returns node+0x370.
 
 ## Appendix A: Gizmo transform space, transform pins, workplane (hammer.dll build 20261112)
 
