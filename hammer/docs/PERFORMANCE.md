@@ -94,6 +94,15 @@ it is usually the efficient shape as well as the correct one ([do as Valve does]
 - **A node's own objects stay for interaction**, on the pick layer (`pick-layer.ts`): the camera
   does not draw them, the view's raycaster (all layers) picks them, and the selection outline draws
   them into its stencil. They share one material instead of making one per part.
+- **Model helpers batch by look** (`models/model-batches.ts`): a part's material is fully given by
+  shading, colour texture, look plan and entity tint, so parts with the same look share one material
+  and one draw across models. A part geometry is uploaded once per model, body-group mask and draw;
+  every placement is an instance of it, so a prop placed 200 times costs the draws of one. Parts that
+  use the CS2 programs (with their warm-up draw) and wire views still draw per part.
+- **BatchedMesh needs two fixes in three r187** (`part-batch.ts`): it measures its bounds once and
+  never again (three.js culls the whole batch by them), so every add, move or geometry change clears
+  them; and it re-culls, re-sorts and re-uploads its draw list on every render, so it reuses the last
+  one while the camera and the batch are unchanged (`reuseDrawLists`).
 - A new kind of map object that appears many times draws through a batch too, not one mesh per node.
 - Selected helpers draw their own wider outline; batch only what is identical across nodes.
 
@@ -163,12 +172,22 @@ Draw batching (same setup; after node culling):
 | draw calls, the whole zoo in view | 2 390 | 657 |
 | frame time p50, sample map in view / floor selected | 1.0 / 1.5 ms | 0.6 / 1.0 ms |
 
+Model batching (same setup; after mesh and helper batching):
+
+| | before | after |
+| --- | --- | --- |
+| draw calls, the whole zoo in view | 657 (554 model parts) | 207 |
+| frame time p50, the whole zoo in view | 4.4 ms | 2.2 ms (1.5–2.2 across runs) |
+| frame time p50, sample map in view | 0.6 ms | 0.6 ms |
+
 ## Known costs still open
 
 - `Scene` still walks the node list once per document change (cheap with the element cache, but O(N)).
-- Model helpers (EditorModel) still draw one call per model part: most of the 657 draws left with the
-  whole zoo in view. Zoo models rarely share a material, so batching them by material gains little;
-  instancing repeated models (the same .vmdl placed many times) would.
+- The 207 draws left with the whole zoo in view are one per distinct model look: the zoo is a
+  catalogue of unique models. Fewer would need texture arrays (one draw per shader program).
+- Models drawn with their CS2 programs (unlit maps in the lit modes) still draw one call per part.
+- The translate gizmo's handle materials change version every frame, so three.js rebuilds their
+  program parameters each frame while a gizmo is shown (~0.17 ms).
 - 2D wire views still draw one edge line per mesh (demand frame loop, so only on change).
 - The selection outline's stencil passes draw each selected part on its own (cost ∝ selection,
   as in Hammer): selecting all 377 meshes costs ~3 ms a frame.
