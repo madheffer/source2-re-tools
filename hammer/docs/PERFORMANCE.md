@@ -77,6 +77,11 @@ it is usually the efficient shape as well as the correct one ([do as Valve does]
   `object.position.set` on a map object: nothing would recompose its matrix. Gizmos move their own
   proxy object, which is outside the nodes.
 - Find a node's objects through `nodeGroups(scene, ids)`, not `scene.traverse`.
+- **Whole nodes are culled first.** A node's world bounding sphere is measured when its matrices are
+  composed; before each render `cullNodes` hides the nodes outside the frustum for that render only,
+  so three.js never walks or tests their objects. A node with something that must always draw
+  (`frustumCulled` off, as a model warming its materials; sprites, instanced and skinned meshes) is
+  never culled, and is measured again each render until it no longer must.
 
 ## Transient, high-frequency state
 
@@ -128,10 +133,19 @@ Matrices (same setup; after the outline fix):
 | frame time p50, floor selected | 2.1 ms | 1.3 ms |
 | matrices composed per frame | every object (~5 500) | the scene's non-node children |
 
+Node culling (same setup; after the matrix fix):
+
+| | before | after |
+| --- | --- | --- |
+| frame time p50, nothing selected (sample map in view, zoo out of it) | 1.0 ms | 0.6 ms |
+| frame time p50, floor selected | 1.5 ms | 1.1 ms |
+| frame time p50, the whole zoo in view | 13.9 ms | 14.7 ms (noise: nothing to cull) |
+
 ## Known costs still open
 
 - `Scene` still walks the node list once per document change (cheap with the element cache, but O(N)).
-- three.js still frustum-culls every object per render (`projectObject`); it is now the largest
-  per-frame cost on big maps.
+- With the whole map in view nothing can be culled, and a frame is ~14 ms on cache_zoo: the draw
+  calls themselves (one per mesh part, edge line and helper; thousands). Batching static geometry by
+  material would be the next step there.
 - A moved mesh rebuilds its own UVs every tick, because world-aligned UVs depend on the origin.
 - Object Properties re-renders on every tick of a drag, as it shows the live origin.
