@@ -551,4 +551,8 @@ pinned and sags between them.
   entity class combo with filter mask 0x14 (path and cable classes), bound to the tool's path class, and the
   key table. Port: `features/paths/components/PathToolPanel.tsx`, mounted for tool 29 in
   `tools/components/ToolProperties.tsx`. [I: the combo's recent-classes section is not kept.]
-- Still not ported: dragging path points and tangents (PathPointManipulator).
+- **PathPointManipulator is not a path-node drag** [D]: its Drag (press 0x18019bf10 / move 0x18019bfc0 / end
+  0x18019c000) belongs to **CPathPositionHelper** (pathpositionhelper.cpp, FGD helper `path_position`): it drags an
+  entity's position-along-its-path keyvalue (one key, or a start / end pair kept inside 0..1, 0x18019a7d0, undo
+  "Adjust Path Position"). **No class in CS2's game data uses `path_position`**, so there is nothing to drag in
+  CS2 content: exact parity. Path nodes and their tangent handles move with the normal gizmo.

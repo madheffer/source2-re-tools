@@ -468,3 +468,14 @@ Invert Aspect is taken as the aspect lock (+0x23e); Height Blend not bound.]
 Not ported: the brush preview as a projected overlay (the
 browser previews the quad itself), Localize's re-pose of the target from the brush is applied from the
 brush's current surface pose [I].
+
+### 6.1 Where the adjustment values go (partly traced)
+
+The struct is CMapDocMaterialAdjustStruct (embedded property group registered at 0x180903000, "ColorBrightness"
+... "RoughnessMetalnessOverride"). csgo_static_overlay's per-instance data (g_instanceBuffer: tint RGBA8 `_m0`,
+transform index `_m1`, flags `_m5`, alpha `_m7`) carries no adjustment values, and the shader's material
+variables are the artist ones (g_fTextureColorBrightness / Contrast, g_fTextureRoughnessBrightness / Contrast,
+g_fTextureNormalContrast … default 1). [I: the editor likely applies the struct as a per-overlay material
+override of those (0.5 ↔ 1); not traced.] The browser draws overlays with plain textured batches, not the CS2
+overlay program, so the values are edited and saved but do not change the picture: this needs the CS2 program
+path for map geometry (the same foundation as the Tools Visualization modes).

@@ -169,7 +169,8 @@ Each RE document ends with its own open list; the ones that are still gaps in be
 - **Tonemap**: the GPU luminance histogram (a mean-luminance stand-in measures instead).
 - **LPV grid**: needs compiled light-probe data.
 - **Lights**: sky / indirect light of unbaked maps (inferred), shadows, cookies.
-- **Path tool**: dragging path points and tangents. (AdjustRadiusScale and the Path Type panel are ported.)
+- **Path tool**: complete for CS2 (PathPointManipulator only serves the `path_position` helper, which no CS2 class
+  uses).
 - **RE only** (behaviour ported, a detail unsettled): see each document's open list.
 
 **Corrections to other docs:** ENTITIES.md / BUILD_RENDER.md said selected objects get no tint (corrected
