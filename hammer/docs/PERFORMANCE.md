@@ -53,6 +53,17 @@ it is usually the efficient shape as well as the correct one ([do as Valve does]
   mesh object, not on derived arrays, and are disposed in an effect. A move changes the node's
   group transform, not its vertex buffers.
 
+## Extra render passes
+
+- **Never `gl.render(scene)` for a pass that draws a few objects.** Every call walks the whole scene
+  graph and recomputes every world matrix (`updateMatrixWorld`, `projectObject`), even when only the
+  selection is visible. Draw the few objects through a proxy `Scene` that borrows them as its child
+  list (no reparenting) with `matrixWorldAutoUpdate = false`; their matrices are this frame's already
+  (`selection-outline.ts`).
+- **Reuse what the view pass already made.** Hammer writes the selection outline into the view's own
+  stencil, tested against the view's depth; a second depth pass over the scene to recreate that depth
+  doubles the draw calls. The canvas has a stencil buffer (`gl={{ stencil: true }}`) for this.
+
 ## Transient, high-frequency state
 
 Cursor text, fps, hover and drag previews change many times per second. Components that render many
@@ -87,11 +98,16 @@ Baseline after the drag fix (dev server, headless Edge, cache_zoo nodes added to
 | frame time p95 | 750 ms | 33 ms |
 | per tick: meshes rebuilt / document copies | 377 / 2 | 0 / 0 (one copy per drag) |
 
+Selection outline (same setup, view idle, frame-rate limit off so frame time shows the cost):
+
+| | before | after |
+| --- | --- | --- |
+| frame time p50, nothing selected | 1.0 ms | 1.0 ms |
+| frame time p50, floor selected | 4.2 ms | 1.9 ms |
+| outline pass per frame (floor, or all 377 meshes) | ~1.6 ms, O(scene) | ~0.24 ms, O(selection) |
+
 ## Known costs still open
 
-- The selection outline (`models/selection-outline.ts`) renders the scene four times per frame (view,
-  depth of the other objects, selected objects twice). It is the largest per-frame cost on big maps and
-  does not depend on dragging.
 - `Scene` still walks the node list once per document change (cheap with the element cache, but O(N)).
 - A moved mesh rebuilds its own UVs every tick, because world-aligned UVs depend on the origin.
 - Object Properties re-renders on every tick of a drag, as it shows the live origin.
