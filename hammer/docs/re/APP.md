@@ -733,8 +733,9 @@ build 20261112) [D]:
 Port: `web/src/features/viewport/vertex-snap.ts`, `hooks/use-vertex-snap.ts`, `hooks/use-view-cursor.ts`,
 used by `Gizmo.tsx` (translate) and `CompGizmo.tsx`; the centre handle's plane in `gizmo-snap.ts`
 (`centreNormal`, `planeConstrain`); settings, VertexSnapRadius included, in
-`web/src/stores/editor/snap-slice.ts` (saved through `utils/saved-settings.ts`). The General Options
-dialog that edits VertexSnapRadius (GeneralOptionsEditableData_t, `flVertexSnapRadius`) is not ported.
+`web/src/stores/editor/snap-slice.ts` (saved through `utils/saved-settings.ts`); Options > General
+"Radius to use when snapping to vertex" edits VertexSnapRadius (`web/src/features/options`, UI.md
+"Hammer Options").
 
 The ToggleSnapping/ToggleSnapToGrid/ToggleSnapToVertices/ToggleSnapRotation session commands jump to doc methods (`0x180889580/530/560/500`). Those methods flip `g_HammerSettings` booleans, so snap state is global, not per document. [D]
 

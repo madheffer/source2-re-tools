@@ -195,3 +195,8 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   types, struct and g_HammerSettings offsets, no ranges), copy-in 0x1801e5690 / write-back 0x1801e4e50, the entity
   class getters / setters and gameinfo defaults, loader / saver keys and defaults, and the saver's mismatched key for
   "Save changes when building map": `docs/re/UI.md` §6. Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **Hammer Options dialog (2026-12-01).** CQHammerOptions end to end: ShowOptions single instance, the page table,
+  the six property pages' structs and attribute tables (display names, types, edit kind 0, enum friendly names),
+  copy-in / Apply field mapping to CHammerSettings with the loader keys, defaults and quirks (bool-read SSAO scales,
+  Apply clamps), and the Key Bindings page's table, filter and initial sort: `docs/re/UI.md` "Hammer Options".
+  Ghidra (ReVa :8081) on hammer.dll 20261112.
