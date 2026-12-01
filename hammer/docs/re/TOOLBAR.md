@@ -157,8 +157,9 @@ Each RE document ends with its own open list; the ones that are still gaps in be
   spring, the engine's cable shader (approximated).
 - **Tools Visualization modes** (shows UV2 among others): the materials' runtime submenu is not ported, so
   channel 1 is never drawn.
-- **Static overlays**: MaterialAdjustmentParams' effect (per-instance data, not among the overlay shader's
-  material variables), the overlay tool's panel. (Hotspot cycling is ported.)
+- **Static overlays**: how MaterialAdjustmentParams change the overlay's shading (per-instance data, not among the
+  overlay shader's material variables; the values themselves are edited and saved). (Hotspot cycling and the tool
+  panel are ported.)
 - **Collision**: Valve's mesh simplifier, the collision-group filter (physics group table), exact patch
   normals for subdivision.
 - **Nav**: hull choice, extra edge sets; nav link model preview; the Nav Links map check (needs nav link type

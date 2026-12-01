@@ -449,7 +449,22 @@ Hotspot cycling [ported]: a material's SubrectDefinition names its hotspot file 
 index steps ±1 with wrap; the brush quad takes the rect's UVs and its size from the rect's extent of the World
 Mapping size (`hotspots.ts`, `withHotspot`; test in `overlay-brush.test.ts`).
 
-Not ported: the tool's Tool Properties panel (CQ...UI not in docs/data/tool_panels.json; its three mode
-buttons are panel +0x60/+0x68/+0x70 and a slider feeds 0x1803b5050(value / 100), neither layout reversed), the brush preview as a projected overlay (the
+**Tool Properties panel [ported]** (CToolStaticOverlay::vf14 0x1803af0d0 → panel builder 0x1802a3030) [D]:
+groups **Modes** (Create / Delete / Localize, bindable actions 0x85a4ce72 / 0xa55c7637 / 0xdf658e44 = the mode
+commands), **Tint** (Color button; Alpha slider 0..255, default 255, OnTintAlphaChangedBySlider), **Color**
+(Brightness 0..14 = 7, Contrast 0..14 = 7, Alpha 0..14 = 14), **Shading** (Value Override checkbox, off;
+Brightness 0..14 = 7, Roughness 0..14 = 12, Contrast 0..14 = 7, Metalness 0..14 = 2, Alpha 0..14 = 14),
+**Normal** (Blend Override checkbox, on; Intensity 0..12 = 9), **Invert Aspect** (off), **Height Blend**. Every
+slider has an edit box (…ChangedByEdit slots). Slider value / steps is the MaterialAdjustmentParamsStruct value:
+the defaults reproduce base CS2's tool-made overlays exactly (ColorBrightness 0.5, ColorContrast 0.5, ColorAlpha
+1, RoughnessBrightness 0.5, RoughnessContrast 0.5, ShadingAlpha 1, NormalIntensity 9/12 = 0.75,
+RoughnessMetalnessOverride false, NormalBlendOverride true). Port: `overlay-panel.ts` (table),
+`components/OverlayToolPanel.tsx` (tool 32 in ToolProperties), `setLook` in `overlay-tool.ts` (the brush's look
+for new overlays; in Localize the target overlay's, undo "Static Overlay Changed"; Localize loads the target's
+values first, as the brush copy vf 0x3d8 does); `writeOverlayProjection` writes tint, renderAmt and the struct
+members back. [I: Shading Roughness / Metalness write members absent from shipped structs, kept as panel state;
+Invert Aspect is taken as the aspect lock (+0x23e); Height Blend not bound.]
+
+Not ported: the brush preview as a projected overlay (the
 browser previews the quad itself), Localize's re-pose of the target from the brush is applied from the
 brush's current surface pose [I].
