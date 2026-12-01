@@ -1465,6 +1465,9 @@ v = (dot(p, V.xyz) / sv + V.w) / texHeight
   decompiled; candidates are InitializeTextureUVs 0x1808de750 and ComputeUVsForFacesFromNeighbors.
 - **Zero scale:** a scale of 0 is replaced by `GetDefaultTextureScale()` 0x18097c310 (an
   option; "DefaultTextureScale" lives beside it).
+- **Default scale, settled:** `GetDefaultTextureScale` returns gameinfo `Hammer/DefaultTextureScale`
+  (loader default 0.25); CS2's gameinfo sets 0.125. The stored corner UVs of the installed template
+  map follow the formula above with world positions (docs/re/BUILD_RENDER.md §3.4).
 - **World/face alignment** is generated through a callback object. InitializeFaceTextureParameters
   0x1808de030:
   1. transforms U/V into the mesh frame (0x180bf8890, 0x180bfa9a0 with the node matrix);
@@ -1549,6 +1552,11 @@ mode 8         : as 6 but only sv
 
 **Command mapping [I]:** JustifyTop=1, JustifyBottom=2, JustifyLeft=3, JustifyCenter=4,
 JustifyRight=5, JustifyFit=6. Modes 7 and 8 are fit-U and fit-V.
+
+**Face tool texture widget [D].** The Tool Properties Texture State / Modify Texture controls edit these
+parameters through per-face functors (scale set/multiply, shift set / add `value/scale`, rotate U and V about
+normalize(V × U) via RotateTextureParameters 0x180ae4ad0) and SetFaceTextureParameters 0x1808e6c50, which
+writes face attrs 15/17/19 + channel and no UV. Full table: UI.md "CQTextureParametersWidget".
 
 **Other parameter ops [S].** All are CHammerPolyMesh ops, with channel 0/1/3:
 - RotateFaceTextureParmeters 0x1808e58d0 (RotateTexture90CW/CCW);

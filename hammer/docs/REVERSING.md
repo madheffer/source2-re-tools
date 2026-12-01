@@ -143,3 +143,9 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   captures of Hammer's own render are taken only in cubehost (`--renderdoc-thumbnails`), CS2 and Steam closed, caches
   and console.log backed up and restored byte for byte; scripts in `tools/thumbcap/`. Browser: cs2hammer-web branch
   claude/affectionate-hofstadter-8996b3 (b2ccef8).
+- **Face tool texture widget (2026-12-01).** CQTextureParametersWidget's moc table, the face-record cache, the
+  Texture State display rules, the scale / shift / rotate functors, every slot's value, undo text and refresh, and
+  the signal-mapper bools of the Modify Texture buttons (Shift Left / Right and Rotate CW added to
+  `docs/data/tool_panels.json`): `docs/re/UI.md` "CQTextureParametersWidget", summary in `MESH.md` §6. Shift+T
+  (ApplyMaterialToSelection) does not change the panel. PE-only (capstone) on hammer_20261124.dll; the ReVa
+  server was serving another project. The §6 UV formula was checked on base-CS2 templates and editor/zoo maps.

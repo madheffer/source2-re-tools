@@ -117,10 +117,10 @@ action, and Help is appended last. In CS2 the bar reads:
 Tiles is absent in CS2 (its gate is `0x18097c9e0 || 0x18097c950`, which is false for id 7).
 
 Every menu except File, Window and Help is built once at startup. Its `aboutToShow` is connected to an
-`Update*Menu()` slot. **[gap]** The bodies of these slots were not traced, because they are reached
-through `qt_static_metacall`. They are expected to only enable and check items, since the builders run
-`QMenu::clear` only at build time. File's `aboutToShow` is vf53 `0x1801ced40`, which enables items
-(traced).
+`Update*Menu()` slot, reached through CQHammerMainWnd's `qt_static_metacall` (20261112: `0x180078c50`,
+22 methods; qt_metacall vf2 `0x1800792b0`). Case 2 is **UpdateEditMenu** (`0x1801d0d30`, traced, below);
+cases 3-5 and 8/10 call `0x1801d18c0`, `0x1801d2d10`, `0x1801d3500`, `0x1801d53a0`, `0x1801d56e0` (not
+yet read). File's `aboutToShow` is vf53 `0x1801ced40` (traced, below).
 
 | menu | built by | items in CS2 (excluding separators; submenu headers count as 1) | notes |
 |---|---|---|---|
@@ -134,6 +134,54 @@ through `qt_static_metacall`. They are expected to only enable and check items, 
 | Steam Audio | inline in `0x1801ceee0` | 9 | Preview Scene is checkable |
 | Window | `CQMdiArea` ctor `0x1813157e0`, rebuilt every time by `BuildWindowMenu 0x1813161a0` | 5 + one per session | Tabbed Mode (checkable), Cascade/Tile, Close All, `&%1 %2` per subwindow, &Windows... (CQMdiWindowsList) |
 | Help | `0x18148c1e0` + insert in `0x1801ceee0` | 4 | Show &Key Bindings... (`ShowKeyBindings()`), &Help... (`OnDevHelp()`), About &Qt, &About |
+
+**File and Edit item state [D]** (addresses build 20261112, the Ghidra project's build). File:
+`CQBaseEditorWnd::vf53` `0x18148f2c0` enables Reload From Disk, Save, Save As and Close when a session
+exists, &Recent Files while the MRU list (app +0x98, count +0xa0) is not empty, and &Version Control when
+`0x181480200`; `CQHammerMainWnd::vf53` then enables Save Copy As Text, Import File..., Export File... and
+&Build map... with a session, Export Selected... when the selection is not empty (`0x18089fca0`), and
+Save Active Prefab when there is an active prefab (`0x180885620`) whose vf 0x108 is true. New, New From
+Template, Open and Reload .FGD Files stay enabled. Hammer's action fields: +0x128 New From Template,
++0x110 Save Copy As Text, +0x118 Save Active Prefab, +0xf8 Import, +0x100 Export, +0x108 Export Selected,
++0x120 Reload .FGD Files, +0xf0 Build map (insertion order in `0x1801ce830`).
+
+Edit (`UpdateEditMenu` `0x1801d0d30`; action fields +0x138 Undo ... +0x1b8 Insert New Image Plane in
+menu order):
+- Undo / Redo: text `&Undo: %s` / `&Redo: %s` with the newest group's description and enabled when the
+  history has one, else "Undo" / "Redo", disabled.
+- Disable Undo/Redo: text `&Enable Undo/Redo` while app +0x2c0 is false (its initial value), else
+  "Disable Undo/Redo"; enabled with a session. `Cmd_ToggleDisableUndoRedo` `0x1801235a0` flips +0x2c0 and
+  passes it to `CMapDoc::SetUndoDisabled` `0x180891bd0`, which calls `CUndoHistory::SetEnabled(flag)` on
+  the root's and every prefab's histories (disabling destroys the stored groups).
+- Repeat Command: the session's Command History (+0x170 count / +0x178 items, 100 deep,
+  `0x18014a700`) is walked from newest to oldest **without stopping**, so the text
+  `Repeat command: %s` names the oldest repeatable entry; `RepeatCommand` `0x180148c80` runs the newest
+  one (session +0x168 set meanwhile). Entries are `CHammerBindableCommand` (recorded by the session's
+  IBindableCommandListener `0x18014aa60` when the descriptor entry flags +0x2c have bit 0; bit 1 = not
+  repeatable) and `CPasteSpecialCommand` (repeatable).
+- Cut, Copy, Delete Selected: a session, a non-empty selection and `0x1808a00f0`.
+- Paste, Paste Special...: the clipboard is not empty (`0x1809f2520`).
+- Move Props to World: `0x18013a120` finds at least one convertible prop.
+- Find entities..., Replace..., Clear Selection, Select All, Invert Selection, Select Parent, Insert New
+  Image Plane: a session.
+
+**File and Edit handlers [D]** (20261112): FileNew `0x181481460` (default name `untitled_%d` from
+`0x181480840`, a global counter skipping names in use; InitNew appends `.vmap`), FileOpen `0x1814814b0`
+("Open", filter app +0x48), FileReload `0x181481a60` (its message texts are quoted in `web/src/core/session.ts`),
+FileSave `0x181481a70`, FileSaveAs `0x181481c10` -> `0x1814831d0`, SaveAsText `0x180125220` ("Save Map",
+"Text File (*.vmap.txt);;", keyvalues2), FileClose `0x181481410` -> `0x1814804b0` (asks
+`CBaseEditorSession::vf1` `0x18149ad30`: "Save changes?" / `<br>The file:<pre>"%1"</pre>has unsaved
+changes. Save them?`, Yes/No/Cancel, default Yes), NewMapFromTemplate `0x180125030` ("Select Template",
+"Template map files (*.vmap)"), ImportFile `0x180125590`, ExportFile/ExportSelected `0x1801258b0`,
+ReloadFGDFiles `0x180124b80`, EditReplace `0x180124770` (modeless dialog `0x180243a30`: Find what, Replace
+with, Whole words only, Case sensitive, Find in Selection / Entire file / Visible objects only, Find Next,
+Replace, Replace All, Close). Session: Copy/Cut `0x180139360` (copy `0x180139420` also sets the system
+clipboard text to "(TODO: Hammer clipboard data on the system clipboard.)"), Paste/PasteSpecial
+`0x180139550` (Paste Special dialog `0x1802365f0`), DeleteSelection `0x1801392f0` ("Delete Selection"),
+ClearSelection `0x180139120`, SelectAll `0x1801391d0`, InvertSelection `0x180139230`, SelectParent
+`0x180139290` (each records its own undo group on the selection set), FindEntities `0x180140720`
+("Find Entities" / "Targetname to find:"), MovePropsToWorld `0x18013b040`, InsertNewImagePlane
+`0x18014b340` (CImagePlaneNode: `m_ImageFileRelativePath`, `m_flOpacityScale`).
 
 **Toolbars submenu (`+0x230`, built in `0x1801ceee0`) [D].** It holds, in order:
 
@@ -288,12 +336,17 @@ floated with Floating Asset Browser.
 
 ```
 Left : Tool Properties
-       Active Material                      (split vertical)
-Right: [Auto Vis Groups | Cordons*]   [Command History* | Undo History | Outliner | Saved Cameras]
-       [Selection Sets]               (the second column is a horizontal split of Auto Vis Groups)
-       [Object Properties | Perf Stats*]
+       Active Material                                   (split vertical)
+Right: [Auto Vis Groups | Cordons*]  [Command History* | Undo History | Outliner | Saved Cameras]
+       [Selection Sets]
+       [Object Properties | Perf Stats*]                 (spans both columns)
 * hidden after tabify
 ```
+
+Qt's `QDockAreaLayoutInfo::split` inserts a sibling when the orientation matches and otherwise nests a
+new split in that one item's slot. Object Properties is split below Auto Vis first, so the later
+Horizontal split (Command History) and Vertical split (Selection Sets) of Auto Vis nest inside the top
+item: Object Properties spans the whole right area under both columns (verified 20261124 disassembly).
 
 The calls, in order:
 
@@ -305,7 +358,8 @@ The calls, in order:
 4. Hide CmdHistory, Cordons and Perf. Close floating pane docks (`0x1801ce750`).
 5. Add the toolbars.
 
-**Which tab is in front [gap].** Qt raises the last tabified dock, which here is Saved Cameras. The saved
+**Which tab is in front.** `QDockAreaLayoutInfo::tab` makes the added dock the current tab, so Saved
+Cameras is in front (Cordons and Perf Stats are raised and then hidden, leaving Auto Vis and Object Properties). The saved
 state normally overrides this anyway.
 
 **Default Layout and saved settings [D].** `CQBaseEditorWnd::RestoreSettings` (`0x18148e170`) first stores
@@ -718,6 +772,53 @@ selection-changed events, which the UI constructors register [D].
   - Allow Mirror H/V need Allow randomization.
   - Every texture-widget control needs a non-empty face set. Otherwise the spin boxes show the special value
     `--` [D 0x180256660].
+- **The panel does not change when a material is applied** [D]. Shift+T in face mode is
+  `ToolFaceSelection/ApplyMaterialToSelection` (ASSETBROWSER.md); it assigns the material and nothing else. The
+  per-face scale/shift/rotate editor is this panel's Texture State section, which is always shown in the face tool.
+
+#### CQTextureParametersWidget: Texture State and the Modify Texture slots [D]
+
+hammer.dll 20261124. staticMetaObject `0x18227d5d8`, moc data `0x181dd2fa0`, qt_static_metacall `0x18007e340`
+(jump table `0x18007ec10`). Slots by index: 4 DoApplyMaterial, 5 OnRotationChanged, 6/7 OnScaleX/YChanged,
+8/9 OnShiftX/YChanged, 10/11 DoShiftX/Y(bool), 12/13 DoScaleX/Y(bool), 14 DoRotate(bool), 15–17 DoFit/X/Y,
+20 DoScaleDialog.
+
+- **Cache.** `GetSelectedFaceTextureParameters 0x1802567e0` fills the widget's array at +0xe0 with one 44-byte
+  record per selected face: `U` (vec4) +0, `V` (vec4) +0x10, `scale` (vec2) +0x24. The update `0x180256660`
+  re-reads it: empty set → every spin box to its minimum (`--`) and Rotate to 0; else `0x180256a10`.
+- **Display `0x180256a10`.** Scale X/Y show the first record's scale when every record's scale is the same
+  (exact float compare), else the minimum (-1024 → `--`). Shift X/Y show the first record's `U.w` / `V.w` when
+  every record truncates (`cvttss2si`) to the same integer, else -1048576 (`--`). **Rotate is always set to 0.**
+  The valueChanged signals are reconnected afterwards.
+- **Apply `0x180256e50(undo, doc, records, functor, writeBack)`.** Per mesh (`0x18091ecc0` groups the face set),
+  per face: run the functor (vf 0x10) on a copy of the record; when `writeBack`, store the copy into the cache;
+  then `CMapMesh::SetFaceTextureParameters` (`0x1809b8760` → `CHammerPolyMesh 0x1808e6c50`) with the
+  settings' channel. 0x1808e6c50 writes face attrs 15/17/19 + channel and flags the faces; it writes no UV.
+- **Functors.**
+
+  | functor (vtable) | invoke | effect |
+  |---|---|---|
+  | scale `0x181e1e138` | `0x180258590` | `{abs, axisY, value}`: abs → `scale[axis] = value`, else `scale[axis] *= value` |
+  | shift `0x181e1e1a8` | `0x180258610` | abs → `W = value`, else `W += value / scale[axis]` (W = `U.w` or `V.w`) |
+  | rotate `0x181e1e170` / `0x181e1e1e0` | `0x180258690` | `RotateTextureParameters 0x180ae4ad0(rec, deg)`: axis = normalize(V × U), `MatrixBuildRotationAboutAxis 0x180bfffa0` (degrees, right-handed), U' = R·U, V' = R·V; offsets kept |
+
+- **Slots.**
+
+  | slot | value | undo text | writeBack | refresh |
+  |---|---|---|---|---|
+  | OnScaleX/YChanged | spin value, absolute (`0x1802576d0`) | `Set Texture X Scale: %.2f` | yes | no |
+  | OnShiftX/YChanged | spin value, absolute; ignored when it equals -1048576 (`0x180257340`) | `Set Texture X Shift: %d` | yes | no |
+  | OnRotationChanged | spin value | `Rotate Texture` | **no**: the cached records turn, so the value is the angle since the last refresh | no |
+  | DoScaleX/Y(up) | ×2.0 (up) / ×0.5 | `Texture X Scale: %.2f` | yes | before and after |
+  | DoShiftX/Y(b) | `(b ? +1 : -1) × GetGridSize()` (settings+0x6c) | `Texture X Shift: %d` | yes | before and after |
+  | DoRotate(cw) | `(cw ? +1 : -1) ×` settings+0x70 (`0x180886280`; the angle that `CSnapContext 0x1808ae600` takes next to the grid size) | `Texture Rotate: %d` | yes | before and after |
+
+  The signal mapper's bools come from the build function `0x180253110` (button helper `0x180255da0`, arg byte
+  at [rsp+0x40]): Scale X/Y Up = true, Down = false; Shift Left = true, Right = false; Shift Up = true,
+  Down = false; Rotate CW = true, CCW = false. Each valueChanged opens its own undo record (keyboard tracking on).
+- **UVs after an edit [I].** The edited faces' corner UVs follow MESH.md §6's formula from the new parameters.
+  Checked on base-CS2 maps (templates, editor/zoo): parameter-driven faces match that formula with world
+  positions to whole tiles, rotated and scaled mesh nodes included once the axes are taken into node space.
 
 ### ToolEdgeSelection (CToolPolyEdgeSelection, id 2): CQToolEdgeSelectionUI
 

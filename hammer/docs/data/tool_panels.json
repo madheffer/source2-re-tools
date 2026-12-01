@@ -772,7 +772,8 @@
               2,
               1
              ],
-             "enabled_if": "face selection set present and non-empty"
+             "enabled_if": "face selection set present and non-empty",
+             "slot_arg": true
             },
             {
              "label": "Shift Right",
@@ -785,7 +786,8 @@
               2,
               2
              ],
-             "enabled_if": "face selection set present and non-empty"
+             "enabled_if": "face selection set present and non-empty",
+             "slot_arg": false
             },
             {
              "label": "Shift Up",
@@ -842,7 +844,8 @@
               3,
               1
              ],
-             "enabled_if": "face selection set present and non-empty"
+             "enabled_if": "face selection set present and non-empty",
+             "slot_arg": true
             },
             {
              "label": "Rotate CCW",
