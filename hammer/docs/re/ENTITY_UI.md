@@ -690,6 +690,30 @@ data [D shape, I colours].
 8. **Markup tab.** A key/value list editor over the node's `markupAttributes` table, with Add / Rename /
    Remove / Modify undo labels.
 
+## Browser port status (2026-12-01)
+
+Built in `web/src/features/entities/` and `web/src/features/entity-io/`, checked in the browser:
+
+| part | where | notes |
+|---|---|---|
+| Docked Object Properties (dock widget; view slot in pane mode "Object Properties") | `ObjectProperties.tsx`, `PropertiesPage.tsx`, `Viewport.tsx` | Properties page only; in a view slot the "Properties" control is the slot's Pane Type button |
+| Object Properties popup (TogglePropertiesPopup / ShowObjectProperties / HidePropertyWindow / ShowOutputsPopup / ShowInputsPopup) | `ObjectPropertiesWindow.tsx`, `entity-commands.ts` | 800×600, tabs Properties / Outputs / Inputs / Markup, status tab icons |
+| Class combo, Add New Key, Copy / Paste Keys, class bar (Tie / Untie) | `ClassCombo.tsx`, `add-key-dialog.tsx`, `key-clipboard.ts`, `ClassBar.tsx`, `tie-to-entity.ts` | combo filtered by the selection's class types (ENTITIES.md §9.6) |
+| Property tree: groups (`a/b`, `+`, `name:label`), filter tokens, gear menu, enabled / hidden rows, extra keys, flags rows, link icon, Name row picker + eyedropper + mark | `property-rows.ts`, `PropertyTree.tsx`, `PropertyOptionsMenu.tsx`, `EntityPicker.tsx`, `entity-pick.ts` | map-variable link icon shown, linking not modelled |
+| Outputs tab: table, edit form, `<multiple>`, undo texts, KV3 clipboard, keys, Mark, Insert logic_relay, Show hidden / as broken, target styling, double-click | `OutputsPage.tsx`, `OutputForm.tsx`, `io-edit.ts`, `io-clipboard.ts`, `io-style.ts`, `output-widget.ts` | |
+| Inputs tab, Entity I/O view pane | `InputsPage.tsx`, `EntityIoPane.tsx`, `io-rows.ts`, `io-status.ts` | |
+| Markup tab | `MarkupPage.tsx`, `markup-edit.ts`, `lib/vmap/markup.ts` | saved in `nodeData.markupAttributes` |
+| Map Properties popup (worldspawn Properties / Outputs / Inputs, Map Relays) | `MapPropertiesWindow.tsx`, `RelaysPage.tsx`, `world-entity.ts`, `lib/vmap/world.ts` | worldspawn lives in the document's `world`, undoable, saved to the world element |
+| Entity Report | `EntityReportDialog.tsx`, `entity-report.ts` | CFilterString rules, 300 ms debounce |
+| Connections load / save | `lib/vmap/connections.ts` | DmeConnectionData as Valve writes it |
+| auto_apply_material on tied meshes | `auto-material.ts`, `MeshNode.tsx`, `sync-game.mjs` (flatMeta) | |
+| Alt+Enter and every shared chord | `lib/keybind/bind-manager.ts` | HandleInputCode 0x18130f050: one drag-kind and one plain command per press, innermost target first; `drags: false` marks held execute-only commands |
+
+Not built: the Pulse parameter-map widget (FGD inputs carry no typed parameters in fgd.json), the Tile Set tabs
+(tile sets are not modelled), map-variable linking and the Map Variables tab (map variables are not modelled), the
+Entity Report's Animation Events (no model animation events in the browser) and its asset-type picker (a path
+field stands in), prefab worlds in the Map Properties popup.
+
 ## Open
 
 These stay open because the binaries cannot settle them statically.
@@ -710,7 +734,7 @@ These stay open because the binaries cannot settle them statically.
   string built at runtime. Neither shows as a constant; a screenshot-derived colour is the only reference.
 - **Group header label font** (bold in the screenshot). It is drawn by the row's label widget, whose font
   setup was not located among CQPropRow's paths.
-- **Visibility rule** of the context-row buttons (Tie / Randomize / Untie / Update). This was not on the
-  follow-up list and was not read.
+- **Visibility rule** of the Randomize Choices / Update To Current Version buttons. Tie / Untie are settled in
+  ENTITIES.md §9.6 (UpdateClassBar 0x1801dca60); these two were not read.
 - **Mode 2 vs 1** in `CQEntityInputOutputCombo`, and the exact entity set for "Via this input" (all name
   matches vs first). The fill shape was read; the caller arguments were not.

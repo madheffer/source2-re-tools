@@ -226,3 +226,8 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   Build Map dialog, tonemap scale and auto exposure, view distance, cordon extras (`BUILD_TONEMAP_MISC.md`),
   the map check (`MAP_CHECK.md`). Status table and remaining gaps: `TOOLBAR.md` §4-5. Ghidra (ReVa :8081) on
   hammer.dll 20261112, plus client / scenesystem / particles / toolscenenodes 20261124 and compiled shaders.
+- **Entities: follow-up closes (2026-12-01).** ENTITY_RUNTIME.md: every remaining handler (func_button,
+  func_door_rotating, trigger_teleport maths, point_template `&0000` / `[PR#]` fixup, filters, env_entity_maker),
+  layer and collision-group names, and the client command filter (engine2 0x180080480: FCVAR_SERVER_CAN_EXECUTE,
+  all bits required, aliases never consulted). ENTITIES.md §16.5 / §17.1: Entity Report sort, animation-event and
+  asset matching, "Does not contain" (tier0), the Map Variables tab layout. ENTITY_UI.md: port status table.

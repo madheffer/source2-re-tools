@@ -915,7 +915,24 @@ read (origin and angles).
     When the client's "restrict server commands" byte (`+0x2c143c`) is set, it calls
     `CCommandBuffer::SetRequiredFlags(0x1000000)` around `AddText`. It does the same on the
     `[`-prefixed path through 0x1801c6ec0.
-  - **Matching** against each command's flags happens in tier0's `CCommandBuffer`.
+  - **How the required flag travels and is checked** (D):
+    1. tier0 20260923 `CCommandBuffer::SetRequiredFlags` (0x18005bd60) stores the value at buffer
+       `+0x8038`.
+    2. `AddText` → 0x18005b140 copies it into each queued entry (`+0x20`).
+    3. `DequeueNextCommand` (0x18005b9e0) exposes it with the current command (`+0x86d0`).
+       **tier0 only carries it.**
+    4. The **check is in engine2 20261015**: the command loop 0x1801c6490 passes it to the
+       per-command executor 0x1801c6930.
+  - **The rule:** a command runs only when it has **all** the required bits,
+    `(flags & required) == required`.
+  - **Convars and concommands differ only in the error message:**
+    - convar → `Cannot set convar '%s', missing required FCVAR flag`;
+    - concommand → `Cannot execute concommand '%s', missing required FCVAR flag`.
+  - **Unknown names fail too.** A name that is not registered also fails with the concommand
+    message once required flags are set.
+  - **Aliases and pre-hooks are skipped.** With required flags ≠ 0, the alias table
+    (`+0x3ec30`) and the pre-dispatch hook `FUN_1801bb6a0` are not consulted, so **aliases cannot
+    be run by a server command**.
   - **When the byte is set** (0x18007a460, line ~319): only when the game directory matches the
     list at 0x18061b890 — `left4dead2`, `cs2`, **`csgo`**, `cstrike`, `dod`, `hl1mp`, `tf`,
     `hl2mp`, `dota`, `citadel`. **So in CS2 it is always on.**
@@ -1251,10 +1268,10 @@ Still open, each because server.dll cannot settle it:
   side. server.dll only shows that the spawn loader reverses whatever order it is given.
 - **Command-line hash `0x16627b76`** in the `!player` fallback. The code compares only the hash;
   common switch names did not match it. Only a name list or tier0's command-line table would name it.
-- **How tier0's `CCommandBuffer` matches the required flags against a command's flags.** It is in
-  tier0.dll. engine2 only sets the required flag (§4 point_clientcommand), and the outcome
-  (commands without FCVAR_SERVER_CAN_EXECUTE do not run) follows from that call. The comparison
-  itself was not read.
+Nothing is left open that the DLLs in the project can settle.
+
+The command-flag comparison is closed: tier0 20260923 carries the flag, and engine2 20261015
+0x1801c6930 checks it, requiring all bits (§4 point_clientcommand).
 
 Settled in the last pass and moved into the body:
 
