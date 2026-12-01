@@ -179,3 +179,9 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   vertex branch (screen gather radius VertexSnapRadius + 28 px, eye trace occlusion, nearest on screen, accept under
   VertexSnapRadius, constrained to the handle), VertexSnapRadius = settings +0x28, default 8: `docs/re/APP.md`
   "Grid snapping" and `docs/re/UI.md` status bar. Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **Vertex snapping gaps closed, snap settings (2026-12-01).** Locator snap points (all CMapLocator classes,
+  vf151 0x180b65f10: the node origin), the mesh point list (per-vertex position stream), the occlusion trace's
+  origin (near-plane point under the cursor, view vf 0x58 = 0x1814211f0, every view type) and occluders (only
+  CMapMeshBase fills IRaytraceEnvironmentOwner), the NDC form of the gather radius, which tools pass which mask,
+  and the snap settings' loader defaults and saver keys (grid 64, every snap toggle on): `docs/re/APP.md`
+  "Vertex snapping". Ghidra (ReVa :8081) on hammer.dll 20261112.

@@ -695,24 +695,35 @@ CQMapView `0x181e18220` overrides only: timerEvent (6), mouseMoveEvent (19), pai
 **Vertex snapping** (flag 4 = `+0x6a`, ToggleSnapToVertices `0x18013efe0` -> `0x180889560`; addresses
 build 20261112) [D]:
 
-- Drag start: the tool's snap helper `0x18090b570(helper, mask, onlyIfVertex, doc, view)` collects
-  candidates only while flag 4 is on, walking the world with `0x180929510`. The selection tool
-  (`0x1800b24d0`) and `0x180101b20` pass mask 9: bit 1 takes CMapMesh (vf151 `0x1809a1ac0` ->
-  `0x1808dbed0`, the mesh's vertex positions, each `{type 2, flags 0, pos}`), bit 8 locators (vf151);
-  bit 4 (entity bbox corners, flags 1 = never occluded) is not in 9. Visible nodes only (vf `0x4b0`),
-  selection not skipped. Candidate = 0x14 bytes `{int type (bit index into the snap flags), flags, float3}`.
+- Drag start: CToolSelection (`0x18039b670`, also `0x1800b24d0`, `0x180101b20`, CToolBlock vf0) calls the
+  snap helper `0x18090b570(helper, mask 9, onlyIfVertex 1, doc, view)`, which collects candidates only
+  while flag 4 is on, walking the world with `0x180929510` (visible nodes only, vf `0x4b0`; the selection
+  is not skipped). Mask bit 1 takes CMapMesh: vf151 `0x1809a1ac0` -> `0x1808dbed0` adds the mesh data's
+  per-vertex float3 position stream (12-byte stride); bit 2 (face points via `0x1808c1be0`) is not in 9.
+  Bit 8 takes every CMapLocator class (shared vf151 `0x180b65f10`): one point, the node's origin (CMapPoint
+  `+0xa0`). Bit 4 (entity bbox corners, flags 1 = never occluded) is not in 9. Points then go through the
+  node's instance transforms (`0x180861040`). CToolPivotPicker passes mask 0xf, CToolClipper 1.
+- Candidate = 0x14 bytes `{int type (bit index into the snap flags; 2 = vertex), flags, float3}`.
 - Each tick, `CSnapContext::SnapPoint 0x1808af070` grid-snaps first (flag 2), then for flag 4:
-  `0x18090b160` keeps candidates with screen depth in [0, 1] within `VertexSnapRadius + 28` px of the
-  cursor; `0x1808ae7f0` traces eye -> point (`0x1809305a0`), keeps flags&1 or fraction < 0 or >= 0.99,
-  and takes the nearest to the cursor on screen. Under `VertexSnapRadius` px it replaces the grid
-  result: `0x1808ae6f0` = unsnapped point + the constraint (axis / plane) applied to (vertex - point).
-- `VertexSnapRadius` = settings `+0x28` (DAT `0x1824c9498`), loader `0x180848e30` key
-  "VertexSnapRadius", default 8.0 (0x41000000); the Options dialog edits it (`0x1801e4e50`).
+  `0x18090b160` keeps candidates with depth in [0, 1] whose NDC distance to the cursor's NDC point is
+  under `(R + 28)/H + (R + 28)/W`; `0x1808ae7f0` traces (`0x1809305a0`, the world's raytrace environment
+  at world+0x2bd0, filtered like the views) from the near-plane point under the cursor (view vf 0x58 =
+  `0x1814211f0`: NDC (x, y, 0) through the inverse view-projection, so in every view type) to each point,
+  keeps flags&1 or fraction < 0 (no hit) or >= 0.99, and takes the nearest to the cursor in squared
+  pixels (first wins a tie). If it is under R px it replaces the grid result: `0x1808ae6f0` = unsnapped
+  point + the constraint (axis / plane) applied to (vertex - point).
+- Only meshes occlude: CMapMeshBase fills its IRaytraceEnvironmentOwner slots (`0x1808f0820`,
+  `0x1808f0830`); CMapEntity's are `ret 0` / empty.
+- R = `VertexSnapRadius` = settings `+0x28` (DAT `0x1824c9498`), loader `0x180848e30`, default 8.0; the
+  Options dialog edits it (`0x1801e4e50`).
+- Snap settings on a fresh install (loader `0x180848e30`): GridSpacing +0x6c = 64, SnappingEnabled +0x68,
+  GridSnappingEnabled +0x69, VertexSnappingEnabled +0x6a, RotationSnappingEnabled +0x6b all 1,
+  RotationSnapAngle +0x70 = 15. The saver `0x18084c2c6` writes all of them (and VertexSnapRadius). The
+  map root's `gridspacing` is read only by the v13 -> v14 upgrade (`0x180645040`).
 
 Port: `web/src/features/viewport/vertex-snap.ts`, `hooks/use-vertex-snap.ts`, used by `Gizmo.tsx`
-(translate) and `CompGizmo.tsx`. Open: locator snap points (not modelled), the occlusion trace in the
-2D views (the port skips it there [I]), the cached point list `0x1808dbed0` reads first (taken as the
-mesh's vertices [I]).
+(translate) and `CompGizmo.tsx`; settings in `web/src/stores/editor/snap-slice.ts` (saved through
+`utils/saved-settings.ts`). VertexSnapRadius stays at its default (the Options dialog is not ported).
 
 The ToggleSnapping/ToggleSnapToGrid/ToggleSnapToVertices/ToggleSnapRotation session commands jump to doc methods (`0x180889580/530/560/500`). Those methods flip `g_HammerSettings` booleans, so snap state is global, not per document. [D]
 
