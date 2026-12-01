@@ -157,7 +157,7 @@ Each RE document ends with its own open list; the ones that are still gaps in be
   found), snapshot_mesh, skinned / generator snapshot functions, constraint types other than the rope
   spring, the engine's cable shader (approximated).
 - **Tools Visualization**: ported (TOOLS_VIS.md): the game's mode list, per-view mode, meshes and models through
-  their CS2 programs. Open: Overdraw (shading complexity program), overlays in mode 7. UV2: CS2's mode list has no
+  their CS2 programs, Overdraw (render state from the vfx; colour and blend [I]). Open: Overdraw's quad-coverage variant, overlays in mode 7. UV2: CS2's mode list has no
   lightmap-UV mode, so it is never drawn in CS2 Hammer either (parity).
 - **Static overlays**: how MaterialAdjustmentParams change the overlay's shading (per-instance data, not among the
   overlay shader's material variables; the values themselves are edited and saved). (Hotspot cycling and the tool

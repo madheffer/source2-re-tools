@@ -24,8 +24,8 @@ Coordinator pass 2026-12-01. Addresses hammer.dll 20261112 unless noted. [D] dec
 
 - `web/src/config/tools-vis-modes.ts`: the table (copied from the game file) and `toolsVisAttributes`.
 - View state: `ViewState.toolsVis` (index); the submenu in `viewport/components/ViewHeader.tsx` lists the modes,
-  choosing one switches the view to render mode 7 [I: the switch]. Overdraw is disabled (needs the shading
-  complexity program).
+  choosing one switches the view to render mode 7 [I: the switch]. Overdraw draws through
+  `features/tools-vis/overdraw-material.ts` (§ Overdraw below).
 - `features/tools-vis/`: `ToolsVisContext` (Scene provides the attributes in render mode 7), `mesh-streams.ts`
   (a map mesh as CS2 vertex streams: position, face normal, texcoord 0, texcoord 1 from UV2, tangent U with the V
   sign from the face texture axes; test), `components/MeshCs2Parts.tsx` (MeshNode draws these instead of its
@@ -37,9 +37,32 @@ Coordinator pass 2026-12-01. Addresses hammer.dll 20261112 unless noted. [D] dec
   the models vanished (distinct keys now).
 - Checked in headless Edge: Albedo, Normal (meshes and character models coloured by world normal) and None.
 
+## Overdraw (ToolsShadingComplexity)
+
+RE (game shaders and client_20261124.dll; [D] unless marked):
+- The entry sets `showShadingComplexity`; the shader is csgo_tools_shading_complexity.vfx. Its pixel program is
+  `output_0 = _Globals_.g_vShadingComplexity;`, the variable sourced from the engine attribute
+  "ShadingComplexity" (default 0). Render state: DepthWriteEnable 0, DepthBias -250, DepthBiasClamp -0.0005,
+  SlopeScaleDepthBias -0.5, StencilEnable 1, StencilFunc 5, StencilRef 1. Combos S_OVERLAY, S_ALPHA_TEST,
+  D_QUAD_OVERDRAW. The vfx does not expose a blend state.
+- client: the layer name token "ToolsShadingComplexity" is built at 0x180128e90 (MurmurHash2 into
+  0x1822526a8); 0x181204b40 picks it for a view and, for the quad-overdraw variant, creates the quad_coverage.vtex
+  / quad_coverage_lock.vtex UAVs at half resolution and binds them (attribute hashes 0x9a98be31, 0x38b9e21e);
+  materials/dev/visualize_quad_overdraw.vmat and CClearQuadOverdrawVisualizationTextures resolve them;
+  convars mat_overdraw and mat_shading_complexity.
+- Not found: the g_vShadingComplexity value. Neither the attribute hash (0x30ebfb15 for "shadingcomplexity")
+  nor the string is set from code in client, scenesystem or hammer (byte scan of all three).
+
+Port: every map mesh part and model part draws one shared material with a constant colour
+(SHADING_COMPLEXITY_COLOR, [I] 0.1 / 0.06 / 0.02 per layer), additive blending [I], depth test on, no depth
+write, polygon offset factor -0.5 / units -250 (the vfx's slope-scale and constant bias; the clamp has no
+WebGL equivalent). No CS2 program is built in this mode. Test: `overdraw-material.test.ts`. Checked in
+headless Edge on cs_office_d: covered layers add up (stacked boxes and models brighter than the floor).
+
 ## Not ported / open
 
-- "Overdraw" (ToolsShadingComplexity, csgo_tools_shading_complexity.vfx).
+- Overdraw: the colour value and blend (above), the stencil state, the D_QUAD_OVERDRAW quad-coverage
+  variant.
 - What the view passes besides the mode attributes for modes that read lighting buffers (Diffuse / Specular
   Lighting, complexity): the engine buffers the browser fills are Hammer's unlit-view ones (SHADERS.md §7), so
   those modes show what those buffers hold.
