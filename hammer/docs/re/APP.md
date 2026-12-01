@@ -692,6 +692,28 @@ CQMapView `0x181e18220` overrides only: timerEvent (6), mouseMoveEvent (19), pai
 | 0x18090b5e0 | tool snap helper (tool+0x98) | grid = GetGridSize(), angle = `FUN_180886290()`, plane = doc+0xda8, flags = tool vf 0x1d0 | decompile |
 | 0x1808aedb0 | RayNextGridCrossing | nearest grid-plane crossing along a segment | decompile |
 
+**Vertex snapping** (flag 4 = `+0x6a`, ToggleSnapToVertices `0x18013efe0` -> `0x180889560`; addresses
+build 20261112) [D]:
+
+- Drag start: the tool's snap helper `0x18090b570(helper, mask, onlyIfVertex, doc, view)` collects
+  candidates only while flag 4 is on, walking the world with `0x180929510`. The selection tool
+  (`0x1800b24d0`) and `0x180101b20` pass mask 9: bit 1 takes CMapMesh (vf151 `0x1809a1ac0` ->
+  `0x1808dbed0`, the mesh's vertex positions, each `{type 2, flags 0, pos}`), bit 8 locators (vf151);
+  bit 4 (entity bbox corners, flags 1 = never occluded) is not in 9. Visible nodes only (vf `0x4b0`),
+  selection not skipped. Candidate = 0x14 bytes `{int type (bit index into the snap flags), flags, float3}`.
+- Each tick, `CSnapContext::SnapPoint 0x1808af070` grid-snaps first (flag 2), then for flag 4:
+  `0x18090b160` keeps candidates with screen depth in [0, 1] within `VertexSnapRadius + 28` px of the
+  cursor; `0x1808ae7f0` traces eye -> point (`0x1809305a0`), keeps flags&1 or fraction < 0 or >= 0.99,
+  and takes the nearest to the cursor on screen. Under `VertexSnapRadius` px it replaces the grid
+  result: `0x1808ae6f0` = unsnapped point + the constraint (axis / plane) applied to (vertex - point).
+- `VertexSnapRadius` = settings `+0x28` (DAT `0x1824c9498`), loader `0x180848e30` key
+  "VertexSnapRadius", default 8.0 (0x41000000); the Options dialog edits it (`0x1801e4e50`).
+
+Port: `web/src/features/viewport/vertex-snap.ts`, `hooks/use-vertex-snap.ts`, used by `Gizmo.tsx`
+(translate) and `CompGizmo.tsx`. Open: locator snap points (not modelled), the occlusion trace in the
+2D views (the port skips it there [I]), the cached point list `0x1808dbed0` reads first (taken as the
+mesh's vertices [I]).
+
 The ToggleSnapping/ToggleSnapToGrid/ToggleSnapToVertices/ToggleSnapRotation session commands jump to doc methods (`0x180889580/530/560/500`). Those methods flip `g_HammerSettings` booleans, so snap state is global, not per document. [D]
 
 ### CBindableCamera (`toolutils2/bindablecamera.cpp`)

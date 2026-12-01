@@ -173,3 +173,9 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   particles restart, model animation, LPV grid, light overlap colours, collision draw, overlay shapes and the nav
   flags: `docs/re/TOOLBAR.md` (port status and gaps in §4-5, the five passes as appendices A-E). Ghidra (ReVa
   :8081) on hammer.dll 20261112.
+- **Status bar snapping and vertex snapping (2026-12-01).** The Grid / Angle combos are plain QComboBoxes (no
+  subclass or event filter), so Qt's wheel stepping applies; vertex snapping end to end: the drag-start candidate
+  gather (snap helper 0x18090b570, mask 9 = meshes + locators, CMapMesh vf151 vertex points), CSnapContext::SnapPoint's
+  vertex branch (screen gather radius VertexSnapRadius + 28 px, eye trace occlusion, nearest on screen, accept under
+  VertexSnapRadius, constrained to the handle), VertexSnapRadius = settings +0x28, default 8: `docs/re/APP.md`
+  "Grid snapping" and `docs/re/UI.md` status bar. Ghidra (ReVa :8081) on hammer.dll 20261112.

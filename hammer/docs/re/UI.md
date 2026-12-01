@@ -395,6 +395,14 @@ keybinding files exist under `core/tools`.
 8. Angle group (min 100): "Angle:" and a combo with **0.25°, 0.5°, 1°, 5°, 5.625°, 11.25°, 15°, 22.5°,
    30°, 45°, 90°** (`0x181761f80`, `"%1%2"` with U+00B0, 11 visible).
 
+Both combos are plain `QComboBox`es (QComboBox vftable, no subclass, no event filter, no focus-policy
+change in the ctor, 20261112 `0x1801f30d0`), so Qt's default wheel handling applies: hovering a combo
+and turning the wheel steps its selection, up = previous entry, down = next, one entry per event,
+clamped, and the change fires `currentIndexChanged` -> `OnGridComboChanged()` / `OnSnapAngleComboChanged()`
+like a pick from the list [D for the widgets; the wheel behaviour is Qt's]. Port: `web/src/hooks/use-wheel-step.ts`
+(also used by the browser-only Autosave combo, marked custom there). The Snap toolbar's buttons take no
+wheel input.
+
 The combos are disabled while no session is active. `Update` (`0x1801f4c00`) runs every frame from the
 main-window frame function `0x1801d63d0`.
 
