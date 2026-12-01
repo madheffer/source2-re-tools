@@ -1723,6 +1723,19 @@ Must reproduce:
      products, Gauss-Jordan inverse, VectorAngles).
    - It needs {fmt}-style shortest float32 strings for V_FloatToString, and round-half-even
      sRGB bytes.
+9. **Brush entities, helpers and names** (§9–§12):
+   - Tie to Entity (Ctrl+T) and Move to World (Ctrl+Shift+W) exactly as §9.3 / §9.4: eligibility
+     bits, the one existing-entity question, class = user `SolidEntity` option, else gameinfo
+     `DefaultSolidEntity` (`trigger_multiple` in CS2) for meshes, `func_brush` for smart/static
+     props; origin and angles from the first node; the emptied old solid entity is deleted; undo
+     `To Entity` / `Untie from entity`; no material change.
+   - The class bar buttons and the SolidClass-only class combo of §9.6.
+   - `line` ignores its colour (yellow with one target, orange with several when selected);
+     `selected_line` uses it; sphere, point/vecline, iconsprite, drawangles and wirebox as §10.
+   - 2D views only: the 24-unit forward line of a selected entity and the "targetname classname"
+     label (Show Entity Names, default on). No I/O lines in the viewport.
+   - Plain paste keeps names; Paste Special's unique/prefix options run the §12.2 generator and
+     rename references inside the pasted set only.
 
 Precompute server-side: parse every FGD once (they change only with the game) into JSON:
 classes with resolved bases, ordered variables (type id, storage, subtype, defaults, choices with
@@ -1748,3 +1761,871 @@ Open (genuinely unresolved, and why):
   - the form of the name an AssetBrowse pick stores (`IAsset` vf0 in assetsystem.dll);
   - the escape rules for quoted KV3 keys (tier0 0x180225330). BodyGroupChoices keys only reach
     them for non-identifier group names.
+
+## Units and the player hull [D]
+
+- **1 unit = 1 inch.** hammer.dll's own attribute help says so ("In game units, i.e. inches", ModelDoc
+  animation compression), and the FBX importer lists `FBX_UNIT_INCHES` / "Inches".
+- **Player hull 32 x 32 x 72.** `CSweptPlayerHullHelper` (FGD helper `sweptplayerhull`, factory
+  `0x1802c07e0`) draws the hull from `0x1802c09c0`: min = origin - (16, 16, 0), max = origin + (16, 16, 72)
+  (constants `0x181e51d84` = 16.0, `0x181e51dd4` = 72.0). So a standing player is 72 units tall.
+- **info_player_start** is drawn by the `editormodel("models/editor/playerstart.vmdl", "fixedbounds")`
+  helper (factory `0x1807e46d0`): the crash-test-dummy editor model, with its bounds fixed to the model's
+  (see "Model helpers" below). The dummy is 14 x 26 x 71 units (model bounds (-5.97, -13.13, 0.12) to
+  (7.66, 13.13, 71.39)), so it stands inside the 32 x 32 x 72 player hull.
+
+## Model helpers (editormodel / studio / studioprop / model) [D unless marked]
+
+Build 20261124 addresses. One factory, `0x1807e46d0`, serves all four FGD helper names; it creates a
+`CModelHelper` (0x5d0 bytes, ctor `0x1807e1c20`, vftable `0x181751c38`).
+
+- **Model name.** If the helper's KV3 block has `preview_modelname` (naming an entity key) and the node
+  has game data, that key's value wins; a block `model_from_key` with `source_key` / `value_to_vmdl`
+  maps a key's value to a model. No model helper in CS2's FGD has a block with these keys (only
+  `prop_static`'s `model()` has a block: `static`, `extra_vertex_data`), so the browser ports neither. Otherwise
+  the first helper argument is the model name, unless it is empty or one of the six keywords in table
+  `0x1821deb30` (`static`, `fixedbounds`, `castshadows`, `nobounds`, `posable`, `postocclusionquery`); then
+  the model comes from the entity's `model` key and the keyword scan starts at argument 0 instead of 1.
+  The name is stored at helper +0x570. The model load (`0x1807e9ec0`) builds the resource name: with
+  no extension (e.g. `models/editor/info_target`) or `.mdl`, `0x18139fb80` sets the extension to
+  `.vmdl` (`CBufferString::SetExtension`); any other name goes through `0x18139fa40` as it is.
+- **Arguments** (parser `0x1807e9910`, case-blind compares from the start index):
+  - bounds mode out-param, stored at helper **+0xf0**: default **1**; `fixedbounds` → **0**; only if
+    fixedbounds is absent, `nobounds` → **2**;
+  - render flags, default 3: the `editormodel` helper name, or a class with the `editorobject` tag,
+    clears bits 0-1 (no shadow casting); any other gets |= 0x20; `static` |= 4; `postocclusionquery` |= 0x100;
+    `castshadows` |= 1 (only if bit 0 is still clear); a `PosableSkeleton` model |= 0x10;
+  - then `extra_vertex_data`, `lightModeTint` / `lightModeTint2` colour arguments, `defaultAnimation`.
+- **Model bounds** (`CHammerModelInstance` +0x18 / +0x24, read by `0x181432770`; computed by
+  `0x18142e900`, rerun when body groups change): start as the point (0,0,0) — the origin is always
+  inside — then grow by the bounds of every LOD 0 mesh (per-mesh LOD byte 0, or bit 0 set) whose
+  `m_refMeshGroupMasks` entry shares a bit with the current mesh-group mask (below). A mesh's bounds
+  are its render mesh's (+0x190 / +0x19c: the union of its scene objects' `m_vMinBounds` /
+  `m_vMaxBounds`). For info_player_start that is (-5.97, -13.13, 0) to (7.66, 13.13, 71.39).
+- **Helper bounds** (bounds update `0x1807eeb30`). Two boxes, offsets from the origin: +0xc0 (local)
+  and +0xd8 (world-axis aligned):
+  - mode 0 (**fixedbounds**): both = the model bounds unchanged — no angles, no scale;
+  - mode 1 (default): +0xc0 = model bounds × scale; +0xd8 = the model bounds scaled and turned by the
+    instance angles, re-boxed (`0x180bfc8c0`). When the instance poses a skeleton, `0x181430050` grows
+    both: it returns false unless the model has bones and the instance animates or plays a
+    sequence / animgraph (`0x18142e510`), so for unanimated models it never applies (the browser
+    poses no skeletons);
+  - mode 2 (**nobounds**): both = model bounds × scale.
+  - The instance (helper +0xb8) is a `CHammerModelInstance`: origin +0x930, angles +0x93c, scale
+    +0x948 (default 1,1,1). Its angles are the entity's: `CMapEntity::SetOriginAndAngles` (vf 0x350,
+    `0x1808517d0`) stores the CMapPoint origin (+0xa0) and angles (+0xac), then calls every helper
+    (entity +0x180 count, +0x188 array) with vf12(origin) and vf13(angles); `CModelHelper::vf13`
+    `0x1807eb1d0` hands the angles to the instance (`0x180983ab0`, +0x93c) and reruns the bounds update.
+    Scales go the same way through helper vf14 (`0x180851750` → CMapPoint +0xb8).
+- **vf61 `0x1807ef900`** hands the +0xd8 box out as origin + offsets (`0x18081fdc0` = origin) to the
+  first output; with mode 2 it stops there, so a `nobounds` helper adds nothing to the entity's
+  selection / culling bounds.
+- **Picking** (IHitTestable vf0 `0x1807ee5b0`): the ray must first hit the helper's bounds box
+  (`0x180bfe420` against the box from `0x1807e96f0`); only then is the model itself traced
+  (`0x18143af30` on the instance at helper +0xb0). So a model is picked by its triangles.
+- **Selection box** (`CModelHelper::vf2` render `0x1807ed8a0`): drawn when **ShowSelectionBounds**
+  (settings +0x25d, `0x1824c96cd`, default **true**; "Show selection bounding box") is set, the node's
+  selection state (+0x1f0, `0x18081fe80`) is neither 0 (not selected) nor 2 (being transformed:
+  `CObjectSelectionSet::vf57` `0x180933750` sets 2 on every selected node and begins each node's
+  ITransformable transform; vf62 `0x1809345f0` restores the saved state), the bounds mode is not 2,
+  and the context has no pick override (`0x18141d1e0`). It is the **local** box (+0xc0), turned by the
+  instance angles (`0x1809833d0` → AngleMatrix `0x180bf5060`) and placed at the origin — so it turns
+  with the entity even with fixed bounds — drawn by `0x181412b50` in colour **0xfffad78c =
+  (140,215,250)**, render mode 3 in 3D views and 4 in 2D views (mode table `0x181a3e254`: flags 0x01 /
+  0x11; flag 1 selects `materials/tools/wireframe_vertex_color.vmat` in `ToolMaterials_GetTable`
+  `0x18143dd30`), with depth bias 3.0 in orthographic views (`ctx+0x38 → +0x68 == -1`) and 0 in 3D.
+- **Body groups and mesh groups.** CS2 models have no body-group table: the runtime model builds it
+  from `m_meshGroups` (meshsystem.dll `0x18001aa00`). For mesh group i: `_#&` starts the choice name,
+  `_@` the choice number (`V_atoi`); the text before them is the body-group name, matched case-blind
+  (lookup `0x18003a3a0` hashes the lowercased name). Groups are made in order of first appearance;
+  each mesh group is appended to its group as the next choice with mask bit i (the number only names
+  an unnamed choice, `%d`); the group mask is the OR of its choices (record 0x50 bytes: +8 name, +0x10
+  choice masks, +0x28 choice names, +0x40 group mask, +0x48 listed in `m_BodyGroupsHiddenInTools`).
+  The mask (`0x1810b9820`): start from `m_nDefaultMeshGroupMask`; for every body group take its choice
+  from the entity's `bodygroups` (BodyGroupChoices KV3 text, parsed by `0x1810b9f70`; names are tier0
+  global symbols, whose hash lowercases A-Z) — **0 when the group is absent**, or when the choice is
+  out of range — and set `mask = (mask & ~groupMask) | choiceMask`. `CModelHelper::vf15` `0x1807eb2f0`
+  reacts to `bodygroups` (`0x1807ee900`) and `skin`. The per-group override array at helper
+  +0x150/+0x158 (setter `0x1807ee100`) is filled only by the Dota `dota_obstruction` / `ent_dota_tree`
+  factory (`0x1807fc030`).
+- **Skin (material groups).** `CModelHelper` applies `skin`, `bodygroups`, `directlight` and the model
+  state right after the model loads (`0x1807ee7a0`, from the load `0x1807e9ec0`) and again when a key
+  changes (vf15 `0x1807eb2f0`). `skin` goes to `CHammerModelInstance` `0x181439350`, which stores it as
+  the model state's material-group name (`0x1810ba720`: state +0x28 name, +0x30 lowercased token,
+  change flag 4; the state starts as `"default"`, `0x1810b9950`) and reapplies the state (`0x181439b90`).
+  The runtime model (meshsystem.dll `0x18001d0d0`, at load) stores each group's lowercased name token
+  (+0x298 / +0x2a0) and maps every material of **group 0** to its index there, the first occurrence
+  winning (+0x2b0 map, insert `0x18001e960` keeps an existing key). The group index is the first group
+  whose token matches (hammer.dll `0x1810aa5b0`); none → −1. `CMeshInstance_Imp::vf3` (SetMaterialGroup)
+  → `0x180008b10` remaps every draw: material → index in group 0 → that group's material at the index
+  (`0x18003a720`); null when the material is not in group 0, the index is past the group's list or the
+  group is −1, and a null entry keeps the draw's material (`0x1800083e0`). Group names come from
+  `m_materialGroups` (+0x110 / +0x118 in the runtime model, 0x20 bytes each: name, materials).
+- **Model colour** (`CModelHelper::vf2` render `0x1807ed8a0`, passed as the instance tint to
+  `0x1814379e0`; helper flag +0x140 bit 8 drops it):
+  - in a view whose render mode is 0 (wireframe): the node's render colour `0x180865590` (its colour
+    options argument is the render context's +0x80, which only the context constructor `0x18140e8f0`
+    writes, to null): selected (selection state +0x1f0 ≠ 0, so also while transformed) →
+    **SelectionWireframe** (settings +0x15c, default **(80,200,255)**); not selectable (+0x371 clear) →
+    **(100,100,100)** (`0x181766c08`); otherwise **(220,220,220)**, replaced by every node from this one
+    up the parents that answers vf 0x550 — only CMapGroup does (`0x1809ebd60`: its colour +0x498 while
+    **Usegroupcolors**, settings +0x87, default **true**) — so the outermost group wins;
+  - in the other render modes: the node's tint (vf 0x618). `CMapEntity::vf195` `0x180896400` returns
+    +0x1824: `rendercolor` parsed by tier0 `V_StringToColor` (`0x18084f3b0`: a 6- or 8-character string
+    without whitespace is hex RRGGBB[AA]; else three integers → alpha 255, a fourth sets alpha; fewer
+    than three or a value past 255 → (0,0,0,255)), alpha replaced by `renderamt` (+0x1827); white
+    (0xffffffff, `0x180811783`) until set. With `color_blend_noise` ≠ 0 (+0x1828) it is blended toward
+    `altrendercolor` by noise; no CS2 FGD class has those keys.
+  - What the shaders do with the tint (pixel and vertex shaders decompiled from the CS2 vulkan vcs;
+    the tint reaches them per instance as RGBA8, RGB sRGB → linear, × a per-view colour):
+    - wireframe: generic's `S_MODE_TOOLS_WIREFRAME` and `csgo_tools_wireframe.vfx` (the csgo shaders'
+      ToolsWireframe mode) output the tint (csgo: `g_flOverrideColor` instead when its w ≥ 0);
+    - RGB: albedo × tint.rgb in generic, csgo_complex, csgo_simple, csgo_unlitgeneric, csgo_foliage,
+      csgo_weapon; csgo_vertexlitgeneric: lerp(albedo, albedo × tint.rgb, saturate(mask +
+      g_flInverseBlendTint)), g_flInverseBlendTint = F_NOTINT ? −1 : 1 − F_TINT_MASK (an expression in
+      its features), mask = `g_tTintMask`.r with F_TINT_MASK, else the colour alpha; csgo_customweapon
+      never reads the instance colour;
+    - translucent (F_TRANSLUCENT) alpha = tint.a × colour.a × `g_flOpacityScale` in generic,
+      csgo_complex, csgo_vertexlitgeneric, csgo_weapon, csgo_character (character: × the instance's
+      +0x1c float too);
+    - alpha test (F_ALPHA_TEST): discard when colour.a < `g_flAlphaTestReference` (default 0.5) —
+      generic in its forward shader, csgo_complex / simple / vertexlitgeneric in their Depth mode
+      `csgo_depth_only.vfx`, csgo_weapon / character in their own depth combo;
+    - csgo_weapon and csgo_character drop pixels while tint.a < 1: discard when 2·tint.a − 1.5 +
+      blue-noise < 0, in every combo (screen-door transparency from `renderamt`);
+    - not ported, because they need more than the colour texture: csgo_environment (tint weighted by
+      `g_tHeight1`.g and `g_flModelTintAmount` with a luminance-preserving blend), csgo_environment_blend
+      (vertex-colour blend masks), csgo_character's RGB tint (mix(1, tint, `g_flModelTintAmount`) ×
+      `g_vColorTint`, then its own path), csgo_glass, csgo_foliage's alpha (× a grazing-angle mask and
+      alpha boost). The browser draws those untinted and opaque.
+    - The `ToolsWireframe` layers in `SetupRenderLayers` are the wireframe overlay on shaded modes
+      (view +0xbc ≠ 0; their bool attribute = depth test).
+    - Browser: thumbsrv sends each material's shader and parameters (`MaterialLook.cs`, in `/model`
+      and `/matinfo`); `lib/vmdl/material-look.ts` holds the rules, `features/models/model-material.ts`
+      runs them in the fragment shader (the dither uses a screen-space hash instead of the blue-noise
+      texture).
+  - A CMapGroup's colour is random, set on every construction (OnConstruction vf10 `0x1809eb8d0`, so on
+    creation and on load): hue = `RandomFloat(-0.25, 0.45)`, + 1 when negative, × 360; HSV → RGB
+    (`0x180bf9ad0`) with saturation 0.6 and value 0.75; channels × 255 truncated.
+- **Material override** (`CModelHelper::UpdateMaterialOverride` `0x1807ef0e0`): reads the entity's
+  `materialoverride`; only a name with the `vmat` extension (tag 0x74616d76) is loaded. The loaded
+  material is kept at helper +0x510 and replaces the model's materials; an empty or non-vmat value
+  clears it.
+- **Selected objects** (`CMapView::SetupRenderLayers` `0x180173d60`; settings block `0x1824c9470`,
+  loader `0x180848e20`):
+  - The selection stencil passes run unless the view's render mode is 0, wireframe — "3d Wire" in a
+    3D view and the 2D views (IToolRenderableViewHost slot 4, `+0x88 == 0`; UI.md "View types and
+    render modes") — and only when **ShowSelectionOutline**
+    (+0x100, `0x1824c9570`, default **true**) is set and the active selection set reports a selection
+    (`0x18089f400` → set vf 0x68), or when the active tool's WantsSelectionStencil (tool vf37) is true.
+    Selected scene objects go into `SelectionStencilNoDepth` (copied to R) and `SelectionStencil`
+    (depth-tested, G); prefab selections into B / A.
+  - **SelectionOutline** (`materials/tools/selection_outline.vmat`, shader `tools_selection_outline.vfx`,
+    no material params) reads that texture (`InputTexture`) and four colours, set by token hash:
+    `OutlineColorA` **(255,183,45) a 1.0**, `OccludedColorA` **(228,210,176) a 0.5**, `OutlineColorB`
+    (255,64,45) a 1.0, `OccludedColorB` (228,180,176) a 0.5 (`0x180175cfe`; the alphas are forced, the
+    RGB comes from the colour). The active tool may replace both A colours: tool vf38
+    GetSelectionOutlineColor — the tool is `view+0x58 → +0x20` (session) `→ +0x120` (CToolManager)
+    `→ tools[+0x60]`. Only two tools answer: **CToolLocator** `0x180336e10` → **(128,224,32)**, and
+    **CToolWorkPlane** `0x1803cb430` → the colour block's `Grid0` entry (settings +0x128), which is
+    never filled by default (the global is zero-filled and `SetDefaultColors` `0x180847d50` skips block
+    +8..+0x24; only Custom 2D Colors copy it in), so **black**. Both also return true from vf37.
+  - The pixel shader (decompiled from its SPIR-V): s = (sum of the 8 neighbours) × 0.25, c = clamp(s);
+    ring = c.xz × (1 − clamp(centre × (s − 1))).xz; discard when max(ring) < 0.001; colour =
+    lerp(lerp(OccludedA, OutlineA, c.y), lerp(OccludedB, OutlineB, c.w), ring.x > ring.y ? 0 : 1);
+    alpha × max(ring). So the ring is a one-pixel kernel: full strength on the outside pixels next to
+    the shape, faded on the inside edge, occluded colour where the depth-tested coverage is missing.
+    Its `D_DEPTH_OUTLINE` combo (**SelectionOutlineDepth2**, +0x101, default **false**) adds edges
+    where the depth jumps inside the selection.
+  - **SelectionOverlayLayer** (stencil ref 5, `tools_selection_overlay.vfx`) outputs the vertex colour
+    (with `OverrideColor` / `OverrideColorFactor`, 0 in `selection_overlay.vmat`): it tints tool
+    geometry that carries **SelectionOverlay** (255,183,45) with alpha **SelectionOverlayAlpha_2** ×
+    255 (`HammerSettings::ColorToRGBAWithAlpha` `0x180847540`) — selected faces, static overlays
+    (`COverlayRenderable`), `CBaseHelper` boxes (`0x180820470`). No model-helper code reads the
+    overlay alpha, so **selected models get no tint**, only the outline.
+    **Corrected (2026-12-01):** COverlayRenderable draws a full-viewport SelectionOverlay rectangle
+    into SelectionOverlayLayer, so selected models are tinted at 46/255 while DrawSelectionOverlay is
+    on (TOOLBAR.md Appendix B §5).
+
+Browser port: `web/src/features/models/` (helper args and boxes `editor-model.ts`, renderer
+`components/EditorModel.tsx`, outline `selection-outline.ts` + `components/SelectionOutlinePass.tsx`
+— the same mask as Hammer: the selected meshes alone into the view's own stencil (bit 1 without, bit 2
+with the view's depth test), turned into R / G of a mask copied off the drawing buffer, and the shader
+as ported; selected world meshes are
+outlined too), `web/src/lib/vmdl/` (`model-json.ts`, `body-groups.ts`, `material-groups.ts`), `render-color.ts` and
+`web/src/lib/vmap/entity-color.ts` (tint, `V_StringToColor`, group colours — loaded and pasted
+CMapGroups get one); geometry from tools/thumbsrv `GET /model?path=…vmdl` (`ModelExport.cs`: LOD 0
+meshes with bounds and group masks, mesh groups, material groups, draws; CS2's meshopt-compressed vertex / index buffers are decoded by ValveResourceFormat). Only the
+local dev server proxies `/model`; there is no hosted build (the deploy files were removed in 3e2b8f2).
+
+
+## 9. Brush entities (Tie to Entity / Move to World)
+
+Build 20261124. A brush ("solid") entity is a `CMapEntity` whose GD class has type **5**
+(`@SolidClass`, GDclass+0xc; §1.2 implicit tag `solid`) with map nodes (meshes, groups …) as its
+**children**. The entity carries the keyvalues and I/O; the geometry lives only in the children
+(D: Tie moves the meshes into the entity with node vf57 AddChild, §9.3).
+
+### 9.1 Commands and bindings (D)
+
+| command | context | key | handler | does |
+|---|---|---|---|---|
+| `TieToEntity` | HammerEditorSession | Ctrl+T | `Cmd_TieToEntity` 0x1801407c0 | session part 0x180141450 → `CMapDoc_TieToEntity` 0x1808889a0 |
+| `MoveToWorld` | HammerEditorSession | Ctrl+Shift+W | `Cmd_MoveToWorld` 0x180141390 | → `CMapDoc_MoveToWorld` 0x180887480 |
+
+Both take the active selection set as a node list (0x18089fd10). Labels: viewport context menu
+"Tie To Entity" / "Untie From Entity" (CONTEXT_MENU.md §4, 0x18039cb53) and the main menu builder
+0x1801d4260 (S). `MovePropsToWorld` (Ctrl+Shift+T, "Move Props to &World") is a different command
+(models → editable meshes), not the inverse of Tie.
+
+### 9.2 Which nodes are eligible: `TieToEntity_GetEligibility` 0x18087c940 (D)
+
+Returns a bit set per node:
+- **1**: the node is exactly a `CMapMesh` (vf120 IsExactClass "CMapMesh").
+- **2**: a `CMapSmartProp` (IsKindOf), or an entity whose GD class has the metadata bool
+  **`static_prop`** (`GDclass_IsStaticProp` 0x1806a6e50 reads class metadata +0xc0; CS2's
+  `prop_static`).
+- A `CMapGroup`, a `CMapDeformer` or a **solid** entity: the OR over its children (+0x1f8 count,
+  +0x200 handles), but **0 if any child is 0**.
+- Anything else: 0 (point entities, paths, instances …).
+
+### 9.3 Tie to Entity (D unless marked)
+
+Session part (0x180141450):
+1. Walk the selection. The **first** node that is a `CMapEntity` with a GD class of type 5 triggers
+   one Yes/No question through the message-box hook `g_pfnHammerMessageBox` (0x1824ccb50, called by
+   0x18089c2b0 with type 2 [I: 2 = Yes/No]):
+   `You have selected an existing entity (a '%s'.)\nWould you like to add the selected objects to the existing entity?\nIf you select 'No', a new entity will be created.`
+   (`%s` = that entity's classname, `entity_properties`+0x98). Yes: that entity is the target. No:
+   a new one is made. Only that first solid entity is asked about.
+2. `CMapDoc_TieToEntity(doc, existingOrNull)`.
+3. Re-activate the tool of the current selection mode (`SetActiveTool(g_SelectionModeToToolId[mode], …, 1)`).
+
+`CMapDoc_TieToEntity` 0x1808889a0:
+1. Keep the selected nodes whose eligibility (§9.2) is non-zero; `kinds` = OR of their results.
+   With **kinds == 1** (meshes only), `TieToEntity_ExpandGroups` 0x180883b20 replaces every selected
+   CMapGroup and solid entity by its children (through 0x180878c20 [I that it recurses]).
+2. Nothing eligible: message `There are no eligible selected objects.` (hook type 1 [I: OK box]),
+   return false. No undo is opened.
+3. Undo group **`To Entity`** (`UndoRecordStateWithDesc`).
+4. No existing entity, so create one:
+   - classname = **`DefaultSolidEntityClass`** (0x180847830) when kinds == 1, else the literal
+     **`func_brush`** (smart props or static props, alone or mixed with meshes).
+   - `DefaultSolidEntityClass` = the user option **`SolidEntity`** (settings +0x50, General options
+     "Default solid entity to create when using tie to entity", default empty; loader 0x180848e20)
+     if non-empty, else the game's **`DefaultSolidEntity`** (`HammerGameSettings` +0x35c, read by
+     0x18097ccb4 from gameinfo.gi `Hammer` merged with `scripts/hammerinfo.txt`, default empty).
+     CS2's gameinfo.gi sets `"DefaultSolidEntity" "trigger_multiple"` (D, data). So **Ctrl+T on
+     meshes creates `trigger_multiple`** unless the user option is set.
+   - Node factory by the class's GD type (`MapNodeFactory_ForGDClassType`; type 0 when the class is
+     unknown, which falls back to the CMapEntity factory). Create, `SetOriginAndAngles(0,0)`,
+     `SetClass(name,0,0)` (so §3's default fill runs), add to the world (0x1808794c0), record the
+     creation.
+   - Then origin = the **first eligible node's origin** (+0xa0) and angles = its angles (+0xac)
+     (node vf17 SetOrigin / vf18 SetAngles).
+5. Record the state of the moved nodes (0x18086dea0). Then, for each node that is not the entity and
+   whose parent is not already the entity: `entity->AddChild(node)` (vf57). If the node's old parent
+   is a solid `CMapEntity` that now has **no children** (+0x1f8 == 0), that old entity is deleted
+   (`CMapDoc_RemoveNode(old, 3)` 0x18088efa0; bit 1 records undo [I on the bit meanings]).
+6. Select the entity, replacing the selection (`CSelection::SelectNode(entity, op 1, notify)`).
+7. Fire `EventMeshesTiedToEntity_t {nodes, entity, bCreatedNew}` to the document listeners (S for
+   the name, D for the payload). Return true.
+
+No material is touched. The Tie path has no material code, and hammer.dll contains no
+`toolstrigger` string at all (D). A tied mesh keeps its materials; Hammer does not paint
+`materials/tools/toolstrigger.vmat` onto trigger classes.
+
+FGD class types: the existing-entity question and the old-entity cleanup look only at type 5. The
+class can be changed later in the object properties. With a solid entity selected, the class combo
+lists **only SolidClass** classes (§9.6).
+
+### 9.4 Move to World / "Untie" (D)
+
+`CMapDoc_MoveToWorld` 0x180887480 (nothing happens for an empty selection):
+1. Undo group **`Untie from entity`**, record the state of the selected nodes.
+2. For **every selected `CMapEntity`** (any class; the command does not check type 5):
+   - collect its children that are map nodes (element IsA check against the CMapNode type symbol
+     0x1824ca300);
+   - re-parent each to the **entity's parent** (`parent->AddChild(child)`) and add it to the
+     selection (`SelectNode(child, op 2 add, no notify)`);
+   - delete the entity (`CMapDoc_RemoveNode(entity, 3)`), even when it had no children.
+3. Finally `SelectNode(null, op 1 replace, notify)`. Op 1 clears the set before adding
+   (SELECTION.md §1 table), so the selection ends empty [I: assumes ModifyItems skips the null item].
+
+So Ctrl+Shift+W deletes a selected point entity. The UI offers "Untie From entity" only for solid
+entities (§9.6).
+
+### 9.5 Storage and selection
+
+- vmap: the entity is a `CMapEntity` element (`entity_properties` = `EditGameClassProps` with
+  `classname` and the keyvalues, `connectionsData`; §3, §4). Its meshes are `CMapMesh` elements in
+  the entity's CMapNode **`children`** array (DOCUMENT.md §2 attribute list; D that Tie moves the
+  meshes there with AddChild). Nothing in the file marks an entity as "solid": that comes from the
+  class's FGD type.
+- Whether AddChild converts the child's stored origin to parent space was not read here (open).
+- Picking and selection: SELECTION.md §2.3 (D, not repeated). A solid entity captures its children
+  in Groups and Objects modes (clicking a tied mesh selects the entity); in Meshes mode the mesh
+  itself is selected. Node vf95 `IsSelectionBlocked` blocks entities by class type 5.
+- Drawing: tied meshes are ordinary CMapMesh renders. The node render colour walks the parents for
+  vf 0x550 and only CMapGroup answers ("Model helpers" above, D), so a solid entity does not tint
+  its meshes in wireframe.
+
+### 9.6 Object properties class bar (D)
+
+`CQHammerObjectPropertyWidget` (ctor 0x1801da470) puts three tool buttons next to the class combo,
+bound to commands through `CQBindableCommandAction`:
+
+| field | label | command hash | visible when (`UpdateClassBar` 0x1801dca60) |
+|---|---|---|---|
+| +0x180 | `Tie Selected Meshes to Entity` | 0xbbf4bca1 (TieToEntity) | no game-data node is selected **and** a CMapMesh is selected |
+| +0x188 | `Tie Static Objects to Entity` | 0xbbf4bca1 | the first button is hidden **and** every selected node is a mesh, smart prop or `static_prop` entity |
+| +0x198 | `Untie From entity` | 0x3c06d9d4 (MoveToWorld) | a solid (type 5) entity is selected |
+
+`SummarizeSelectionForClassBar` 0x1801dce30 computes a class-type mask over the selected game-data
+nodes (type 5 → 4; the point-like types → 1, 2 or 0x28 through a jump table) plus those bools. The
+mask becomes the class combo filter (+0x70) for `CQEntityClassComboBox::Populate` 0x1801b9830:
+filter bit 1 (value 2) admits type 5 (solid) classes, bit 0 the point-like types, bits 2/3/4 types
+10/11/12. Type 1 (`@BaseClass`) is never listed. So with a solid entity selected the combo shows
+only SolidClass classes, and with a point entity only point-like classes.
+
+## 10. Entity helpers for func/trigger/point classes
+
+Common rules: every helper draws in render pass 5 unless noted. `CBaseHelper::vf43` visibility,
+**Show helpers** and **Show game objects only** are in TOOLBAR.md §4 (D, not repeated): vf45 classes
+hide when Show helpers is off; vf46 classes hide with game-objects-only unless the entity is
+selected. "Selected" below means the helper's node selection state (+0x1f0 via 0x18081fe80) is not
+0. Colours are RGBA bytes. The settings colour table is settings+0x120 (SELECTION.md §6):
+`Selection` +0x14c (255,255,0), `SelectionOverlay` +0x150 (255,183,45), `SelectionAdd` +0x154,
+`SelectionWireframe` +0x15c (80,200,255), `Entity` +0x148 (220,30,220), `HandleColor` +0x190
+((255,255,255) with WhiteOnBlack, else black). Defaults from SetDefaultColors 0x180847d50 (D);
+names from the store order of the Custom2DColors loader 0x180848440 (D).
+
+### 10.1 What CS2's FGDs use (D, game/core and game/csgo *.fgd of the 20261124 install)
+
+Helper counts over all classes: iconsprite 102, line 86, studio 56, sphere 54, editormodel 45,
+box_oriented 11, model 10, drawangles_local 7, selected_line 4, vecline_local 3, drawangles 2,
+wirebox 1, cylinder 1, keyframe 2, animator 2. The last three are not registered helpers (§2), so
+Hammer warns `Can't find helper` once and draws nothing for them [I from the registry list].
+**door_helper, door_handle, axis, localaxis and axisrotator are used by no CS2 FGD class.**
+
+| class | helpers in CS2's FGD |
+|---|---|
+| func_door | `drawangles_local{ angles_key = "movedir" }` |
+| func_movelinear, func_button / trigger_push | `drawangles_local{ angles_key = "movedir" }` / `"pushdir"` |
+| func_door_rotating, func_rotating, trigger_multiple, trigger_teleport | none. **trigger_teleport draws no line to its destination** |
+| func_brush | `sphere(fademindist) sphere(fademaxdist)` |
+| prop_door_rotating | `model()` only |
+| point_teleport | `editormodel("models/editor/axis_helper_thick.vmdl")`, no line to its target |
+| info_teleport_destination, info_player_start | `editormodel("models/editor/playerstart.vmdl", fixedbounds)` |
+| info_player_terrorist / _counterterrorist | `studio("characters/models/shared/spawn/{tm,ctm}_spawnpoint.vmdl")` |
+| path_track | `cylinder(…)` (unregistered), `drawangles{}`, `line(255 255 255, targetname, target, targetname, targetname)`, `color(255 192 0)`, `size(16 16 16)` |
+| point_servercommand, point_clientcommand | no helper: `size(-8 -8 -8, 8 8 8)` box only |
+| logic_auto, logic_case, logic_relay, logic_timer, math_counter, logic_compare, logic_script … | `iconsprite("editor/<classname>.vmat")` |
+| ambient_generic | `iconsprite("editor/ambient_generic.vmat") sphere()` |
+
+### 10.2 `line` / `selected_line` / `nodelink`: `CLineHelper` (factory 0x1807ded80, D)
+
+Positional params (tokens): `r g b, findKey, myValueKey [, unused, mySourceValueKey]`; fewer than
+5 → no helper. Stored: colour bytes +0x250..+0x252 (+0x253 stays 0), findKey +0xf0, myValueKey
++0xa0, param 6 +0x190 (not read by the paths below), param 7 +0x140; `selected_line` sets +0x254.
+- **Targets** (+0x1e0): every entity in the world whose `findKey` equals the value of this entity's
+  `myValueKey`. For findKey `targetname` the world's name lookup (0x18092bad0: hashed name index,
+  wildcards) returns all matches; for another key `world->vf 0x4e0(key, value)` returns one. Rebuilt
+  when `myValueKey` changes (vf15 0x1807df2f0) and fully by vf25 0x1807dfc40; a deleted target is
+  dropped (vf26 0x1807df1e0).
+- **Sources** (+0x218): the same search with the value of `mySourceValueKey`. Without that param
+  the entity itself is the only source.
+- Draw (vf2 0x1807df7f0, every pass except 4): for each visible source and each visible target, a
+  line between their origins (0x181415d40). `selected_line` draws only while the entity is selected
+  (0x180866d80).
+- Colour: `line` **ignores its colour parameter**. Unselected: the node render colour
+  ((220,220,220), or the outermost group colour; 0x180865590). Selected: **Selection (255,255,0)
+  with one target, (255,183,45) with several**. `selected_line` always uses the FGD colour bytes
+  (alpha byte 0 [D]; whether the line draw uses that alpha was not read). In the pick pass the line
+  gets the helper's pick id, render mode 3 and a 2.0 parameter (0x18141ff10) [I on its meaning].
+
+### 10.3 `point` / `vecline` / `vecline_local`: `CPointHelper` (factory 0x18019dba0, D)
+
+Params: `key` (default `origin`), `r g b` (default white), then the flags `draw_unselected`,
+`requires_breakable_model`, `hideifzero`. `vecline_local`: the key's vector is in the entity's
+local space. Visible (0x18019e240) when the entity is selected or `draw_unselected` is set; hidden
+when `hideifzero` is set and the vector is (0,0,0); with `requires_breakable_model` only when a
+model helper's model has `break_list`. Draw (vf2 0x18019e360): a 10-unit marker at the point (pick
+id; draggable through CBasePointGizmoHelper) in Selection yellow, SelectionAdd while hot [I],
+otherwise the FGD colour, with alpha 255 when the entity is selected else 128. Plus a line from the
+entity origin to the point in the FGD colour (depth modes 3 and 10 when selected, mode 6 otherwise).
+
+### 10.4 `sphere`: `CSphereHelper` (factory 0x1807f7990, params 0x1807f7a80, D)
+
+Positional: `radiusKey` (default `radius`), `r g b` (default **(255,255,0)**), then the flags
+`singleSelect`, `alwaysRender`, `originKey <key>`. KV3 form: `radius`, `edge_fade`, `color`,
+`unselectedColor` (default **(128,128,128)**), `singleSelect`, `alwaysRender`. Draw (vf2
+0x1807f80b0) only when radius > 0 and (`alwaysRender` or the entity is selected; with
+`singleSelect` only as the single selection, 0x180820160 [I]).
+- 3D views: a 12×12 wire sphere (0x18141c200) at the origin (or at the `originKey` point), colour =
+  selected ? color : unselectedColor. With `edge_fade`, a second sphere of radius
+  max(0, radius − edge_fade) at half alpha.
+- 2D views (0x18141e210 IsOrthographic): a 32-segment circle plus four 4-unit handles at ±radius
+  when editable. Dragging writes the radius key as `%g` (0x1807f8610).
+
+### 10.5 `iconsprite`: `CIconHelper` (factory 0x1807d7310, D)
+
+Image = the first positional param, or KV3 `image`. KV3 `tintKey` names a colour key. The name is
+lower-cased; a name starting `editor/` gets `materials/` prepended; the extension is forced to
+`.vmat` (`SetMaterialByName` 0x1807d7e30). Draw (vf2 0x1807d7c30, pass 5, needs a material): a
+sprite at the origin through 0x181418de0, with the size field +0xc0 initialised to NaN [I: the
+renderer's default size]. When selected, a first sprite pass uses the selection sprite material set
+(0x1824c58a0 / 0x1824c4dc0); then the sprite is drawn tinted by the node display colour
+(0x18085f590). With `tintKey`, the key's colour is converted to HSV, V is raised to at least 0.3,
+and converted back (vf15 0x1807d7a20). Visibility: vf46 (hidden with game-objects-only unless
+selected, TOOLBAR.md §4).
+
+### 10.6 `drawangles` / `drawangles_local`: `CAnglesHelper` (0x1807f93d0 / 0x1807f9570, D)
+
+KV3 `angles_key` (the key holding the direction, e.g. `movedir`; empty → the node angles +0xac),
+`draw_basis_vectors`, `forward_color`. `_local` composes the key's angles with the entity's rotation.
+Draw (vf2 0x1807f9830): a forward arrow **16** units long with a cone head (0x181413f50) in
+`forward_color` or **HandleColor**; with `draw_basis_vectors` also red, green and blue axis lines.
+
+### 10.7 `wirebox` / `wirebox_local`: `CAlignedBoxHelper` (factory 0x1807d1ae0, D)
+
+Params `minsKey, maxsKey` (other helper names on this factory take six numbers). Draw (vf2
+0x1807d1e90): a wire box (0x181412b50) in the node render colour (SelectionWireframe when selected);
+`_local` turns it with the entity angles. vf46 visibility.
+
+### 10.8 Helpers CS2 does not use (S/I, brief)
+
+- `door_helper` → `CDoorHelper` (factory 0x1800f9dd0; keys `ajarangle`, `spawnpos`, `hinge_axis`;
+  vf2 0x1800f9f10): a wire box of the door turned by the ajar angle about the hinge [I].
+- `door_handle` → `CDoorHandleHelper` (0x1800fa500, key `hardware_key`; vf2 0x1800faeb0).
+- `axis` / `localaxis` → `CAxisHelper` (0x1800a0de0): one key holding two points
+  `"%f %f %f, %f %f %f"`, with draggable ends (CBasePointGizmoHelper); vf2 0x1800a1180.
+- `axisrotator` → `CAxisRotatorHelper` (0x1800a22d0; vf2 0x1800a3410, colours (255,255,0) and
+  white, speed text `%0.2f`).
+
+### 10.9 Entity drawing that is not a helper (D)
+
+- **`CMapEntity` IToolRenderCallbacks vf2** 0x1808956e0 runs after `CMapGameDataNode::vf2`, in
+  **orthographic (2D) views only**, pass 5:
+  - a selected entity gets a **24-unit line** from its origin along its forward vector (angles
+    +0xac) in (255,255,0);
+  - **Show Entity Names** (settings +0x94, key `ShowEntityNames`, default on; toggled by
+    `ToggleEntityNames` 0x18013fef0 → 0x1808920e0, which flips it and invalidates every entity's
+    render): the text `"<targetname> <classname>"` (classname alone when there is no name; one space
+    between) in the node display colour (node vf197: the FGD class colour), drawn by 0x18141c800 at
+    the origin with offset (0, 12) and scale 1.0, render mode 0xc.
+- **Parent/child lines** (`CMapGameDataNode::vf2` 0x180828380): FGD class metadata
+  **`draw_line_to_parent`** and **`draw_lines_to_children`** (node +0x17e0 / +0x17e4) take `NEVER` 0,
+  `ALWAYS` 1 or `WHEN_SELECTED` 2 (table 0x1821dee50). A line runs from the entity origin to its
+  parent's origin (or to each child's), in Selection yellow when selected, else in the node render
+  colour; skipped for a hidden parent or the world. No CS2 FGD class uses these keys.
+
+## 11. I/O in the viewport and related commands
+
+### 11.1 No connection lines in the viewport (D for the paths read)
+
+`CMapEntityIONode`'s render callback is the base `CMapNode::vf2` (0x180853860). `CMapGameDataNode`
+and `CMapEntity` add only what §10.9 lists, and none of them walks the connection vector (+0x4a0).
+Hammer draws no output → target lines for a selected entity. The only entity-to-entity lines are
+the FGD `line` / `selected_line` helpers (§10.2) and parent lines (§10.9). I/O validity shows only
+in the I/O pane (§4.1).
+
+Two settings change how the pane treats targets hidden in the map: **ShowHiddentTargetConnections**
+(sic; settings +0x13, default on) and **ShowHiddenTargetsAsBroken** (+0x14, default off) (loader
+0x180848e20, D). The output validity function 0x1802130d0 reads +0x14 (D); the exact rule was not
+read.
+
+### 11.2 Find, select and mark (D)
+
+- **Find Entities** (`FindEntities`, Ctrl+Shift+F, 0x180140720): prompt "Find Entities" /
+  `Targetname to find:`, then `CMapDoc_FindEntities` 0x180883130 searches the active prefab world or
+  the root with `World_FindNodesByName` 0x18092b4d0, flags 3 = targetname match by
+  `V_CompareNameWithWildcards` (0x180989fa0) **or** classname match (0x180833630). Nothing found:
+  returns false with no message. Otherwise the matches replace the selection and the views frame
+  them (0x180147140).
+- **Select Targets / Mark Output Targets** (I/O pane `EntityOutputWidget/SelectTargets` 0x18020c910
+  and the "Mark" button, slot `MarkSelectedConnections()`): resolve the selected rows' target names
+  (0x1809885c0, wildcard aware). None: `QMessageBox::warning` "No entities found" / "No entities were
+  found with that targetname.". Otherwise undo **`Mark Output Targets`** and select them (replace).
+  The input pane does the same with **`Mark Input Sources`** (strings D, body I).
+- **Entity Report** (`ShowEntityReport`, HammerApp 0x180126ad0, `CQEntityReportDlgUI`) and the
+  " Search with Entity Report " button exist (S); the dialog was not reversed.
+
+## 12. Entity names on paste and clone
+
+### 12.1 Plain paste keeps names (D)
+
+`CMapDoc::Paste` 0x1808888a0 calls the paste worker with makeUnique = 0 and prefix = null. Pasted
+entities keep their targetnames, and their connections still name the originals' targets.
+Connections travel with the nodes (node data copied by CopyFrom, §4).
+
+### 12.2 Paste Special name options (D)
+
+The dialog (0x1802365f0) has copies, start at centre, group copies, workplane alignment, offset and
+rotation, **`Make pasted entity names &unique`** and **`Add this &prefix to all named entities:`**
+(prefix validator `(?!\d)[\w_]*`). `CMapDoc::PasteSpecial` 0x18088b7a0 passes options +0x30 (unique)
+and +0x38 (prefix) to the worker. When either is set, the pasted nodes first go into a temporary
+world and `PasteFixupEntityNames` 0x18088f660 runs:
+1. Collect the targetname of every game-data node in the pasted set.
+2. For each, `World_MakeUniqueEntityName` 0x18092c300(destWorld, old, out, bUnique, prefix, used):
+   - out = prefix + old; an empty result becomes **`entity`**;
+   - without bUnique, stop here;
+   - collision: out equals (case-sensitive) a name already assigned in this paste, or the
+     destination world has an entity whose targetname matches it (`V_CompareNameWithWildcards`,
+     through the world's 200-bucket name hash at +0x1840, MurmurHash2 seed 0x3501a674 over the
+     lower-cased name; a name containing `*` scans the full list at +0x1828);
+   - on a collision, strip the trailing digits: with digits, append atoi(digits) + 1, else append
+     `1`; test again. So `door` → `door1` → `door2`, and `door7` → `door8`.
+3. If the name changed, `pastedRoot->vf65 RenameReferences(old, new)`. `CMapEntity::vf65`
+   0x180894f90 replaces every keyvalue, connection target, connection source and connection
+   parameter that matches `old` (wildcard compare) with `new`, then recurses into the children. Only
+   the pasted set is renamed, so connections between pasted entities follow the new names while
+   connections to entities outside the paste keep their old targets.
+
+### 12.3 Clone fixups (D unless marked)
+
+`CMapEntity::vf77 CloneFixupPass1` 0x180897170 (called by CMapDoc_CloneObjects on clones, e.g.
+Shift-drag; DOCUMENT.md vf77):
+- For `path_corner`, `path_track`, `info_blob_spit_path`, `zip_line_node`, `payload_path_marker` and
+  `snd_event_box_helper`, when the clone context's mode (+0x18) is 1: a unique name is made from the
+  clone's targetname (or `path` when empty) with the generator above (bUnique = 1) and set through
+  `SetTargetName` (vf 0x7e8, 0x1808295e0) on the node passed as the source [I: which of the two
+  ends up renamed, and how the path chain is re-linked].
+- Classes starting with `info_node` (except `info_node_link`) get `nodeid` = the world's next node
+  id (++world+0x2b8c).
+
+Open: whether AddChild keeps a tied mesh's world position by rewriting its origin (§9.5); the
+Entity Report dialog; the exact hidden-target rule of §11.1.
+
+## 13. Follow-up: corrections and answers to the §9–§12 open items
+
+### 13.1 Tied meshes do get a material: FGD metadata `auto_apply_material` (D; corrects §9.3)
+
+§9.3 says nothing assigns a material on Tie. That was wrong: the Tie path itself has no material
+code, but the re-parenting does.
+- `CMapNode::AddChild` (vf57 0x18084f640) calls `child->SetParent(parent)` (vf63 0x18084f8d0), and
+  SetParent calls the child's **vf82 `ApplyEntityMaterialOverride`** (DOCUMENT.md vf82).
+  `CMapMesh::vf82` (0x1809a20f0): if the new parent is a `CMapGameDataNode`, it calls
+  `CHammerPolyMesh::SetWholeMeshOverrideMaterial(GDclass metadata auto_apply_material)` (getter
+  `CMapGameDataNode_GetAutoApplyMaterial` 0x180836390, "" when the class has none), then node vf237(2).
+- The same happens when a mesh is added to the document under an entity (`CMapMesh::vf71`
+  0x1809a1bf0, so also on load), and for every mesh child when the entity's class changes: the
+  class-change routine 0x180840d10 and `CMapGameDataNode_ApplyAutoMaterialToChildren` 0x180841a50
+  (called by 0x180833fb0, the Paste Keys path of ENTITY_UI.md, right after its SetClass).
+- `SetWholeMeshOverrideMaterial` (0x1808e7db0) stores the name at polymesh +0x34e8 (no-op when equal,
+  case-blind) and rebuilds the mesh render through a `SetWholeMeshOverrideMaterial` mesh operation.
+  The faces keep their own material indices; the override is baked only when the mesh is exported
+  for the map compile (`BakeWholeMeshOverrideMaterial` 0x1808bd390, called only from
+  `CMapMeshBase::ConvertMeshForBuilder` 0x1808ef630).
+- `CMapWorld` is itself a `CMapGameDataNode` (RTTI), so Move to World re-applies the worldspawn
+  class's value (none), which clears the override. A mesh moved into a plain `CMapGroup` keeps its
+  override, because vf82 only acts for game-data parents [I from the vf82 test].
+- CS2's FGDs (D, data): the base class `TriggerOnce` (`base(Targetname, Parentname, EnableDisable,
+  Global)`, the base of `Trigger`, so trigger_multiple, trigger_teleport, trigger_push …) has
+  `metadata { auto_apply_material = "materials/tools/toolstrigger.vmat" collision_group = "trigger"
+  physics_only_model = true }`. Others: func_precipitation `toolsprecipitation.vmat`,
+  trigger_autosave / trigger_changelevel / trigger_transition `toolstrigger.vmat`,
+  markup_volumes.fgd `toolsmarkupvolumeai.vmat` and `toolsnavattribute.vmat`, postprocess volumes
+  `materials/tools_postprocess_volume.vmat`, env_cs_place `tools/tools_cs_place.vmat` and
+  `toolsnavattribute.vmat`. Whether metadata is inherited from base classes was not read in the FGD
+  loader [I: needed for Trigger-derived classes to get it].
+
+So Ctrl+T on meshes in CS2 gives a trigger_multiple whose meshes **display and compile with
+toolstrigger.vmat** while their stored face materials are unchanged.
+
+### 13.2 Tie does not rewrite origins: node transforms are world space (D)
+
+`CMapNode::AddChild` 0x18084f640 only checks for cycles (0x1808667b0), moves the node between worlds
+when needed (0x18092f410 remove / 0x1809292d0 add) and calls SetParent. `CMapNode::SetParent`
+0x18084f8d0 removes the handle from the old parent's `children` (+0x1f8), stores +0x198, inserts
+into the new parent at `GetChildInsertIndex` (vf62) or appends, and calls vf82 / OnChildRemoved /
+OnChildAdded. Neither touches origin, angles or scales. A node's transform is built from its own
+fields only: `CMapPoint::GetLocalTransform` 0x1809eb270 = `AngleMatrixWithOrigin(+0xac, +0xa0)`,
+with no parent term. So stored origins are world-space and a tied mesh stays where it was.
+
+### 13.3 Clone fixups of path entities (D for the operations, I for which pointer is which)
+
+`CMapDoc_CloneObjects` (0x18087cf50) calls, for every (source, clone) pair, node vf77
+`CloneFixupPass1` and later vf76 `CloneFixupPass2`, both only when the clone context's mode
+(+0x18) is 1. For `path_corner`, `path_track`, `info_blob_spit_path`, `zip_line_node`,
+`payload_path_marker`, `snd_event_box_helper`:
+- Pass 1 (`CMapEntity::vf77` 0x180897170): name N = `World_MakeUniqueEntityName(world,
+  this.targetname or "path", bUnique = 1)`; `other->SetTargetName(N)` (vf 0x7e8 0x1808295e0).
+- Pass 2 (`CMapEntity::vf76` 0x180896d20): key K = `NextPath` for info_blob_spit_path, `target`
+  for the others; zip_line_node instead sets `other.connection_1 = this.targetname`. Otherwise:
+  v = this.K; if present, `other.K = v`, or "" when v equals other's or this's own targetname; then
+  `this.K = other.targetname`.
+
+Read with `this` = the original and `other` = the clone, this inserts the clone into the chain:
+the clone gets a new unique name (`path_track_1` → `path_track_2`), takes over the original's next
+link, and the original now points at the clone (A → A' → B). That reading is the only one under
+which pass 2 makes sense [I]; DOCUMENT.md's vf76/vf77 rows call the receiver the clone, which this
+contradicts. info_node* classes (not info_node_link) get `nodeid` = ++world+0x2b8c in pass 1.
+
+### 13.4 Hidden targets in the I/O pane (D)
+
+- `CEntityIOGraph::CountMatchingEntities` 0x180aa8f60(name → total, outsideWorld, visible,
+  inNameSet, any): without `*`/`?` it walks the targetname index (+0x30) entry, else every IO node
+  (+0xc list); a node counts when `V_CompareNameWithWildcards` matches its targetname; `visible`
+  counts nodes with +0x370 set; `outsideWorld` counts nodes whose owning world (0x180865250)
+  differs from the graph's (+0); `inNameSet` = the name (or a wildcard match) is in the extra name
+  set +0x50; `any` = total > 0 or inNameSet.
+- `CEntityIOGraph::FindEntitiesByName` 0x180aa9660(name, bVisibleOnly, out): with bVisibleOnly it
+  skips nodes whose +0x370 is 0. `IsTargetResolvable` 0x180aab730 and `TargetHasInput` pass the
+  flag through; special names (`!self` only when allowed) are always resolvable.
+- The output validity function `CQHammerEntityOutputWidget::IsRowValid` 0x1802130d0 passes
+  **"as broken"** (`0x1824c9484`, key `ShowHiddenTargetsAsBroken`, default off) as bVisibleOnly.
+  So: as broken off → a connection to hidden targets is valid; on → it is broken when every
+  matching target is hidden. "Show hidden" (`0x1824c9483`, key `ShowHiddentTargetConnections`,
+  default on) only decides whether such rows are listed (ENTITY_UI.md §4.2).
+- The Properties-page Outputs / Inputs buttons (§13.6) compute their state with the separate
+  setting `Visible Map Errors` (settings +0xf, default off) as the flag [D argument, I meaning].
+
+## 14. Entity I/O pane and Map Relays editor
+
+ENTITY_UI.md §4–§5 already covers the Outputs and Inputs widgets (edit form, columns, buttons,
+show hidden). This section adds only what is not there.
+
+### 14.1 The Entity I/O pane (pane mode 4, D)
+
+Pane-type row "Entity I/O" (table 0x18227fa20) → the pane builder (0x1801ed1ba) creates
+`CQHammerEntityIOWidget` (ctor 0x1802058c0):
+- `QVBoxLayout` holding one `QTabWidget` (+0x30, stretch 1). Tabs in `addTab` order: **`Outputs`**
+  = a new `CQHammerEntityOutputWidget` (+0x38; built by `CQHammerEntityIOSharedBase` ctor
+  0x180205ea0 then 0x18020a960) and **`Inputs`** = `CQHammerEntityInputWidget` (+0x40, 0x1802032e0).
+  No relay-plug page, no splitter.
+- Signals: `Inputs.RequestPageChangeToOutput(list)` → `Outputs.ActivateAndSelectConnections(list)`
+  and `Outputs.RequestPageChangeToInput(list)` → `Inputs.ActivateAndSelectConnections(list)`. (In
+  the popup both go to the popup's own slot, ENTITY_UI.md §1.)
+- `CQHammerEntityIOSharedBase` (0x180205ea0): a `QWidget` with one `QTableWidget` (+0x70):
+  `setStretchLastSection(true)`, vertical header hidden, alternating row colours, SelectRows, no
+  edit triggers, sorting enabled, `Qt::NoFocus`.
+
+### 14.2 Tab and button icons (D)
+
+- In a tab widget: at the end of the row-icon pass (`UpdateRowIcons` 0x180211a20 for outputs,
+  0x180203d80 for inputs) the widget finds its parent `QTabWidget` and sets its own tab icon:
+  **no rows → `eio_output_empty.png` / `eio_input_empty.png`; any broken row →
+  `eio_output_broken.png` / `eio_input_broken.png`; otherwise `eio_output.png` / `eio_input.png`**
+  (all `game:tools/images/hammer/`). This applies in the Entity I/O pane and in the popup.
+- On the Properties page (`CQHammerObjectPropertyWidget` refresh 0x1801dcc70), the Outputs action
+  (+0x1c0) and Inputs action (+0x1c8) get the same three icons from the selected IO nodes:
+  `EntityIO_GetOutputStatus` 0x180aab370 / `EntityIO_GetInputStatus` 0x180aaadc0 return 0 / 1 / 2;
+  any node at 2 → broken, else any at 1 → normal, else empty [D icons and loop, I that 2 = broken].
+
+### 14.3 Map Relays: `CQHammerEntityRelayWidget` (D)
+
+Relay plugs are edited in the **Map Properties popup** (`CQHammerWorldPropertyPopup`, built from
+0x1801f6e00; inner tab widget 0x1801f71c0 with tabs `Properties`, `Outputs`, `Inputs`,
+**`Map Relays`** (icon `hammer/map_relays_tab.png`) and `Map Variables` (`map_variables_tab.png`)),
+not in the Entity I/O pane. Widget (ctor 0x1801c2450), bind context `MapVariablesEditor`:
+- `QTableWidget`, 3 columns **`Name`, `Direction`, `Description`** (0x181e09a70), sorting enabled;
+  `itemSelectionChanged` → `OnPlugSelectionChanged`, `cellDoubleClicked` → `OnTableCellDoubleClicked`.
+- Edit form: `Name` line edit (`SetNameValueDirty` / `SetCurrentNameValue` on editingFinished),
+  `Direction` combo, `Description` line edit (`SetCurrentDescriptionValue`).
+- Direction items (table 0x18227b460, {value, enum name, caption, tooltip}): **3 `Omni (LEGACY)`**
+  "Allow both Inbound and Outbound connections. Legacy, prefer to avoid."; **4 `Inbound`**
+  "Parent map entities will see this Input, a corresponding Output will be sent inside the Prefab.";
+  **5 `Outbound`** "Prefab entities will see this Input, a corresponding Output will be sent outside
+  in the Parent map."; **6 `Local`** "Prefab entities will see this Input, a corresponding Output of
+  the same name will be sent inside the Prefab." The value is the plug's `plugType` (§4 plug record
+  +0x24, DmePlugList `plugTypes`).
+- Buttons: **`Add`** = `AddRelayPlug` (0x5c4b6b63, `Cmd_AddRelayPlug` 0x1801c18e0): on the active
+  world (`CMapDoc_GetActiveWorld` 0x180885630: the open prefab's world, else the root), undo
+  **`Add relay plug to nodes`**, mark, `CMapEntityIONode::AddPlug(null, null, 4)` → a new plug named
+  `relayPlug`, `relayPlug1`, … (§4) with direction Inbound. **`Delete`** = `DeleteRelayPlug`
+  (0xc60b5b26, `Cmd_DeleteRelayPlug` 0x1801c1970): the current row's name and type, undo
+  **`Delete plug '%s'`**, `CMapEntityIONode_RemovePlug` 0x180989a70 (case-blind name match).
+- Other undo texts: **`Rename relay plug '%s' to '%s'`** (0x1801c1f20), **`Set relay plug
+  description`** and **`Set relay plug direction`** (0x180077d90). Events
+  `EventPlugAddedToNode_t`, `EventPlugRemovedFromNode_t`, `EventPlugRenamed_t`,
+  `EventPlugDescriptionChanged_t`, `EventPlugTypeChanged_t` (S).
+- Stored on the world as `relayPlugData` (`DmePlugList`: `names`, `dataTypes`, `plugTypes`,
+  `descriptions`, §4).
+
+## 15. Entity Report dialog (`CQEntityReportDlgUI`, D unless marked)
+
+Opened by `ShowEntityReport` (`CHammerApp::Cmd_ShowEntityReport` 0x180126ad0; Map menu builder
+0x1801d11b0). Ctor 0x180107e90; objectName `EntityReportDialog` (0x180107c30); title
+**`Entity Report`**; `resize(1082, 1000)`. Layout: a results tree on top, filter groups below.
+
+- **Results**: `QTreeWidget`, 12 columns: `Class`, `Name`, `Key`, `Value`, `Output`, `Target`,
+  `Input`, `Param`, `Anim Event`, `Event Value`, `Source File`, `Map Name`; sorting enabled,
+  uniform row heights; columns 2–9 (Key … Event Value) start hidden [I: shown when the matching
+  filter is used]. `itemSelectionChanged` → `OnListSelectionChanged`; `itemDoubleClicked` →
+  `SelectAndGotoEntity`. A `QTimer` drives `OnTimerUpdate` [I: incremental refresh]; `finished`
+  → `OnClose`.
+- **Filter** groups (all fire on edit, no Apply button):
+  - `Objects To Include`: radio buttons `E&verything`, `Entities`, `&Brush entities`,
+    `&Point entities`, `Class:` + an entity class combo (min width 240; `SetFilterClass`)
+    (`buttonPressed(int)` → `SetFilterType`); check boxes `Include hidden objects`
+    (`SetIncludeHidden`) and `Include objects inside instances and prefabs` (`SetIncludeNested`).
+  - `Key / Value` (min width 400): `Key:` line edit (placeholder `(Any Key)`), `Match exact key`
+    check box, comparison combo `Contains`, `Is`, `Does not contain`, `Is not`, `<`, `>`, `<=`,
+    `>=` (`SetFilterComparisonOp`), `Value:` line edit (`(Any Value)`).
+  - `Entity I/O`: `Output:` `(Any Output)`, `Target:` `(Any Target)`, `Input:` `(Any Input)`,
+    `Param:` `(Any Param)`.
+  - `Animation Events`: `Event Type:` `(Any Type)`, `Value:` `(Any Value)`.
+  - `Asset` (min size 200×240): an asset-type filter titled `Asset Filter` over `vmat`, `vmdl`,
+    `vpcf`, `vmap` (S; the widget class was not identified).
+- The property editor's " Search with Entity Report " entry and `AssetCommandEntityReport` (asset
+  browser command, RTTI) open it pre-filled (S).
+- Not read: the match rules behind each filter, the row building, and what SelectAndGotoEntity
+  does beyond selecting (presumably select and frame).
+
+Open after this pass: `OnTableCellDoubleClicked` on the I/O tables; the Entity Report filter
+semantics; FGD metadata inheritance for `auto_apply_material`.
+
+## 16. Entity Report: matching rules (adds to §15)
+
+### 16.1 Refresh pipeline (D)
+
+- Text fields (Key, Value, the four I/O fields, the two animation fields) store the new text when it
+  differs case-blind, set a dirty flag (+0x1c1) and (re)start a single `QTimer` with the interval of
+  convar **`hammer_entity_report_refresh`** (default **300** ms, registered at 0x18004a3e0);
+  `OnTimerUpdate` then refreshes. So typing is debounced. The radio buttons, check boxes, the
+  comparison combo and the class combo refresh at once (slot dispatcher 0x1800742e0 calls
+  `EntityReport_Refresh` 0x18010ea80 directly).
+- `EntityReport_Refresh` 0x18010ea80 rebuilds everything, no incremental batches: it collects the
+  active session's nodes with their instance/prefab path (0x1808607b0, 0x58-byte records), builds
+  the eight `CFilterString`s (key, value, output, target, input, param, anim type, anim value; §16.3),
+  runs `EntityReport_MatchNode` 0x18010cfc0 on each node, then fills the tree
+  (`EntityReport_FillList` 0x18010c190: clear, sorting off, `insertTopLevelItems`, sorting on, so
+  Qt re-sorts by the header's current sort column [I: default column and order not read]).
+- **One row per matching node**, not per key or connection.
+
+### 16.2 What a node must pass (`EntityReport_MatchNode` 0x18010cfc0, D)
+
+1. **Include hidden** off (default): the node must be visible (+0x370) and the path check
+   0x1808a4ab0 must pass. **Include nested** off: the node's instance/prefab path must be empty
+   (0x1808a4aa0), i.e. objects inside instances and prefabs are skipped.
+2. **Objects To Include** (filter type +0x94 of the dialog state): 0 **Everything** = any map node;
+   1 **Entities** = any `CMapEntity`; 2 **Point entities** = a `CMapEntity` whose GD class type is
+   one of the point-like types 4…14 accepted by the jump table in 0x180107820; 3 **Brush entities**
+   = a `CMapEntity` whose GD class type is 5; 4 **Class** = `V_stristr(classname, text)`, i.e.
+   **case-insensitive "contains"** against the node's class name (classname for game-data nodes,
+   the node type's display name otherwise).
+3. **Key / Value** (applied when either text is non-empty): walk the entity's keyvalues; a key
+   matches when the key filter matches the key name **or the FGD variable's long name**, and the
+   value filter matches its value. The first pass over keyvalues sets the row's Key / Value; if no
+   keyvalue matched, the node's ToolAttrs (properties such as origin, the `CMapNode` attribute
+   table via 0x18140dab0) are tried the same way. No match → the node is excluded.
+4. **Entity I/O** (applied when any of Output / Target / Input / Param is non-empty): walk the
+   node's outputs (0x180987a60); a connection matches when all four filters match its output name,
+   target name, input name and parameter. The row's Output/Target/Input/Param columns take the last
+   matching connection [I: the loop overwrites]. No match → excluded.
+5. **Animation Events** (either field non-empty): `EntityReport_MatchAnimEvent` 0x18010cbf0 looks
+   through the node's model helper's model (0x1807e89e0) for an animation event whose type matches
+   and whose `name` value matches; fills Anim Event / Event Value [D calls, I detail].
+6. **Asset**: when an asset is chosen, its name (extension stripped, then `.` + the asset type's
+   extension) must be among the node's referenced resources (`EnumerateResources` 0x180865520,
+   lookup 0x18099edb0) [D calls, I on the name form].
+
+### 16.3 `CFilterString` semantics (tier0.dll 20261124, D)
+
+Hammer builds each filter as `CFilterString(text, op, case = 0)` (0x18010eb76): Key uses op
+**1 (Is) when Match exact key is on, else 0 (Contains)**; Value uses **op = the comparison combo
+index**; all other fields use op 0. `DoesMatchString` (tier0 0x18009c150):
+- an **empty filter matches everything**; a non-empty filter never matches an empty or missing
+  subject;
+- op 0 **Contains**: the filter is trimmed, split on `|` into alternatives and each alternative on
+  spaces into terms; a term starting `-` must be absent; an alternative matches when all its terms
+  hold (substring test, ASCII case-insensitive); any alternative → match;
+- op 1 **Is** / op 3 **Is not**: whole-string equality / inequality, ASCII case-insensitive;
+- op 2 **Does not contain**: the negation of op 0 [I: tail not read];
+- ops 4–7 **< > <= >=**: the filter is parsed once as a double (leading whitespace and `+`
+  allowed, the whole string must parse, else the filter never matches); the subject is parsed the
+  same way per call; non-numeric subjects fail; compared as float32: `<` subject < filter, `>`
+  subject > filter, `<=`, `>=`.
+
+### 16.4 Columns and actions (D)
+
+- Row fields → columns: Class ← class name; Name ← `targetname` (left empty when the value is the
+  literal `(null)`); Key/Value ← matched key; Output/Target/Input/Param ← matched connection;
+  Anim Event/Event Value ← matched event; **Source File** ← the values of keys whose FGD variable
+  has metadata **`report`** (the `*` mark of §1.2), concatenated; **Map Name** ← the map name, or
+  for nodes inside a prefab `<prefab file>#<node id path>` (0x180999f40, 0x1800ae000).
+- After each fill: columns 2–3 (Key, Value) are shown only while the key or value text is
+  non-empty; 4–7 (Output … Param) only while an I/O field is non-empty; 8–9 only while an
+  animation field is non-empty (0x18010c190).
+- A summary line is rebuilt (0x18010b590): e.g. `N visible objects of class "x" where key "k"
+  contains "v" with output "o" …` (strings `visible `, `entities `, `brush entities `,
+  `point entities `, `objects `, `where key `, `where a key name `, `with output `,
+  `where target is `, `using input `, `with param `, `with animation event `,
+  `where event value is `, `referencing asset: `).
+- Selecting rows: undo **`Modify Selection`**, then `CSelection::ApplyToActiveSet(nodes, op 1
+  replace)` — the map selection follows the list.
+- Double-click (`SelectAndGotoEntity` 0x18010f130): wait cursor; if the node is inside a prefab the
+  prefab context is entered first (0x180890cc0, 0x18092bfb0) [I]; then select the node (replace)
+  and frame the views on it (0x180147140, the same call as Find Entities).
+- **No buttons**: the dialog has no OK/Close/Go buttons; `finished(int)` → `OnClose`.
+
+## 17. Map Properties popup (`CQHammerWorldPropertyPopup`, D unless marked)
+
+- Built at start-up (0x1801f6e00, called from 0x1801cddc6) and kept in the app UI at **+0x5f8**
+  (the object popup is +0x5f0, ENTITY_UI.md §1); objectName `HammerObjectPropertyDockWidget`.
+  Inner tab widget (0x1801f71c0; RTTI-derived name of its vtable is unreliable) with tabs
+  **`Properties`**, **`Outputs`**, **`Inputs`**, **`Map Relays`** (`map_relays_tab.png`, §14.3),
+  **`Map Variables`** (`map_variables_tab.png`); `resize(800, 600)`. Outputs/Inputs are wired to
+  `ActivateAndSelectConnections` like the object popup; `currentChanged` → `OnCurrentTabChanged`.
+- **Title** (0x1801f7b30): `Map Properties`, or **`Prefab Properties: <file name>`** while a
+  prefab's world is the active world (`V_UnqualifiedFileName` of the prefab path).
+- **Node**: the tabs edit the active world, i.e. the `CMapWorld` of the open prefab or the root map
+  [I: target set through 0x1801cbbd0 with the active world]. `CMapWorld` is a `CMapGameDataNode`
+  (RTTI), so worldspawn's keyvalues are the world element's own **`entity_properties`**
+  (`EditGameClassProps`, `classname` = `worldspawn`), with its connections in `connectionsData` and
+  its relay plugs in `relayPlugData` on the same `CMapWorld` element (§3, §4; the browser's
+  `web/src/lib/vmap/world.ts` already reads it that way).
+- **Opening**: `ShowMapPropertiesPopup` (Ctrl+Shift+P, 0x1801277f0), `ShowMapVariablesPopup`
+  (Ctrl+Shift+M, 0x1801277a0) and `ShowMapRelaysPopup` (0x180127840) each do
+  `tabs->setCurrentWidget(page); popup->show(); popup->raise()` — **show, not toggle**.
+- **Keys**: its bind descriptor uses context **`HammerObjectPropertyPopup`** (class
+  `CQHammerWorldPropertyPopup`, command `HidePropertyWindow`, bindings.json), so the object popup's
+  keys apply: Alt+Enter, Alt+NumEnter, Esc hide it.
+- **Map Variables tab** (placeholder level): a `CQMapVariablesWidget` hosting a property editor
+  over a `CHammerSessionPropertyDomain` with `CMapVariableToolAttrs` on the world's `mapvars`
+  element (D class names, I layout); bind context `MapVariablesEditor` (shared with the relay
+  widget's Add/Delete).
+
+### 16.5 Closing the §16 opens (D unless marked)
+
+- **Default sort.** Hammer never calls `sortByColumn` / `setSortIndicator` on the report tree; it only
+  toggles `setSortingEnabled` around the fill (0x18010c190). Qt 5's `QTreeView::setSortingEnabled(true)`
+  sorts by the header's indicator, whose library default is **column 0 (Class), descending** [I: Qt 5
+  default, not in hammer.dll]; a header click changes it and it then persists across refreshes.
+- **Does not contain** (tier0 0x18009c3c0 tail 0x18009c7fc): the Contains result is computed, then
+  inverted when the op is not 0. So op 2 = NOT Contains, with the same `|` / space / `-` syntax.
+- **Animation events** (`EntityReport_MatchAnimEvent` 0x18010cbf0): the first helper of the entity
+  that casts to `CModelHelper`; its model (0x1807e89e0); every animation of the model (first
+  0x1810aa180, get 0x1810ad630, next 0x1810ac340); every event of each (vf 0xb0 count, vf 0xb8 get).
+  The **type filter** matches the event's type string (event +0x38); the **value filter** is tried on
+  the event data (KV3 at +0x18) keys **`name`, `attachment`, `overridesound`, `chainname`,
+  `morph_name`** in that order (table 0x181def4f0); the first key that matches wins, and the row's
+  Anim Event / Event Value get the type and that value. Entities without a model helper never match.
+- **Asset name form** (in 0x18010cfc0): the asset object's name (vf 0x30(1), else vf 0x30(0)) with its
+  extension stripped, then `.` (0x181de5bb8) and the asset type's extension (`type->vf 0x78`) appended;
+  that name goes through 0x18139f920 into a resource name and is looked up (0x18099edb0) in the set
+  the node fills through `EnumerateResources` (0x180865520) [D calls, I that vf 0x78 is the type's
+  extension].
+
+### 17.1 Map Variables tab layout (`CQMapVariablesWidget`, build 0x180224f40, D)
+
+- A `QSplitter` holding:
+  1. a `QTableWidget`, **5 columns `#`, `Name`, `Type`, `Value`, `Override`** (0x181e180c0), sorting
+     enabled, last section stretched, columns 3–4 Stretch, icon size 16×16; `itemSelectionChanged` →
+     `UpdatePropertyEditorAndReferenceList`, `itemChanged` → `OnTableDataChanged`;
+  2. a panel with a **`Variable Properties`** group (property editor over the selected variable,
+     `CMapVariableToolAttrs`) and a **`Choice Group`** group;
+  3. the reference list (`HammerMapVariableReferenceList`, header `HammerMapVariableReferenceListHeader`,
+     builder 0x180222750, min width 200; header text `%1: %2 references%3`; double-click →
+     `OnListItemDoubleClicked`).
+  The splitter sizes are set twice with 2-entry lists (values not read).
+- Tool buttons (bound `CQBindableCommandAction`s, context `MapVariablesEditor`, bind target
+  registered at 0x180223770): **`Add Variable`** (`AddVariable`, 0x180224340, undo `Add new map
+  variable`), **`Add Choice Group`** (`AddChoiceGroup`, 0x1802244d0, undo `Add new map choice group`),
+  **`Delete`** (`DeleteSelected`, 0x1802245a0; asks `Really remove referenced map variable?` when the
+  variable is referenced), **`Move Up`** / **`Move Down`** (`MoveUp` 0x180224b60 / `MoveDown`
+  0x180224bb0, undo `Reorder map variables`).
+- Cell edits use the undo texts `Rename Variable`, `Rename Choice Group`, `Set Variable Value`,
+  `Set Choice Group`; a variable in a choice group shows `(Choice Group)` (strings at 0x180226411 /
+  0x180226c9a, S).

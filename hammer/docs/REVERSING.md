@@ -203,3 +203,15 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
 - **Options: saver key mismatch, default entity classes (2026-12-01).** Restores the first pass's UI.md §6 (General page)
   that the all-pages log overwrote, keeping both; adds the saver/loader key comparison for every Options row (only
   "Save changes when building map" differs) and the entity-class getters/setters to the all-pages section.
+- **Entities, I/O and the object-properties UI (2026-12-01).** `docs/re/ENTITY_UI.md` (new): the docked Properties
+  page vs the Object Properties popup (tabs, 800×600, keys), class combo, Add New Key, Copy/Paste Keys, the property
+  editor's filter / gear menu / group rows / map-variable link icons / help pane (helpsystem.dll), the Outputs tab
+  (columns, edit form, multi-select, undo texts, KV3 clipboard, Show hidden / as broken, target-name styling and
+  ToolsStyle colours), the Inputs tab, the Pulse parameter widget and the Markup tab. `docs/re/ENTITY_RUNTIME.md`
+  (new, server.dll 20261105 plus engine2/vphysics2/tier0): the I/O core (FireOutput, event queue, target resolution,
+  input dispatch, AddOutput, ent_fire), trigger filters and every trigger/func/point/logic/filter class's keys,
+  inputs, outputs and handlers. `docs/re/ENTITIES.md` §9–§17: Tie to Entity / Move to World (with
+  auto_apply_material), CS2's entity helpers, I/O in the viewport, names on paste/clone, the Entity I/O pane, Map
+  Relays, the Entity Report and the Map Properties popup. Also the key-dispatch rule of HandleInputCode 0x18130f050
+  (one drag-kind and one plain command per press, innermost bind target first) behind Alt+Enter. PE tools on
+  hammer.dll / propertyeditor.dll 20261124; ReVa on server_20261105 / engine2_20261015 / vphysics2_20260924.

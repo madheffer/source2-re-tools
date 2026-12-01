@@ -1,0 +1,716 @@
+# Entity Object Properties UI: Properties page, Outputs / Inputs tabs, Markup
+
+Build: hammer.dll 20261124 and propertyeditor.dll 20261124 (see `docs/REVERSING.md`). Every address is in
+its own DLL's build. Addresses written `PE:0x...` are propertyeditor.dll, and `HS:0x...` are helpsystem.dll (the 20261124
+install copy, read in place; it is not in `tools/re/binaries`). All others are hammer.dll. The
+hammer.dll names are in `tools/re/names/manual_entities.json`; propertyeditor.dll addresses are kept here only.
+Method: PE-only disassembly (capstone through `tools/re/hdis.py`, `strwho.py`, `ripref.py`, the inventories
+`tools/re/out/inv_hammer.json` / `inv_propertyeditor.json`, `docs/data/bindings.json`, `keybindings.json`).
+Ghidra was not used.
+
+This document extends `docs/re/ENTITIES.md` §4 (I/O records, row icons, `Cmd_MakeRelay`) and §5.5 (what
+each property widget writes). It does not repeat them.
+
+Evidence legend: **D** = read in the disassembly or the data bytes; **S** = string / xref only; **I** =
+inferred from call shape or usage, not read through.
+
+---
+
+## 1. Which widget is which
+
+| what the user sees | class | built by | notes |
+|---|---|---|---|
+| Docked pane with a **"Properties"** selector at top right | `CQHammerPaneContainer` in pane mode 3 (`PANE_MODE_OBJECT_PROPERTY`), content `CQHammerObjectPropertyPane` | pane builder `0x1801ecfc6` | D. The selector is the pane container's **"Pane Type"** button (`docs/re/UI.md`, *Viewport panes*). It shows the row's short label. The pane-type row is `{hash 0xc5d75c4e, "Object Properties", "Properties", mode 3}` in the table at `0x18227fa20` [D]. Choosing another entry turns the pane into Top/Front/Side/3D/Game/Asset Browser/Entity I/O. The selector does **not** switch Properties / Outputs / Inputs. |
+| Docked dock widget "Object Properties" | `CQHammerObjectPropertyDockWidget`, objectName `HammerObjectPropertyDockWidget` | `0x1801d7f70` | D. It holds one `CQHammerObjectPropertyWidget` ("Object Propery Dock Widget" [sic]). No tabs. |
+| Both docked forms | `CQHammerObjectPropertyWidget` | `0x1801da470` | D. This is the Properties page only (§2). The pane inserts a 20 px `addSpacing` above it [D]. |
+| Floating "Object Properties: …" window | `CQHammerObjectPropertyPopup` (a `QFrame`, objectName `HammerObjectPropertyDockWidget`) | `0x1801d8690` | D. It holds a `QTabWidget`, `resize(800, 600)`. It is created hidden at app start and kept in the app UI at `+0x5f0` (`docs/re/UI.md`, start-up step 4). |
+
+**Popup tabs** (`0x1801d8690`, D), in `addTab` order:
+
+| # | caption (tr) | widget |
+|---|---|---|
+| 0 | `Properties` | `CQHammerObjectPropertyWidget` (name "Object Property Popup") |
+| 1 | `Outputs` | `CQHammerEntityOutputWidget` (`0x18020a960`) |
+| 2 | `Inputs` | `CQHammerEntityInputWidget` (`0x1802032e0`) |
+| – | `Tile Set Properties` / `Tile Set Materials` | `CQTileSetPropertyWidget` / `CQTileSetMaterialsWidget`. Both are built here. `UpdateTabs` (`0x1801d91a0`, D) appends them with `addTab` (after Markup) only when **exactly one** node is selected and it `IsKindOf(CMapTileSet)` (key `0x1821e14a8`); otherwise `removeTab` takes them out. CQTileSetPropertyWidget (`0x180262a30`) edits the tile set's own properties; CQTileSetMaterialsWidget (`0x18025c430`) lists its materials [D build, I contents]. |
+| last | `Markup` | `CQMapDocObjectMarkupWidget` (§6) |
+
+- **Signals.** Outputs and Inputs both emit `RequestPageChangeToOutput/Input(const CEntityConnectionList&)`. Both
+  are connected to the popup's `ActivateAndSelectConnections(...)`. `currentChanged(int)` goes to
+  `OnCurrentTabChanged(int)` [D].
+- **Window title** [D strings, I selection]:
+  - `Object Properties: %1` (`0x1801d939b`), where %1 is the selected node's description, e.g. `Entity:
+    info_player_start`; `<NULL>` when there is none;
+  - `Object Properties: Multiple Objects` for two or more nodes (`0x1801d9353`);
+  - plain `Object Properties` otherwise.
+- **Keys** (`keybindings.json`): context `HammerObjectPropertyPopup`, command `HidePropertyWindow` on
+  `Alt+Enter`, `Alt+NumEnter`, `Esc`. `ToolSelection.ShowObjectProperties` is `Alt+Enter` (`0x1800ce7a0`: set
+  the tab, `show`, `raise`) [D].
+- **The Outputs / Inputs buttons** on the Properties page are the app commands `ShowOutputsPopup` /
+  `ShowInputsPopup` (`0x180127700` / `0x180127750`). Each one does
+  `popup->tabs->setCurrentWidget(Outputs or Inputs); popup->show(); popup->raise()` [D]. They open the
+  floating window at that tab, also from the docked pane.
+
+## 2. Properties page (`CQHammerObjectPropertyWidget`, `0x1801da470`, D)
+
+Layout: a QVBoxLayout of three rows, then the property editor.
+
+1. **Class row** (QHBoxLayout):
+   - `QLabel("Class:")` with stylesheet `* { font: 14px; }`;
+   - `CQEntityClassComboBox` (0x90 bytes, a `CQSmartComboBox` subclass, class-type mask `+0x70 = 0x1f`), same
+     stylesheet, stretch 1. `currentIndexChanged(int)` goes to `SetClassFromCombo()`.
+2. **Button row** (QHBoxLayout). Every button is a `QToolButton` with
+   `setToolButtonStyle(Qt::ToolButtonTextBesideIcon)` and `setDefaultAction` of a bound command action
+   (`0x18130af80`, which takes the command hash). That is why narrow panes elide the text to "Ad…ey":
+
+   | caption | icon | command (context) | hash |
+   |---|---|---|---|
+   | Add Key | `game:tools/images/hammer/new_key.png` | `AddNewKey` (HammerEditorSession) | 0xefc3653e |
+   | Copy Keys | `game:tools/images/common/copy.png` | `Copy` (HammerEditorSession), the normal selection copy | 0x3d61888d |
+   | Paste Keys | `game:tools/images/common/paste.png` | `PasteKeys` (HammerEditorSession) | 0x81583c76 |
+   | *(stretch)* | | | |
+   | Outputs | (action icon) | `ShowOutputsPopup` (HammerApp) | 0x9c277300 |
+   | Inputs | (action icon) | `ShowInputsPopup` (HammerApp) | 0xf905aed3 |
+
+   The hashes are `MurmurHash2(lower(name), 0x31415926)`, checked against `bindings.json` [D].
+3. **Context row**. Tool buttons with size policy 7 (Expanding), visible only when they apply [D build, I
+   visibility rule]:
+   - `Tie Selected Meshes to Entity` / `Tie Static Objects to Entity` (TieToEntity);
+   - `Randomize Choices` (RandomizeChoices, `randomize_choices.png`, text beside icon);
+   - `Untie From entity` (MoveToWorld);
+   - `Update To Current Version` (UpdateToCurrentVersion, `version_update.png`).
+4. **Property editor**: a `CHammerObjectPropertyDomain` (`0x181e0e710`, which derives from
+   CHammerSessionPropertyDomain / CToolAttrPropertyDomain) and a `CQPropertyEditor` from the propertyeditor
+   factory (`0x182737c38` vf 0x58, flags 4), added with stretch 1, then a stretch [D]. §3 covers the editor.
+
+### 2.1 Class combo (`CQEntityClassComboBox::Populate` 0x1801b9830, D)
+
+- **Which classes.** It iterates every FGD class (`0x1806abb60`) and filters on `GDclass+0x0c` (class type)
+  against the mask:
+  - type 1 is never listed (that is `@BaseClass` [I from keyword order]);
+  - type 5 (solid) needs mask bit 1;
+  - types 4, 6, 7, 8, 9, 13, 14 (point, npc, filter, move, keyframe, navlink …) need bit 0;
+  - type 10 (path) needs bit 2, type 11 (pathnode) bit 3, type 12 (cable) bit 4;
+  - every other type passes (jump table `0x1801b9dfc`).
+
+  The Properties page uses mask 0x1f, so **point and solid classes are both offered, whatever the
+  selection**.
+- **Order.** Names are sorted with `V_stricmp_fast(a,b) < 0` (`0x1801ba7c0`, case-blind ascending). The
+  combo is cleared and filled with item text = data = class name. Signals are blocked while it fills.
+- **Current item.** It is picked by a case-blind compare with the selection's class. With a mixed selection
+  the combo shows `<multiple>` (string at `0x1801dbc1f`) [D string, I placement].
+- **Autocomplete.** This is `CQSmartComboBox` behaviour (ENTITIES.md §5.5): editable, `NoInsert`, case-blind
+  completion, and Return falls back to the completer's current completion or the first row of the filter
+  model. The popup lists classes containing the typed text [I: the completer filter mode was not read].
+- **Commit** (`SetClassFromCombo`, the code at `0x1801db6ed`; D):
+  - the value comes from `QComboBox::currentText()`;
+  - the selected nodes that are entities are collected;
+  - one undo is opened, named **`Set Class to '%s'`**;
+  - then `0x1808a0210` / `0x18087cac0` apply the class to each node (the CMapEntity `vf 0x860 SetClass` path,
+    ENTITIES.md §3) [I callee internals].
+
+### 2.2 Add Key (`Cmd_AddNewKey` 0x180140870, dialog `CQAddPropertyDialog` 0x1801a2de0, D)
+
+- **The dialog.** A modal `QDialog` titled **`Add New Key`**:
+  - `QLabel("New key name?")` and an empty `QLineEdit`;
+  - `QLabel("Type:")` and a `QComboBox` with items **`String Property`** (data 0), **`Integer Attribute`** (2)
+    and **`Float Attribute`** (3);
+  - a row with a stretch, then `&Ok` / `&Cancel` QPushButtons (`OkClicked` / `CancelClicked`).
+- **On accept.** It reads the line-edit text (UTF-8) and the combo's `itemData(UserRole)`. An empty name does
+  nothing. Otherwise it opens one undo named **`Add new key '%s'`**, then calls `0x180832150(entity, name,
+  type)` for every selected entity [D]. The value starts empty [I].
+
+### 2.3 Copy Keys / Paste Keys
+
+- **Copy Keys is the session `Copy` command** (`0x180139360`, D). It copies the *selection* to Hammer's
+  internal clipboard (the same as Ctrl+C in the viewport). The system clipboard receives only the literal text
+  `(TODO: Hammer clipboard data on the system clipboard.)`. Nothing key-specific is copied.
+- **Paste Keys** goes `0x180139e50` → `CMapDoc::PasteKeys` `0x18088aad0` (D):
+  - the first object on the internal clipboard must be a `CMapGameDataNode` (IsKindOf `0x1821ded40`), else
+    nothing happens;
+  - one undo is opened, named **`Paste Keys`**;
+  - each selected `CMapGameDataNode` is marked for undo and gets `CMapGameDataNode_CopyKeysFrom`
+    (`0x180833fb0`, flags 0). That routine makes the destination's key set an **exact copy** of the source's.
+    No key name is special-cased: there is no skip list in the routine (D). In order:
+    1. **Class.** The classnames of the two keyvalue elements (`g_pDataModel` element at node `+0x538`, name at
+       `+0x98`) are compared with `V_stricmp_fast`. If they differ it calls **`vf 0x860 SetClass(dst,
+       srcClass, 0, 0)`**, rebuilds the GD attrs (`0x180841a50`) and sets `+0x560` during the copy (D).
+    2. **Key types.** It copies the `ELEM_NAME__ENT_ATTR_TYPES` table, the per-key type overrides (D).
+    3. **Values.** It walks every attribute of the source element and copies it onto the destination. It
+       collects every destination attribute whose name (case-blind) is absent from the source, and removes it
+       through `0x18083d3c0` [D loop, I callee = RemoveKey].
+    4. **KV3 data.** It copies the node's KV3 block at `+0x588` (typed key data) (D).
+    5. **Undo.** If the class changed and flags & 5 == 0, it marks the node's helpers or visuals dirty
+       (`vf 0x4f8`, `0x180154d70`) [D call, I purpose].
+
+    Origin, angles and scale are node transform attributes, not keyvalues (ENTITIES.md §5.1), so they stay
+    [I]. Targetname is a keyvalue and **is** overwritten [I from the key loop having no exception].
+
+## 3. Property editor (propertyeditor.dll `CQPropertyEditor`)
+
+### 3.1 Toolbar (`CQPropertyEditorToolbar` build `PE:0x18003a760`, D)
+
+- **Icon size.** A `QToolBar` with icon size 16×16.
+- **Filter box.** `QLineEdit`, placeholder (tr) **`(Property Name Filter)`**. `textChanged` goes to
+  `HandleFilterChanged()`.
+- **Gear.** A `QToolButton`, icon `game:tools/images/common/toolscene_settings_button.png`, popup mode 2
+  (InstantPopup), with a `QMenu`. Menu items in order:
+
+  | item | icon | checkable / default | slot |
+  |---|---|---|---|
+  | Show Hidden Attributes | `propertyeditor/show_hidden_sm.png` | yes / off | HandleFilterChanged |
+  | Raw Edit Mode | `propertyeditor/raw_edit_mode.png` | yes / off | OnRawModeChanged (every row becomes an Editbox, ENTITIES.md §5.5) |
+  | — separator — | | | |
+  | Show Groups | | yes / **on** | (filter refresh) |
+  | — separator — | | | |
+  | Multiselect: Show Common (Intersection) | | yes / editor state `+0x10c` | OnIntersectionModeChanged |
+  | — separator — | | | |
+  | Expand All | | no shortcut | ExpandAllGroups |
+  | Collapse All | | no shortcut | CollapseAllGroups |
+  | Default Expand/Collapse | | no shortcut | ResetAllExpansionState |
+
+### 3.2 Filter rule (D)
+
+**Tokenising.** `PE:0x18003af60` takes `text().simplified().split(' ', SkipEmptyParts)` and stores the
+token list.
+
+**Row test** (`PE:0x180012af0`). A row passes when **every** token is a case-blind substring
+(`V_stristr_fast`, UTF-8) of one candidate. The candidates are tried in order, and the result is kept in
+`row+0x1f8`:
+
+| state | rule |
+|---|---|
+| 6 | empty token list: no filter |
+| 3 | all tokens are in the **display label** (`PE:0x180015ec0`) |
+| 5 | else, unless editor flag bit 6 is set: all tokens are in the row's own value test (`vf 0x68`, the attribute value) |
+| 4 | else, unless flag bit 5 is set: all tokens are in the **raw key name** (`row+0x28`), and every token is at least **2 characters** (`PE:0x180012a50`) |
+| — | otherwise the row is hidden; parents and children of matches stay visible |
+
+- **Hidden attributes.** A row flagged hidden (`+0x130` set, `+0x131` clear) is shown only while Show Hidden
+  Attributes is checked.
+- **Tooltips.** The row tooltip (`PE:0x180015bc0`) appends one of:
+  - `<br><font color='yellow'>(Filter matched display name)</font>`, or `… raw name`, `… attribute value`,
+    `… a parent`, `… a child`;
+  - `<br><font color='red'>This field is required and should not be empty!</font>`;
+  - read-only rows show `<font color='#FFFF44'><b>[READ-ONLY]</b></font>` (`PE:0x180037173`).
+
+### 3.3 Other editor behaviour
+
+- **Commands.** The bind context `PropertyEditor` (`PE:0x180033fb0`) has `CopySelectedAttributes`,
+  `PasteSelectedAttributes`, `SelectAll`, `ClearSelection`, `PropertyManipulation(_Fast/_Slow)`,
+  `SelectionAddToggleModifier` and `SelectionMultipleModifier`. The row context menu has `Copy` / `Paste`
+  (`PE:0x180017400`) [S].
+- **Mixed values.** Placeholders `(Mixed values)` (checkbox), `Mixed` (vectors), `<Mixed Types>` and
+  `<Mixed Names>` [S; widgets in ENTITIES.md §5.5].
+- **Splitter.** The name/value column boundary is a `CQPropRowSplitterHandle` that you can drag
+  (`StartDraggingLabelWidthColumn` / `UpdateDraggingLabelWidthColumn`, `PE:0x18003e1c9` / `0x18003e44f`). The
+  column width is automatic (`autoLabelColumnSize`) until dragged [S]. The vertical help splitter is §3.6.
+- **Row background** (`CQPropRow::paintEvent` `PE:0x18003bba0`, D):
+  - normal rows are transparent (Qt::transparent brush);
+  - **group rows** (row data `+8` set), and rows with editor flag bit 9, fill with `palette().alternateBase()`;
+  - selected rows fill with `palette().highlight()` and get a 1 px outline in Qt::white (`PE:0x1800767d0`);
+  - the focus row (`+0x90`) gets an outline in the highlight colour.
+
+### 3.4 Group rows (D unless marked)
+
+- **Where the group comes from.** Each row takes its group from the attribute (domain slot 21, ENTITIES.md
+  §5.3):
+  - FGD keys use the variable's `group` metadata (`[ group="Misc" ]`);
+  - `spawnflags` / `flags` item rows use the key's long name;
+  - the base CMapNode attributes `origin` / `angles` / `scale` carry the literal group **`Transform`**
+    (`0x180861b20`).
+- **Keys with no group are not put in a group.** An empty group string yields no segment (the empty-segment
+  test at `PE:0x18001212c`), so the row stays at top level with no header. The **"Misc"** header in the
+  info_player_start screenshot is a real FGD group: base.fgd puts `vscripts`, `globalname`, `damagefilter`,
+  `NoInterpolate` and `clientSideEntity` in `group="Misc"`. Name (targetname) and Start Disabled have no group
+  and sit at top level.
+- **Parsing the group string** (`PE:0x180011ee0`):
+  1. First the whole string is tried as KV3 text (`LoadKV3Text_NoHeader`). A table (or an array of tables for
+     nested groups) is read by `PE:0x180012e90` with these keys:
+
+     | key | meaning |
+     |---|---|
+     | `name` | group name |
+     | `friendlyname` | label |
+     | `autoexpand` | bool |
+     | `color` | rgba |
+     | `icon` | path |
+  2. Otherwise the string is split on **`/`** into nested groups. A segment starting with **`+`** is
+     auto-expanded and loses the `+`. Each segment is split on **`:`** into `name:friendlyname`.
+- **Default expansion.** It comes from the `+` prefix or KV3 `autoexpand`, else from the row's autoexpand flag
+  (`row+0x73`). For FGD rows that flag comes from the attribute metadata `autoexpand_self` /
+  `autoexpand_self_class` (`CStringFGDToolAttr` `0x180a995f0`) [I link]. The menu's Expand All / Collapse
+  All / Default Expand/Collapse override it.
+- **`@EntityGroup "X" { start_expanded = true }` is a different thing.** The FGD parser stores it in a
+  name→bool map (`0x1806ae495`, `0x1803d42e0`). csgo.fgd declares Player, Lighting, "Fog & Sky" and Content;
+  these are Entity tool / gallery categories, and their consumer lives in the tool code (`0x1803d4…`) [I].
+- **Expander icons** (`PE:0x180031ef0`): `propertyeditor/hierarchy_expanded.png`, `hierarchy_collapsed.png`,
+  their `_hover` variants, and `hierarchy_force_expanded.png` (a forced-open group). The tree gutter
+  (`CQPropHierarchyGutter`) draws `hierarchy_child.png` / `hierarchy_lastchild.png` (`PE:0x180035cfb`).
+- **Group colour.** The only source in the code is KV3 `color` (`PE:0x180012f69`). Neither hammer.dll nor the
+  shipped FGDs contain a KV3 group string; every group is a plain name. See Open for the cyan Transform label.
+
+### 3.5 Per-row link / command icons (hammer.dll `CHammerObjectPropertyDomain`, D)
+
+- **Builder.** `CHammerObjectPropertyDomain::GetPropertyInfo` (`0x180157d60`) builds the small icon buttons between the name and the
+  value. Each command record holds an id, icon, hover icon and tooltip. The map-variable link icon is chosen by
+  `AddMapVariableButtons(state)` (`0x180157560`):
+
+  | state | when | id | icon (hover = `…_hover.png`) | tooltip | extra |
+  |---|---|---|---|---|---|
+  | 0 | the node supports map variables (node `vf 0x790`), the attribute's metadata **`allow_linking`** is true, and it is not linked | `map_variable_link_create` | `hammer/create_property_link.png` | `Create Map Variable Link` | – |
+  | 1 | same, and the attribute is linked (`0x180a8bc90` returns a non-empty variable name) | `map_variable_link_break` | `hammer/break_property_link.png` | `Break Map Variable Link` | row tint Color (225,145,60) (dword 0xff3c91e1); value editor replaced by **`HammerEditLinkedProperty()`** (`CQAttributeEditor_LinkedProperty`); row flag `+0x74 = 1`; the `reset_attr` command is removed |
+  | 2 | **not** linkable but linked anyway | `map_variable_link_break` | `hammer/property_linked_but_not_allowed.png` | `Broken: Property is linked to map variable but the property is not supposed to be linkable. Click to break link.` | row tint Color (255,81,80) (0xff5051ff) |
+  | – | not linkable, not linked | – (no icon) | | | |
+
+  The tint bytes are read as Valve `Color` r,g,b,a, low byte first [I byte order].
+- **Other commands** in the same list:
+  - `show_map_variables` "Show All Map Variables";
+  - `map_variable_select_node` "Select Locator" (`displacement_tool_move.png`);
+  - `reset_attr`, `remove_attr`, `remove_key`.
+- **Clicking** runs `ExecuteAttributeCommand` (`0x180158be6`), one undo each (D):
+  - create: undo `Connect key '%s' to new variable '%s'` (a new variable named `<key>_var`, as in
+    `0x1801fa2eb`) or `Connect key '%s' to '%s'` (an existing one);
+  - break: undo `Disconnect variable from to key '%s'` [sic];
+  - show: opens the world popup at its Map Variables tab (`setCurrentWidget`, `show`, `raise`);
+  - select locator: undo `Select locator for '%s'`;
+  - reset: undo `Reset '%s' to default`;
+  - remove: undo `Remove attribute '%s'` / `Remove key '%s'`.
+
+  Which create path is taken (new vs existing variable) depends on the argument the editor passes; the picker
+  UI behind it was not traced [I].
+
+### 3.6 Help pane (helpsystem.dll `CQHelpDisplayWidget`)
+
+- **Not in the archived DLLs.** The help pane under the rows comes from **`helpsystem.dll`** (interface
+  `HelpSystem_001`). It was read in place from the install: `game/bin/win64/helpsystem.dll`, 755,864 bytes,
+  SHA-256 `65360759…f765c8`, build date 20261124. Addresses below are prefixed `HS:`.
+- **Mounting** (`CQPropertyEditor` ctor `PE:0x180034ee0`, D):
+  - the editor builds a **vertical `CQSplitter`** (`PE:0x1800752c0` with orientation 2) and adds the row list
+    (`#rowlist{ border: 0px }`) as its first pane;
+  - unless editor flag bit 3 is set, it calls `IHelpSystem vf 0x68(splitter)` to create the help display and
+    adds it as the second pane (stored at `+0xd8`);
+  - `vf 0x78` registers the editor (`+0x48`, an `IHelpChangeListener`);
+  - the splitter state is saved / restored as **`splitter_state`** (`PE:0x180035720` / `0x1800357b0`), a
+    base64 `QSplitter::saveState` blob in the editor's settings KV3.
+- **Default height.** The ctor never calls `setSizes` or `setStretchFactor`. Both panes get size policy
+  Expanding/Expanding (7,7) and the splitter's own flag `+0x31` is cleared after construction. So the first-run
+  split is Qt's default distribution by size hints, until a saved `splitter_state` is restored (D).
+- **The widget** (`CQHelpDisplayWidget`, ctor around `HS:0x1800072fa`, title "Help Display",
+  `icon_info_sm.png`): a QTextBrowser (`anchorClicked` → `OnAnchorClicked`, `helpsystem:` links) plus an
+  `Edit this help entry` button (`edit_pencil.png`). That button refuses with "Help Editing Disabled!" /
+  "Cannot Edit Help" when editing is off [D strings / slots].
+- **Page HTML** (`HS:0x180009b08`, D): a breadcrumb of `<a href='helpsystem:%s'>%s</a> &gt; ` links, then
+  **`<h2>` title `</h2>`** (the large bold class name in the screenshot), then the text.
+  - Stale entries get `<font color='#ff0000'><u>STALE HELP:</u><br>`.
+  - The footer is `<p align=right><font>(Help: …)` / `(<b>More Help:</b> …)` / `(Help: [Not Bound])`.
+  - Bindable commands render as `<table width='100%'><tr><td><b>%s</b></td><td align='right'><font
+    color=#rrggbb><b>[%s]</b></font></td></tr></table>`.
+- **Which help id.** The property editor passes the help id of the row or element (D):
+  - the class is **`Element.<classname>`** (`0x180828940`);
+  - an FGD key is **`Attribute.<class>.<key>`** in the class's help context (`CStringFGDToolAttr::GetHelpInfo`
+    `0x180a99a80`), unless overridden by `override_help_context_name` / `override_help_id`;
+  - embedded base attributes use `EmbeddedProperty.<Class>.<name>` in context `hammer_embedded_properties`
+    (ENTITIES.md §5.1).
+- **Text and timing** (see Open):
+  - the help system looks entries up in `resource/toolhelp_<context>_<language>.txt` (`shorthelp`, `help`,
+    `*_ref` keys, `HS:` strings);
+  - with no row active, the pane shows the element (class) entry;
+  - a focused row switches it to that key's entry: `OnAppFocusChanged` is connected to
+    `QApplication::focusChanged` in the editor ctor [I trigger].
+
+### 3.7 Name row
+
+- **Name row (`HammerEntityPicker`, `CQAttributeEditor_EntityPicker` 0x1801a8470, D).** QHBoxLayout of:
+  - `CQEntityNameCombo` (the coloured target combo, §4.4);
+  - `CQEntityPickButton` (the eyedropper, tooltip **`Pick an entity from the view.`**). `OnObjectPicked`
+    goes to `SetTargetnameByEntity`;
+  - a QToolButton with `game:tools/images/hammer/mark_entities.png` (the yellow button), tooltip **`Select and
+    focus view on target entity.\nHold [Alt] to disable view change.`**, slot `MarkEntities()`, NoFocus.
+
+## 4. Outputs tab (`CQHammerEntityOutputWidget`)
+
+### 4.1 Layout (`0x18020a960`, D)
+
+**Table.** QVBoxLayout → `QTableWidget` (`+0x70`, 7 columns). Header labels come from the table at
+`0x181e15370`:
+
+| col | header | content (RebuildTable `0x18020f150`, D) |
+|---|---|---|
+| 0 | `" "` | icon item (vtable `0x181e153b0`; icon rules ENTITIES.md §4) |
+| 1 | `My Output` | output name |
+| 2 | `Target Entity` | target name; font, colour and tooltip from `EntityIO_GetTargetNameStyle` (§4.4) |
+| 3 | `Target Input` | input name |
+| 4 | `Parameter` | `0x1809a00e0(handle, true)` → `0x18099fee0`, the parameter display string [I: may include paramMap] |
+| 5 | `Delay` | `"%.2f"` of `delay`, in a numeric-sort item (vtable `0x181e14f18`, own `operator<` `0x180207b60`) |
+| 6 | `Only Once` | **`No` when `timesToFire == -1`, else `Yes`** |
+
+- **Header.** `setMinimumSectionSize(24)`, `resizeSection(0, 25)`, section 0 `Fixed`.
+- **Initial sort.** `sortItems(5, Qt::AscendingOrder)`, i.e. by Delay, ascending.
+- **Table signals.** `cellDoubleClicked` → `OnTableCellDoubleClicked(int,int)`; `itemSelectionChanged` →
+  `OnTableSelectionChanged()`.
+- **Double-click = Mark, any column** (D). In `qt_static_metacall` (`0x18007ae80`, method 2) the slot ignores
+  `nRow` / `nCol` and runs the Mark command:
+  - with no selected row, `QApplication::beep()`;
+  - otherwise `MarkOutputTargets` (`0x180212560`). That selects the target entities (undo `Mark Output
+    Targets`) and emits `RequestPageChangeToInput(connections)` (activate at `0x1802126bb`).
+
+  The popup's `ActivateAndSelectConnections` then shows the Inputs tab of the newly selected target with the
+  same connections selected [I slot body].
+- **Slot table** (method index → function, D):
+
+  | idx | method | function |
+  |---|---|---|
+  | 0 | signal RequestPageChangeToInput | – |
+  | 1 | UpdateConnectionList | `0x18020c820` |
+  | 2 | OnTableCellDoubleClicked | inline, described above |
+  | 3 | OnTableSelectionChanged | inline: re-selects, rebuilds if hidden rows were forced visible (`+0x15b`), then UpdateEditForm |
+  | 4 | SetCurrentOutputName | `0x1802102d0` |
+  | 5 | SetCurrentTargetName | `0x1802105c0` |
+  | 6 | SetCurrentInputName | `0x1802108c0` |
+  | 7 | SetCurrentParameterValue | `0x180210bb0` |
+  | 8 | SetCurrentDelayValue | `0x180210ea0` |
+  | 9 | SetFireOnceFromUI | `0x1802111a0` |
+  | 10 | SetTargetnameByEntity | `0x180211440` |
+  | 11 | SetParameterNameByEntity | `0x180211730` |
+  | 12 | SetParameterValueDirty | `+0x159 = 1` |
+  | 13 | SetDelayValueDirty | `+0x15a = 1` |
+  | 14 | OnShowHiddenClicked | §4.2 |
+- **Hidden rows are italic.** A row is hidden when its target name matches ≥1 entity and **none** of them is
+  visible (`CountMatchingEntities` 0x180aa8f60: total > 0 and visible == 0). It is added only when **Show
+  hidden** is checked or the row was selected before the rebuild. All its cells are then italic [D].
+- **Grouping.** One row stands for one *record*. A record groups identical connections across the selected
+  entities (handle lists at `+0x90/+0x98`, type `COutputConnectionRecord*` stored in the row's data) [D shape].
+
+**Edit form.** A `QGroupBox` with a `QGridLayout`. Column minimum widths: col0 150, col1 250, col3 150.
+Labels are `tr()` strings:
+
+| row | col 0 | col 1 | col 2–3 |
+|---|---|---|---|
+| 0 | `My output named` | `CQEntityInputOutputCombo` outputs (`+0xa8`, mode 2) | output description `QLabel` (`+0xf8`), rows 0–1 × cols 2–3 |
+| 1 | `Target entities named` | HBox: `CQEntityNameCombo` (`+0xb0`, stretch 1) + eyedropper `CQEntityPickButton` (`+0xb8`) + stretch | |
+| 2 | 1 px line widget (`0x181332350`), hidden, cols 0–3 | | |
+| 3 | `Via this input` | `CQEntityInputOutputCombo` inputs (`+0xc0`, mode 1) | input description `QLabel` (`+0x100`), cols 2–3 |
+| 4 | `With a parameter override of` (QLabel kept at `+0xc8`) | HBox: `QLineEdit` (`+0xd0`, stretch 1) + eyedropper (`+0xd8`) + stretch | |
+| 5 | `CQPulseParameterMapWidget` (`+0xe0`, command `Hammer_EntityIOParameterInfoCommand`), cols 0–3 | | |
+| 6 | 1 px line widget, hidden, cols 0–3 | | |
+| 7 | `After a delay in seconds of` | HBox: `QLineEdit` (`+0xe8`) + stretch + `QCheckBox("Fire once only")` (`+0xf0`) + stretch | |
+
+- **Spacer.** A `QSpacerItem(1,1, MinimumExpanding, Minimum)` sits at row 0, col 2, spanning 8 rows.
+- **Description labels.** Word wrap on, font pixel size **9**, alignment `0x21` (Left|Top). Minimum sizes:
+  50×50 for the output label, 50×25 for the input label.
+- **Eyedroppers.** Both use `eio_eyedropper.png`. They are checkable, NoFocus, and disabled while the widget
+  has no document (`+0x78`). `OnObjectPicked` goes to `SetTargetnameByEntity` (target) or
+  `SetParameterNameByEntity` (parameter).
+- **Combo signals.** `currentIndexChanged` and `editTextChanged` both drive `UpdateColor()` on each combo. The
+  commit signals are:
+  - output combo `currentIndexChanged` → `SetCurrentOutputName()`;
+  - target combo → `SetCurrentTargetName()`;
+  - input combo → `SetCurrentInputName()`.
+- **Edit signals.** Parameter: `textChanged` → `SetParameterValueDirty()`, `editingFinished` →
+  `SetCurrentParameterValue()`. Delay: `textChanged` → `SetDelayValueDirty()`, `editingFinished` →
+  `SetCurrentDelayValue()`. Fire once: `clicked` → `SetFireOnceFromUI()`.
+
+**Bottom row** (QHBoxLayout). The buttons are command buttons (`0x18130b180`, style 2) bound to the
+`EntityOutputWidget` bind target at `this+0x80`:
+
+| caption | command | hash | key (keybindings.json) |
+|---|---|---|---|
+| Mark | SelectTargets | 0xbaf18ff6 | – |
+| Add | CreateNew | 0xf5a62bd7 | Ctrl+N |
+| Copy | Copy | 0x3d61888d | Ctrl+C |
+| Paste | Paste | 0xa02f5c97 | Ctrl+V |
+| Delete | Delete | 0xb6be6be2 | Del |
+| *(stretch)* | | | |
+| Insert logic_relay | MakeRelay | 0x50963130 | – |
+| *(stretch)* | | | |
+| `QGroupBox("")` → HBox: `QCheckBox("Show hidden")` (`+0x148`), `QCheckBox("as broken")` (`+0x150`) | | | |
+
+### 4.2 Show hidden / as broken (D)
+
+- **Storage.** Both are process-wide bools: Show hidden = `0x1824c9483`, as broken = `0x1824c9484`. They are
+  shared by the output and input widgets. Each widget reads them at build time.
+- **Click.** `OnShowHiddenClicked` (Outputs: metacall `0x18007b139`) stores both checkbox states into the
+  globals and calls `vf 0x178` (refresh). The Inputs tab's slot (`0x18007aa02` / `0x18007abba`) stores only
+  Show hidden.
+- **Initial value and lifetime.** Both bytes lie in the zero-filled tail of `.data`: the section's raw size is
+  0x216600 and these are at offset 0x31f483/4. So both start **false** at every launch. The only writers are the
+  three metacall slots above; no settings or registry code reads or writes them (raw disp32 scan of `.text`).
+  They are **not persisted**: they last for the process, are shared by every Outputs / Inputs widget, and reset
+  when Hammer restarts (D).
+- **Refresh** (code at `0x18020c51f`):
+  - `ShowHidden.setChecked(g483)`;
+  - **`AsBroken.setEnabled(g483)`**, so "as broken" works only while Show hidden is on;
+  - `AsBroken.setChecked(g484)`.
+- **Meaning of Show hidden.** Show rows whose targets are all hidden. Those rows are italic, §4.1.
+- **Meaning of as broken.** The validity check (`IsRowValid` 0x1802130d0) passes `g484` as the
+  "visible entities only" flag to:
+  - `IsTargetResolvable` 0x180aab730;
+  - `TargetHasInput` 0x180aaac50;
+  - `FindEntitiesByName` 0x180aa9660, which with the flag skips entities whose `+0x370` (visibility) is 0.
+
+  So with "as broken" on, a connection whose targets are all hidden gets the **broken** icon.
+
+### 4.3 Edit-form behaviour (`UpdateEditForm` 0x18020e7c0, D)
+
+**No selection.** Every form widget is disabled, and so are the Mark, Copy and Delete buttons. Fire once is
+set tri-state. Texts are cleared.
+
+**Filling.** The first selected connection fills every field. The combo edit text is set through
+`setEditText`, and an empty pointer becomes `""`. The fields are:
+- delay `"%.2f"`;
+- param = the parameter string;
+- Fire once checked iff `timesToFire != -1`.
+
+Each further selected connection is compared field by field (output, target, input, parameter, delay text):
+- **a field that differs shows `<multiple>` and is disabled (`setDisabled(true)`)**;
+- Fire once becomes PartiallyChecked and disabled.
+
+**Insert logic_relay** is enabled only when every selected row has the same output on one entity. Its tooltip
+is then `Redirect the selected outputs through a new 'logic_relay' entity`; otherwise it is disabled with the
+tooltip `Can only make a relay for outputs from a single output on a single entity`. Command:
+ENTITIES.md §4 `Cmd_MakeRelay`.
+
+**Descriptions.**
+- The output label gets `BuildOutputDescription` (0x18020dea0): the FGD output description, plus `.` unless it
+  already ends with `.`, then ` Data: a, b, …` from the output's `pulse_outparams` (`friendly_name` else
+  `name`). The format is `%s%s %s`.
+- The input label gets `GetCommonInputDescription` (`0x18020e190`, D). For every selected connection it
+  resolves the target:
+  - a special `!name` uses the source node, otherwise `0x1809885c0` finds the target entities by name;
+  - it looks up the input on each target (`0x180988830`) and takes its description (`+0x30`);
+  - when all of them agree it returns that text, and `""` as soon as two differ.
+
+**Parameter area** (`UpdateParameterWidgets` `0x18020e4d0`, D). It first asks the `CQPulseParameterMapWidget`
+(`+0xe0`) to rebuild for the current selection (`CQPulseParameterMapWidget::Rebuild` `0x180213a10`).
+
+- **When the rebuild yields typed parameters:**
+  - the "With a parameter override of" label, the line edit and its eyedropper are **hidden and disabled**;
+  - the pulse widget and the two 1 px separator lines (rows 2 and 6) are **shown**;
+  - the tab order becomes input combo → pulse widget → delay edit.
+- **Otherwise:** the label, line edit and eyedropper are shown and enabled, the pulse widget and separators are
+  hidden, and the line edit receives the parameter text (or `<multiple>`).
+- **What the rebuild does** (`0x180213a10`, D shape, I semantics):
+  - it builds a schema object **`CEditableIOParameterTable`** (`0x180ad0610`) from the parameter list of the
+    target input's I/O type. These are the typed / pulse inputs (`pulse_inparams`, as in ENTITIES.md §4 relayed
+    plugs);
+  - it returns true when that list is non-empty;
+  - the table is shown through an embedded property editor (factory `0x182737c38 vf 0x58`, flags 0x78f) on a
+    `CHammerSessionPropertyDomain`, with root `outer_editable_parameter` (`0x1802137c0`);
+  - edits write the connection's `m_paramMap` (ENTITIES.md §4.1).
+- **Layout of `CQPulseParameterMapWidget`** (ctor inline in `0x18020a960`, D): a QWidget with a QVBoxLayout
+  holding that property editor. A stealthy tool button **`Show KV3`** (`CQTabbedStyle_ToolButton_Stealthy`,
+  icon `common/icon_question.png`, `0x1802135c7`) runs the bindable command
+  `Hammer_EntityIOParameterInfoCommand` (`0x18021378a`). That shows the raw parameters (title `Raw Parameters`,
+  text adds `\nOld Param: %s\nSingle Compat Param: %s`, `0x180214f23`) [D strings, I dialog form].
+- **Parameter eyedropper** (`CQPulseSingleParameterCommandWidget::SetParameterByEntity`, `0x180213350`):
+  picking an entity writes its targetname into a single typed parameter [I].
+
+**Commits** (each is one undo over all selected connections of all selected entities, followed by a rebuild):
+
+| slot | undo text | stored value |
+|---|---|---|
+| SetCurrentOutputName | `Set Output Name: %s` | combo text |
+| SetCurrentTargetName | `Set Target Name: %s` | combo text |
+| SetCurrentInputName | `Set Input Name: %s` | combo text |
+| SetCurrentParameterValue (only if dirty) | `Set IO Parameter: %s` | line-edit text [I verbatim] |
+| SetCurrentDelayValue (only if dirty, not while filling `+0x158`) | `Set IO Delay: %.2f` | **`V_atofloat32(text)`** (D) |
+| SetFireOnceFromUI | `Set Times To Fire: %d` | **`checked ? 1 : -1`** (`isChecked*2-1`, D) |
+| SetTargetnameByEntity (eyedropper) | `Pick IO Target: %s` | picked entity's targetname [I] |
+| SetParameterNameByEntity (eyedropper) | `Pick IO Parameter: %s` | picked entity's targetname [I] |
+
+**Combo contents** (`CQEntityInputOutputCombo` fill, `0x1801babd4…`, D shape):
+- the combo is cleared;
+- the first entity's I/O list is added (`0x1801bb010`);
+- for every further entity, each item it lacks is removed (`vf 0x830` FindInput / `vf 0x840` FindOutput).
+
+So "My output named" is the **intersection of the outputs of the selected source entities**, and "Via this
+input" is the intersection of the inputs of the entities that the target name resolves to [I which entity
+set]. Typed text stays allowed (editable smart combo). `UpdateColor` (0x1801ba8a0) colours the edit text by
+whether it exactly matches an item (`findText`, MatchCaseSensitive) and by the item's `EntityIOPlugSource_t`
+data [D shape, I colours].
+
+**Buttons.**
+- **Add** (`Cmd_CreateNew` 0x18020c9c0, D):
+  - per selected entity, one undo **`Add New Output`** and `AddConnection` of a default
+    `EntityIOConnection_t`: all strings empty, `ioTargetType 7`, delay 0, **timesToFire -1**, a fresh serial;
+  - then the new rows are selected, the table is rebuilt, and the **output combo gets focus**.
+- **Delete** (0x18020cd20): undo **`Delete Output`**, `RemoveConnection` (0x180987e40) for each selected
+  handle, rebuild, then select the row at the old position [D].
+- **Copy** (0x18020cfe0): the selected connections are serialised by `EntityIOClipboard_SaveKV3Text`
+  (0x180214a00) as **KV3 text** (encoding `text` 0x181e15100, format `generic` 0x181e153e8). The root table is
+  `{ connections = [ … ] }`, each element in the KV3 form of ENTITIES.md §4.1 (sourceEntity, output,
+  targetEntity, input, param, ioTargetType, delay, timesToFire, relayConnection, m_paramMap). It goes to the
+  system clipboard with `QClipboard::setText` [D].
+- **Paste** (0x18020d220):
+  - the clipboard text (UTF-8) is parsed by `LoadKV3` (0x180214c20), reading `connections`. A parse failure
+    calls `QApplication::beep()`;
+  - otherwise, per selected entity, one undo **`Add New Output`** and `AddConnection` of every pasted
+    connection, then a rebuild [D].
+  - Missing members load as 0 / "" (ENTITIES.md §4.1).
+- **Mark** (`Cmd_SelectTargets` 0x18020c910 → `MarkOutputTargets` 0x180212560, D):
+  - no selected row → beep;
+  - otherwise it gathers the entities named by the selected rows' targets. If any are found: undo **`Mark
+    Output Targets`**, select them (replacing the selection), and emit a signal. If none:
+    `QMessageBox::warning("No entities found", "No entities were found with that targetname.")`, OK.
+
+### 4.4 Target-name styling (`EntityIO_GetTargetNameStyle` 0x1801bb520, D)
+
+- **Use.** The Target Entity column and every `CQEntityNameCombo` (Name rows, "Target entities named").
+- **Inputs.** It calls `CountMatchingEntities(name)`, which returns total matches, matches in another world
+  (prefab), visible matches, a map-variable flag and a wildcard flag.
+- **Start state.** Not bold, not italic, colour = style colour #6 = **rgb(182,182,183)**, empty tooltip.
+- **Style colours.** `ToolsStyle_GetColor` (0x181308b80) indexes a 66-entry table of 16-byte QColors. It uses
+  the style's own table (`style+0x130`) when the style's `__IsValveCQTabbedStyle` property is set, else the
+  default table `0x182731e80`. The default table is built at static-init time by `ToolsStyle_InitColors`
+  (`0x181308c40`, called from `0x180069750`), which fills three sets (`+0`, `+0x420`, `+0x840`). The getter
+  reads set 0 (D). Values in set 0 (D, from the immediate QColor arguments):
+  - #6 = (182,182,183), with (120,120,121) and (152,152,153) in sets 1 and 2;
+  - #47 = **(191,119,59)**, an orange, with (158,104,59) in sets 1 and 2.
+
+  The Valve tabbed style fills `style+0x130` with the same initialiser [I].
+- **Rules.** Applied in order; *return* stops; tooltip lines are joined with `<br>`:
+
+  1. FGD class name (`0x1806ab1e0` finds it): colour **rgb(147,112,219)**, bold, tooltip `This is a class name
+     and will resolve to all entities of this class`. *return*.
+  2. `!self` when the source may not target itself (ENTITIES.md §4, `EntityIO_IsSelfTargetAllowed`):
+     **red** (Qt::red), tooltip = the caller's text or `!self not allowed in this context`. *return*.
+  3. Any other special name (`!activator`, `!caller`, `!player`, `!game_mode`, or `!self` when allowed):
+     **green** (Qt::green), tooltip `This is a proxy entity name that will be resolved to an actual entity at
+     runtime`. *return*.
+  4. 0 matches:
+     - if it is a map-variable name: **darkCyan**, tooltip `Entity name is specified by map variable`, plus
+       `Match using wild cards` when it has a wildcard;
+     - otherwise **red**, tooltip `No matching entities`.
+
+     *return*.
+  5. More than 1 match: bold, style colour #47 = rgb(191,119,59), tooltip `Multiple matching entities (%i)`.
+  6. Wildcard (`*`/`?`): **yellow**, tooltip `Match using wild cards`.
+  7. Some matches in another world/prefab: **cyan**, tooltip `Some entities in prefabs`.
+  8. No visible match: alpha **128**, italic, tooltip `Entity is hidden` (1 match) or `All matching entities are
+     hidden` (more).
+
+## 5. Inputs tab (`CQHammerEntityInputWidget`, `0x1802032e0`, D)
+
+- **Table.** QVBoxLayout → `QTableWidget`, 7 columns, headers from `0x181e13c20`: `""`, **`Source`**,
+  **`Output`**, **`My Input`**, `Parameter`, `Delay`, `Only Once`. Same header setup as Outputs (min section
+  24, col 0 = 25 px Fixed). `cellDoubleClicked` → `OnTableCellDoubleClicked`.
+- **Double-click = Mark, any column** (D). `qt_static_metacall` (`0x18007a9d0` / `0x18007ab30`) has these
+  methods: 0 signal RequestPageChangeToOutput, 1 OnTableCellDoubleClicked, 2 OnShowHiddenClicked,
+  3 MarkSelectedConnections.
+  - Methods 1 and 3 both jump to **`MarkInputSources` (`0x1802037b0`)**, and the row and column are ignored.
+  - That function selects the source entities of the selected rows (undo `Mark Input Sources`) and emits
+    `RequestPageChangeToOutput` (activate at `0x180203a4f`).
+  - The popup then shows the source's Outputs tab with those connections selected [I slot body].
+- **Rows.** Each row is a connection *from another entity* whose target resolves to the selected entity
+  (record type `CInputConnectionRecord*`). Delay is `%.2f`, Only Once `Yes`/`No` (strings at `0x18020482f`),
+  icons per ENTITIES.md §4 (`0x180203d80`) [D strings, I same rule as Outputs].
+- **No edit form.** The bottom row is a `QPushButton("Mark")` (`MarkSelectedConnections()`, which selects the
+  source entities under the undo label **`Mark Input Sources`**), a stretch, and `QCheckBox("Show hidden")`
+  (the shared global `0x1824c9483`, `OnShowHiddenClicked`). There is no "as broken" here and no
+  Add/Copy/Paste/Delete.
+- **Shared code.** The base class `CQHammerEntityIOSharedBase` (ctor 0x180205ea0) holds the shared parts. The
+  Entity I/O pane (`CQHammerEntityIOWidget` 0x1802058c0) re-emits `RequestPageChangeToInput/Output`.
+
+## 6. Markup tab (`CQMapDocObjectMarkupWidget`, D build, I purpose)
+
+- **Structure.** A `QWidget` (vtables `0x181e154c0`/`0x181e154d8`, `IMarkupAttributeEditorListener`
+  `0x181e15688`) with a QVBoxLayout holding a `CQMarkupAttributeEditor` (0x80 bytes, ctor `0x1814c7e60`, a
+  QScrollArea of `CQMarkupAttributeItemList` / `CQMarkupAttributeItem`).
+- **What it edits.** The selected node's free-form **`markupAttributes`** KV3 table. That table is saved and
+  loaded for every CMapNode by `CMapNode::SaveMarkupAttributes` / `LoadMarkupAttributes` (0x1808568a0 /
+  0x180856a40, DOCUMENT.md).
+- **Items.** Each item has a name, a value (booleans show `True`/`False`) and a remove button
+  (`propertyeditor/item_remove.png`, hover `item_remove_hover.png`, text `Remove`).
+- **Undo labels.** `Add markup attribute`, `Rename markup attribute`, `Remove markup attribute`, `Modify markup
+  value` (0x1814c996a / 0x1814c9ce8 / 0x1814c9890). Operations run from a menu (`CQMenuOperationAction`,
+  `ExecuteOperation()`) [S].
+
+---
+
+## Browser port notes (what to build)
+
+1. **Two hosts, one Properties page.** The docked Object Properties (dock or pane) shows *only* the
+   Properties page. The pane's top-right "Properties" control is the pane-type selector, not a tab switch.
+   The floating window is an 800×600 frame with tabs Properties | Outputs | Inputs | Markup (plus Tile Set
+   tabs for tile objects).
+   - Title: `Object Properties: <node description>` / `Object Properties: Multiple Objects`.
+   - Esc and Alt+Enter hide it; Alt+Enter (selection tool) shows it.
+2. **Properties page.**
+   - `Class:` label (14 px) + editable class combo (14 px) listing every FGD class except base classes,
+     sorted case-blind, point and solid together. Commit uses the combo *text*, one undo `Set Class to '%s'`.
+   - Buttons with icon + text, elided when narrow: Add Key, Copy Keys, Paste Keys, stretch, Outputs, Inputs.
+     - Add Key opens the "Add New Key" dialog (name; type String Property / Integer Attribute / Float
+       Attribute), undo `Add new key '%s'`.
+     - Copy Keys is the normal selection Copy.
+     - Paste Keys makes each selected entity's keys an exact copy of the first clipboard entity's: class first
+       (SetClass if it differs), every key copied, keys the source lacks removed. Undo `Paste Keys`.
+     - Outputs / Inputs open the floating window at that tab.
+3. **Property editor toolbar.**
+   - `(Property Name Filter)` box: whitespace-split tokens; all tokens case-blind substrings of the display
+     name, else the value, else the raw key (tokens ≥ 2 characters). Matching-reason tooltips as in §3.2.
+   - Gear menu exactly as §3.1: Show Groups on by default, the others off.
+   - Groups (§3.4): header rows take the `alternateBase` background with expander icons. The group comes from
+     FGD `group` metadata, the flags key's long name, or `Transform` for origin/angles/scale. Ungrouped keys
+     stay at top level. Group strings `a/b` nest; a leading `+` auto-expands; `name:label` sets the label.
+   - Link icon column (§3.5): create link / break link / broken-link icon by `allow_linking` and link state.
+     Linked rows are tinted orange (225,145,60) and edited with a variable picker.
+   - Help pane (§3.6): a vertical splitter under the rows with a rich-text browser: `<h2>` class or key title,
+     then the help text, for `Element.<class>` / `Attribute.<class>.<key>`.
+4. **Name row.** Coloured entity-name combo + eyedropper ("Pick an entity from the view.") + yellow mark
+   button ("Select and focus view on target entity.\nHold [Alt] to disable view change."). Apply the §4.4
+   styling to the combo text.
+5. **Outputs tab.**
+   - Table columns `[icon] | My Output | Target Entity | Target Input | Parameter | Delay | Only Once`. Col 0 is
+     25 px fixed. Default sort Delay ascending (numeric). Delay `%.2f`. Only Once `No` iff timesToFire == -1.
+     Target cell styled per §4.4. Rows group identical connections across the selected entities.
+   - Edit grid exactly as §4.1: label column ≥150, field ≥250. Descriptions at right in 9 px wrapped text; the
+     output description gets the `.`/`Data:` suffix rule.
+   - Multi-select: fields that differ show `<multiple>` and are disabled; Fire once becomes tri-state.
+   - Commits per field with the undo texts in §4.3. Delay parses with atof. Fire once stores 1 / -1.
+   - Buttons Mark / Add / Copy / Paste / Delete, Insert logic_relay (enabled only for one output on one
+     entity), and a framed `Show hidden` + `as broken` pair. "as broken" is disabled unless Show hidden is on;
+     both are global across tabs and widgets.
+   - Keys Ctrl+N / Ctrl+C / Ctrl+V / Del.
+   - Clipboard: KV3 text `{ connections = [ … ] }` on the system clipboard; beep on a bad paste. New rows:
+     empty strings, delay 0, timesToFire -1, target type 7, focus moves to "My output named".
+   - Combos: intersection of the I/O lists.
+   - Double-click any cell = Mark: select the targets, then show their Inputs tab with these connections
+     selected.
+   - Typed / pulse inputs: hide the parameter line edit and show the parameter-map property editor with the
+     "Show KV3" button between the two separator lines.
+6. **Hidden handling.** A connection whose target matches only hidden entities is omitted unless Show hidden
+   is on (then drawn italic). With "as broken" it also gets the broken icon. Both toggles start off at every
+   launch and are not saved.
+7. **Inputs tab.** The same 7-column table with `Source | Output | My Input`, the Mark button (undo `Mark Input
+   Sources`) and Show hidden only. Read-only. Double-click any cell = Mark: select the sources, then show their
+   Outputs tab.
+   - Target text colours: default (182,182,183); several matches bold orange (191,119,59); the rest per §4.4.
+   - Tile Set Properties / Materials tabs only when exactly one CMapTileSet is selected.
+8. **Markup tab.** A key/value list editor over the node's `markupAttributes` table, with Add / Rename /
+   Remove / Modify undo labels.
+
+## Open
+
+These stay open because the binaries cannot settle them statically.
+
+- **Help text source and trigger.**
+  - Settled: the help ids (`Element.<class>`, `Attribute.<class>.<key>`), the widget and the page HTML.
+  - Open: whether helpsystem.dll falls back to the FGD class or key description when the context's
+    `resource/toolhelp_<ctx>_<lang>.txt` has no entry, which is what the shipped pane shows. Also open: whether
+    hover or only focus switches the entry.
+  - Why: both sit behind the IHelpSystem vtable (`vf 0x78` / `0x80`, `HS:` CHelpSystem `0x180080b70`) and in
+    data files. Settling them needs a full pass over helpsystem.dll's lookup path (not archived), or a run of
+    the tools.
+- **Help pane first-run height.** There is no explicit size: it depends on `CQHelpDisplayWidget::sizeHint`
+  inside helpsystem.dll and on Qt layout at runtime.
+- **Cyan "Transform" header.** The group code takes a colour only from a KV3 group spec. No such spec exists in
+  hammer.dll, propertyeditor.dll or the shipped FGDs, and the row painter uses palette roles only. So the cyan
+  must come from the runtime Qt palette or stylesheet of the group label (Valve tools style), or from a group
+  string built at runtime. Neither shows as a constant; a screenshot-derived colour is the only reference.
+- **Group header label font** (bold in the screenshot). It is drawn by the row's label widget, whose font
+  setup was not located among CQPropRow's paths.
+- **Visibility rule** of the context-row buttons (Tie / Randomize / Untie / Update). This was not on the
+  follow-up list and was not read.
+- **Mode 2 vs 1** in `CQEntityInputOutputCombo`, and the exact entity set for "Via this input" (all name
+  matches vs first). The fill shape was read; the caller arguments were not.

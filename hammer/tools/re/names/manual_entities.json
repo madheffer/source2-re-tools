@@ -2975,6 +2975,606 @@
    "name": "g_bThreadedProceduralJobs",
    "kind": "l",
    "note": "CommandLine()->ParmValue(token 0x3d828e37, 1) != 0, set once in UpdateDirtyProceduralObjects; switch name unknown [D]"
+  },
+  {
+   "addr": "0x18020a960",
+   "name": "CQHammerEntityOutputWidget::BuildUI",
+   "kind": "f",
+   "note": "ENTITY_UI.md: 7-col table (headers 0x181e15370: ' ',My Output,Target Entity,Target Input,Parameter,Delay,Only Once), col0 25px fixed, min section 24; edit QGroupBox grid (My output named/Target entities named/Via this input/With a parameter override of/After a delay in seconds of + Fire once only); buttons Mark/Add/Copy/Paste/Delete bound to SelectTargets/CreateNew/Copy/Paste/Delete, Insert logic_relay -> MakeRelay; Show hidden / as broken checkboxes (globals 0x1824c9483/84); sortItems(5, Ascending) [D]"
+  },
+  {
+   "addr": "0x18020c910",
+   "name": "CQHammerEntityOutputWidget::Cmd_SelectTargets",
+   "kind": "f",
+   "note": "'Mark' button / SelectTargets: no selected rows -> QApplication::beep, else MarkOutputTargets 0x180212560 [D]"
+  },
+  {
+   "addr": "0x18020c9c0",
+   "name": "CQHammerEntityOutputWidget::Cmd_CreateNew",
+   "kind": "f",
+   "note": "'Add' / Ctrl+N: per selected entity undo 'Add New Output', AddConnection of a default EntityIOConnection_t (ioTargetType 7, delay 0, timesToFire -1, strings empty); selects the new rows, focuses the output combo (+0xa8) [D]"
+  },
+  {
+   "addr": "0x18020cd20",
+   "name": "CQHammerEntityOutputWidget::Cmd_Delete",
+   "kind": "f",
+   "note": "'Delete' / Del: undo 'Delete Output' per entity, RemoveConnection 0x180987e40 for each selected handle, rebuild table, re-select a row [D]"
+  },
+  {
+   "addr": "0x18020cfe0",
+   "name": "CQHammerEntityOutputWidget::Cmd_Copy",
+   "kind": "f",
+   "note": "'Copy' / Ctrl+C: selected connections -> KV3 text (encoding 'text', format 'generic') {connections=[...]} via 0x180214a00 -> QClipboard::setText [D]"
+  },
+  {
+   "addr": "0x18020d220",
+   "name": "CQHammerEntityOutputWidget::Cmd_Paste",
+   "kind": "f",
+   "note": "'Paste' / Ctrl+V: QClipboard text -> 0x180214c20 parse (fail -> beep); per selected entity undo 'Add New Output' and AddConnection of every pasted connection; rebuild table [D]"
+  },
+  {
+   "addr": "0x18020f150",
+   "name": "CQHammerEntityOutputWidget::RebuildTable",
+   "kind": "f",
+   "note": "fills rows from records (+0x90/+0x98); hides rows whose target matches >=1 entity and none visible unless Show hidden (0x1824c9483) or the row was selected; hidden rows italic; Delay '%.2f' numeric item (vtable 0x181e14f18), Only Once 'No' iff timesToFire==-1 else 'Yes', col2 coloured by 0x1801bb520 [D]"
+  },
+  {
+   "addr": "0x18020e7c0",
+   "name": "CQHammerEntityOutputWidget::UpdateEditForm",
+   "kind": "f",
+   "note": "fills the edit form from the selected rows; none -> all disabled; differing field -> '<multiple>' and field disabled; Fire once tri-state; Insert logic_relay enabled only for one output name on one entity (tooltips 0x181e146a0 / 0x181e14710) [D]"
+  },
+  {
+   "addr": "0x18020e190",
+   "name": "CQHammerEntityOutputWidget::GetCommonInputDescription",
+   "kind": "f",
+   "note": "input description shared by all selected connections' resolved targets (FindInput 0x180988830 +0x30); '' when they differ [D]"
+  },
+  {
+   "addr": "0x18020dea0",
+   "name": "CQHammerEntityOutputWidget::BuildOutputDescription",
+   "kind": "f",
+   "note": "output description text: FGD description, '.' appended unless it ends with '.', then 'Data: ' + pulse_outparams friendly_name list joined ', ' ('%s%s %s') [D]"
+  },
+  {
+   "addr": "0x180212260",
+   "name": "CQHammerEntityOutputWidget::GetSelectedConnections",
+   "kind": "f",
+   "note": "selected table rows -> connection handle list [I]"
+  },
+  {
+   "addr": "0x180212560",
+   "name": "CQHammerEntityOutputWidget::MarkOutputTargets",
+   "kind": "f",
+   "note": "finds target entities of the selected rows; found -> undo 'Mark Output Targets', select them; none -> QMessageBox::warning 'No entities found' / 'No entities were found with that targetname.' [D]"
+  },
+  {
+   "addr": "0x180214a00",
+   "name": "EntityIOClipboard_SaveKV3Text",
+   "kind": "f",
+   "note": "SaveKV3(text encoding 0x181e15100, generic format 0x181e153e8) of {connections=[EntityIOConnection_t KV3...]} [D]"
+  },
+  {
+   "addr": "0x180214c20",
+   "name": "EntityIOClipboard_LoadKV3Text",
+   "kind": "f",
+   "note": "LoadKV3 generic; reads 'connections' array; returns false on parse error [D]"
+  },
+  {
+   "addr": "0x1802032e0",
+   "name": "CQHammerEntityInputWidget::BuildUI",
+   "kind": "f",
+   "note": "7-col table (headers 0x181e13c20: '',Source,Output,My Input,Parameter,Delay,Only Once), col0 25px fixed; buttons: 'Mark' QPushButton (MarkSelectedConnections, undo 'Mark Input Sources') and 'Show hidden' checkbox only, no edit form [D]"
+  },
+  {
+   "addr": "0x1801bb520",
+   "name": "EntityIO_GetTargetNameStyle",
+   "kind": "f",
+   "note": "target-name colour/font/tooltip: FGD class name rgb(147,112,219) bold; !self not allowed red; special !name green; map-variable name darkCyan; 0 matches red; >1 match bold + 'Multiple matching entities (%i)'; wildcard yellow; some in prefabs cyan; all hidden -> alpha 128 italic [D]"
+  },
+  {
+   "addr": "0x1801bb260",
+   "name": "CQEntityNameCombo::CQEntityNameCombo",
+   "kind": "f",
+   "note": "0x118-byte editable target-name combo; currentIndexChanged/editTextChanged -> UpdateColor, NewValueAccepted -> UpdateEntitiesAndColor [D]"
+  },
+  {
+   "addr": "0x1801ba7c0",
+   "name": "CQEntityClassComboBox::CompareNames",
+   "kind": "f",
+   "note": "sort predicate V_stricmp_fast(a,b) < 0 [D]"
+  },
+  {
+   "addr": "0x1801ba8a0",
+   "name": "CQEntityInputOutputCombo::UpdateColor",
+   "kind": "f",
+   "note": "colours the edit text by exact item match (findText MatchCaseSensitive) and the item's EntityIOPlugSource_t data [D shape, I colours]"
+  },
+  {
+   "addr": "0x1801d8690",
+   "name": "CQHammerObjectPropertyPopup::CQHammerObjectPropertyPopup",
+   "kind": "f",
+   "note": "QFrame 'HammerObjectPropertyDockWidget' with QTabWidget: Properties (CQHammerObjectPropertyWidget 'Object Property Popup'), Outputs, Inputs, CQTileSetPropertyWidget, CQTileSetMaterialsWidget, Markup (CQMapDocObjectMarkupWidget); resize 800x600 [D]"
+  },
+  {
+   "addr": "0x1801da470",
+   "name": "CQHammerObjectPropertyWidget::CQHammerObjectPropertyWidget",
+   "kind": "f",
+   "note": "'Class:' label + CQEntityClassComboBox (mask +0x70 = 0x1f, stylesheet '* { font: 14px; }'); text-beside-icon tool buttons Add Key/Copy Keys/Paste Keys | Outputs/Inputs; Tie/Randomize/Untie/Update buttons; CHammerObjectPropertyDomain + CQPropertyEditor [D]"
+  },
+  {
+   "addr": "0x1801a2de0",
+   "name": "CQAddPropertyDialog::CQAddPropertyDialog",
+   "kind": "f",
+   "note": "'Add New Key' dialog: 'New key name?' line edit, 'Type:' combo String Property(0)/Integer Attribute(2)/Float Attribute(3), &Ok/&Cancel [D]"
+  },
+  {
+   "addr": "0x180140870",
+   "name": "CHammerEditorSession::Cmd_AddNewKey",
+   "kind": "f",
+   "note": "CQAddPropertyDialog exec; accepted + non-empty name -> undo \"Add new key '%s'\", 0x180832150(entity, name, type) on each selected entity [D]"
+  },
+  {
+   "addr": "0x180139e50",
+   "name": "CHammerEditorSession::Cmd_PasteKeys",
+   "kind": "f",
+   "note": "forwards to CMapDoc::PasteKeys 0x18088aad0 [D]"
+  },
+  {
+   "addr": "0x18088aad0",
+   "name": "CMapDoc::PasteKeys",
+   "kind": "f",
+   "note": "first clipboard object must be an entity; undo 'Paste Keys'; 0x180833fb0 copies its keyvalues onto every selected entity [D shape, I copy detail]"
+  },
+  {
+   "addr": "0x180139360",
+   "name": "CHammerEditorSession::Cmd_Copy",
+   "kind": "f",
+   "note": "session Copy (Copy Keys button): copies the selection to Hammer's clipboard; system clipboard gets '(TODO: Hammer clipboard data on the system clipboard.)' [D]"
+  },
+  {
+   "addr": "0x180127700",
+   "name": "CHammerApp::Cmd_ShowOutputsPopup",
+   "kind": "f",
+   "note": "popup (+0x5f0) tab -> Outputs widget (+0x80), show, raise [D]"
+  },
+  {
+   "addr": "0x180127750",
+   "name": "CHammerApp::Cmd_ShowInputsPopup",
+   "kind": "f",
+   "note": "popup (+0x5f0) tab -> Inputs widget (+0x88), show, raise [D]"
+  },
+  {
+   "addr": "0x1801a8470",
+   "name": "CQAttributeEditor_EntityPicker::CQAttributeEditor_EntityPicker",
+   "kind": "f",
+   "note": "HammerEntityPicker row: CQEntityNameCombo + CQEntityPickButton (tooltip 'Pick an entity from the view.') + mark button mark_entities.png (tooltip 'Select and focus view on target entity. Hold [Alt] to disable view change.') [D]"
+  },
+  {
+   "addr": "0x1801bcda0",
+   "name": "CQEntityPickButton::CQEntityPickButton",
+   "kind": "f",
+   "note": "checkable eyedropper QToolButton (eio_eyedropper.png), NoFocus, emits OnObjectPicked(CMapNode*) [I]"
+  },
+  {
+   "addr": "0x181308b80",
+   "name": "ToolsStyle_GetColor",
+   "kind": "f",
+   "note": "colour #idx (0..0x41) from the application style's palette table (style+0x130 when its property is set, else default table 0x182731e80) [D]"
+  },
+  {
+   "addr": "0x180205ea0",
+   "name": "CQHammerEntityIOSharedBase::CQHammerEntityIOSharedBase",
+   "kind": "f",
+   "note": "shared base ctor of the output/input widgets [I]"
+  },
+  {
+   "addr": "0x180141450",
+   "name": "CHammerEditorSession_TieToEntity",
+   "kind": "f",
+   "note": "asks once about the first selected solid (type 5) CMapEntity via the message hook (\"You have selected an existing entity (a '%s'.)...\", type 2), calls CMapDoc_TieToEntity(existing|null), then SetActiveTool(g_SelectionModeToToolId[mode]) [D]"
+  },
+  {
+   "addr": "0x1808889a0",
+   "name": "CMapDoc_TieToEntity",
+   "kind": "f",
+   "note": "undo 'To Entity'; eligible nodes (TieToEntity_GetEligibility); new entity class = DefaultSolidEntityClass when only meshes else 'func_brush'; origin/angles from first node; AddChild each; deletes an emptied old solid parent (RemoveNode 3); selects entity; EventMeshesTiedToEntity_t; 'There are no eligible selected objects.' [D]"
+  },
+  {
+   "addr": "0x180887480",
+   "name": "CMapDoc_MoveToWorld",
+   "kind": "f",
+   "note": "undo 'Untie from entity'; every selected CMapEntity: children re-parented to the entity's parent and added to the selection, entity deleted (RemoveNode 3); ends with SelectNode(null, replace) [D]"
+  },
+  {
+   "addr": "0x18087c940",
+   "name": "TieToEntity_GetEligibility",
+   "kind": "f",
+   "note": "1 = exact CMapMesh; 2 = CMapSmartProp or entity whose class has metadata static_prop; group/deformer/solid entity = OR of children, 0 if any child is 0 [D]"
+  },
+  {
+   "addr": "0x180883b20",
+   "name": "TieToEntity_ExpandGroups",
+   "kind": "f",
+   "note": "meshes-only tie: replaces selected CMapGroup / solid entities in the list by their children (0x180878c20) [D]"
+  },
+  {
+   "addr": "0x180847830",
+   "name": "HammerSettings_GetDefaultSolidEntityClass",
+   "kind": "f",
+   "note": "settings+0x50 (user option SolidEntity) if non-empty, else HammerGameSettings+0x35c (gameinfo/hammerinfo DefaultSolidEntity; CS2 trigger_multiple) [D]"
+  },
+  {
+   "addr": "0x18088efa0",
+   "name": "CMapDoc_RemoveNode",
+   "kind": "f",
+   "note": "(doc, node, flags): deferred into doc+0xb58 batch when open, else bit 1 records undo, detaches (CMapDoc_DetachNode) and deletes the node [D body, I flag names]"
+  },
+  {
+   "addr": "0x1806a6e50",
+   "name": "GDclass_IsStaticProp",
+   "kind": "f",
+   "note": "class metadata (+0xc0) bool 'static_prop' [D]"
+  },
+  {
+   "addr": "0x18089c2b0",
+   "name": "Hammer_ShowMessageBox",
+   "kind": "f",
+   "note": "jumps through g_pfnHammerMessageBox (0x1824ccb50) when set; (text, type) - type 1 OK, 2 Yes/No [D call, I types]"
+  },
+  {
+   "addr": "0x1824ccb50",
+   "name": "g_pfnHammerMessageBox",
+   "kind": "l",
+   "note": "message box callback, set by 0x18089c2c0 [D]"
+  },
+  {
+   "addr": "0x1801dce30",
+   "name": "CQHammerObjectPropertyWidget_SummarizeSelection",
+   "kind": "f",
+   "note": "class-type mask (solid 4, point-like 1/2/0x28), has mesh, has smart prop, all tie-able (mesh/smart prop/static_prop) [D]"
+  },
+  {
+   "addr": "0x1801dca60",
+   "name": "CQHammerObjectPropertyWidget_UpdateClassBar",
+   "kind": "f",
+   "note": "class combo filter from the mask; shows Tie Selected Meshes (no game-data node and a mesh), Tie Static Objects (else, all tie-able), Untie From entity (solid entity selected) [D]"
+  },
+  {
+   "addr": "0x18092c300",
+   "name": "World_MakeUniqueEntityName",
+   "kind": "f",
+   "note": "(world, name, out, bUnique, prefix, usedList): out = prefix+name or 'entity'; while it collides (used list or world name hash +0x1840 / list +0x1828, wildcard compare) strip trailing digits and append N+1 or '1' [D]"
+  },
+  {
+   "addr": "0x18088f660",
+   "name": "CMapDoc_PasteFixupEntityNames",
+   "kind": "f",
+   "note": "Paste Special unique/prefix: collects pasted targetnames, World_MakeUniqueEntityName each, root vf65 RenameReferences(old,new) [D]"
+  },
+  {
+   "addr": "0x180883130",
+   "name": "CMapDoc_FindEntities",
+   "kind": "f",
+   "note": "World_FindNodesByName(world, name, flags 3 = targetname wildcard | classname); replaces selection with matches; false when none [D]"
+  },
+  {
+   "addr": "0x18092b4d0",
+   "name": "World_FindNodesByName",
+   "kind": "f",
+   "note": "recursive; flags 1 targetname (V_CompareNameWithWildcards via 0x180989fa0), 2 classname (0x180833630), 4 0x1808336d0 [D calls, I bit 4]"
+  },
+  {
+   "addr": "0x1808920e0",
+   "name": "CMapDoc_ToggleShowEntityNames",
+   "kind": "f",
+   "note": "flips settings+0x94 ShowEntityNames, InvalidateRender(1) on every entity in doc+0x88 list +0x1828 [D]"
+  },
+  {
+   "addr": "0x1807f7a80",
+   "name": "CSphereHelper_ParseParams",
+   "kind": "f",
+   "note": "KV3 radius/edge_fade/color/unselectedColor(128,128,128)/singleSelect/alwaysRender; positional radiusKey(default radius), r g b, singleSelect, alwaysRender, originKey <key> [D]"
+  },
+  {
+   "addr": "0x18019e240",
+   "name": "CPointHelper_IsVisible",
+   "kind": "f",
+   "note": "entity selected or draw_unselected; hideifzero hides (0,0,0); requires_breakable_model needs a model with break_list [D]"
+  },
+  {
+   "addr": "0x1821dee50",
+   "name": "g_EntityLineDrawModeNames",
+   "kind": "l",
+   "note": "{int, name} x3 (0x20 each): NEVER 0, ALWAYS 1, WHEN_SELECTED 2; FGD class metadata draw_line_to_parent / draw_lines_to_children [D]"
+  },
+  {
+   "addr": "0x180894f90",
+   "name": "CMapEntity::RenameReferences",
+   "kind": "f",
+   "note": "vf65: every keyvalue, connection target/source/parameter matching old (wildcard compare) gets new; recurses into children (CMapNode::BroadcastKeyValue) [D]"
+  },
+  {
+   "addr": "0x1808956e0",
+   "name": "CMapEntity::RenderCallback",
+   "kind": "f",
+   "note": "IToolRenderCallbacks vf2: after CMapGameDataNode's; ortho views pass 5 only: selected -> 24-unit forward line (255,255,0); ShowEntityNames (+0x94) -> text of targetname, a space, classname in vf197 colour, offset (0,12) [D]"
+  },
+  {
+   "addr": "0x180828380",
+   "name": "CMapGameDataNode::RenderCallback",
+   "kind": "f",
+   "note": "IToolRenderCallbacks vf2: draw_line_to_parent (+0x17e0) / draw_lines_to_children (+0x17e4) lines, Selection yellow when selected else node render colour [D]"
+  },
+  {
+   "addr": "0x180836390",
+   "name": "CMapGameDataNode_GetAutoApplyMaterial",
+   "kind": "f",
+   "note": "GD class metadata auto_apply_material, empty when none [D]"
+  },
+  {
+   "addr": "0x180841a50",
+   "name": "CMapGameDataNode_ApplyAutoMaterialToChildren",
+   "kind": "f",
+   "note": "every mesh child -> CMapMesh::SetWholeMeshOverrideMaterial(class auto_apply_material) [D]"
+  },
+  {
+   "addr": "0x1809a20f0",
+   "name": "CMapMesh::ApplyEntityMaterialOverride",
+   "kind": "f",
+   "note": "vf82 from SetParent: parent CMapGameDataNode -> SetWholeMeshOverrideMaterial(auto_apply_material), vf237(2) [D]"
+  },
+  {
+   "addr": "0x180885630",
+   "name": "CMapDoc_GetActiveWorld",
+   "kind": "f",
+   "note": "active prefab world (doc+0x98) else root world doc+0x88 [D]"
+  },
+  {
+   "addr": "0x180896d20",
+   "name": "CMapEntity::CloneFixupPass2",
+   "kind": "f",
+   "note": "vf76: path classes (mode 1): other.K = this.K (or empty if self-referencing), this.K = other.targetname; K = target / NextPath; zip_line_node sets other.connection_1 [D]"
+  },
+  {
+   "addr": "0x1801c1f20",
+   "name": "CQHammerEntityRelayWidget_SetCurrentNameValue",
+   "kind": "f",
+   "note": "undo Rename relay plug '%s' to '%s' [S]"
+  },
+  {
+   "addr": "0x180989a70",
+   "name": "CMapEntityIONode_RemovePlug",
+   "kind": "f",
+   "note": "case-blind name match then remove (0x180989940) [D]"
+  },
+  {
+   "addr": "0x180aab370",
+   "name": "EntityIO_GetOutputStatus",
+   "kind": "f",
+   "note": "(node, flag, ?) -> GetConnections status 0/1/2 used for the Outputs button icon [D call, I values]"
+  },
+  {
+   "addr": "0x180aaadc0",
+   "name": "EntityIO_GetInputStatus",
+   "kind": "f",
+   "note": "input counterpart of EntityIO_GetOutputStatus [I]"
+  },
+  {
+   "addr": "0x180107e90",
+   "name": "CQEntityReportDlgUI::CQEntityReportDlgUI",
+   "kind": "f",
+   "note": "title Entity Report, 12-column QTreeWidget (Class, Name, Key, Value, Output, Target, Input, Param, Anim Event, Event Value, Source File, Map Name; 2-9 hidden), filter groups, resize 1082x1000 [D]"
+  },
+  {
+   "addr": "0x1801f71c0",
+   "name": "CQHammerWorldPropertyWidget_Build",
+   "kind": "f",
+   "note": "Map Properties popup tabs: Properties, Outputs, Inputs, Map Relays (CQHammerEntityRelayWidget), Map Variables [D tabs, I class name]"
+  },
+  {
+   "addr": "0x18227b460",
+   "name": "g_EditableRelayTypeTable",
+   "kind": "l",
+   "note": "{int value, enum name, caption, tooltip} x4 (0x20): 3 Omni (LEGACY), 4 Inbound, 5 Outbound, 6 Local [D]"
+  },
+  {
+   "addr": "0x18020e4d0",
+   "name": "CQHammerEntityOutputWidget::UpdateParameterWidgets",
+   "kind": "f",
+   "note": "CQPulseParameterMapWidget::Rebuild true -> hide param label/edit/eyedropper, show pulse widget + separators (+0x108/+0x110), tab order input->pulse->delay; else the reverse and fill the line edit [D]"
+  },
+  {
+   "addr": "0x180213a10",
+   "name": "CQPulseParameterMapWidget::Rebuild",
+   "kind": "f",
+   "note": "builds CEditableIOParameterTable (0x180ad0610) from the target input's typed parameters; returns true when non-empty [D shape, I semantics]"
+  },
+  {
+   "addr": "0x18007ae80",
+   "name": "CQHammerEntityOutputWidget::qt_static_metacall",
+   "kind": "f",
+   "note": "15 methods: 0 RequestPageChangeToInput, 1 UpdateConnectionList, 2 OnTableCellDoubleClicked (= Mark: beep or MarkOutputTargets), 3 OnTableSelectionChanged, 4-9 setters, 10/11 pick-by-entity, 12/13 dirty flags, 14 OnShowHiddenClicked (writes 0x1824c9483/84) [D]"
+  },
+  {
+   "addr": "0x18007a9d0",
+   "name": "CQHammerEntityInputWidget::qt_static_metacall",
+   "kind": "f",
+   "note": "4 methods: 0 RequestPageChangeToOutput, 1 OnTableCellDoubleClicked and 3 MarkSelectedConnections -> 0x1802037b0, 2 OnShowHiddenClicked (writes 0x1824c9483 only) [D]"
+  },
+  {
+   "addr": "0x1802037b0",
+   "name": "CQHammerEntityInputWidget::MarkInputSources",
+   "kind": "f",
+   "note": "selects the source entities of the selected rows (undo 'Mark Input Sources'), emits RequestPageChangeToOutput [D]"
+  },
+  {
+   "addr": "0x1802102d0",
+   "name": "CQHammerEntityOutputWidget::SetCurrentOutputName",
+   "kind": "f",
+   "note": "undo 'Set Output Name: %s' [D]"
+  },
+  {
+   "addr": "0x1802105c0",
+   "name": "CQHammerEntityOutputWidget::SetCurrentTargetName",
+   "kind": "f",
+   "note": "undo 'Set Target Name: %s' [D]"
+  },
+  {
+   "addr": "0x1802108c0",
+   "name": "CQHammerEntityOutputWidget::SetCurrentInputName",
+   "kind": "f",
+   "note": "undo 'Set Input Name: %s' [D]"
+  },
+  {
+   "addr": "0x180210bb0",
+   "name": "CQHammerEntityOutputWidget::SetCurrentParameterValue",
+   "kind": "f",
+   "note": "undo 'Set IO Parameter: %s' when dirty (+0x159) [D]"
+  },
+  {
+   "addr": "0x180210ea0",
+   "name": "CQHammerEntityOutputWidget::SetCurrentDelayValue",
+   "kind": "f",
+   "note": "V_atofloat32(text) when dirty (+0x15a) and not filling (+0x158); undo 'Set IO Delay: %.2f' [D]"
+  },
+  {
+   "addr": "0x1802111a0",
+   "name": "CQHammerEntityOutputWidget::SetFireOnceFromUI",
+   "kind": "f",
+   "note": "timesToFire = isChecked*2-1 (1 / -1); undo 'Set Times To Fire: %d' [D]"
+  },
+  {
+   "addr": "0x180211440",
+   "name": "CQHammerEntityOutputWidget::SetTargetnameByEntity",
+   "kind": "f",
+   "note": "eyedropper pick; undo 'Pick IO Target: %s' [D string]"
+  },
+  {
+   "addr": "0x180211730",
+   "name": "CQHammerEntityOutputWidget::SetParameterNameByEntity",
+   "kind": "f",
+   "note": "eyedropper pick; undo 'Pick IO Parameter: %s' [D string]"
+  },
+  {
+   "addr": "0x1801d91a0",
+   "name": "CQHammerObjectPropertyPopup::UpdateTabs",
+   "kind": "f",
+   "note": "adds 'Tile Set Properties' / 'Tile Set Materials' tabs only for exactly one selected CMapTileSet (0x1821e14a8), else removes them [D]"
+  },
+  {
+   "addr": "0x1801d9340",
+   "name": "CQHammerObjectPropertyPopup::UpdateTitle",
+   "kind": "f",
+   "note": "'Object Properties: %1' (node vf 0x5d8 description, '<NULL>') / 'Object Properties: Multiple Objects' [D]"
+  },
+  {
+   "addr": "0x180158be6",
+   "name": "CHammerObjectPropertyDomain::ExecuteAttributeCommand",
+   "kind": "f",
+   "note": "map_variable_link_create/break, show_map_variables, map_variable_select_node, remove_key, remove_attr, reset_attr with their undo texts [D]"
+  },
+  {
+   "addr": "0x180833fb0",
+   "name": "CMapGameDataNode_CopyKeysFrom",
+   "kind": "f",
+   "note": "Paste Keys copier: SetClass (vf 0x860) if classnames differ, copy ELEM_NAME__ENT_ATTR_TYPES, copy every attribute, remove dst attrs missing in src (0x18083d3c0), copy +0x588 KV3; no skip list [D]"
+  },
+  {
+   "addr": "0x181308c40",
+   "name": "ToolsStyle_InitColors",
+   "kind": "f",
+   "note": "fills the 3x66 QColor style table; set 0 #6 = (182,182,183), #47 = (191,119,59) [D]"
+  },
+  {
+   "addr": "0x180069750",
+   "name": "ToolsStyle_StaticInitColorTable",
+   "kind": "f",
+   "note": "static init: default-constructs 0xc6 QColors at 0x182731e80, then ToolsStyle_InitColors [D]"
+  },
+  {
+   "addr": "0x18010ea80",
+   "name": "EntityReport_Refresh",
+   "kind": "f",
+   "note": "collect session nodes with paths, build 8 CFilterStrings (key op = exact?1:0, value op = combo index), EntityReport_MatchNode per node, fill list [D]"
+  },
+  {
+   "addr": "0x18010cfc0",
+   "name": "EntityReport_MatchNode",
+   "kind": "f",
+   "note": "include hidden/nested, object type (0 all,1 entity,2 point,3 solid type 5,4 class V_stristr), key/value over keyvalues then ToolAttrs, I/O over outputs, anim events, asset; fills the row [D]"
+  },
+  {
+   "addr": "0x18010c190",
+   "name": "EntityReport_FillList",
+   "kind": "f",
+   "note": "clear, insertTopLevelItems, sorting on; shows columns 2-3 / 4-7 / 8-9 only while their filters are non-empty [D]"
+  },
+  {
+   "addr": "0x18010b590",
+   "name": "EntityReport_UpdateSummary",
+   "kind": "f",
+   "note": "summary text built from the strings visible, objects of class, where key, with output, where target is, using input, with param, referencing asset [D]"
+  },
+  {
+   "addr": "0x18010cbf0",
+   "name": "EntityReport_MatchAnimEvent",
+   "kind": "f",
+   "note": "model helper's model animation events: type and 'name' value against the two filters [D calls, I detail]"
+  },
+  {
+   "addr": "0x18010f130",
+   "name": "CQEntityReportDlgUI_SelectAndGotoEntity",
+   "kind": "f",
+   "note": "wait cursor, enter prefab context if needed, select node, frame views (0x180147140) [D calls, I prefab step]"
+  },
+  {
+   "addr": "0x180107820",
+   "name": "GDclass_IsPointLikeType",
+   "kind": "f",
+   "note": "class type 4..14 jump table -> true for the point-like types; used by the Entity Report point-entity filter [D]"
+  },
+  {
+   "addr": "0x1800742e0",
+   "name": "CQEntityReportDlgUI_qt_static_metacall",
+   "kind": "f",
+   "note": "18 slots; text setters restart the hammer_entity_report_refresh timer, other setters refresh at once; selection -> undo Modify Selection + ApplyToActiveSet replace [D]"
+  },
+  {
+   "addr": "0x18004a3e0",
+   "name": "StaticInit_hammer_entity_report_refresh",
+   "kind": "f",
+   "note": "ConVar hammer_entity_report_refresh, default 300 (ms debounce) [D]"
+  },
+  {
+   "addr": "0x1801f7b30",
+   "name": "CQHammerWorldPropertyPopup_UpdateTitle",
+   "kind": "f",
+   "note": "'Map Properties' or 'Prefab Properties: <file>' while a prefab world is active [D]"
+  },
+  {
+   "addr": "0x1801f6e00",
+   "name": "CQHammerWorldPropertyPopup::CQHammerWorldPropertyPopup",
+   "kind": "f",
+   "note": "app UI +0x5f8; bind context HammerObjectPropertyPopup (HidePropertyWindow) [D]"
+  },
+  {
+   "addr": "0x180224f40",
+   "name": "CQMapVariablesWidget_BuildUI",
+   "kind": "f",
+   "note": "splitter: 5-col table (#, Name, Type, Value, Override), Variable Properties / Choice Group panel, reference list; buttons Add Variable, Add Choice Group, Delete, Move Up, Move Down [D]"
+  },
+  {
+   "addr": "0x180222750",
+   "name": "CQMapVariablesWidget_BuildReferenceList",
+   "kind": "f",
+   "note": "HammerMapVariableReferenceList + header, itemDoubleClicked -> OnListItemDoubleClicked [D]"
+  },
+  {
+   "addr": "0x181def4f0",
+   "name": "g_EntityReportAnimEventValueKeys",
+   "kind": "l",
+   "note": "0x20-byte records: name, attachment, overridesound, chainname, morph_name [D]"
   }
  ]
 }
