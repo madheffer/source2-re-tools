@@ -162,3 +162,14 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   re-constrained, so only the dragged axis or plane snaps, absolutely; CObjectSelectionSet begin / per-tick / end
   (vf57 / vf58 / vf62), which touch the selected nodes only: `docs/re/SELECTION.md` §8. The browser's per-tick cost
   rules that follow from it: `docs/PERFORMANCE.md`. Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **Editing and View toolbars (2026-12-01).** Every button's handler, settings field, loader default, saved key and
+  status prompt (CHammerSettings loader 0x180848e30 / saver 0x18084c2a0), and what reads each setting: gizmo
+  transform space (world = work plane axes, local = object matrix; TAB tap), transform pins, the work plane (tool,
+  reset, lock), texture locks (the mask is built but bits 1/2/4 are never read), UV set, select backfacing, the
+  per-node view filter (vf107 mask bits: editor-only, helpers, vis preview), per-material face hiding (tools
+  materials, vis contributors; attribute hashes resolved), the COverlayRenderable selection / instance tints
+  (correcting ENTITIES.md and BUILD_RENDER.md), mesh subdivision, cordons (CCordonMgr, IsNodeInsideCordons, New
+  Cordon's box, drawing), view distance (BackPlane table, far plane), tonemap scale, force lights on, grass,
+  particles restart, model animation, LPV grid, light overlap colours, collision draw, overlay shapes and the nav
+  flags: `docs/re/TOOLBAR.md` (port status and gaps in §4-5, the five passes as appendices A-E). Ghidra (ReVa
+  :8081) on hammer.dll 20261112.

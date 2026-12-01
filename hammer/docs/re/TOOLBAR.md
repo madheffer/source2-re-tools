@@ -1,0 +1,1743 @@
+# Editing and View toolbars
+
+The two top bars after the Select bar: `CQHammerGlobalModeBar` ("Editing:", built at 0x1801c4720 in
+20261124) and `CQHammerGlobalViewBar` ("View:", 0x1801c7560). Their button tables are in
+`docs/data/ui_layout.json` (`toolbars[1]`, `toolbars[2]`); this file covers what each button **does**.
+Addresses are build **20261112** (the Ghidra project) unless marked otherwise.
+
+Tags: [D] decompiled, [I] inferred, [S] from strings/tables.
+
+## 1. How a toggle works [D]
+
+Almost every button is a bindable command whose handler:
+
+1. reads one `CHammerSettings` field of `g_HammerSettings` (0x1824c9470) with its getter;
+2. writes the flipped value with its setter (which also raises the field's change event);
+3. for some, calls 0x181481320(g_pHammerApp) (refreshes the bars' checked states) and/or
+   0x180140590 on every open session (re-evaluates what the session shows);
+4. for some, posts a **status-bar prompt** with 0x18089c2e0(text, 0). That function packs
+   `{CUtlString text, int}` and broadcasts `EventStatusBarPrompt_t` (dispatch 0x18089bf70); the
+   status bar (`CQHammerStatusBar`, ctor 0x1801f30d0) listens and shows it in its prompt field.
+
+The browser keeps these fields in the store's `toggles` (keyed by command) with the table in
+`web/src/config/hammer-settings.ts`; `flipSetting` (features/toolbar/toolbar-commands.ts) does steps
+2 and 4.
+
+## 2. Handler table [D]
+
+| button | command | handler | state | prompt (on / off) |
+|---|---|---|---|---|
+| Use world / local space axes for gizmo | HammerApp/ToggleTransformSpace | 0x180123600 | int +0x38 (get 0x1802c3810, set 0x18084b790): `set(get != 1)` | — |
+| Pick workplane from objects and surfaces | HammerEditorSession/ToolWorkPlane | 0x180137fb0 (shared Tool* handler: `SetActiveTool(id, curMode, 0, 1)`) | active tool | — |
+| Reset the workplane | HammerEditorSession/ResetWorkPlaneAndCamera | 0x180141f70 | `0x1801635d0(doc, doc+0xe5c, 0,0,0)`; with camera: 0x18014c6a0(session) | — |
+| Lock the workplane | HammerEditorSession/LockWorkplane | 0x180141fc0 (Ghidra mislabels it) | bool +0x48, key `LockWorkplane` (saved, default 0) | — |
+| Enable Transform Pins | HammerApp/ToggleTransformPins | 0x180127900 | bool +0x49 (0x180847b60 / 0x18084c160), then 0x180140590 per session | — |
+| Texture lock | HammerApp/ToggleTextureLock | 0x180123f10 | +0x35 (0x180848050 / 0x18084b930) | Texture locking on / off |
+| Texture lock scale | HammerApp/ToggleTextureLockScale | 0x180123f70 | +0x34 (0x180848080 / 0x18084baf0) | Scale texture locking on / off |
+| Texture lock component manipulations | HammerApp/ToggleTextureLockComponent | 0x180123fd0 | +0x36 (0x180848020 / 0x18084b3c0) | Component texture locking on / off |
+| Enable lasso select through | HammerApp/ToggleSelectThrough | 0x180124030 | +0x3c (0x1808478e0 / 0x18084b8b0) | Select through enabled / disabled |
+| Enable lasso select partial intersection | HammerApp/ToggleSelectIntersecting | 0x180124090 | +0x3d (0x1808478d0 / 0x18084b870) | Select intersecting enabled / disabled |
+| Enable backface selection | HammerApp/ToggleSelectBackfacing | 0x1801240f0 | +0x3e (0x1808479d0 / 0x18084bb40), then refreshes each session's view | Select backfacing enabled / disabled |
+| Run map | HammerApp/BuildMap | 0x180124b50 | `CQBuildMapDialog::ShowSingleton(mainWindow)` when a session is active | — |
+| Show helpers | HammerApp/ToggleShowHelpers | 0x180123640 | +0x37 (0x180847a60 / 0x18084bda0), then per session refresh | — |
+| Show editor only objects | HammerApp/ToggleShowGameObjectsOnly | 0x1801244f0 | +0x2d (0x180847a30 / 0x18084bc80), then 0x180140590 per session | — |
+| Show tools materials | HammerApp/ToggleToolsMaterials | 0x1801245d0 | +0x30 (0x1802a3010 / 0x18084c0b0), then 0x180140590 | — |
+| Force all lights on | HammerApp/ToggleForceLightsOn | 0x180123780 | +0x40 (0x180847890 / 0x18084b750) | Enabled / Disabled forcing all lights on |
+| Vis preview | HammerApp/ToggleShowVisContributorsOnly | 0x180124560 | +0x2e (0x180847b10 / 0x18084bf70), then 0x180140590 | — |
+| Show collision models | HammerEditorSession/ToggleCollisionModels | 0x18013ff10 | doc: 0x1808920b0(doc+0x10) | — |
+| Toggle selection overlay | HammerApp/ToggleSelectionOverlay | 0x180124350 | +0xe8 (0x180847b00 / 0x18084c070) | Enable / Disable selection overlay |
+| Gray out objects outside instance | HammerApp/ToggleInstanceOverlay | 0x180124430 | +0xe9 (0x180847a70 / 0x18084bde0) | Enable / Disable gray out of objects outside active instance |
+| Toggle mesh subdivision | HammerApp/ToggleMeshSubdivision | 0x1801241d0 | +0x33 (0x180847aa0 / 0x18084be70) | Showing / Hiding mesh subdivision |
+| Toggle model animation | HammerApp/ToggleModelAnimation | 0x180123720 | global byte 0x18273899c (not a setting); off: 0x181438ae0, 0x18142e3e0(0,0); broadcasts the new value | — |
+| Restart particles | HammerEditorSession/RestartParticleEffects | 0x1801400d0 | | — |
+| Toggle particles | HammerApp/ToggleShowParticles | 0x180124640 | +0x42 (0x180847af0 / 0x18084c030); on: 0x180140590 + RestartParticleEffects per session; off: 0x180140590 | Show / Hide Particles |
+| Toggle grass / detail props | HammerApp/ToggleShowGrass | 0x180123820 | +0x41 (0x180847a00 / 0x18084bcc0) | Show / Hide Grass |
+| Toggle LPV sample grid | HammerApp/ToggleShowLPVSampleGrid | 0x180123870 | +0x43 (0x180847a80 / 0x18084be20), then refreshes the active session's view | Show / Hide LPV Sample Grid |
+| Toggle Light Overlap | HammerEditorSession/ToggleShowLightOverlap | 0x18013ff30 | doc: 0x180892170(doc+0x10) | — |
+| Toggle Overlay Shapes | HammerEditorSession/ToggleOverlayShapes | 0x18014bf10 | +0x46 (0x180847ad0 / 0x18084bfb0) | — |
+| Toggle Nav Always Visible | HammerEditorSession/ToggleNavAlwaysVisible | 0x18014beb0 | 0x180891300(doc, !doc[+0xa5b]) | — |
+| Toggle Nav Markup | HammerEditorSession/ToggleNavMarkupVisibility | 0x18014bee0 | 0x180891360(doc, !doc[+0xa5c]) | — |
+| Toggle Cordoning | HammerEditorSession/ToggleCordoning | 0x18014bf70 | cordon manager doc+0x6e0: toggle 0x180a6e530; on with 0 cordons → QMessageBox::warning "No Cordons" | — |
+| Set Cordons Visible | HammerEditorSession/ToggleCordonsVisible | 0x18014c020 | cordon manager: 0x180a6e2d0 / 0x180a6e310 (root `m_bCordonsVisible`) | — |
+| Create New Cordon | HammerEditorSession/NewCordon | 0x18014c060 | name prompt ("Name:", title "New Cordon", default "cordon"), then creates | — |
+| Cycle View Distance | HammerApp/CycleViewDistance | 0x180123910 | int +0xa4 (0x180847620 / 0x18084b290): next entry of the table 0x1803cdfc0 above the current value, else the first | — |
+
+The transform-space toggle's prompt comes from the setter's event, not from the handler. The session
+listener 0x180148060 on `EventGizmoTransformSpaceChange_t` posts "Using selection's local space for gizmo
+axes." (value 1) or "Using mapdoc world space for gizmo axes." (value 0). TAB (`ToolPivotPicker`) also
+toggles the space when tapped (release handler 0x180138490); held, it is the pivot picker.
+
+## 3. Settings: defaults and persistence [D]
+
+The `CHammerSettings` loader is 0x180848e30 and the saver 0x18084c2a0. Other docs cite 0x180848e20,
+the 20261124 address. "Saved" means the saver writes the key; the loader resets every unsaved setting on
+each start.
+
+| setting | offset | key (section) | default | saved |
+|---|---|---|---|---|
+| transform space | +0x38 int | — | 0 (world) | no |
+| LockWorkplane | +0x48 | LockWorkplane (General) | 0 | yes |
+| transform pins | +0x49 | — | 1 | no |
+| texture lock | +0x35 | Locking Textures | 1 | yes |
+| scale texture lock | +0x34 | Scale Locking Textures | 0 | yes |
+| component texture lock | +0x36 | Component Locking Textures | 0 | yes |
+| UV set | +0x74 int | — | 3 (All) | no |
+| lasso select through | +0x3c | Lasso select through | 0 | yes |
+| lasso select intersecting | +0x3d | Lasso select intersecting | 0 | yes |
+| select backfacing | +0x3e | Select Backfacing | 0 | yes |
+| show helpers | +0x37 | Show Helpers | 1 | yes |
+| show game objects only | +0x2d | Show Game Objects Only | 0 | yes |
+| vis contributors only | +0x2e | — | 0 | no |
+| tools materials | +0x30 | — | 1 | no |
+| show collision models | +0x31 | Show Collision Models | 0 | the saver always writes 0 |
+| mesh subdivision | +0x33 | — | 1 | no |
+| force lights on | +0x40 | — | 0 | no |
+| show grass | +0x41 | ShowGrass | 1 | yes |
+| show particles | +0x42 | — | 1 | no |
+| LPV sample grid | +0x43 | — | 0 | no |
+| light overlap | +0x44 | — | 0 | no |
+| overlay shapes | +0x46 | — | 0 | no |
+| BackPlane (view distance) | +0xa4 int | BackPlane (3D Views) | 25000 | yes |
+| NearPlane | +0xa8 float | NearPlane (3D Views) | 10 | yes |
+| DrawSelectionOverlay | +0xe8 | DrawSelectionOverlay (3D Views) | 1 | yes |
+| DrawInstanceOverlay | +0xe9 | DrawInstanceOverlay (3D Views) | 1 | yes |
+| model animation | global 0x18273899c | — | — | no |
+| cordoning / cordons visible | root `m_bIsCordoning` +0x120 / `m_bCordonsVisible` +0x130 | stored in the .vmap | 0 / 0 | with the map |
+| nav always visible / nav markup | doc +0xa5b / +0xa5c | — | — | — |
+
+The toolbar's "Show editor only objects" button is checked while **ShowGameObjectsOnly is off**.
+
+## 4. Port status (browser)
+
+**Code:**
+- `web/src/config/hammer-settings.ts`: the settings table.
+- `features/toolbar/toolbar-commands.ts`: flips the setting, posts the prompt, and keeps the saved keys
+  in local storage (`utils/saved-settings.ts`).
+- `features/toolbar/toolbar-buttons.ts`: the buttons' checked states.
+
+**Tests:** `cordon.test.ts`, `cordon-visibility.test.ts`, `gizmo-snap.test.ts`.
+
+**Checked in headless Edge** over the DevTools protocol: New Cordon, cordoning hiding what lies outside,
+and the cordon outline. **Checked in the app pane** (no WebGL there): the button states, prompts,
+dialogs, the UV Set menu, and the view-distance icon cycling.
+
+| button | browser | where |
+|---|---|---|
+| World / local gizmo axes | **ported**: the int setting, both buttons' checked states, the prompts from the event, and TAB tap. Local axes are the entity's angles. Meshes are stored with their rotation folded in, so their local frame is identity. Local snapping runs in the gizmo frame. | `viewport/commands/transform-space-commands.ts`, `gizmo-frame.ts`, `gizmo-snap.ts`, `Gizmo.tsx` |
+| Pick workplane | the tool is selected, but **the work plane tool itself is not ported** | gap |
+| Reset the workplane | the plane part is a no-op (only the default plane exists); **the camera re-orient is not ported** | gap |
+| Lock the workplane | state and saved key; its only effect (entering an instance) needs instances | gap |
+| Transform pins | state only; **pins are not modelled** (no `transformPin` data) | gap |
+| Texture lock ×3 | **ported** as state, prompts and saved keys. Hammer builds the lock mask, but **nothing reads bits 1/2/4** (Appendix E). Translate and rotate keep the texture on the mesh, scale bakes positions only, and component moves keep UVs. The browser already behaves this way. | — |
+| UV Set | **ported**: state, the "UV Set: …" label, menu checks and CycleEditUVSet. The browser models only texture channel 0, so UV2 has nothing to edit. | gap (UV2 channel) |
+| Lasso through / intersecting | already ported (SELECTION.md §7); prompts added | — |
+| Backface selection | **ported**: object clicks and face picks hit both sides. Box and lasso apply cullBack: a vertex, edge or face needs a face toward the camera. | `viewport/pick-sides.ts`, `ViewController.tsx` |
+| Run map | opens nothing yet (compiling is server-side and not wired up) | gap |
+| Show helpers | state only; vf129 nodes are not modelled, and entity helpers (the CBaseHelper vf43 classes) are not drawn as separate helpers | gap |
+| Show editor only objects | **ported**: unselected `editorOnly` nodes and always-editor-only classes (CImagePlaneNode, `CMap*Locator`) are hidden, and a hidden parent hides its children. Tools materials are hidden too. | `viewport/view-filter.ts`, `material-filter.ts` |
+| Show tools materials | **ported**: material slots with `tools.toolsmaterial` are hidden on unselected meshes, with the attributes read from the asset index. Blocklight materials keep drawing (bit 4, not traced). | `viewport/material-filter.ts`, `MeshNode.tsx` |
+| Force all lights on | state and prompt; **map lights are not rendered** in the map views | gap |
+| Vis preview | **ported**. The node filter keeps prop_static with visoccluder, FGD classes tagged VisPreview and meshes without visexclude, and drops locators. The face filter hides alphatest, translucent, detail, and nodraw materials that are not acceptvis, visblocker or sky. `bShaderBlended` is not in the asset index. | `view-filter.ts`, `material-filter.ts` |
+| Show collision models | state only; **collision drawing is not ported** | gap |
+| Selection overlay | **ported**: the selected objects' depth-tested coverage is tinted (255,183,45) at 46/255, using the outline's stencil. In face mode, selected faces are filled only when the overlay is on; their yellow edges are always drawn. | `models/selection-outline.ts`, `MeshNode.tsx` |
+| Gray out outside instance | state and prompt; **instances cannot be opened** in the browser | gap |
+| Mesh subdivision | state and prompt; **subdivision meshes are not modelled** | gap |
+| Model animation | state only; **models are drawn in their bind pose**, with no sequence playback | gap |
+| Restart particles / Toggle particles | state and prompt; **the map views draw no particle effects** | gap |
+| Grass / detail props | state, prompt and saved key; **no detail props or terrain grass** | gap |
+| LPV sample grid | state and prompt; the renderable is client-side | gap |
+| Light overlap | state only; needs the baked shadow assignment and light rendering | gap |
+| Overlay shapes | state only (default off); static overlays are not drawn | gap |
+| Nav always visible / markup | state only; nav meshes are not drawn and the flags' readers are not settled | gap |
+| Toggle Cordoning / Set Cordons Visible / New Cordon | **ported**, see the details below the table | `features/cordons/` |
+| Cycle View Distance | **ported**: the BackPlane table, saved; the 3D far plane (and NearPlane 10); the button icon per row, or view_distance_other | `viewport/commands/view-distance-commands.ts`, `Toolbar.tsx` |
+| Tonemap Scale | label "Tonemap Scale: AUTO" (TonemapMode 1); **the popup and the map views' tonemap are not ported** | gap |
+
+**Cordons in the browser:**
+- The root flags are saved in the .vmap; turning cordoning on with no cordons shows the "No Cordons" warning.
+- CMapCordon nodes load and save, with origin = box centre and scales = box size.
+- Cordoning hides leaves that lie outside every visible cordon, in the views and in box selection.
+- The outline is red, yellow when selected, width 3.
+- New Cordon takes its box from the first 2D view (half-size 128/min(zoom,128), kept inside ±4096),
+  records the undo "Create Cordon '<name>'", makes cordons visible and selects the new cordon.
+
+## 5. Gaps and open RE items
+
+**Port gaps.** These need systems the browser does not have yet:
+- work plane: the work plane tool and the camera re-orient;
+- objects: transform pins, helpers as separate drawables, instance editing (gray-out, workplane lock),
+  subdivision;
+- rendering: map lights (force lights on, light overlap), collision drawing, model animation, particles
+  in the map views, detail props and grass, the LPV grid, static overlays, nav meshes, the tonemap popup;
+- texturing: the UV2 channel;
+- the Build Map dialog;
+- cordons: the helper model and its width-8 pass, and cordon rotation in the overlap test;
+- selection: the prefab-selection and hover overlay layers, and the ToolPivotPicker hold (the pivot
+  picker tool);
+- view distance: ViewDistanceNext/Prev need MouseWheelControlsFarPlane (no UI), and ShowEntityFarZ (fog
+  farz as the far plane) is not ported.
+
+**RE not settled.** Each appendix has its own list. In short:
+- the component-mode gizmo frames;
+- the default work plane's value (identity assumed);
+- which helper classes override vf45/vf46;
+- what the mesh builder does with slot bit 4;
+- who writes world+0x2e15;
+- who reads the nav flags;
+- which sequence model animation plays;
+- what the LPV grid looks like;
+- the light-overlap volume shapes;
+- who listens to ForceLightsOn;
+- who uses the CollisionWireframe colours;
+- how exact the cordon overlap test is (0x180c38f30);
+- the tonemap popup's slots;
+- whether build 20261124 wires the texture-lock bits.
+
+**Corrections to other docs:**
+- ENTITIES.md and BUILD_RENDER.md say selected objects get no tint. COverlayRenderable (Appendix B §5)
+  draws a full-screen tint into SelectionOverlayLayer, so they do.
+- ADDRESSES.md names 0x18080c900 `CMapNode::GetParent`; in 20261112 it returns node+0x370 (the
+  visibility state).
+
+
+## Appendix A: Gizmo transform space, transform pins, workplane (hammer.dll build 20261112)
+
+Tags: **[D]** read in a decompile, **[I]** inferred. All addresses are 20261112 (Ghidra "/hammer.dll").
+`S` = `g_HammerSettings` (0x1824c9470). `doc` = `CMapDoc` (session+0x138). Decompile dumps used for this
+note: `scratchpad/re/gw/*.c`.
+
+---------------------------------------------------------------------------------------------------
+
+### 1. Transform space (world / local gizmo axes)
+
+#### 1.1 Storage, values, default, persistence
+
+| item | value | tag |
+|---|---|---|
+| field | `S+0x38`, int. Getter 0x1802c3810 (generic `return this+0x38`, shared with other classes), setter 0x18084b790 | D |
+| values | **0 = world**, **1 = local** (selection's local space). Every reader tests `== 1` for local | D |
+| default | 0 (world). Loader 0x180848e30 writes `param_1[0xe] = 0` (int index 0xe = +0x38) unconditionally on every load | D |
+| saved key | **none**. Neither the loader nor the saver 0x18084c2a0 reads/writes +0x38; it resets to world every launch | D |
+| change event | setter fires `EventGizmoTransformSpaceChange_t {int newValue}` (0x1808438d0) only when the value changes | D |
+
+Setter 0x18084b790 [D]:
+```
+void SetTransformSpace(S, int v) { if (v != S->space) { S->space = v; fire EventGizmoTransformSpaceChange_t(v); } }
+```
+
+#### 1.2 Commands that change it
+
+- `HammerApp/ToggleTransformSpace` 0x180123600 [D]: `S.SetTransformSpace(S.GetTransformSpace() != 1); FUN_181481320(g_pHammerApp)`.
+  So 0→1, 1→0, any other value →1. `FUN_181481320` = `g_pHammerApp+0x198 = 1` (a "refresh bars" dirty flag) [D body, I purpose].
+  This command has **no key** in hammer_key_bindings.txt; it is the two toolbar buttons only.
+- `HammerEditorSession/ToolPivotPicker` (key **TAB**) [D]:
+  - press 0x180138400: `session+0x188 = 0`;
+  - hold callback (slot 0x140) 0x180138410: temporary tool: remember current tool/mode, `SetActiveTool(24 = CToolPivotPicker, mode, 0, 0)`, `session+0x188 = 1`;
+  - release 0x180138490: if `session+0x188` (was held → pivot picker active) restore the remembered tool;
+    **else (a tap) do exactly ToggleTransformSpace** (`set(get != 1)` + `FUN_181481320`). Then `+0x188 = 0`.
+  So **tapping TAB toggles world/local**, holding TAB is the pivot picker.
+
+#### 1.3 Status bar message [D]
+
+The session registers (0x18012d0e0) `FUN_180148060` on `EventGizmoTransformSpaceChange_t`:
+```
+FUN_1808a0260(doc ? doc+0x130 : 0);           // view/scene refresh [I]
+FUN_18089c2e0(v == 1 ? "Using selection's local space for gizmo axes."
+                     : "Using mapdoc world space for gizmo axes.", 0);
+```
+Fires for every actual change (toolbar button or TAB tap).
+
+#### 1.4 Toolbar buttons [D]
+
+Editing-bar table at 0x18227eb00 (0x30-byte rows: id, active icon, icon, label, cmd hash +0x20, target +0x24
+(0 app, 1 session), checkable +0x28):
+
+| id | label | cmd hash | target | checkable |
+|---|---|---|---|---|
+| 0 | Use world space axes for gizmo | 0xa9fceeb0 (ToggleTransformSpace) | app | 1 |
+| 1 | Use selection's local space axes for gizmo | 0xa9fceeb0 (same) | app | 1 |
+| 2 | Pick workplane from objects and surfaces | 0xc2cca3a0 (ToolWorkPlane) | session | 1 |
+| 3 | Reset the workplane | 0xd29fabc4 (ResetWorkPlaneAndCamera per TOOLBAR.md) | session | 0 |
+| 4 | Lock the workplane | 0x4ccae4b3 (LockWorkPlane; same hash as the settings key "LockWorkplane") | session | 1 |
+| 5 | Enable Transform Pins | 0x4f2fda76 (ToggleTransformPins) | app | 1 |
+
+Icons: `hammer/coordinate_frame_world[_activated].png`, `coordinate_frame_local…`, `workplane_tool_icon…`,
+`workplane_reset_icon…`, `workplane_lock_icon…`, `toggle_transform_pin…`.
+
+Checked state, refresh 0x1801c4ea0 (all) and 0x1801c5390 (space only):
+```
+btn[0].checked = (S.space == 0);   btn[1].checked = (S.space == 1);
+btn[4].checked = S.lockWorkplane (+0x48);   btn[5].checked = S.transformPins (+0x49);
+```
+Ids 0/1 are in an exclusive QActionGroup (0x1801c57a0, per SELECTION.md). Clicking either one runs the
+toggle, so clicking the already-checked button still flips the space [I from both binding the same toggle;
+the exclusive group would then re-check by the refresh].
+
+#### 1.5 How the gizmo frame is built (readers of +0x38)
+
+**Gizmo setup call** (every tool): `gizmo = tool->vf 0x1d0()`; `CGizmo::vf9` 0x1806b6ea0
+`(type, entityKind, space, refPoint, pivot, boundsMin, boundsMax, objectMatrix, workplaneMatrix)`.
+Gizmo types (helper chosen by CGizmo::vf9): 0 translate (+0x60), 1 pivot (+0x2e0), 2 rotate (+0xd68),
+3 scale (+0x578), 4 select-mode gizmo (+0x810) [D offsets; names I from the mesh tool's mode map
+Select→4, Translate→0, Rotate→2, Scale→3, Pivot→1, 0x1800b6020].
+
+`CBaseGizmoHelper::vf1` 0x1806b89d0 stores them and picks the **axes matrix** (helper+0x148) [D]:
+```
+helper.entityKind(+0x1f8) = entityKind; helper.space(+0x130) = space;
+helper.pivotMoved(+0x134) |= (refPoint != pivot);
+helper.refPoint(+0x1d8) = refPoint; helper.pivot(+0x1e4) = pivot;
+helper.boundsMin(+0x1fc) = boundsMin; helper.boundsMax(+0x214) = boundsMax;
+helper.objectMatrix(+0x178) = objectMatrix;  helper.workplaneMatrix(+0x1a8) = workplaneMatrix;
+helper.axes(+0x148) = (space == 1) ? objectMatrix : workplaneMatrix;     // full 3x4 copy
+```
+So **world mode = the workplane's to-world matrix** (identity for the default workplane, so true world axes);
+**local mode = the object matrix** the tool supplies.
+
+**Objects (CToolSelection), 0x1803a9f80** [D] (also 0x1803a8fc0 for re-centering):
+```
+set = tool+0xf8 (CObjectSelectionSet); n = set.vf28()  (count, +8);  first = set.vf13() (list[0] or null)
+entityKind = n>=2 ? 1 : (n==1 && first is CMapEntity && FUN_1800cf2d0(first) /*has model*/ ? 2 : 0)
+refPoint = set.vf47 (0x1809353d0);   pivot = set.vf 0x238
+objectMatrix = FUN_1800cefd0:
+    multiLocal = (n >= 2 && S.space == 1)
+    gt = gizmo ? gizmo.vf4() (current type) : 5
+    if (first) {
+        if (first.vf 0x5c0(set, &m)) -> m                        // node-specific override (classes not checked)
+        else if ((multiLocal && gt == 0) || n == 1) -> first.vf 0xa0()   // node world matrix (rotation+origin)
+    }
+    else identity
+bounds: if (S.space == 1 && n == 1 && first) (min,max) = first+0x14c / first+0x158   // node's own (local) bounds [I meaning]
+        else FUN_1800cf0e0:
+            if workplane is default (FUN_180924f50: rotation part == identity)
+                 (min,max) = set+0x60 / set+0x6c (cached world AABB)  [I meaning]
+            else set.vf45(doc+0xe0c /*workplane to-local*/, &min, &max)  // union of node bounds in workplane space
+workplaneMatrix = doc+0xdcc (workplane to-world)
+gizmo.vf9(gt, entityKind, S.space, refPoint, pivot, min, max, objectMatrix, workplaneMatrix)
+```
+Consequences [D]:
+- single selection, local: axes = the node's world rotation (from `vf 0xa0`, its world transform, so a child
+  of a rotated group includes the parent rotation [I: vf 0xa0 = world matrix, used as such everywhere]);
+- multi-selection, local, **translate**: axes = the **first selected node's** world matrix (`list[0]`);
+- multi-selection, local, rotate/scale/other: objectMatrix = identity, and since space==1 the axes are
+  identity = **world axes, not the workplane**;
+- world mode (any count): axes = workplane (identity by default).
+
+**Mesh components (CBaseMeshSelectionTool), 0x1800b6020** [D]:
+```
+cs = tool+0x230 (component set: CPolyVertex/Edge/FaceSelectionSet)
+refPoint = cs.vf47
+if (S.space == 1) { frame = cs.vf46(); pivotLocal = frame.origin; inv = inverse(frame) }
+else              { frame = identity; inv = identity; pivotLocal = cs.vf 0x238() }
+if workplane default: (wmin,wmax) = cs.vf43 (cached AABB) else cs.vf45(workplane to-local)  // bounds in workplane
+(lmin,lmax) = cs.vf45(inv)                                // bounds in the component frame
+type = map(toolMgr+0x64 manipulation mode): 0→4, 1→0, 2→2, 3→3, 4→1, else 0
+if (S.space == 1 && gizmo.type == 4) refPoint = frame.origin
+gizmo.vf9(type, cs.count > 1, S.space, refPoint, pivotLocal, wmin, wmax /*see note*/, frame, workplane to-world)
+```
+(the decompile passes `&local_d8, local_c0` = the workplane bounds and the frame-space bounds; exact pairing of
+the two bound pairs to min/max args is [I]). The gizmo undo command also gets flag `|= 8` when local
+(`CBaseMeshSelectionTool::vf2` 0x1800b3640) [D].
+
+Component frame `cs.vf46` [D outline, details I]:
+- `CPolyFaceSelectionSet::vf46` 0x18091eaf0: takes the **first face island of one mesh** (0x18091e4c0:
+  `FindFaceIslands`, first island), then 0x1808c45d0(polymesh, faces, meshWorldMatrix):
+  normal = normalized sum of the faces' world normals (0x180cc2c40), tangent = sum of each face's texture
+  axis (texture channel 0 face data), origin = average face centre (0x1808c1be0). If the normal sum or tangent
+  sum has length < 1 (they cancel), uses the **first face's** normal and tangent instead. If the mesh sits under a
+  CMapDeformer, the frame is passed through the deformer (0x1809dcac0 / 0x180c1ef50).
+- `CPolyEdgeSelectionSet::vf46` 0x1809169d0 → 0x1808c3d20: from the edges' connected faces
+  (`GetFacesConnectedToEdge`); finds a face shared by the edges, edge direction from its two vertices
+  (0x180ccb3f0 / 0x180ccb060), normalized.
+- `CPolyVertexSelectionSet::vf46` 0x18090f500 → 0x1808c4eb0: via the faces/edges around the vertices.
+- All three write a 4x4 with last row (0,0,0,1); identity when nothing qualifies.
+  The full axis construction of these three (which axis is X/Y/Z, handedness) is **not settled**.
+
+**Workplane tool gizmo** 0x1803cba40 [D]: passes the workplane to-world matrix as **both** objectMatrix and
+workplaneMatrix, pivot = workplane origin, so its gizmo is on the workplane axes in either space.
+Texture-projection tool 0x1803bcb60 also forwards `S.space` to its gizmo [D].
+
+**Snapping in local mode** 0x1800cf970 [D]: when the tool builds its CSnapContext for a gizmo drag with
+`param_3 == 1` and `S.space == 1`, the snap work plane is replaced by the gizmo's frame
+(`gizmo.vf 0x50` → `CWorkPlane::FromMatrix` 0x180924be0); otherwise it uses `doc` workplane. So in local mode the
+grid snap happens in the gizmo's local axes. (Which call sites pass 1 is not checked.) `CSnapContext(grid,
+angleSnap, workplane, owner)`.
+
+---------------------------------------------------------------------------------------------------
+
+### 2. Transform pins
+
+#### 2.1 What a pin is [D]
+
+`CMapNodeTransformPin` (embedded element, attribute `transformPin` on CMapNode, attr table 0x180b44240,
+vtable 0x18175a600). Property help text: a node may be pinned to another node so that its transform is
+computed relative to the target (moves and rotates with it, with a relative offset); "transform pins can be
+globally toggled on the toolbar".
+
+| field | attr name / label | offset | notes |
+|---|---|---|---|
+| target node | (handle) | +0x28 (`FUN_1807570a0`) | the node pinned to |
+| owner node | — | via `GetClassName()` (misnamed; returns the owning node) | |
+| `m_vOffsetOrigin` | `offsetOrigin` "Offset Origin" | +0x30 vec3 | "relative position offset of this node from the target" |
+| `m_vOffsetAngles` | `offsetAngles` "Offset Angles" | +0x3c QAngle | "relative rotation offset" |
+| `m_bTwoWay` | `twoWay` "Two way pin" | +0x48 bool | "transforming this node will transform the target… Normally when disabled, moving this object will not affect the target and will instead update the pin offset values." |
+| `m_bPinAngles` | `pinAngles` "Pin Angles" | +0x49 bool | "If disabled this node will only translate with the target node" |
+| re-entrancy guard | — | +0x4a | |
+
+Node's pin: `node+0x1a0` holder, `+0x28` target (0x180865590). "Unpin Selected" exists (UI.md).
+Terrain classes don't support pins (DOCUMENT.md vf53).
+
+#### 2.2 Setting [D]
+
+| item | value |
+|---|---|
+| field | `S+0x49` bool, getter 0x180847b60, setter 0x18084c160 (fires `EventTransformPinsEnabledChange_t`) |
+| default | **1 (enabled)**, written unconditionally by the loader 0x180848e30 (`+0x49 = 1`) |
+| saved key | **none** (not loaded, not saved) |
+| command | `HammerApp/ToggleTransformPins` 0x180127900, key **Shift+Alt+P**: `set(!get)`; then `FUN_180140590(session)` for every open session (`app+0x58/+0x60` list) |
+| status message | none |
+
+#### 2.3 What the setting changes [D]
+
+- **Pin update when the target moves**, `CMapNodeTransformPin::vf4` 0x180b45ec0:
+  ```
+  owner = pin.owner; if (!owner || owner+0x3c8 != 0) return;
+  for (p = parent(owner); p; p = parent(p)) { t = p.pin.target; if (t && t+0x3c8 != 0) return; }
+  if (!S.transformPins && !FUN_180866be0(owner)) RebaseOffset(pin)   // 0x180b46fd0
+  else                                          ApplyPin(pin)       // 0x180b470d0
+  ```
+  - `ApplyPin` 0x180b470d0: `W = target.world(vf 0xa0) * Matrix(offsetAngles, offsetOrigin)`; if `pinAngles`
+    `owner.SetOriginAndAngles(vf 0x350)(W.origin, MatrixAngles(W))` else `owner.SetOrigin(vf 0x88)(W.origin)`.
+  - `RebaseOffset` 0x180b46fd0: `M = target.worldInverse(vf 0xa8) * owner.world(vf 0xa0)`;
+    `offsetOrigin = M.origin`; `offsetAngles = pinAngles ? MatrixAngles(M) : 0`; then `owner.vf 0x760(1)` (dirty).
+  - So with pins **off**, moving a target does not move pinned nodes; their offsets are re-based to keep them
+    where they are. `owner+0x3c8` is an int state (non-zero = skip; likely "being transformed") [I].
+    `FUN_180866be0` walks parents for a node with vf 0x100 true and then tests `FUN_18092e0c0` (forces apply even
+    with pins off, e.g. inside an evaluated prefab/instance) [I].
+- **Two-way**, 0x180b45d30 (owner moved): only if `S.transformPins && pin.twoWay`, moves the target so the offset
+  holds (`target = owner.world * inverse(target*offset) * target`, origin only unless pinAngles); otherwise
+  `RebaseOffset`.
+- **Drawing**, 0x180b46250: pin helpers drawn only if `!S+0x2d (ShowGameObjectsOnly) && S+0x37 (ShowHelpers) &&
+  S.transformPins && renderMode != 4`, both nodes visible (`+0x370`), and owner or target selected (`+0x1f0`):
+  a line between the two origins when they are > 4 apart (colours 0xc080ffff / 0xc0ff8080), an arrow in the
+  middle when > 8 apart (0xffa0e0e0; a second reverse arrow 0xffe0a0a0 when twoWay), a marker at the owner
+  (0xfff81010, size 16, 2) and, if > 1 apart, at the target (0xff00e0e0, 16, 1.8).
+
+#### 2.4 `FUN_180140590(session)` [D]
+
+Generic "re-evaluate what the session shows" (also used by ShowGameObjectsOnly, ToolsMaterials, VisPreview,
+ShowParticles): pushes `S+0x2e` / `S+0x30,+0x2d` / `S+0x2d` into the doc's render filter (0x180893650,
+0x180891fa0), refreshes the scene (0x181443780), redraws views (0x1801831a0(viewMgr,1)), and calls
+0x18097a840 on every node of `doc+0x98`'s list (per-node refresh). For pins it just makes every node and the
+pin helpers re-evaluate [I purpose].
+
+---------------------------------------------------------------------------------------------------
+
+### 3. Workplane
+
+#### 3.1 CWorkPlane struct (0xb4 bytes) [D]
+
+From `CWorkPlane::FromOriginAxes` 0x180924ce0 (wp, origin, xAxis, yAxis) and `FromMatrix` 0x180924be0:
+
+| off | content |
+|---|---|
+| +0x00 | origin (vec3) |
+| +0x0c | X axis |
+| +0x18 | Y axis |
+| +0x24 | to-world 4x4 (rows: `[x.x y.x z.x o.x] [x.y y.y z.y o.y] [x.z y.z z.z o.z] [0 0 0 1]`), Z = X × Y |
+| +0x64 | to-local 4x4 = inverse(to-world) (0x180c00620) |
+| +0xa4 | normal (= Z axis) |
+| +0xb0 | plane distance = dot(normal, origin) |
+
+`CWorkPlane::Init` 0x180924b90 only zeroes the X/Y axes (a member-init helper). `IsDefault` test
+0x180924f50 = rotation part of to-world is identity (origin ignored).
+
+#### 3.2 Where state lives [D]
+
+| where | what |
+|---|---|
+| `doc+0xda8` .. +0xe5c | **current workplane** (CWorkPlane): origin +0xda8, X +0xdb4, Y +0xdc0, to-world +0xdcc, to-local +0xe0c, normal +0xe4c, dist +0xe58 |
+| `doc+0xe5c` .. +0xf10 | **default workplane** (the reset target; its to-world at +0xe80). Value assumed identity [I: never saw it written; all "default" tests compare against identity] |
+| `doc+0xd80` byte | `current.toWorld == default.toWorld` (recomputed on every set, 0x180bff4e0 matrix compare). BUILD_RENDER's "session+0xd80" is this doc field |
+| `doc+0xd98` | active CMapWorkplaneMarker (or null), linked into the marker's list (`doc+0xd88/+0xd90`, marker `+0x100`) |
+| marker `+0x4a9` byte | marker "active" flag (0x180a96d00, marks node dirty) |
+| `S+0x48` bool | **LockWorkplane** (settings key `"LockWorkplane"`, section "General", default 0, saved) |
+
+#### 3.3 Setting the workplane: `CMapDoc::SetWorkPlane` 0x1801635d0(doc, wp, mode, instanceArg, marker) [D]
+
+```
+if (doc.current.toWorld == wp.toWorld && mode != 2) return;      // no change unless forced (mode 2)
+doc.current = *wp;                                               // 0xb4 bytes
+doc+0xd80 = (doc.current.toWorld == doc.default.toWorld);
+for each view in viewMgr (doc+0x130) for each renderable at view+0x188: renderable.vf 0xf8()   // invalidate
+if (doc.activeMarker && doc.activeMarker != marker) doc.activeMarker.SetActive(false);
+unlink doc.activeMarker; if (marker) { link marker; marker.SetActive(true); }
+fire EventWorkPlaneChange_t (0x180164a50) on doc listeners (doc+0x30 and doc+0x28 owner +8)
+FUN_180182dd0(doc.session.viewMgr, mode == 1, instanceArg)       // re-orient 2D views
+```
+`FUN_180182dd0` [D]: for every **2D** view (type 0/1/2) — except the active one when `mode == 1` — rebuilds
+its camera basis from the workplane (X = +0xdb4, Y = +0xdc0, N = +0xe4c) via 0x181422b40(cam, a, b, c):
+type 0: (−N, −X, Y); type 1: (X, Y, N); type 2: (Y, −X, N); 3D views: 0x181422ab0/0x181422f40/0x181422af0
+(reset). With `instanceArg == 0` it then re-centres using the selection (0x18089f310) [I purpose].
+The argument semantics of 0x181422b40 (forward/right/up order) are **not settled**.
+
+#### 3.4 Reset [D]
+
+- `HammerEditorSession/ResetWorkPlane` and `ResetWorkPlaneAndCamera` (**Shift+Alt+Q**) 0x180141f70:
+  `SetWorkPlane(doc, doc+0xe5c /*default*/, 0, 0, 0)`; with camera: `FUN_18014c6a0(session)`.
+- `FUN_18014c6a0`: finds the first view whose vf 0x18 is true (the active view) and returns unless it is 3D
+  (`+0x84 >= 3`); then `FUN_1801726c0(view, doc+0xdcc /*current to-world 3x4*/)` — re-orients the 3D camera to
+  the workplane (camera axes expressed through the workplane matrix, 0x181422830 / 0x180bfa9b0 / MatrixAngles
+  0x180bfc760 / set angles 0x181422780). Exact camera math **not settled**.
+- `ReorientCameraToWorkplane` (Shift+Alt+W) 0x18014c760: same `FUN_18014c6a0`, but **beeps** (QApplication::beep)
+  if the active view isn't 3D or there is none.
+- Workplane tool: `ResetWorkPlane` 0x1803caf10 (same reset); `ResetWorkPlaneAndDropTool` (**Esc**) 0x1803caf50:
+  reset, then `SetActiveTool(g_SelectionModeToToolId[current selection mode], 0, 0, 1)`.
+- No status message for any of these.
+
+#### 3.5 Lock [D]
+
+- `HammerEditorSession/LockWorkPlane` 0x180141fc0 (Ghidra mislabels it "Cmd_ResetWorkPlaneAndCamera"):
+  `S.SetLockWorkplane(!S.GetLockWorkplane())` (getter 0x1808478f0 = `+0x48`, setter 0x18084b8f0 fires
+  `EventWorkplaneLockChange_t`; no listener for that event was found). No status message, no key binding.
+- Only reader besides the toolbar: `FUN_180138a20`, the session's **EventActiveInstanceChanged_t** handler
+  (registered in 0x18012d0e0):
+  ```
+  if (!S.lockWorkplane) {
+      wp = newInstance ? CWorkPlane::FromMatrix(newInstance.vf 0xa0() /*world*/) : doc+0xe5c /*default*/;
+      SetWorkPlane(doc, wp, 0, newInstance ? newInstance : evt[0], 0);
+  }
+  ```
+  So by default, **entering an instance for editing snaps the workplane to the instance's transform** and leaving
+  restores the default; **Lock** keeps the current workplane. (Instance bar has a " Local Workplane" button with
+  `workplane_instance_reset.png`, 0x1801cbbd0 — not decompiled.)
+
+#### 3.6 CToolWorkPlane (tool 12, Shift+Q) [D]
+
+Bindings (context ToolWorkPlane): LMouse = PickWorkPlaneFromSurface, Shift+LMouse = PickWorkPlaneFromObject,
+Shift+T = WorkPlaneModeTranslate, Shift+R = WorkPlaneModeRotate, Esc = ResetWorkPlaneAndDropTool,
+Space/Enter = DropTool, Ctrl+D = CreateWorkplaneMarker, ToggleSnapping. Cursor
+`workplane_tool_cursor.png`. DragWorkPlane (0x1803cae10 / 0x1803cae70) has no binding.
+
+**PickWorkPlaneFromSurface** 0x1803cb450:
+```
+view = active view; ctx = view.vf 0x50()
+hit = (view is 3D) && TraceFirstAccepted(view, ctx, mask 0x98)        // 0x1803cac80: view.vf 0x68, first hit whose vf8 accepts
+if (hit && FrameFromHit(hit, &origin = hit.point(+0x18), &X = (1,0,0), &Y = (0,1,0), &node)) // 0x1803ca930
+     wp = FromOriginAxes(origin, X, Y)
+else if (!FallbackPick(view, ctx, &wp)) return                         // 0x1803c9fa0
+if (node is CMapWorkplaneMarker) wp = FromMatrix(node.world), SetWorkPlane(doc, wp, 0, 0, node)
+else SetWorkPlane(doc, wp, 0, 0, null)
+```
+`FrameFromHit` 0x1803ca930 (node = dynamic_cast<CMapNode>(hit.object)):
+- **CMapMesh**: 0x1803ca550 — frame from the hit face of the polygon mesh (nearest face to the hit point among
+  the hit candidates; details not decompiled fully) → returns true;
+- **CMapEntity**: AngleVectors(entity angles) → F, L, U (0x180bfb8e0 returns forward, *left* (matrix column 1),
+  up). n = hit normal (+0x24). Pick the axis by `|axis·n|`: F most aligned → use L; L most aligned → use U;
+  U most aligned → use F. Then `Y = normalize(n × chosen)`, `X = normalize(Y × n)`; origin stays the hit point.
+  So the plane lies on the hit surface (normal = hit normal) with X from the entity's rotation;
+- **CMapLocator**: origin = locator origin (+0xa0), X = F, Y = L of its angles (+0xac); hit ignored;
+- else false.
+
+`FallbackPick` 0x1803c9fa0 (2D views, misses, other node types):
+- ray = view.vf 0x40(ctx) → segment start/end;
+- 2D view: plane through the **current workplane origin** with normal = the 2D camera's view direction;
+- 3D view: the **current workplane plane** (normal +0xe4c, dist +0xe58);
+- segment/plane intersection (|t| in [0,1], 0.001 epsilon); hit point snapped with a CSnapContext
+  (grid size, angle snap, current workplane; 0x1808af860);
+- result: **same axes as the current workplane**, origin moved to the snapped point. Returns false if no hit.
+
+**PickWorkPlaneFromObject** 0x1803cb690: same trace; for CMapMesh / CMapEntity / CMapLocator:
+`origin = node+0xa0 (origin)`, `(F, L, U) = AngleVectors(node+0xac angles)`, `wp = FromOriginAxes(origin, F, L)`
+(Z = F × L = U). So the workplane takes the object's origin and rotation. Markers as above. Otherwise the
+fallback.
+
+**Modes**: Translate 0x1803cbc00 = 0x1803cba40(tool, 0); Rotate 0x1803cbc10 = 0x1803cba40(tool, 2): sets up the
+tool gizmo (type 0 translate / 2 rotate) on the workplane (origin, axes), `gizmo.vf 0x60(1)`, `tool.vf 0x1c0(1)`.
+How a gizmo drag writes back into the workplane is **not decompiled** (gizmo callbacks of CToolWorkPlane).
+
+**CreateWorkplaneMarker** 0x1803cb000: undo "Create Workplane Marker"; creates a CMapWorkplaneMarker (0x180a95f80)
+with the current workplane's transform (0x180924bb0 → 0x180a1f9e0), active, adds it to the doc and selects it,
+then `SetWorkPlane(doc, FromMatrix(marker.world), 0, 0, marker)`.
+
+Other: `ToolSelection/AlignWorkplaneToObject` (Alt+Q) 0x1803a4160: `SetWorkPlane(doc, FromMatrix(first selected
+.world), 0, 0, 0)`. `AlignObjectsToWorkplane` (Alt+E) 0x1803a41f0 prints "Must select one or more objects to
+align to the workplane." / "Aligned %i objects to the workplane." (not decompiled here). CMapWorkplaneMarker has
+`m_bReorientCamera` ("double clicking on the marker will re-orient the camera in addition to setting the
+workplane").
+
+#### 3.7 What the workplane affects [D unless noted]
+
+- **Gizmo axes in world mode** = workplane to-world (§1.5); object/component bounds are measured in workplane
+  space when it isn't default.
+- **Grid snapping**: `CWorkPlane::SnapPointToGrid` 0x180924ff0 (`p_local = toLocal·p; round to grid;
+  p = toWorld·p_local`); every tool snap context copies `doc+0xda8` (tool snap helper 0x18090b5e0, 0x1800cf970)
+  (APP.md).
+- **Grid drawing**: 3D grid quad on the workplane (origin/axes doc+0xda8/+0xdb4/+0xdc0); 2D colours keyed on
+  `doc+0xd80` (BUILD_RENDER.md). 2D view cameras re-oriented by `SetWorkPlane` (§3.3).
+- **Texture align**: Align World/Face use workplane to-local (doc+0xe0c), cylinder uses to-world (UI.md).
+- **Creation/drops**: tools snap and place through the snap context (workplane); the physics tool has
+  "Workplane defines gravity" (tool+0x3b9) [from UI.md]. Per-tool creation planes not re-checked here.
+
+---------------------------------------------------------------------------------------------------
+
+### 4. Status-bar messages (`FUN_18089c2e0(text, 0)`)
+
+| trigger | text |
+|---|---|
+| transform space becomes 1 | `Using selection's local space for gizmo axes.` |
+| transform space becomes anything else | `Using mapdoc world space for gizmo axes.` |
+| ToggleTransformPins, Lock, Reset, ToolWorkPlane, picks | none |
+| AlignObjectsToWorkplane | `Must select one or more objects to align to the workplane.` / `Aligned %i objects to the workplane.` (strings, handler not decompiled) |
+| ReorientCameraToWorkplane without a 3D active view | no text, `QApplication::beep()` |
+
+---------------------------------------------------------------------------------------------------
+
+### 5. Not settled
+
+1. Exact axis construction of the component frames (0x1808c45d0 face, 0x1808c3d20 edge, 0x1808c4eb0 vertex),
+   including which vector becomes X/Y/Z and how the face texture tangent is picked.
+2. Which node classes override `vf 0x5c0` (custom gizmo matrix) in CToolSelection.
+3. Meaning of node `+0x14c/+0x158` (assumed node-local bounds min/max) and object-set `+0x60/+0x6c` (assumed cached
+   world AABB min/max).
+4. The mesh-face branch of FrameFromHit (0x1803ca550) in full.
+5. How CToolWorkPlane's gizmo drag writes the new workplane; DragWorkPlane's purpose (no binding).
+6. 3D camera math in 0x1801726c0 and argument order of 0x181422b40 (2D camera basis).
+7. Value of the default workplane at doc+0xe5c (assumed identity; constructor not found).
+8. `owner+0x3c8` and `FUN_180866be0` semantics in the pin update.
+9. Which CSnapContext builders pass `param_3 == 1` to 0x1800cf970 (local-frame snapping).
+
+## Appendix B: View filter toggles (hammer.dll 20261112)
+
+All addresses are build 20261112 (Ghidra "/hammer.dll"). [D] = read in the decompile, [I] = inferred.
+`g_HammerSettings` = 0x1824c9470. Settings loader = **0x180848e30** (20261124 docs: 0x180848e20), saver
+0x18084c2a0. Loader reads KeyValues sections "General", "2D Views", "3D Views", ... [D]
+
+### 1. Summary table
+
+| command (handler) | settings off | getter / setter | saved key (section) | default | status message | refresh after toggle |
+|---|---|---|---|---|---|---|
+| ToggleShowHelpers 0x180123640 | +0x37 | 0x180847a60 / 0x18084bda0 | `Show Helpers` (General) | **1** | none | app UI dirty; per session: doc+0x678=1 (0x180894a90), 0x1801831a0(session+0x130,1), render refresh 0x181443780 |
+| ToggleShowGameObjectsOnly 0x1801244f0 | +0x2d | 0x180847a30 / 0x18084bc80 | `Show Game Objects Only` (General) | **0** | none | FUN_180140590(session) for every session |
+| ToggleShowVisContributorsOnly 0x180124560 | +0x2e | 0x180847b10 / 0x18084bf70 | **not saved**: loader forces 0 | **0** | none | FUN_180140590 |
+| ToggleToolsMaterials 0x1801245d0 | +0x30 | 0x1802a3010 / 0x18084c0b0 | **not saved**: loader forces 1 | **1** | none | FUN_180140590 |
+| ToggleSelectionOverlay 0x180124350 | +0xe8 | 0x180847b00 / 0x18084c070 | `DrawSelectionOverlay` (3D Views) | **1** | "Enable selection overlay" / "Disable selection overlay" | UI dirty + render refresh per session |
+| ToggleInstanceOverlay 0x180124430 | +0xe9 | 0x180847a70 / 0x18084bde0 | `DrawInstanceOverlay` (3D Views) | **1** | "Enable gray out of objects outside active instance" / "Disable gray out of objects outside active instance" | UI dirty only |
+| ToggleMeshSubdivision 0x1801241d0 | +0x33 | 0x180847aa0 / 0x18084be70 | **not saved**: loader forces 1 | **1** | "Showing mesh subdivision" / "Hiding mesh subdivision" | UI dirty only (event `EventShowMeshSubdivisionChange_t`) |
+| ToggleSelectBackfacing 0x1801240f0 | +0x3e | 0x1808479d0 / 0x18084bb40 | `Select Backfacing` (General) | **0** | "Select backfacing enabled" / "Select backfacing disabled" | UI dirty + render refresh |
+
+[D] all of the table. Status text is picked from the **new** value (`getter() ? "Enable…" : "Disable…"`) and
+posted with `FUN_18089c2e0(text, 0)`. The first four handlers post **no** status message.
+The loader writes the unsaved ones unconditionally after the General section (0x180848e30 lines
+`*(param_1+0xc)=1` → byte +0x30, `+0x33 = 1`, `+0x2e = 0`; param_1 is `undefined4*`). [D]
+
+Setters (e.g. 0x18084bf70): store the byte, then if the settings-listener object (0x180885d40) exists and
+is not in a batch (`plVar1[10] < 1`), fire the event: Tools materials → `EventShowToolsMaterialsChange_t`
+(0x180845fe0), vis contributors → `EventShowVisContributorsOnlyChange_t` (0x180846170), helpers 0x180845360,
+game objects 0x180845040, subdivision `EventShowMeshSubdivisionChange_t` (0x180845810). The helpers setter
+only fires when the value changes. [D]
+
+`FUN_181481320(g_pHammerApp)` only sets `app+0x198 = 1` (UI/toolbar refresh flag). [D]
+
+Toolbar check state (0x1801c78e0): every action is `setChecked(getter())` except **"Show editor only
+objects" = `!ShowGameObjectsOnly`** (`setChecked(bVar3 ^ 1)`). [D]
+
+### 2. FUN_180140590(session): the visibility re-evaluation [D]
+
+```
+doc  = session+0x138; if !doc return
+mgr  = doc+0x10                                  // document object that owns world (+0x88)
+SetMaterialFilter(mgr, hideTools = HideToolsMaterials(), visOnly = VisContributorsOnly)  // 0x180893650
+SetGameObjectsOnly(mgr, ShowGameObjectsOnly)     // 0x180891fa0: mgr+0xb00 = v; listener(mgr+0x78)->vf0(0x140)
+render refresh (0x1808861f0 → 0x181443780)
+RecomputeVisibility(mgr, 0)                      // 0x180894aa0: walk world with 0x180894b60 → 0x180894ca0 per node
+0x1801831a0(session+0x130, 1); if doc+0x130: 0x1808a2020(); for nodes in doc+0x98 list: 0x18097a840()
+```
+
+`HideToolsMaterials()` = **0x180847480**: `return !(ToolsMaterials && !ShowGameObjectsOnly)` — i.e. tools
+materials are hidden when the toggle is off **or** "editor only objects" are hidden. [D]
+
+#### 2.1 Per-node visibility (0x180894ca0 → 0x180891cd0 → node vf107)
+
+`0x180894ca0(mgr, node)`: `vis = 0x180891cd0(mgr, node, 0)`; node->vf(0x608)(vis) (set visible),
+0x18086bbf0(node, inActiveInstance), 0x18086d1a0; if visibility changed → 0x180894b90. [D]
+
+`0x180891cd0(mgr, node, mode)` (recursive: a node is hidden if its parent is hidden; also visgroup /
+layer checks at mgr+0x730, world 0x18092da70) builds a filter mask and calls node vf107 (0x358) [D]:
+
+| bit | set when |
+|---|---|
+| 0x1 | node selected (node+0x1f0 != 0) |
+| 0x2 | mgr+0x67c bit 3 |
+| 0x4 | mgr+0x67c bit 0 |
+| 0x8 | mode 0 and **VisContributorsOnly** |
+| 0x10 | **ShowGameObjectsOnly** |
+| 0x20 | **!ShowHelpers** |
+| 0x40 | !mgr+0xac8 |
+| 0x80 | !mgr+0xa5c |
+| 0x100 | game setting 0xd8 off, or (!mgr+0xa5a && !mgr+0xa5b) |
+| mode 1: |=0x30; mode 2: 0x400; mode 3: 0x430 | (other callers) |
+
+In mode 0, a node in the mgr+0x120 hidden set (0x1808a01b0) is invisible first. After vf107 passes, the
+node must also pass 0x180a6e940(mgr+0x6e0) or be the world itself.
+
+`CMapNode::vf107` **0x180851880** (base, 75 classes) [D]:
+
+```
+gameOnlyUnsel = (F & 0x10) && !(F & 1)          // selected nodes are never hidden by this filter
+if node.force_hidden (+0x366)                         return false
+if vf129() (0x408, IsEditorHelperNode) && ((F&0x20) || gameOnlyUnsel || (F&2))   return false
+editorOnly = vf136() (0x440, IsAlwaysEditorOnly) || node.editorOnly (+0x365)
+if editorOnly && (gameOnlyUnsel || (F&4) || (F&2))   return false
+if (F&0x400) && !vf130() (0x410)                      return false   // saved cameras
+if vf42() (0x150) && (F&0x200)                        return false   // world layer
+if (F&8) && !vf135() (0x438, IsIncludedInVis)         return false
+if !vf128() (0x400): any ancestor-or-self with 0x180864c00(n,0) > 0 → false
+return true
+```
+
+So:
+- **"Show editor only objects" off** (ShowGameObjectsOnly=1): every *unselected* node with `editorOnly` set
+  or whose class is always editor-only (vf136 true: Locator, MeshLocator, ChoreoAnchorLocator,
+  GameDataNodeLocator, LatticeControlPointLocator, CImagePlaneNode … — DOCUMENT.md row 136) is hidden,
+  and so are vf129 nodes (LatticeControlPointLocator, PhysicsPin). Selected ones stay. [D]
+- **Show helpers off**: vf129 nodes are hidden (even when selected) [D]; helpers inside entities are
+  filtered in §4.
+- **Vis preview** (VisContributorsOnly=1): only nodes whose vf135 is true stay [D]:
+  - base CMapNode/CMapWorld: true (0x180089680).
+  - **CMapEntity 0x180896890**: true iff (class is `prop_static` and keyvalue `visoccluder` != 0) or the
+    entity's GameData class (+0x550, `param_1[0xaa]`) has the tag string `VisPreview` in its tag list
+    (+0xa8 count / +0xb0 strings, case-insensitive, 0x1806a6a80). Otherwise hidden. [D]
+  - **CMapMesh 0x1808f0760**: `!(mesh+0x3b6a)` [D]; +0x3b6a is the mesh's `visexclude` [I].
+  - **CMapInstance / CMapPrefab 0x18098c4f0**: `!(+0x561)` (visexclude) [D].
+  - locators: false (DOCUMENT.md) [D there].
+  - plus the per-material face hiding in §3 for meshes that stay.
+
+### 3. Tools materials and vis preview on meshes: per-material hiding [D]
+
+`SetMaterialFilter` **0x180893650(mgr, hideTools, visOnly)**: `mgr+0xa60 = hideTools; mgr+0xa61 = visOnly`;
+for every node under the world (iterator 0x180864a30/0x180864f00) whose vf39 (0x138) returns a mesh
+(base returns 0; CMapMesh overrides — [I] returns its CMapMeshBase):
+
+```
+world = node's parent world (or root world)
+f  = (hideTools || (world+0x2e15 && !visOnly)) ? 1 : 0
+f |= visOnly ? 2 : 0
+mesh+0x39e4 = f;  UpdateMaterialVisibility(mesh)   // 0x1808fabd0 → 0x1808fad80
+```
+
+The same mask is computed in **CMapMeshBase::vf69 (OnAddedToWorld) 0x1808ed8ca** for new meshes, and in
+0x18088ce80 for pasted/added subtrees. `world+0x2e15` (getter 0x18092e0d0) is a CMapWorld flag; the node
+iterators use it to decide which child worlds to descend into (flag 2 of 0x18085fce0 / 0x180864f00) —
+[I] it marks a prefab/reference world, so **tools materials inside prefabs are always hidden** unless vis
+preview is on.
+
+`UpdateMaterialVisibility` **0x1808fad80**: for each material slot i of the polygon mesh (mesh+0x498,
+count mesh+0x38e0; material = 0x1808da9c0(mesh+0x498, i)):
+
+```
+hide = false
+if !mesh.selected (+0x1f0 == 0):                        // a selected mesh shows all faces
+    if (f & 1) && material attr "tools.toolsmaterial" != 0      hide = true   // 0xed93bc73
+    if (f & 2) && (MaterialFlags(mat) & 0x801) != 0             hide = true   // 0x1808dbde0
+bit = material attr "mapbuilder.blocklight" != 0 ? 4 : 1                      // 0xaacfcf0b
+set or clear `bit` in the slot's flag word (mesh+0x498 table +0x3450, entry*0x10 + 8;
+    0x180c8ffe0 set / 0x180cd7b20 clear / 0x180cc67a0 get); +0x3460 change counter
+```
+
+Material attributes are read by `mat->vf(0x50)(&out, MurmurHash2Lower(name, 0x31415926))` (int != 0).
+Hashes resolved by brute force against strings from the CS2 install [D for the hash values; names are
+MurmurHash2 matches]:
+
+| hash | attribute |
+|---|---|
+| 0xed93bc73 | `tools.toolsmaterial` |
+| 0xaacfcf0b | `mapbuilder.blocklight` |
+| 0x906b8955 | `mapbuilder.nodraw` |
+| 0x5ab9dabb | `mapbuilder.acceptvis` |
+| 0x5265495a | `mapbuilder.visblocker` |
+| 0x3b7a60ad | `mapbuilder.sky` |
+| 0x16903b | `mapbuilder.detail` |
+| 0xf25a4e33 | `alphatest` |
+| 0x4adb6806 | `translucent` |
+| 0x596afd3c | `bShaderBlended` |
+| 0x9aaf2527 | `renderbackfaces` |
+| 0x1aeb09a | `NeedsDynamicShadows` |
+| 0x39d2c674 | `decal` |
+| (computed) | `tools.reference_notrace` |
+
+`MaterialFlags` (0x1808dbb20 + 0x1808dbde0) [D]:
+
+```
+0x1    alphatest || translucent || bShaderBlended
+0x2    renderbackfaces
+0x8    NeedsDynamicShadows
+0x10   mapbuilder.visblocker
+0x20   mapbuilder.nodraw
+0x40   mapbuilder.blocklight
+0x100  tools.toolsmaterial
+0x200  tools.reference_notrace
+0x800  mapbuilder.detail
+0x1000 mapbuilder.sky
+then 0x1808dbde0 adds 0x800 when: nodraw && !acceptvis && !visblocker && !sky
+```
+
+So **a face is a non-vis-contributor** (hidden in vis preview) when its material is alpha-tested,
+translucent or blended, is `mapbuilder.detail`, or is a nodraw material that is not acceptvis, visblocker
+or sky. **A tools material** = material attribute `tools.toolsmaterial` = 1 (the materials/tools/*.vmat
+set). [D]
+
+**What the slot flags do:**
+- Render: `0x1808faf20` (builds the render-mesh material list, cached at mesh+0x39ec) passes a **null
+  material** for slots with flag bit 1, so those faces are not drawn; the flag words also go to the mesh
+  builder 0x180b994d0. [D] Slots with bit 4 (blocklight tools materials, e.g. toolsblocklight) keep their
+  material; [I] they are hidden from the colour passes but still cast shadows — not traced into the
+  builder.
+- Picking/trace: 0x180d3c670 skips faces whose slot flags `& 5`. [D] The object pick 0x1808ae7f0 builds its
+  trace mask as `0x3000000 | hideTools<<8 | visOnly<<11` (0x800 = the same vis bit). [D mask, I meaning]
+- Decal materials (attr `decal`) are swapped for a resource from g_pResourceSystem vf0x128('vmat') in the
+  render list — unrelated to the toggles. [D]
+
+Only meshes are affected (nodes whose vf39 returns a mesh; CMapMeshBase/CMapStaticOverlay return 0 there,
+though CMapMeshBase::vf69 sets the mask on add). Models/props with tools materials are **not** filtered
+by this path. [D for the vf39 table read; I that nothing else filters models]
+
+### 4. Show helpers / game objects only in helper and entity drawing [D]
+
+`CBaseHelper::vf43` **0x180820c00** (IsHelperVisible, 92 classes; entity = node from handle helper+0x98):
+
+```
+if helper.vf45() (0x168):  if !ShowHelpers → hidden;  if helper+0x9d → hidden
+if helper.vf46() (0x170):  if ShowGameObjectsOnly && !entity.selected → hidden;  if helper+0x9d → hidden
+if entity+0x370 (visible):  vf47 (0x178) && 0x180865560(ent)==0 → hidden;  vf48 (0x180) && 0x180864bf0(ent)==0 → hidden
+                            return entity->vf(0x738)(helper)
+```
+
+Classes whose vf45 / vf46 are the shared `return true` stub (found by vtable scan of helper vtables that
+keep the base vf43; classes with their own non-stub override are not in this list — incomplete) [D]:
+- vf45 (hidden by **Show helpers off**): CPointHelper, CCapsuleHelper, CFrustumHelperBase,
+  CLightConeHelper, CSphereHelper, CAnglesHelper, CPointDeformerHelper, CSavedCameraFrustumHelper.
+- vf46 (hidden by **editor-only objects off** unless the entity is selected): CRectangleHelper,
+  CAlignedBoxHelper, CIconHelper, CAnglesHelper, CAreaFootprintHelper.
+- vf47: CFrustumHelperBase, CSavedCameraFrustumHelper, CBaseTileHelper.
+
+Other direct readers (draw extras only when `ShowHelpers && !ShowGameObjectsOnly`, or when selected):
+CBarnLightHelper vf77 0x180805c56 (and the sibling light helpers' vf77/vf78 at 0x180806918, 0x180808209,
+0x1808095b6, 0x18080abeb, 0x18080c1a5, vf278 0x1808106be); CArcRangeHelper vf2 0x18009feb2 (needs
+ShowHelpers; with GameObjectsOnly only when selected); CMapPath vf2 0x18080e1dc and 0x18081d4f0
+(path/connection helper lines drawn if the path or a node is selected, else only if ShowHelpers &&
+!GameObjectsOnly); 0x180b46250 (lines between two nodes, needs !GameObjectsOnly && ShowHelpers &&
+settings 0x180847b60 and one end selected); light-cone drawing 0x1807fa540 (ShowHelpers); CMapNavLink
+vf2 0x180bcb33d (link geometry only when !GameObjectsOnly, extra parts with ShowHelpers);
+CMapDeformerLattice vf2 0x180a28a94 (nothing in vis preview; lattice cage colour 0x20c0c0c0 only with
+ShowHelpers && !GameObjectsOnly); CMapStaticOverlay vf2 0x1808fd195 (skips its projection box when in a
++0x2e15 world or GameObjectsOnly or setting 0x180847ae0 off).
+
+### 5. Selection overlay and instance overlay (full-screen stencil tints) [D]
+
+`COverlayRenderable` (vtable 0x181767350, IToolRenderCallbacks) is created per document in
+0x180876760 and attached to the document's scene world [D]:
+
+```
++0x70 mode = 0
++0x74 = RGBA(settings+0x150 SelectionOverlay (255,183,45), a = round(SelectionOverlayAlpha_2·255))   // 0x180847550 rounds
++0x78 = (255,64,45) with a = round(SelectionOverlayAlpha_2·255)
+```
+
+With the default alpha 0.18 → a = round(45.9) = **46**.
+
+`COverlayRenderable::vf2` **0x18089009a** (render): each block draws one full-viewport rectangle
+(0x181411360, two triangles, vertex colour, size = view +0x3c/+0x40) into a named render layer set by
+`ctx+0xb8 = token` (0x18141fda0):
+
+```
+if mode == 1 || (mode == 0 && DrawSelectionOverlay):
+    layer PrefabOverlayLayer   (0x0c90a1b8): colour +0x78  (255,64,45,46)
+    layer SelectionOverlayLayer(0xa0e318a6): colour +0x74  (255,183,45,46)
+layer HighlightOverlayLayer (0xb1829bde): colour = settings+0x154 (SelectionAdd, default (64,255,64)), a = round(alpha·255)   // always
+if DrawInstanceOverlay:
+    layer HammerEnabledOverlayLayer (0x2f75182d = MurmurHash2("HammerEnabledOverlayLayer")):
+        colour (255,255,255), a = clamp(int(SelectionOverlayAlpha_2·255), 0, 255) = 45   // truncation here
+```
+
+The layers are set up in `CMapView::SetupRenderLayers` **0x180173d60** (stencil set by 0x180173260(layer,
+ref, func); func = low 4 bits of a RenderComparison value, depth funcs in the same function use 3 =
+LESS_EQUAL and 7 = ALWAYS) [D]:
+
+| overlay layer | stencil ref | func | filled by stencil layer |
+|---|---|---|---|
+| PrefabOverlayLayer | 3 | 2 (EQUAL) | `PrefabSelectionStencil` ref 3, scene-object flag 0x80000, depth LESS_EQUAL |
+| SelectionOverlayLayer | 5 | 2 (EQUAL) | `SelectionStencil` ref 5, flag 0x100000, depth LESS_EQUAL |
+| HighlightOverlayLayer | 7 | 2 (EQUAL) | `HighlightStencil` ref 7, depth ALWAYS (0x1d001cd8) |
+| ActiveInstanceOverlayLayer (token = HammerEnabledOverlayLayer hash) | 2 | 4 (GREATER) | `ActiveInstanceStencil` ref 2, flag 0x200000, depth LESS_EQUAL |
+
+ActiveInstanceStencil/Overlay exist only when the document has an active (opened) instance
+(`0x180931a60(doc…) != 0`, bVar6) and the view render mode `view+0x84 > 2`; the nodes of the active
+instance are tagged for it by 0x1801730f0(node, 2, 3, 1). [D] With D3D stencil semantics
+`ref FUNC stored`, GREATER passes where stored ∈ {0,1}: every pixel **not** covered by the active
+instance's objects (nor by selection/prefab/highlight stencils, nor… background stencil 0 included) gets
+white at 45/255 → "gray out". [I: comparison direction]
+
+Port, per 3D view (lit/textured modes):
+1. Selected objects (depth-tested coverage) get `(255,183,45)` at alpha 46/255 alpha-blended on top when
+   DrawSelectionOverlay is on; prefab-selected ones `(255,64,45)` at 46/255. This **contradicts**
+   ENTITIES.md / BUILD_RENDER.md "selected models get no tint, only the outline" — those notes missed this
+   full-screen pass. [D for the draw; I that the stencil layers are populated whenever something is
+   selected — they are created unconditionally in SetupRenderLayers]
+2. Hover-highlighted objects (HighlightStencil) always get SelectionAdd at 46/255.
+3. With an active instance open and DrawInstanceOverlay on, everything outside it is lightened with white
+   at 45/255.
+
+Other SelectionOverlay readers [D]:
+- **CToolPolyFaceSelection::vf2 0x1803805c0** (pass 5): face-set draw flags = `0x22 + DrawSelectionOverlay`
+  (`|8` with SelectBackfacing) → 0x18091f690 → 0x1808fa040: bit 1 draws the selected faces filled with
+  SelectionOverlay at alpha round(0.18·255) (render mode `(flags&8|0xe0)>>3` = 0x1c, or 0x1d two-sided);
+  bit 2 always draws their edges in Selection (+0x14c, yellow) (mode 4, depth state 0xb). So with the
+  overlay off, selected faces show only the yellow edges.
+- **CToolFastTexture::vf2 0x1803302de**: same flags `0x22 + overlay` for its face highlight (0x1808fa040).
+- **CEditBoxHelper::vf2 0x180104d03**: when helper+0xb6 is set the box's face fill is drawn only if
+  DrawSelectionOverlay is on.
+- CHammerObjectPropertyDomain::vf7 0x18015840c and several Qt vf7 (0x180e12cdc, 0x181070f12, 0x180e67911,
+  0x18104c0ef): UI only (not traced).
+
+DrawInstanceOverlay other readers: Qt vf7 0x1810711f6 (UI). [D]
+
+### 6. Mesh subdivision [D]
+
+Only reader in rendering: `0x1808faf20` (CMapMesh render-mesh build). It calls
+`0x180b994d0(cache, polymesh, materials, flags, count, …, subdivParam = ShowMeshSubdivision − 1, …)`
+→ cache+0x50; a change forces a rebuild. In the builder **0x180b934c0**:
+
+```
+subdivData = (polymesh has subdivision (0x180d04a30) && cache+0x50 != -1) ? polymesh+0x1b30 : null
+```
+
+So **on** (param 0): meshes that carry subdivision data render their subdivided surface; **off** (−1):
+they render the base cage. The toggle handler only marks the UI dirty; [I] meshes rebuild through the
+`EventShowMeshSubdivisionChange_t` listener (0x180150020 / 0x18014ff90 subscribe) and the mesh+0x39ec cache
+reset. The face-tool "Subdivision Wireframe" (`ToggleDrawSubdivisionWireframe`, 0x1802b2730) is a
+separate setting.
+
+### 7. Select backfacing (confirm) [D]
+
+`Select Backfacing` (General) +0x3e, default 0, getter 0x1808479d0, setter 0x18084bb40; handler posts
+"Select backfacing enabled"/"Select backfacing disabled", refreshes UI and render. Matches SELECTION.md §7.
+It also adds `|8` to the face-set draw flags (§5) → selected faces filled on both sides.
+
+### 8. Open items
+
+- `world+0x2e15` meaning (prefab/reference world?) — no writer found (search-decompilation is capped at
+  1000 functions; xrefs only show readers). [I]
+- Flag bit 4 (blocklight tools materials): what the mesh builder does with it (shadow-only?) — not traced.
+- CMapMesh vf39 (0x1809969c0) lies inside a mis-split Ghidra function; "returns the mesh" is [I]. mesh
+  +0x3b6a = visexclude is [I].
+- Full list of helper classes whose vf45/vf46 return true (only stub-returning classes with the base vf43
+  were scanned).
+- mgr+0x67c bits, mgr+0xac8/+0xa5c/+0xa5a/+0xa5b filter bits (0x2,0x4,0x40,0x80,0x100) and vf107 handling
+  of 0x40/0x80/0x100 (vf107 itself ignores them; something else may) — not settled.
+- COverlayRenderable mode +0x70 = 1 (forced overlay) — writer not found.
+- What 0x1801831a0(session+0x130, 1) and 0x1808a2020 refresh (tool / outliner) — not traced.
+- Whether ShowHelpers' doc+0x678 dirty flag triggers a full RecomputeVisibility later — [I].
+
+## Appendix C: Cordons, view distance, UV set, tonemap, Build Map (hammer.dll 20261112)
+
+All addresses are build 20261112 (Ghidra/ReVa :8081). [D] = read in the decompile, [I] = inferred.
+`g_HammerSettings` = 0x1824c9470 (so `+0xa4` = 0x1824c9514). Settings are loaded by 0x180848e30
+(KV sections "General", "3D Views", ...), written to the options dialog by 0x1801e5690 and read back by
+0x1801e4e50 (`CQOptionsDialog_ApplyGeneral`).
+
+---------------------------------------------------------------------------------------------------
+
+### 1. Cordons
+
+#### 1.1 Data model
+
+- **Flags live on the root element** (`doc+0x80` = CMapRootElement) [D]:
+  - `root+0x120` bool `m_bIsCordoning` (DmAttribute handle at `root+0x128`)
+  - `root+0x130` bool `m_bCordonsVisible` (DmAttribute handle at `root+0x138`)
+  Both are DmAttributes registered by `CMapRootElement_InitAttributes`, so they are written to and read
+  from the .vmap with the root element (`m_bIsCordoning`, `m_bCordonsVisible`; new-file default false,
+  already in `web/src/lib/vmap/new-file.ts`) [D: attribute names/strings; save path I: standard Dm
+  serialisation of root attributes].
+- **CCordonMgr** = `doc+0x6e0` (session+0x138 → +0x10 → +0x6e0) [D]:
+  - `mgr+0x30` = owning CMapDoc; `mgr+0x38` int count; `mgr+0x40` CMapCordon* array; `mgr+0x48`
+    capacity [D: 0x180a6e5d0 add, 0x180a6eb70 remove].
+  - `IsCordoning` 0x180a6e2f0 = `*(*(mgr+0x30)+0x80)+0x120` [D].
+  - `AreCordonsVisible` 0x180a6e2d0 = root `+0x130` [D: callers Cmd_ToggleCordonsVisible, cordon
+    editor 0x1801b5620, view bar 0x1801c8170, CMapCordon render vf2].
+  - `Count` 0x1802c3810 = `*(int*)(mgr+0x38)` (identical-code-folded getter, used by many classes) [D].
+  - `GetCordon(i)` 0x180a6e2c0 [D: used by the Cordon editor].
+  - `AddCordon` 0x180a6e5d0(mgr, cordon): appends if not present; if the cordon is live in a world
+    (`node+0x364 == 0` and `CMapNode_GetParentWorld` != 0) fires `EventCordonChange_t{cordon, 0}`
+    (0x180a6d950) and sets `doc+0x678 = 1` (0x180894a90) [D].
+  - `RemoveCordon` 0x180a6eb70: erase, fire `EventCordonChange_t{cordon, 1}`, `doc+0x678 = 1` [D].
+  - `NotifyCordonChanged` 0x180a6e3f0(mgr, cordon, type): fires `EventCordonChange_t{cordon,type}` when
+    the cordon is in a world (or type == 1), then `doc+0x678 = 1` [D]. Type 3 is used after a resize
+    (0x180aa8640) [D]; 0 = added, 1 = removed [D], 3 = bounds changed [I].
+- **CMapCordon** (class string 0x1816cfee8, vtable 0x1817c1d40 for the render interface at +0xd0) is a
+  map node like CMapBox [D: DOCUMENT.md vtable rows: UsesScale false like Box, IsLeafObject false].
+  Its box is stored as the node's **origin = box centre** and **scales = box size** [D: 0x180aa8640
+  SetBounds = `vf 0x88 SetOrigin((mins+maxs)/2)` (0x18086d750), `vf 0x98 SetScales(maxs-mins)`
+  (0x18086d7a0), then `NotifyCordonChanged(mgr, this, 3)`]. Its only tool attribute is the embedded
+  property **"Cordon Name"** (`EmbeddedProperty.CMapCordon.Cordon Name`, group
+  `hammer_embedded_properties`, 0x180aa7f30), a CUtlString = the node name [D string; I: bound to name].
+  It can have children (DmElement schema has `children`; the Cordon editor walks parents up to a
+  CMapGroup) [D].
+- vmap element (DOCUMENT.md): `CMapCordon` with the base node attributes (`origin`, `angles`, `scales`,
+  `children`, `force_hidden`, `editorOnly`, ...). No separate mins/maxs [D: schema dump].
+
+#### 1.2 Commands
+
+**ToggleCordoning** `CHammerEditorSession::Cmd_ToggleCordoning` 0x18014bf70 → `CCordonMgr::ToggleCordoning`
+0x180a6e530 [D]:
+```
+doc  = mgr+0x30 ... root = *(doc'+0x710)+0x80        // doc'+0x710 = CMapDoc
+new  = !root.m_bIsCordoning
+DmAttr_SetValue(root+0x128, new)                     // 0x1805d0250
+doc+0x678 = 1                                         // 0x180894a90 (visibility/refresh dirty)
+0x1808911a0(doc, doc)                                 // doc changed: +0x6a8=1, listener vf0(1), redraw
+fire EventCordoningEnabledChange_t{new}               // 0x180a6dae0
+// back in the command:
+if IsCordoning(mgr) && Count(mgr) == 0:
+    QMessageBox::warning("No Cordons",
+      "Warning: Cordoning was enabled with no cordons. Cordoning will happen when cordons are present.")
+```
+No `UndoRecordState…` around it [D] → not its own undo step [I].
+
+**ToggleCordonsVisible** 0x18014c020 → `SetCordonsVisible(mgr, !AreCordonsVisible(mgr))` 0x180a6e310 [D]:
+```
+if root.m_bCordonsVisible == v: return false
+DmAttr_SetValue(root+0x138, v)
+0x1808911a0(doc, doc)
+for each cordon c in mgr: 0x180894800(doc, c); c->vf 0x760 InvalidateRender(1)
+fire EventCordonsVisibleChange_t{v}                   // 0x180a6dc70
+return true
+```
+
+**NewCordon** `CHammerEditorSession::Cmd_NewCordon` 0x18014c060 [D]:
+```
+name = "cordon"
+if !InputDialog(&name, "Name:", "New Cordon", 0): return      // 0x1813198d0
+box = {+FLT_MAX x3, -FLT_MAX x3}                               // 0x18086d600
+GetDefaultNewBoxBounds(session, &box.mins, &box.maxs)          // 0x1801474f0
+c = CCordonMgr::CreateCordon(mgr, name, &box)                  // 0x180a6e0b0
+if c: SelectNode(doc, c, 1, 0)                                 // 0x180890cb0 → 0x1808a2f10(doc+0x120 selection, [c], 1, 0)
+```
+
+`GetDefaultNewBoxBounds` 0x1801474f0(session, mins, maxs) [D]:
+```
+views = *(session+0x130)+0x48 (count +0x40)
+v = first view with type (+0x84) < 3 (a 2D view), else views[0]
+if v:
+    w,h = camera(v+0x1b6*8).viewport (+0x3c, +0x40); w*=0.5; h*=0.5
+    if v is 2D: centre = ScreenToWorkplane(v, screen(w,h))          // 0x180170f00: ray through the
+                     // screen point vs the doc workplane plane (doc+0xdb4/+0xdc0/+0xe4c, +0xda8/+0xdb0);
+                     // falls back to v->vf 0x58 (screen→world) when the ray is parallel or t ∉ [0,1]
+    else:            centre = v->vf 0x58(screen(w,h))              // 3D: screen centre → world
+zoom = camera(first 2D view)->+0x44 (default 1.0 if no 2D view)
+half = 128 / min(zoom, 128)
+mins = centre - half, maxs = centre + half                          // all three axes
+for each axis: if maxs > 4096: maxs = 4096; mins = max(mins - (oldmax-4096), -4096)
+               if mins < -4096: mins = -4096; maxs = min(maxs + (-4096-oldmin), 4096)
+```
+Constants `DAT_1821dfdc0` = 4096.0, `DAT_1821dfdc4` = -4096.0 [D]. So a 2D view at zoom 1 gives a
+256-unit cube centred on the 2D view's centre on the workplane [D]. (Note ±4096, not ±16384.) [D]
+
+`CCordonMgr::CreateCordon` 0x180a6e0b0(mgr, name, box) [D]:
+```
+name = name ? name : "cordon"
+c = CreateElement<CMapCordon>(fileId = 0x180885d20(doc), cordonmgr.cpp:0xa7)   // 0x180aa7e80
+UndoRecordStateWithDesc(GetActiveUndoHistory(), 0, "Create Cordon '%s'" % name, 0)
+AddNodeToWorld(doc, c, 0)                                       // 0x1808794d0
+c->SetName(name)                                                // vf 0xf8
+UndoMarkNewElement(GetActiveUndoHistory(), c+0xc8, 1)           // 0x18086e270
+c->SetBounds(box)                                               // 0x180aa8640 (origin=centre, scales=size)
+if !root.m_bCordonsVisible:                                     // creating a cordon turns visibility on
+    DmAttr_SetValue(root+0x138, true); 0x1808911a0(doc, doc)
+    for each cordon: 0x180894800(doc, c); c->InvalidateRender(1)
+    fire EventCordonsVisibleChange_t{true}
+return c
+```
+So: one undo step "Create Cordon '<name>'" [D], the new cordon becomes the selection [D: selection set
+vf 0x38 with mode 1 = replace I], cordons become visible [D]. The active tool is not changed [D: no
+tool call in the command].
+
+#### 1.3 Drawing (when visible)
+
+`CMapCordon::vf2` 0x180aa7300 (render callback, `this` = node+0xd0) [D]:
+```
+if node has a map doc && !AreCordonsVisible(mgr) && !node.IsSelected() (0x180866d90): return
+if helper model (this+0x3c8; "models/editor/cordon_helper.vmdl", set in vf71): draw it at the node
+    transform (0x180983ae0, 0x1814379f0)
+ctx.SetTransform(local transform vf 0xa0); ctx mode 0xb
+colour = IsSelected ? FF FF 00 FF (yellow) : FF 00 00 FF (red)      // 0x1817c1f24 / 0x1817c1f20 RGBA
+ctx.DrawBox(mins=0x180bae590, maxs=0x180bae550, width 3.0, 1, 1)    // 0x181413630
+ctx.DrawText/label (0x18140eba0, node name) [I]
+ctx mode 0x1f; second box from the helper model bounds (0x181432780) re-centred on the transform
+    translation (0x181418eb0), then DrawBox(same node bounds, width 8.0)
+```
+Line widths 3.0 (0x40400000) and 8.0 (0x41000000) [D]; exact meaning of mode 0xb / 0x1f and the
+second pass [I: probably the 2D/3D helper and the thick outline].
+
+#### 1.4 What cordoning does in the editor: hides what lies outside every cordon
+
+Cordoning is a **node visibility filter**. It is not a clip plane. Objects outside all cordons get
+visibility state false, the same state used by hide/visgroups, so they disappear from every view (2D and 3D)
+[D for the chain, I for "every view": the visibility state is per node, not per view].
+
+`CCordonMgr::IsNodeInsideCordons` 0x180a6e940(mgr, node) [D]:
+```
+if !root.m_bIsCordoning || mgr.count == 0 || !node->vf 0x418 IsLeafObject(): return true
+for each cordon c in mgr:
+    if c->+0x370 (visibility state: hidden cordons don't count) && CordonContains(c, node): return true
+return false
+```
+IsLeafObject is false for CMapCordon, CMapGroup and the group family (DOCUMENT.md row 131), so groups and
+cordons themselves are never filtered. Their leaf children are tested one by one [D: base 0x180089680 returns 1].
+
+`CMapCordon::Intersects` 0x180aa84c0(cordon, node) [D]:
+```
+lmins = -scales/2 (0x180bae590), lmaxs = +scales/2 (0x180bae550)    // local box around the origin
+if !HasInstanceTransforms(node) (0x18085e960):
+    return node->vf 0x420(cordon.origin (+0xa0), cordon.angles (+0xac), lmins, lmaxs)
+else: for each instance transform of node (0x180861040): compose with the cordon transform,
+      return true if any node->vf 0x420(...) hits
+```
+Base `CMapNode::vf132` (vf 0x420) 0x180852720 →
+`0x180c38f30(zero origin, zero angles, node mins +0x134, node maxs +0x140, cordon origin, angles, lmins, lmaxs, 0)`.
+That is a box-vs-oriented-box overlap test of the node's bounds against the cordon box [D args, I semantics: an object
+that only partly overlaps a cordon stays visible]. Seven classes override it (entity, cable, path, …).
+
+Callers [D]: `CMapDoc::IsNodeVisible` 0x180891cd0(doc, node, mode) ends with
+```
+if node->vf 0x358(filterFlags):                           // helpers / editor-only / tools-material filters
+    if IsNodeInsideCordons(doc+0x6e0, node): return true
+    return node == doc+0x88                               // one special node is always kept [I: world/active root]
+return false
+```
+`CMapDoc::UpdateNodeVisibility` 0x180894ca0 → `node->vf 0x608 SetVisibilityState(IsNodeVisible(...))`.
+It is applied recursively by 0x180894e00 / 0x180894b60. Toggling cordoning, adding, removing or resizing a cordon
+sets `doc+0x678 = 1` (0x180894a90), which marks visibility dirty for a later full refresh [I: the consumer of
++0x678 was not traced]. If cordoning is on and there are no cordons, nothing is hidden. That is the message
+"Cordoning will happen when cordons are present" [D].
+
+Build: only the editor visibility filter was traced. Whether the compile is limited to the cordons is not
+traced [gap].
+
+---------------------------------------------------------------------------------------------------
+
+### 2. View distance (Cycle View Distance)
+
+- Setting: `g_HammerSettings+0xa4` int, KV **"BackPlane"** in section **"3D Views"**, default
+  **25000** [D: 0x180848e30]. Getter 0x180847620 / setter 0x18084b290 (the getter is a folded
+  "return +0xa4" also used by other classes, so its xrefs are not all view distance) [D].
+  Setter: if changed, store and fire the settings-changed event (0x180885d40 → 0x180842de0) [D].
+- Neighbours in the same section [D]: `NearPlane` float default 10.0 (+0xa8), `ShadowFarPlane` float
+  5000.0 (+0xac), `MouseWheelControlsFarPlane` bool default false (+0xb0), `ModelDistance` 400,
+  `DetailDistance` 1200, FOV at +0xc8 (0x1824c9538).
+- Table `GetViewDistanceTable` 0x1803cdfc0 (static CUtlVector at 0x1867847e0 of {int dist; const char*
+  icon}, built once) [D]:
+
+| distance | icon |
+|---|---|
+| 1000 | game:tools/images/hammer/view_distance_short.png |
+| 2500 | game:tools/images/hammer/view_distance_med_short.png |
+| 5000 | game:tools/images/hammer/view_distance_med.png |
+| 10000 | game:tools/images/hammer/view_distance_med_long.png |
+| 25000 | game:tools/images/hammer/view_distance_long.png |
+| GameDefaultFarZ (only if > 25000) | game:tools/images/hammer/view_distance_maximum.png |
+
+  The sixth row is appended when the game settings' `+0x9e4` (getter 0x18097c340, game settings =
+  `g_HammerSettings+0x3b8`; loaded from gameinfo as **"GameDefaultFarZ"** by
+  `HammerGameSettings_LoadFromGameInfo`) is greater than the last entry (25000) [D; key name from the
+  string's only referencing function, I for the exact field].
+- `Cmd_CycleViewDistance` 0x180123910 [D]: `v = first table entry > current; if none v = table[0]`;
+  `SetBackPlane(v)`.
+- `Cmd_ViewDistanceNext` (0x180123dd0..) / `Cmd_ViewDistancePrev` [D]: only when
+  `MouseWheelControlsFarPlane` (+0xb0, 0x180107080) is true. Next = first entry > current, else the
+  last entry (clamps, no wrap). Prev = last entry < current (scan from the end), else table[0].
+  (Bindings: docs/data/bindings.json; keybindings.json has ViewDistanceNext/Prev.)
+- **Effect on the 3D view** [D: 0x18016dcc0 (per view) and 0x1801831a0 (all views), both on the
+  settings-changed path; SetViewType 0x18016e8dc]:
+```
+if view type (+0x84) > 2:                      // 3D views only
+    far = (float)BackPlane
+    if ShowEntityFarZ (g_HammerSettings+0x103, getter 0x180847a20):
+        e = FindEntityByClass(doc, "gradient_fog")  (0x1808862e0)
+        if !(e && e.GetFloat("farz", -1) > -1): e = FindEntityByClass(doc, "fog")
+        if e && e.GetFloat("farz", -1) > -1: far = e.GetFloat("farz", far)
+    fov = view+0xdc; if fov == 0: fov = clamp(settings FOV +0xc8, 5, 170)
+    camera(view+0xdb0).SetPerspective(fov, near = NearPlane (+0xa8), far)    // 0x1814229b0
+```
+  So BackPlane is the 3D camera's far clip plane; there is no separate culling distance in this path [D].
+  `ToggleShowEntityFarZ` = 0x180124740 (flips +0x103 via 0x18084bc40, event
+  `EventShowEntityFarZChange_t`) — the "Show fog entity far Z" view-bar button [D].
+- **Toolbar** [D]: the Cycle View Distance action (view bar `+0x78`) is icon-only (text mode 3). Its
+  icon is refreshed by 0x1801c9e90 / 0x1801c9cc0 / 0x1801c9da0 (metacall slot 2 of the view bar,
+  0x180078320): `icon = table row whose distance == BackPlane, else
+  "game:tools/images/hammer/view_distance_other.png"`. The label/tooltip text does not change [D: only
+  setIcon]. 0x1801c9da0 also updates the tonemap popup's post-processing checkbox from
+  `PostProcessingEnabled` (+0xf8) [D].
+
+---------------------------------------------------------------------------------------------------
+
+### 3. "UV Set:" toolbar menu
+
+- State: `g_HammerSettings+0x74` int `PolygonMeshUVSet_t`, **not saved**: the loader writes the
+  constant 3 [D: 0x180848e30 line `param_1[0x1d] = 3`]. Values [D from labels/args]:
+  **0 = UV1, 1 = UV2, 3 = All**.
+- Commands (HammerApp) [D: bindings.json + 0x180127890]: `SetEditUVSet_ALL` (arg 3), `SetEditUVSet_UV1`
+  (arg 0), `SetEditUVSet_UV2` (arg 1) → `SetEditUVSet` 0x18084b6d0: if changed, store and fire
+  `EventEditUVSetChanged_t{value}` (0x180843290). `CycleEditUVSet` 0x1801278a0: 0→1, 1→3, 3→0,
+  anything else → 3 (UV1 → UV2 → All → UV1) [D].
+- UI [D]: button text from 0x1801c56e0: "UV Set: UV1" / "UV Set: UV2" / "UV Set: All" (other values:
+  unchanged). Menu check state from 0x1801c52e0: All checked when 3, UV1 when 0, UV2 when 1 (all
+  checkable). Both run on `EventEditUVSetChanged_t` (listener reg 0x1801c5880 / unreg 0x1801c57f0) [I
+  for the wiring; D for the bodies].
+- Readers (getter 0x180847870 on `&g_HammerSettings`) [D]: the value is passed straight into mesh UV
+  operations as the UV-set argument:
+  - `CMapMesh::SetFaceTextureParameters(..., uvSet, ...)` in face texture apply 0x180256e50; with
+    `param_5` it also calls a second op with `uvSet < 3 ? uvSet : 0`.
+  - 0x1802567e0: `uvSet < 2 ? uvSet : <default>` into 0x1808b9330 (per-face UV op).
+  - `CToolPolyEdgeSelection::Cmd_WeldUVs` → `CHammerPolyMesh::AverageEdgeUVs(mesh, edges, uvSet)`.
+  - Fast Texture tool (`CToolFastTexture::vf22` 0x18032f651, 0x180331d00): 0x180cc4160(mesh, …, uvSet)
+    and 0x1809eac40(uvSet) for the material/UV preview.
+  - Hotspot / apply-material (`Cmd_ApplyMaterialByHotspot_etc` 0x1803820ca), texture ops 0x180382c40
+    (0x180a671d0), 0x180a6a960 (0x1809b4ef0), 0x180a6d300 (0x1809bad30), 0x180a6ac50, 0x180a66f70,
+    0x180a69a90, 0x180383620/9c0/d60, 0x18091fec0.
+  So "All" (3) applies a texture/UV edit to both UV channels, UV1/UV2 to one [I from the names; the
+  per-op handling of 3 lives in the mesh library].
+
+---------------------------------------------------------------------------------------------------
+
+### 4. "Tonemap Scale" dropdown
+
+- Created in the view bar ctor 0x1801c6760 only if `g_pApplication->vf 0x90()` (app config KV) is null
+  or `KeyValues::GetInt("tonemapping", 1) != 0` [D]. QPushButton "Tonemap Scale: Auto" with icon
+  `game:tools/images/valve_style/arrow_down.png`, right-to-left layout, no focus, max height 30,
+  `clicked()` → `OnClickedTonemapButton()` (view bar `+0xa8`) [D].
+- Popup `CQHammerGlobalTonemapSetting` 0x1801c9960 (QFrame, view bar `+0xb0`, event filter installed)
+  [D]: group box "Tonemapping Scale" holding `CQTonemappingControlsWidget` (0x181324230, fixed width
+  800) built with (mode = settings +0xf0, postProcessing = settings +0xf8, min 0.03125, max 32.0); its
+  signals `TonemapModeChanged(TonemapSetting_t)`, `TonemapScaleOverrideChanged(float)`,
+  `TonemapFStopOverrideChanged(float)` → `UpdateToneMapSettings()`;
+  `PostProcessingEnabledChanged(bool)` → `SetPostProcessingEnabled(bool)`; a QTimer every 250 ms →
+  `TimerReadAutoTonemapValue()`. The popup emits `TonemapSettingChanged(TonemapMode_t, float)` →
+  view bar `OnTonemapSettingChanged`.
+- View bar metacall 0x180078320 [D]: slot 0 `OnClickedTonemapButton`: toggles the popup (only if the
+  elapsed timer is invalid or > 200 ms since the last hide), shows it centred horizontally under the
+  button; slot 1 `OnTonemapSettingChanged(mode, value)` → label 0x1801c9820; slot 2 = view distance
+  icon refresh.
+- Label 0x1801c9820 [D]: mode 0 → "Tonemap Scale: OFF"; 1 → "Tonemap Scale: AUTO"; otherwise
+  "Tonemap Scale: %1" with `QString::number(value, 'g')`. At construction it is set from the saved
+  settings (mode +0xf0, value 0x1807e8920 = +0xf4).
+- Settings [D: 0x180848e30]: `TonemapMode` int default **1** (+0xf0; 0 = Off, 1 = Auto, 2 = Override),
+  `TonemapScaleOverride` float default **1.0** (+0xf4), `PostProcessingEnabled` bool default true
+  (+0xf8). Saved by 0x18084c2a0 [D: string refs].
+- Effect, `CMapView::SetupRenderLayers` 0x180174668 [D]:
+```
+scale = 1.0
+if view+0x4a0 (CToneMappingHelper*):
+    helper.Init({-1,-1,1,-1,-1,100}); helper.vf0(doc+0xac4 float)
+    scale = helper.vf8()              // auto exposure scale
+    if view type > 2:                 // 3D
+        alt = helper.vf0x30()
+        mode = view render mode (+0x88)
+        if (mode is lit: (mode<3 || mode==5) or fullbright-unlit path 0x18016e5f0) and
+           (view type == 4 || mode in {3,5,6,7,9}):
+            scale = view+0x17c4 (per-view override) if > 0
+            else switch settings.TonemapMode: 1 → auto scale; 2 → TonemapScaleOverride; 0 → alt
+        else scale = alt
+renderContext->vf 0xd8(&scale)        // tonemap scale for the view
+```
+  [D for the control flow; I for helper vf names].
+
+---------------------------------------------------------------------------------------------------
+
+### 5. Build Map dialog
+
+Already documented in `docs/re/BUILD_RENDER.md` (CQBuildMapDialog 0x1800d9050 / ctor 0x1800d9110,
+presets, UpdateCommandLine 0x1800dc450, Build 0x1800dda10 …). Not re-traced here.
+
+---------------------------------------------------------------------------------------------------
+
+### Open items
+
+- Undo of ToggleCordoning / ToggleCordonsVisible: neither opens an undo record. Whether the DmAttribute
+  set (0x1805d0250) is captured by an open undo context is not traced. Assume it is not undoable [I].
+- Who consumes `doc+0x678` (the visibility-dirty flag) and when the full visibility refresh runs.
+- `doc+0x88`: the node `IsNodeVisible` always keeps when it fails the cordon test (probably the world or root) [I].
+- Exact semantics of 0x180c38f30 (the overlap test, and whether touching counts) and of the seven vf 0x420
+  overrides.
+- Cordon draw passes: what render modes 0xb / 0x1f mean, the helper model's role (vf71), and the label call
+  0x18140eba0.
+- Whether the Build Map compile honours cordons (BUILD_RENDER.md does not mention them).
+- Tonemap: who writes `TonemapMode` (+0xf0) and `TonemapScaleOverride` (+0xf4). There is no direct xref.
+  The popup slot `UpdateToneMapSettings` / `TimerReadAutoTonemapValue` bodies (CQHammerGlobalTonemapSetting
+  metacall) were not decompiled. The meaning of TonemapSetting_t value 2 (override scale vs f-stop) and of
+  CToneMappingHelper vf8 / vf0x30 is inferred.
+- The `GameDefaultFarZ` field mapping (+0x9e4 of the game settings) is inferred from the string's only
+  referencing function.
+- How each mesh op handles UV set 3 ("All"). The value is passed through to the mesh library.
+- Note: in this build 0x18080c900 returns `node+0x370` (the visibility state). ADDRESSES.md calls it
+  `CMapNode::GetParent`, which looks wrong (identical-code folding).
+
+## Appendix D: View toggles: lights, grass, particles, model animation, LPV grid, light overlap, collision, overlays, nav
+
+hammer.dll build **20261112** (Ghidra/ReVa). [D] = read in the decompile, [I] = inferred.
+`g_HammerSettings` = 0x1824c9470. Settings loader `FUN_180848e30`, saver `FUN_18084c2a0` (section "3D Views"
+and others). Status text goes through `FUN_18089c2e0(text, 0)`.
+
+### 0. Settings table (defaults, persistence)
+
+| setting | byte | getter / setter | saved key | default on load | notes |
+|---|---|---|---|---|---|
+| Force all lights on | +0x40 | 0x180847890 / 0x18084b750 | **not saved** | 0 (loader writes u16 0 at +0x3f) [D] | setter broadcasts an event only on change [D] |
+| Show Grass | +0x41 | 0x180847a00 / 0x18084bcc0 | `ShowGrass` | **1** [D] | setter broadcasts (handler 0x1808435b0) |
+| Show Particles | +0x42 | 0x180847af0 / 0x18084c030 | not saved | **1** (u16 1 at +0x42, so +0x43 = 0) [D] | event `EventShowParticlesChange_t` (0x180845cc0) |
+| Show LPV Sample Grid | +0x43 | 0x180847a80 / 0x18084be20 | not saved | 0 [D] | menu label "Show LPV Sample Vis" (command name `ToggleLPVSampleVis` in the menu builder 0x1801d1ae0) |
+| Show Light Overlap | +0x44 | 0x180847a90 / 0x18084be30 | not saved | 0 (`param_1[0x11]=0` → byte +0x44) [D] | |
+| Show Water Planes | +0x45 | (n/a) | `ShowWaterPlanes` | 0 | context only |
+| Overlay shapes | +0x46 | 0x180847ad0 / 0x18084bfb0 | not saved | 0 (u16 0x100 at +0x46 → +0x46=0, +0x47=1) [D] | |
+| Show Collision Models | +0x31 | 0x1808479f0 / 0x18084bbc0 | `Show Collision Models` | 0 | **the saver always writes 0**, so it is effectively session-only [D] |
+| Collision "Enclosed Mesh Debug" | +0x32 | 0x1808479e0 | `Show Collision Model Enclosed Mesh Debug` | 1 | the saver always writes 1 [D] |
+| Model animation | global byte `DAT_18273899c` | — | not saved | 0 (BSS) [I] | not part of the settings struct |
+| Nav always visible | doc+0x10 +0xa5b | setter 0x180891300 | per document [I] | ? | |
+| Nav markup visibility | doc+0x10 +0xa5c | setter 0x180891360 | per document [I] | ? | |
+
+Colour setting names in the saver (`FUN_18084b2d0(kv, name, dword)`): `CollisionWireframe` = settings dword
+index 0x6a, `CollisionWireframeDisabled` = 0x6b [D]. In this build that is byte +0x1a8/+0x1ac of the struct
+the saver is given. The task's +0x244/+0x248 values are from a different base or build; check this before you
+use them. The mesh collision drawer below does **not** read these colours.
+
+Every menu item's checked state is refreshed by `FUN_1801c78e0` (toolbar) and `FUN_1801d2d10` (View menu) [D].
+
+---
+
+### 1. Force all lights on (+0x40)
+
+`Cmd_ToggleForceLightsOn` 0x180123780 [D]: `set(!get)`; status "Enabled forcing all lights on" /
+"Disabled forcing all lights on". There is no per-session refresh in the command. The light helpers read the
+flag when they build their scene object.
+
+Meaning: **it overrides only the entity's `enabled` keyvalue**. Lights whose direct mode is 0 stay off. Baked
+modes are already always on in the editor.
+
+#### 1a. CBarnLightHelper / CRectLightHelper / COmniLightHelper (the new CS2 lights)
+Keyvalue parse `CBarnLightHelper::vf15` 0x1808051a0 [D]. Field offsets in the helper:
+`enabled` +0xec, `directlight` +0x114 (byte), `bouncelight` +0x115 (byte), `bouncescale` +0x118 (float),
+`fog_lighting` +0x124 (byte; string DAT_181df7110), `fogstrength` +0x128, `castshadows` +0x11c,
+`fogshadows` +0x12c, `rendertocubemaps` +0xd4, fade_size_start/end +0x144/+0x148, shadowfade +0x14c/+0x150.
+
+Here `on(h)` = `h.enabled || ForceLightsOn`. Readers [D]:
+```
+directScale(h)   0x180802fa0: directlight==1 -> 1.0 ; ==0 -> 0 ; else (2) -> on(h) ? 1.0 : 0
+bounceScale(h)   0x180802d20: bouncelight==0 -> 0 ; on(h) ? bouncescale : 0
+fogScale(h)      0x1808046c0: fog_lighting==1 -> fogstrength ; ==0 -> 0 ; else -> on(h) ? fogstrength : 0
+```
+In `CBarnLightHelper::vf78` 0x1808065f9 (the same pattern at 0x180808e11 and 0x18080b78a for the other two
+classes), the scene light object is created only when one of the three is non-zero [D].
+`FUN_180806a60` writes them as shader constants: 0x266c41fb = bounce, 0x89af0fd4 = direct, 0xe615a6e8 = fog.
+It also sets 0x1776771 = (fog_lighting != 0) ? 2 : 0, 0xdee74b50 = castshadows, 0x230dbc02 = +0x130 [D].
+The scene object flag 0x400000 is set when directlight==1 (baked) or rendertocubemaps [D].
+
+#### 1b. CLightHelper (legacy `light` helper: light_omni / light_capsule / light_spot / light_directional /
+light_environment / light_ortho)
+`CLightHelper::vf15` 0x1807ddc35: `enabled` → +0xe4, `rendertocubemaps` → +0xe5, fademin/max +0xd0/+0xd4,
+shadowfade +0xd8/+0xdc, `style` +0xe0, `minroughness` +0xe8 [D].
+The bake description (`FUN_1807dc3b0`): `directlight` (default 2), `bouncelight` (default -1), `bouncescale` 1.0,
+`castshadows` 0, `bakedshadowindex` -1, `shadowpriority` -1 [D].
+In `FUN_1807de190` (render/update), directlight 1 or 3 (baked) is **rewritten to 2** for the editor preview.
+The shadow map becomes 256 when type==1, otherwise 512, clamped to ≤512 [D].
+Then `FUN_1807dace0` 0x1807dace0 [D]:
+```
+on = helper.enabled(+0xe4) || ForceLightsOn
+create scene light only if (desc.directlight == 2 && on && helper+0x9c && lightDesc+0x28)
+bouncelight == -1 resolves to: directlight 1/3 -> 1, 2 -> 0
+```
+So a disabled legacy light has **no scene light at all** unless Force is on.
+
+Port: one global flag. Light visibility/intensity = the rules above. Re-evaluate every light helper when the
+flag changes (Hammer rebuilds through the event broadcast; who listens was not traced [I]).
+
+---
+
+### 2. Show Grass (+0x41)
+
+`Cmd_ToggleShowGrass` 0x180123820 [D]: status "Show Grass" / "Hide Grass". Readers:
+- **CDetailPropObjectManager** (detail props: the material-driven detail/grass sprites and models).
+  The constructor 0x180b7e720 copies the flag into mgr+0x10. Per update `FUN_180b7f1e0` [D]: on a change,
+  store it and call `FUN_1814b3380(mgr+0x78, flag)` (the scene-side detail system). When turning off it clears
+  the dirty hash set and calls `FUN_1814b2e40` (removes everything); when turning on, `FUN_180b7f3b0` (rebuilds
+  all). While on, `UpdateDirtyObjects` runs each update.
+- **Terrain grass tiles** (`CMapGrassTile`, `CMapGrassTileCollection`; manager in mapdoclib/grasstilemgr.cpp).
+  On creation and on the broadcast (`FUN_180ba2b40`), every tile gets `vf 0x608(showGrass)` (set visible) [D].
+- `CTerrainGrassTileRenderable::Render` vf2 0x180b5b800 draws nothing unless `ShowGrass` is set [D].
+
+Grass = detail props + terrain grass tiles (CMapTerrainGrass layers). Ordinary prop models are not affected [D].
+
+---
+
+### 3. Show Particles (+0x42)
+
+`Cmd_ToggleShowParticles` 0x180124640 [D]: status "Show Particles" / "Hide Particles". For every session:
+- on: `FUN_180140590(s)` then `RestartParticleEffects FUN_1801400d0(s)`
+- off: `FUN_180140590(s)` only.
+
+`FUN_180140590` (refresh document display filters) [D]: pushes the game-objects-only and vis-contributors
+settings into the doc (`FUN_180893650(doc, …)`, `FUN_180891fa0(doc, +0x2d)`) and pokes the scene. It calls
+`FUN_180894aa0(doc,0)`, which visits every node with `FUN_180894b60` (an update or visibility refresh of every
+node), then repaints the views and calls `FUN_18097a840` per entry of session+0x138+0x98.
+
+Visibility: **`CParticleHelper::vf43` 0x1807f5b74** = `CBaseHelper::vf43() && ShowParticles` [D]. vf43 is the
+helper's should-draw test, held by 3 classes (particle helper and its subclasses, e.g. the particle_rope
+helper [I]). Hidden particles are not drawn. Their simulation is not stopped by the toggle; turning the flag
+back on restarts them.
+
+**RestartParticleEffects** `FUN_1801400d0` [D]:
+```
+doc = session+0x138; list = []
+if doc+0x130 (selection set):
+    for node in selected nodes (FUN_18089fca0(sel, out, 1)):
+        for helper in node.helpers (count +0x180, array +0x188):
+            if dynamic_cast<CParticleHelper>(helper): list.add(helper)
+if list empty:      # nothing selected, or no particles in the selection
+    worlds = [doc+0x10] + FUN_180a261c0(doc+0x6c8)   # main world + the other loaded worlds
+    for w in worlds: if w+0x88: FUN_180151fb0(w+0x88, tmp, list, 7)   # all particle helpers
+for h in list: FUN_1807f4f80(h)  # restart
+```
+So with particle helpers selected, only those restart; otherwise every particle in the map restarts [D].
+
+`FUN_1807f4f80` restart [D]: `FUN_1807f2bc0` stops and destroys every instance (`FUN_181257800(…,0,0,0,0)`,
+release, then frees the 64 CP entity handles at +0xd8). Then, if the effect resource (helper+0xb8) is valid,
+for each system slot (count +0xc0, array +0xc8):
+- set seed slot+0xae0 = helper+0x2f8;
+- create the instance `FUN_181258fd0(slot+0x68, def, seed)`;
+- for 64 control points, type at slot+0xd8+i*0x28: 0 → CP at the helper origin (+0xb0) for CP0, default
+  otherwise; 1 → CP from a target entity; 2 → fixed position.
+Finally vf 0x238 (refresh render) [D].
+
+---
+
+### 4. Model animation (global `DAT_18273899c`)
+
+`Cmd_ToggleModelAnimation` 0x180123720 [D]:
+```
+new = !flag
+if flag (turning off): FUN_181438ae0()   # for every animated model: cycle +0x3f0 = 0, reset anim graph
+                                           # (+0x3e0 vf 0x270, set cycle), reset pose params (+0x2b0)
+                       FUN_18142e3e0(0,0) # one last update with dt 0 while still "on" -> pose at frame 0
+flag = new; broadcast (FUN_18012ba70)
+```
+`FUN_18142e3e0(dt, b)` [D] walks the global list `DAT_182215a60[DAT_182215a58]` (every tools model instance):
+- off: each instance with +0x301 set → +0x301=0, vf 0x108 (stop); counter `DAT_1827389a0`=0.
+- on: `if dt > 1.0: dt = 0.1`; each instance: if +0x301 is clear, set it and call vf 0x100 (start);
+  `FUN_18142def0(inst, dt, b)` advances it by `dt * inst.playbackRate(+0x2c0)` through the anim graph or
+  sequence (+0x2b0 graph, +0x56 controller).
+Time source: `FUN_180883e70(doc, time, …, doAnim)`: `dt = time - doc+0xac4` (doc clock), then
+`FUN_18142e3e0(dt, 1)` [D].
+While on, `AppRunFrame` passes the flag to `FUN_180183720(viewMgr, flag)`, which repaints **all** views every
+frame instead of only dirty ones [D]. The view constant 0x19f627ca = flag goes to the shaders (via 0x1801773f0) [D].
+Which sequence plays (DefaultAnim / idle / anim graph default) is decided in the model instance, not traced [I].
+
+---
+
+### 5. Show LPV Sample Grid (+0x43)
+
+`FUN_180123870` (ToggleShowLPVSampleGrid) [D]: status "Show LPV Sample Grid" / "Hide LPV Sample Grid". Then, on
+the active session's active view's document, `FUN_181443780(FUN_1808861f0())` (marks the scene or render
+world dirty).
+Readers:
+- `CBakeResourceHelper::vf2` 0x1807d4cc0 [D]: builds a KV3 from the entity keyvalues plus
+  `show_lpv_sample_grid` = flag, `is_selected_in_hammer`, `hammer_preview_lighting`, `force_cubemap_array`,
+  `handshake`. For `func_combined_light_probe_volume` it adds `box_mins`/`box_maxs`. The KV3 goes to a
+  game-side bake-resource renderable (`FUN_18143f1a0`). **The grid is drawn by the game's light-probe-volume
+  tools renderable, not by Hammer** [I]. Helper `bakeresource` is used by env_light_probe_volume,
+  env_combined_light_probe_volume and func_combined_light_probe_volume [I].
+- `SetupRenderLayers` (0x180174e05): view constant 0xc929ca8d = flag [D].
+- `CEditBoxHelper::vf2` (0x180104ce2): when edit-box flag +0xb5 is set, the box is hidden while the LPV grid is
+  shown (`draw = !b5 || !LPV`). With flag +0xb6, it also needs setting +0xe8 [D].
+Port: draw the probe-volume grid (sample positions) when the flag is on. The exact visuals are in client
+code, so they were not settled here.
+
+---
+
+### 6. Show Light Overlap (+0x44)
+
+`Cmd_ToggleShowLightOverlap` (session) 0x18013ff30 → `FUN_180892170(doc)` [D]:
+collects nodes `FUN_180871850(root, …, list, 3)`, calls `vf 0x200(1)` on each (invalidate render), then
+`set(!get)` on +0x44. No status text.
+
+Per-view update `FUN_1801834b0` [D]:
+```
+active = LightOverlap || any view with (+0x88 == 9 && +0x90 == 2)   # a lighting debug view mode [I]
+if active and none exists: create CComputeBakedShadowAssignment (0x68 bytes, FUN_180a376b0)
+on inactive: destroy the renderable and the assignment
+every 0.5 s (doc clock +0xac4 > last + 0.5): IncrementalUpdate(); on a change, refresh the renderable
+if LightOverlap && !renderable: renderable = new CLightOverlapRenderable(assign, doc)  # 0xb0 bytes, 0x180a9e640
+```
+The renderable listens to `EventSelectionChange_t`. `CLightOverlapRenderable::vf2` 0x180a9f640 [D]:
+- With a selection: keep only selected entities whose classname starts with `light_`, gather their light
+  volumes (`FUN_180861040`), and mark the lights overlapping them as state 1 (selected) or 2 (overlap).
+  Without a selection a lambda draws every light (0x1817c06c0).
+- Draw call `FUN_180a9ecf0(this, ctx, light, focus, fill, outline, 1)` in layer 0x13:
+  - **fill** = `shadowChannelColour[bakedShadowIndex]`; table 0x1817c0618 (RGBA bytes):
+    0 = (0,255,255) cyan, 1 = (152,251,152) pale green, 2 = (128,0,128) purple, 3 = (255,192,203) pink.
+    When the index is -1 (not assigned, i.e. more than 4 shadowed lights overlap): **red** (255,0,0).
+  - **outline** = (138,43,226) blue-violet for state 1, (69,21,113) for state 2.
+  - When `focus` is 0, the fill is lightened halfway to white: `c + (255-c)*0.5` per channel, alpha too.
+  - Shape: the light's influence volume from the assignment (`FUN_180a3de10`). With no volume (directional
+    light) it draws a small cross: lines of 480 and ±12 offsets around the light.
+The threshold is 4 shadow channels: CComputeBakedShadowAssignment gives each shadowed baked light one of 4
+channels, and lights that can't get one draw red [I from table size + -1 case].
+
+---
+
+### 7. Show Collision Models (+0x31)
+
+`Cmd_ToggleCollisionModels` (session) 0x18013ff10 → `FUN_1808920b0(doc)` [D]: `set(!get)` on +0x31, then
+`FUN_180886fd0(doc)` (collect nodes, call `vf 0x200(1)` on each to invalidate render, …). No status text.
+
+Readers (each node's vf2 draw) [D]: `CMapMeshBase::vf2` 0x1808edabc (layer pass 5), `CMapPath::vf2`,
+`CMapCable::vf2`, a model or physics vf2 (0x180a26e7b), vf44 0x18035ecdf, and others.
+Pattern: `if ShowCollision (&& node vf 0x8a0 "has collision") { drawCollision(node); if !picking return; }`.
+That is, with the flag on, the normal draw is **replaced** by the collision draw.
+
+Mesh collision `FUN_1808f8940` [D]:
+- Build the collision geometry: `FUN_180ab09f0(mesh, 0x20, …, gameSettings collision cfg FUN_180847b70,
+  enclosedDebug = mesh has phys data && setting +0x32, …)`.
+- Triangles get vertex colour **0x80ffc080 → RGBA (128,192,255,128)** (light blue, half alpha). They are
+  drawn twice, in layers 5 and 0x1a (solid, then overlay or wire [I]).
+- Debug lines when present: (64,255,255) width 2.0 in layer 5; then, only with setting +0x32,
+  (255,64,64) width 4.0 and (255,64,255) triangle edges width 3.0 in layer 4.
+- In the pick pass, for node type 4: `FUN_1808f94c0` with colour 0x80ffc080, and (64,96,127) for a second
+  set (`FUN_180d04a30(mesh+0x93)`).
+`CollisionWireframe` / `CollisionWireframeDisabled` (the colour settings) are read elsewhere, probably by
+model physics hulls. Not traced.
+
+---
+
+### 8. Overlay shapes (+0x46)
+
+`Cmd_ToggleOverlayShapes` (session) 0x18014bf10 [D]: `set(!get)` only, no status, no refresh.
+Readers: **CMapStaticOverlay** (mesh-based static overlays) [D]:
+- `vf0` 0x1808fd4e7 (scene-object build): calls `CMapMeshBase::vf0` (builds the source mesh render) only when
+  the flag is on.
+- `vf2` 0x1808fd09a (draw, layer pass 5, not picking): when on, it draws the overlay's source mesh shape
+  (`CMapMeshBase::vf2`). Then in layer 0x1b it draws its projection mesh (`FUN_1808f9be0` → wire with
+  colour 0xffffffff, width 1.0). When off, the base mesh is drawn only when selected or in a selection pass.
+  The projection box gizmo (size from game settings `FUN_18097c370` × 0.5) is drawn independently.
+
+---
+
+### 9. Nav visibility (doc flags)
+
+`Cmd_ToggleNavAlwaysVisible` 0x18014beb0 → `FUN_180891300(doc, !doc[+0xa5b])`;
+`Cmd_ToggleNavMarkupVisibility` 0x18014bee0 → `FUN_180891360(doc, !doc[+0xa5c])` [D].
+The setters, on a change: store the flag, set doc+0x678 = 1 (a dirty or refresh flag [I]), and broadcast
+`EventNavAlwaysVisibleChange_t` / `EventNavMarkupVisibilityChange_t` to the doc's listeners and doc+0x18's [D].
+Menu text: "Toggle Nav Always Visible". The nav markup class comes from gameinfo `NavMarkupEntity` (read in
+HammerGameSettings_LoadFromGameInfo 0x18097cb80; CS2: func_nav_markup [I]).
+**Not settled:** the readers of +0xa5b/+0xa5c (search-decompilation is blocked over 1000 functions;
+displacement uses don't show as constants). Likely meaning [I]: AlwaysVisible = draw the nav mesh/markup even
+outside the nav tool; MarkupVisibility = show or hide func_nav_markup volumes. Nav mesh colours are settings
+`NavMeshSolid` / `NavMeshWireframe` (loader 0x180848450).
+
+---
+
+### Open items
+- Who listens to the ForceLightsOn broadcast and rebuilds light helpers (the event name was not read).
+- The model animation sequence choice (default/idle/anim graph) inside the model instance (0x18142def0 →
+  controller vf 0x88).
+- The LPV grid visuals (client-side renderable built from KV3 at 0x18143f1a0).
+- The exact geometry of light-overlap volumes (`FUN_180a3de10`, 0x180a9ecf0 sphere/cone path after line 120).
+- The readers of the nav flags +0xa5b/+0xa5c, and whether the flags persist in the vmap.
+- The users of `CollisionWireframe(Disabled)` colours (model physics hull drawer).
+- Which view mode (+0x88==9, +0x90==2) also turns on the shadow-assignment computation.
+
+## Appendix E: Texture lock / scale lock / component lock: RE pass (hammer.dll 20261112, Ghidra/ReVa)
+
+All addresses are **build 20261112** (the Ghidra program). [D] = decompiled/disassembled, [I] = inferred.
+
+### Verdict
+
+**In this build the three lock settings change nothing in mesh data.** [D]
+- The mask is built and passed down two paths: the node transform-scope (BeginScope) and the transform flags.
+- No consumer ever tests bit 1, 2 or 4. All of these were checked (list below):
+  - every `vf25` (Transform) implementation of every CMap* class;
+  - CMapNode::Transform;
+  - both transform-scope implementations (CMapNode, CMapMesh);
+  - the object, vertex and face selection-set transforms;
+  - a disassembly scan of every `[reg+0x3ba8]` / `[reg+0x3ac8]` access.
+- Mesh behaviour is therefore the same with the locks on or off:
+  - **translate / rotate a mesh object**: only the node origin / angles change. Vertices, face texture parameters and
+    corner UVs are all mesh-local, so the texture **moves with the object** (as if locked).
+  - **scale a mesh object**: the scale is baked into vertex positions (`ApplyTransform`). Texture axes,
+    `textureScale` and corner UVs are **not touched**. The stored corner UVs ride along, so the texture
+    **stretches with the mesh**, whether scale lock is on or off.
+  - **component move** (vertex/edge/face): `TransformPositions` writes positions only. Corner UVs stay, so the texture
+    **stretches/follows the moved geometry**, whether component lock is on or off.
+- This confirms MESH.md "Texture lock [S]". Addresses there are build 20261124; the 20261112 equivalents are below.
+
+### 1. Settings [D]
+
+| setting | g_HammerSettings (0x1824c9470) | getter | setter (fires event) | KV key (load 0x180848e30 / save 0x18084c2a0) | default |
+|---|---|---|---|---|---|
+| texture lock | +0x35 | 0x180848050 | 0x18084b930 → EventTextureLockChange_t | `"Locking Textures"` (hash 0x132387e3) | **true** (1) |
+| scale lock | +0x34 | 0x180848080 | 0x18084baf0 → EventTextureLockScaleChange_t | `"Scale Locking Textures"` (0x4934a11d) | **false** |
+| component lock | +0x36 | 0x180848020 | 0x18084b3c0 → EventTextureLockComponentChange_t | `"Component Locking Textures"` (0xac4538e4) | **false** |
+
+- Load: `*(+0x35) = ReadBool("Locking Textures", 1)`, `*(+0x34) = ReadBool("Scale Locking Textures", 0)`,
+  `*(+0x36) = ReadBool("Component Locking Textures", 0)` (0x180848e30). Save writes the same three keys (0x18084c2a0).
+- Commands [D]:
+  - Cmd_ToggleTextureLock 0x180123f10: `set(!get)`, then status "Texture locking on/off".
+  - Cmd_ToggleTextureLockScale 0x180123f70: "Scale texture locking on/off".
+  - Cmd_ToggleTextureLockComponent 0x180123fd0: "Component texture locking on/off".
+  - Each one also calls 0x181481320(g_pHammerApp) (UI refresh).
+- Toolbar/menu state: 0x1801c4ea0 sets the QAction checks (ids 6, 7, … from the three getters). The Qt property
+  accessor is 0x181341c70 (case 4 = scale lock, 5 = lock).
+- **+0xdf0 = "settings initialised" byte** [D]:
+  - the ctor 0x180846f80 clears it;
+  - Init 0x180847c40 sets it to 1, after `HammerGameSettings_LoadFromGameInfo` and the KV load (0x180848e30). The
+    getter is 0x180848040.
+  - The mask is 0 until settings are loaded, so in practice it is always the user's settings.
+
+### 2. Mask builder [D]
+
+```
+mask = 0
+if (settings+0xdf0) {                       // initialised
+    mask = lock(+0x35)                       // bit 1
+    if (scaleLock(+0x34)) mask |= 2
+    if (componentLock(+0x36)) mask |= 4
+}
+```
+Sites (20261112):
+- CGizmoHelper::vf0 0x18011c9c0 (`GetTransformFlags` of the gizmo client interface, vtable 0x181df1358 slot 0).
+- CMapMesh vf17 SetOrigin 0x1809a23d0: `BeginScope(1, mask)`, an op "SetAngles" around CMapNode::SetOrigin, EndScope.
+- CMapMesh vf18 SetAngles 0x1809a2520: `BeginScope(1, mask | 0x40)`.
+- 0x1809a8560 (CMapMesh AssignMaterialToFaces wrapper): `BeginScope(1, mask)`.
+- 0x18085d0e0, called from CMapEntity vf17/vf18/vf106 and vf143: an entity origin/angle change runs `BeginScope(1, mask)`
+  on its children.
+- 0x18033dab0 (a tool, 6 callers 0x1802916d0…): `BeginScope(2, mask)`.
+- CObjectSelectionSet vf64 0x180938c80 (snap selection to grid): `Transform(M, mask, 0)` via vf 0x1d0.
+- 0x1801416e0 (per-node snap): `node->vf25(T, mask)` via 0x1809eb780.
+- 0x18088ad30 (paste with transform): `node->vf25(M, mask | 0x40)` via 0x1809eb800.
+- 0x18089dfd0 (one-shot selection transform): `set->vf57(flags)`, `vf58(M, flags, 0)`, `vf62(flags)`. The same word
+  serves as the scope "kind" and as the transform flags, so lock bits and gizmo bits share one namespace.
+
+**Flag namespace** (from the consumers) [D]:
+- 1 / 2 / 4: lock / scale lock / component lock. **No reader.**
+- 8: local frame. FUN_1809eb630 swaps the multiplication order. DoTransform skips the origin move for local
+  rotate/scale and zeroes the bake translation.
+- 0x10: bake scale (mesh: ApplyTransform; entity/box: scales).
+- 0x40: rotate (angles via 0x1809eb630).
+- 0x100: CMapNode::Transform does not recurse children.
+- 0x20: only appears in the EndScope test `mask & 0x30`.
+
+### 3. Where the mask goes, and that nobody reads bits 1/2/4 [D]
+
+- **Scope interface** (node+0xe0):
+  - CMapMesh::vf0 0x1809a1610: `*(node+0x3ba8) = mask; polymesh(+0x498)+0x3510 = 0; CMapNode::vf0(mode, mask)`.
+  - CMapNode::vf0 0x180850af0: `node+0x3c8 = mode`, forward (mode, mask) to the children's scope, then vf 0x758.
+  - CMapMesh::vf1 0x1809a1660:
+    ```
+    refresh = (mode == 2) || (mask & 0x30)
+    CMapNode::vf1
+    mask = 0
+    if (polymesh changed (0x1808ccfd0))
+        vf 0x758
+    if (refresh)
+        0x1809b8c80
+    ```
+  - polymesh+0x3510 is unrelated: it is the "render mesh built" flag, set and tested by 0x1808ccfd0, 0x1808dba50,
+    0x1808eb330, SetWholeMeshOverrideMaterial and TransformPositions' helpers. It is not a lock.
+- **Disassembly scan** (capstone over all .pdata functions) for memory operands with disp 0x3ba8 / 0x3ac8:
+  - store 0x1808ff634 (ctor, zero);
+  - store 0x1809a1625;
+  - `test [rbp+0x3ac8], 0x30` at 0x1809a1688;
+  - clear 0x1809a16a8;
+  - 0x1809fc935 is CMapTileMesh's own +0x3ba8 pointer, an unrelated field.
+  - **No other reader.**
+- **Inlined settings reads**: no RIP-relative access to g_HammerSettings+0x34..0x36 exists. The getters are the only
+  path, and every getter caller is listed in §2.
+- **Node Transform (vf25, slot 0xc8)** for every CMap* class (RTTI scan): only bits 8 / 0x10 / 0x40 / 0x100 are tested.
+  - CMapMesh / CMapStaticOverlay DoTransform 0x1809a2710: see §4.
+  - CMapTileMesh 0x1809fc7d0 = DoTransform plus a tile update.
+  - CMapEntity (and Cable, ChoreoAnchor, NavLink, Path) 0x180895c10.
+  - CMapBox 0x180bae1b0, CMapGroup family 0x1809ebcb0, CMapInstance/Prefab 0x18098b200, CMapPathNode 0x180821f20,
+    CMapTileGrid 0x18093e550, CMapTerrain 0x180ade470, CMapTransform/locators 0x180a1fb70, CMapCordon 0x180aa76a0.
+  - CMapNode::Transform 0x180856bb0 and CMapPoint::vf25 0x1809eb380 (origin = M·origin).
+- **Selection sets**:
+  - CObjectSelectionSet vf57 0x180933760 (begin, kind → each node's BeginScope(1, kind)).
+  - vf58 0x1809336d0 → 0x1809eb800 per node, then vf 0x1e0 (pivot) unless `& 0x50`.
+  - CPolyVertexSelectionSet vf58 0x18090d780 and CPolyFaceSelectionSet vf58 0x18091c490: per mesh,
+    ApplyTransformToVertices / ApplyTransformToFaces with an optional slide-constraint map. The flags reach only the
+    pivot update vf 0x1e0 (0x1800bcfd0).
+  - Edge set 0x180914560 calls ApplyTransformToEdges. [I] same shape, not read line by line.
+
+### 4. What each operation does to texture data [D]
+
+**Object translate / rotate (mesh)**: CMapMesh::DoTransform 0x1809a2710 (op "DoTransform"):
+```
+if (!(f & 8) || !(f & 0x50))  CMapNode::Transform(M, f | 0x100)   // origin = M·origin
+if (f & 0x40)  angles = FUN_1809eb630(angles, M, f & 8); SetAngles  // vf 0x90
+if (f & 0x10) {                                       // bake
+    L = inv(frameAfter) · M · frameBefore; if (f & 8) L.translation = 0
+    CHammerPolyMesh::ApplyTransform(L)
+}
+vf 0x760(1)
+```
+- Translate and rotate change only origin/angles. Polymesh vertices, the face attributes textureAxisU/V (15–18) and
+  textureScale (19/20), and the per-corner texcoord (attr 4) are all mesh-local and untouched.
+- So the rendered texture moves rigidly with the object in every lock state.
+
+**Object scale (bake)**: CHammerPolyMesh::ApplyTransform 0x1808b9f70 (op "ApplyTransform"):
+1. position stream (stream index at +0x688 into the table at +0xd0): `p = M·p` (0x180bfde00 → 0x180bfcfe0);
+2. per face, the displacement-like data from 0x180d03d80 (flags 0x121): `(x - base)·|column| + base`, with the
+   matrix column lengths, written back by 0x180d082f0;
+3. bounds reset (+0x351c..+0x3530); dirty flag 4 (0x180ccf9c0); stream bookkeeping 0x180333b40.
+
+- **No texture axis, offset, scale or texcoord is written.** Corner UVs keep their values, so the texture stretches
+  with the mesh. Face params keep their old local values: `textureScale` is not multiplied, with scale lock on or off.
+- CMapMesh::SetScales 0x1809a2670 and BakeTransform 0x1809a2280 use the same ApplyTransform.
+
+**Component move**: ApplyTransformToVertices 0x1808bad70 / Faces 0x1808bac30 / Edges 0x1808baaa0 →
+TransformPositions 0x1808e9800.
+- The CMapMesh wrappers 0x1809a8440 / 0x1809a83e0 / 0x1809a8380 convert the matrix to mesh space with 0x1808f3a40.
+- TransformPositions writes positions only (MESH.md: dirty flag 4, slide map).
+- No mask parameter exists on this path. Texcoords stay, so the texture follows/stretches with the vertices.
+  Component lock has no effect.
+
+### 5. Entities / models [D]
+
+- CMapEntity::vf25 0x180895c10 tests only 8 / 0x10 / 0x40.
+  - 0x40: angles via 0x1809eb630 + SetAngles.
+  - 0x10 without 0x40: new scales = old scales × the column lengths of M (or of M·frame when not local).
+  - Then CMapNode::Transform and SetOrigin.
+- Entities and models have no face texture data. Brush-entity child meshes are handled as in §4.
+- The lock bits only reach them as an unused scope mask (0x18085d0e0).
+
+### 6. Port implication
+
+For 1:1 parity with this build:
+- keep textures attached to the mesh for object translate/rotate (the port's mesh-local params + corner UVs already
+  do this);
+- bake scale into positions without touching params/UVs;
+- leave UVs unchanged on component moves.
+
+The three settings should exist (keys, defaults true/false/false, toggle commands, status text, toolbar checks), but
+should not change geometry/UV results.
+
+### 7. Not settled
+
+1. **Listeners in CMapNode::Transform** (node+0x180 count / +0x188 list; vf 0x58 gets (M, flags)). Their classes'
+   vf 0x58 bodies were not enumerated. They are attached helpers, not mesh data. [I] no texture effect.
+2. **The gizmo → selection-set call chain for interactive drags** (which flags the translate/rotate/scale gizmo pass to
+   vf57/vf58). Not traced. The gizmo helpers (CTranslate/CRotate/CScaleGizmoHelper vf43/vf44 0x1806be.. / 0x1806c1.. /
+   0x1806c3..) only update their own matrix and send a UI event. Consumers ignore bits 1/2/4 whatever the chain is,
+   so the verdict holds. [I] scale passes 0x10 (the only path that changes mesh scale), rotate 0x40.
+3. **The newer build 20261124** (the docs build) was not checked. Valve may have wired the bits there. Rerun the
+   `[reg+0x3ba8]` scan on hammer_20261124.dll.
+4. CPolyEdgeSelectionSet vf58 0x180914560 was not decompiled. Its callee chain (ApplyTransformToEdges) was.
+5. Whether anything regenerates texcoords from the face params after a scale (e.g. on save or compile) is outside
+   this pass. MESH.md says corner UVs are written only by explicit ops.
