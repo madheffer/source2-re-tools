@@ -393,3 +393,8 @@ Paint was not loaded from or saved to the .vmap at all before this pass.
   without these changes:
   - extend-edges.test.ts / extrude-edges.test.ts: two tests;
   - static-overlay.test.ts: "pasted overlay".
+
+
+**Update (coordinator, 2026-12-01):** CS2's toolscenevismodes.txt has no baked-light / lightmap-UV mode, so CS2
+Hammer never draws texcoord 1; the browser's Tools Visualization port (TOOLS_VIS.md) passes UV2 to the programs
+anyway (mesh-streams.ts). Not drawing UV2 is parity.

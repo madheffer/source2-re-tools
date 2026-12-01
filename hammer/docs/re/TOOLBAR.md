@@ -138,6 +138,7 @@ claim [D]/[I]); this table says what the browser does now.
 | **Nav always visible / markup** | Ported: doc flags, filter bits 0x80 / 0x100, nav mesh drawing from the map's .nav (thumbsrv `/nav`), CMapNavLink drawing | OVERLAYS_NAV_DETAIL.md §2 | `features/nav/` |
 | **Cordons** (toggle, visible, new) | Ported: root flags saved, CMapCordon load/save, oriented overlap hiding, drawing with the helper model and pick pass, New Cordon via ScreenToWorkplane | Appendix C, BUILD_TONEMAP_MISC.md | `features/cordons/` |
 | **Cycle view distance** | Ported: table, far plane, icon; ViewDistanceNext/Prev with MouseWheelControlsFarPlane; ShowEntityFarZ | Appendix C, BUILD_TONEMAP_MISC.md | `viewport/commands/view-distance-commands.ts`, `viewport/view-far-plane.ts` |
+| **Tools Visualization** (view menu, found on the way) | Ported: the game's 23-mode list, per-view selection, map meshes and models drawn through their CS2 programs with the mode | TOOLS_VIS.md | `features/tools-vis/`, `config/tools-vis-modes.ts` |
 | **Tonemap Scale** | Ported: popup, modes, override, saved settings, CTonemapSystem auto exposure (measured only when the range allows), scale applied to the lights | BUILD_TONEMAP_MISC.md §2 | `features/tonemap/` |
 | **Paths** (found on the way) | Ported: CMapPath / CMapPathNode drawing (Bézier lines, node spheres), the Path tool core | MAP_PARTICLES_ANIMATION.md §11-12, HELPERS_LIGHTS.md §2.8 | `features/paths/` |
 
@@ -155,8 +156,9 @@ Each RE document ends with its own open list; the ones that are still gaps in be
 - **Particles**: drawing in 2D views (the vis-mode pipeline that reads FullBright / HighContrast was not
   found), snapshot_mesh, skinned / generator snapshot functions, constraint types other than the rope
   spring, the engine's cable shader (approximated).
-- **Tools Visualization modes** (shows UV2 among others): the materials' runtime submenu is not ported, so
-  channel 1 is never drawn.
+- **Tools Visualization**: ported (TOOLS_VIS.md): the game's mode list, per-view mode, meshes and models through
+  their CS2 programs. Open: Overdraw (shading complexity program), overlays in mode 7. UV2: CS2's mode list has no
+  lightmap-UV mode, so it is never drawn in CS2 Hammer either (parity).
 - **Static overlays**: how MaterialAdjustmentParams change the overlay's shading (per-instance data, not among the
   overlay shader's material variables; the values themselves are edited and saved). (Hotspot cycling and the tool
   panel are ported.)
