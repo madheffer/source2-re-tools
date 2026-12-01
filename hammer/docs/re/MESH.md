@@ -1550,7 +1550,7 @@ mode 7         : as 6 but only su (sv untouched)
 mode 8         : as 6 but only sv
 ```
 
-**Command mapping [I]:** JustifyTop=1, JustifyBottom=2, JustifyLeft=3, JustifyCenter=4,
+**Command mapping [D]** (bound args, bindings.json): JustifyTop=1, JustifyBottom=2, JustifyLeft=3, JustifyCenter=4,
 JustifyRight=5, JustifyFit=6. Modes 7 and 8 are fit-U and fit-V.
 
 **Face tool texture widget [D].** The Tool Properties Texture State / Modify Texture controls edit these

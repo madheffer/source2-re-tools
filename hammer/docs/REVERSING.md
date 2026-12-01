@@ -149,3 +149,8 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   `docs/data/tool_panels.json`): `docs/re/UI.md` "CQTextureParametersWidget", summary in `MESH.md` §6. Shift+T
   (ApplyMaterialToSelection) does not change the panel. PE-only (capstone) on hammer_20261124.dll; the ReVa
   server was serving another project. The §6 UV formula was checked on base-CS2 templates and editor/zoo maps.
+- **Face tool Modify Texture commands (2026-12-01).** Justify (bound modes, Treat as one, the six-extreme-point
+  bounds, JustifyTextureParameters), the widget's Fit slots, Align World / Face (texture init flags 0xf, the work
+  plane matrices at doc+0xdcc / +0xe0c), Align View, Align Cylinder (CRemapCylinderAroundZ, a UV generator writing
+  texcoords), Flip Texture and Flip UVs: `docs/re/UI.md` "Modify Texture commands". Open: which camera basis
+  vectors 0x1814223c0 / 0x1814223f0 return. PE-only on hammer_20261124.dll.

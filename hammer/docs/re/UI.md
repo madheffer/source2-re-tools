@@ -820,6 +820,57 @@ hammer.dll 20261124. staticMetaObject `0x18227d5d8`, moc data `0x181dd2fa0`, qt_
   Checked on base-CS2 maps (templates, editor/zoo): parameter-driven faces match that formula with world
   positions to whole tiles, rotated and scaled mesh nodes included once the axes are taken into node space.
 
+#### Modify Texture commands: Justify, Fit, Align, Flip [D]
+
+ToolFaceSelection commands (handlers and bound args from `docs/data/bindings.json`). Every one first asks the face
+set's vf 0xd8 (empty → nothing), opens one undo record, runs a doc op over the face set grouped per mesh
+(`0x18091ecc0`), then refreshes the panel (`0x180287290`).
+
+| command (arg) | handler | undo | doc op |
+|---|---|---|---|
+| JustifyTop 1, Bottom 2, Left 3, Center 4, Right 5, Fit 6 | `0x180382890` | `Justify texture` | `0x180a6a700(faces, mode, treatAsOne = tool+0x4a9)` |
+| AlignWorld 1, AlignFace 2 | `0x180382c40` | `Align Texture: World` / `Face` | `0x180a671c0(faces, alignMode, workPlaneToLocal = doc+0xe0c, channel)` → per mesh `0x1809b4b40` → `0x1808ddfc0(…, alignMode, flags 0xf)` |
+| AlignView | `0x180383320` | `Align to view` | first doc view whose vf 0x18 is true; `0x180a66f60(faces, view)` |
+| AlignCylinderU 0, V 1 | `0x180383430` | `Align Texture To Cylinder` | `0x180a6ac40(faces, workPlaneToWorld = doc+0xdcc, mode)` |
+| FlipTextureHorizontal 0, Vertical 1 | `0x1803839c0` | `Flip face textures` | per mesh `0x1809b1430` → `FlipFaceTextureParmeters 0x1808d6010` |
+| FlipUVsHorizontal 0, Vertical 1 | `0x180383d60` | `Flip face uvs` | per mesh `0x1809b1440` → `FlipFaceUVs 0x1808d6420` |
+
+- **Justify `0x180a6a700`.** With Treat as one, one extremes record (six points: min x, max x, min y, max y,
+  min z, max z, initialised to ±FLT_MAX) is folded over every selected face of every mesh in world space
+  (`0x1808e9fe0`: a point replaces an extreme only when strictly beyond it). Then per mesh `0x1809b54f0` →
+  `JustifyFaceTextureParmeters 0x1808dfeb0`: per face, the shared record or the face's own, the face material's
+  texture size, and `JustifyTextureParameters 0x180ae4890(mode, extremes, size, U, V, scale)`.
+- **`0x180ae4890`.** A zero scale becomes the default. Mode 0: both offsets 0. Modes 6/7 set su = 1, 6/8 set
+  sv = 1. Bounds `0x180ae4450`: min/max of `(dot(p, U)/su, dot(p, V)/sv)` over **the six extreme points only**
+  (offsets not included). Then: 1 `V.w = -min.v`; 2 `V.w = h - max.v`; 3 `U.w = -min.u`;
+  4 `U.w = w/2 - (min.u+max.u)/2`, `V.w = h/2 - (min.v+max.v)/2`; 5 `U.w = w - max.u`;
+  6/7/8: `sv = (max.v-min.v)/h·sv` unless 7, `su = (max.u-min.u)/w·su` unless 8, then mode 1, then mode 3.
+- **Fit (widget slots 15–17 → `0x180257a60(xRepeats, yRepeats)`).** DoFit passes both repeat spin boxes
+  (+0x80, +0x88: range 1..128, never set, so 1), DoFitX `(x, -1)`, DoFitY `(-1, y)`. Undo `Fit Texture`:
+  justify mode 6, 7 (y = -1) or 8 (x = -1) with the Treat as one checkbox (+0x90); `0x180a6b540` scales by
+  `(1/max(x,1), 1/max(y,1))` (ScaleFaceTextureParmeters: scale only); then justify 3 unless x = -1 and justify 1
+  unless y = -1. The checkbox's stateChanged lambda `0x180257c50` writes tool+0x4a9 = (state == 2).
+- **Align World / Face.** `CInitializeUsingComputeTextureAxes` with flags 0xf: axes recomputed from the face normal
+  in the node frame (MESH.md §6 tables; face: V = TV, U = normalize(n × V), V = normalize(U × n)), offsets 0, then
+  the offsets from the frame translation (`+0x1c`, `+0x2c` of doc+0xe0c, the work plane's to-local matrix next to
+  its to-world at doc+0xdcc; zero for the default plane), and the default scale.
+- **Align View `0x180a66f60`.** `cam = view vf 0x30`; A = `0x1814223c0` (cam+0x50 → +0x1d8), B = `0x1814223f0`
+  (+0x1e8), C = `0x1814223d0` (the origin, +0x50); forward is `0x1814223b0` (+0x1f8). U = -A with
+  `U.w = dot(-A, C)`, V = B with `V.w = dot(B, C)`, scale = default on both; SetFaceTextureParameters on every face.
+  Which basis vectors A and B are was not settled [open]; the port takes U = screen right, V = screen down (an
+  upright, unmirrored texture), which is the decode with A = left, B = down.
+- **Align Cylinder `0x180a6ac40`.** Builds `CRemapCylinderAroundZ` (vtable `0x1817b3120`, `{1.0, 1.0, mode}`), a UV
+  generator, and per mesh `0x1809b4ee0` → `InitializeTextureUVs 0x1808de750`: it writes **corner UVs** (texcoords),
+  not parameters. Generator vf0 `0x180a68fd0`: groups = faces; each corner's position in the work-plane frame;
+  angle `a = atan2(y, x)`, `r = hypot(x, y)`, `maxR` over every corner; per face `[lo, hi]` of a. Per corner,
+  in degrees: `d = AngleDiff(hi, lo)` (`0x180bf4d90`: `fmod(a-b, 360)`, then ∓360 past ±180); outside ±180 it is
+  re-wrapped, `d<0 → +360`, `d = |d|`; `ang = d > 90 ? hi - AngleDiff(hi, a) : lo + AngleDiff(a, lo)` (radians);
+  `arc = ang·maxR`; mode 0 (Z = U axis) `(z, arc)`, mode 1 (Z = V axis) `(arc, -z)`; / default scale / texture
+  size (entry 0 of the mesh's material size table).
+- **Flip Texture `0x1808d6010`.** Negates U (horizontal) or V (vertical), all four components.
+- **Flip UVs `0x1808d6420`.** The selected faces' corners of the mesh (`0x180cb5bd0`), their UVs' min/max
+  (`0x180d36680`), then `u' = min.u + max.u - u` (horizontal) or the same in v.
+
 ### ToolEdgeSelection (CToolPolyEdgeSelection, id 2): CQToolEdgeSelectionUI
 
 - The UI is a QGroupBox titled "Edge Editing". `ctor 0x18027bec0`, `BuildUI 0x18027c2c0`,
