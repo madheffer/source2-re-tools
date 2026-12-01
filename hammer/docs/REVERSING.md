@@ -185,3 +185,7 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   CMapMeshBase fills IRaytraceEnvironmentOwner), the NDC form of the gather radius, which tools pass which mask,
   and the snap settings' loader defaults and saver keys (grid 64, every snap toggle on): `docs/re/APP.md`
   "Vertex snapping". Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **Translate gizmo centre handle (2026-12-01).** Handle id classes (axes 3-5 / 9-11, planes 6-8 / 12-20, the rest the
+  centre), the centre handle's drag plane (reverse view direction in 2D views, where the camera FOV +0x68 is -1, else
+  the gizmo frame's third axis = the work plane normal) and its plane-constrained snapping: `docs/re/APP.md`
+  "Vertex snapping". Ghidra (ReVa :8081) on hammer.dll 20261112.

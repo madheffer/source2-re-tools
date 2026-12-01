@@ -721,9 +721,20 @@ build 20261112) [D]:
   RotationSnapAngle +0x70 = 15. The saver `0x18084c2c6` writes all of them (and VertexSnapRadius). The
   map root's `gridspacing` is read only by the v13 -> v14 upgrade (`0x180645040`).
 
-Port: `web/src/features/viewport/vertex-snap.ts`, `hooks/use-vertex-snap.ts`, used by `Gizmo.tsx`
-(translate) and `CompGizmo.tsx`; settings in `web/src/stores/editor/snap-slice.ts` (saved through
-`utils/saved-settings.ts`). VertexSnapRadius stays at its default (the Options dialog is not ported).
+- The translate gizmo's handles (CTranslateGizmoHelper, 20261112): ids 3-5 / 9-11 are axes
+  (`0x1806b7240`), 6-8 / 12-20 planes (`0x1806b7260`, normal = the frame axis), anything else is the
+  centre handle. Drag start `0x1806be5e0` gives the centre handle a plane through the pivot whose normal
+  is the reverse view direction when the view camera's FOV (+0x68) is -1 (the orthographic flag that
+  CMapView::SetViewType `0x18016e650` stores), else the gizmo frame's third axis (`0x1806b81e0`, the work
+  plane normal). The update vf53 treats it as a plane drag (constraint type 2), so in the 3D view the
+  centre handle moves over the work plane at the pivot's height, in a 2D view in the screen plane, and
+  a grid or vertex snap keeps the plane's normal coordinate.
+
+Port: `web/src/features/viewport/vertex-snap.ts`, `hooks/use-vertex-snap.ts`, `hooks/use-view-cursor.ts`,
+used by `Gizmo.tsx` (translate) and `CompGizmo.tsx`; the centre handle's plane in `gizmo-snap.ts`
+(`centreNormal`, `planeConstrain`); settings, VertexSnapRadius included, in
+`web/src/stores/editor/snap-slice.ts` (saved through `utils/saved-settings.ts`). The General Options
+dialog that edits VertexSnapRadius (GeneralOptionsEditableData_t, `flVertexSnapRadius`) is not ported.
 
 The ToggleSnapping/ToggleSnapToGrid/ToggleSnapToVertices/ToggleSnapRotation session commands jump to doc methods (`0x180889580/530/560/500`). Those methods flip `g_HammerSettings` booleans, so snap state is global, not per document. [D]
 
