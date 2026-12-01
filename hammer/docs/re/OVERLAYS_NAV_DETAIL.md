@@ -443,7 +443,13 @@ brush's render order) with Hammer's class attribute set and order (taken from ba
 render order are ported. Saving: `writeOverlayProjection` (lib/vmap/static-overlay.ts, called from save.ts)
 writes edited projection scalars of existing overlays back (unchanged values untouched).
 
-Not ported: hotspot cycling (needs the material's hotspot rectangles; the command posts a status line),
-the tool's Tool Properties panel (mode buttons, sliders), the brush preview as a projected overlay (the
+Hotspot cycling [ported]: a material's SubrectDefinition names its hotspot file (materials/rect/*.rect, KV3
+`RectangleSets[].rectangles[] { min, max }`, units of 32768 = the whole texture). The files are content-only
+(not in the VPKs), so `/api/content` serves `materials/**/*.rect` read-only (writes stay .vmap-only). The
+index steps ±1 with wrap; the brush quad takes the rect's UVs and its size from the rect's extent of the World
+Mapping size (`hotspots.ts`, `withHotspot`; test in `overlay-brush.test.ts`).
+
+Not ported: the tool's Tool Properties panel (CQ...UI not in docs/data/tool_panels.json; its three mode
+buttons are panel +0x60/+0x68/+0x70 and a slider feeds 0x1803b5050(value / 100), neither layout reversed), the brush preview as a projected overlay (the
 browser previews the quad itself), Localize's re-pose of the target from the brush is applied from the
 brush's current surface pose [I].

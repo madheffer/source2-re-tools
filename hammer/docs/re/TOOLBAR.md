@@ -157,18 +157,18 @@ Each RE document ends with its own open list; the ones that are still gaps in be
   spring, the engine's cable shader (approximated).
 - **Tools Visualization modes** (shows UV2 among others): the materials' runtime submenu is not ported, so
   channel 1 is never drawn.
-- **Static overlays**: MaterialAdjustmentParams' shader effect, hotspot cycling in the overlay tool, the tool's
-  panel.
+- **Static overlays**: MaterialAdjustmentParams' effect (per-instance data, not among the overlay shader's
+  material variables), the overlay tool's panel. (Hotspot cycling is ported.)
 - **Collision**: Valve's mesh simplifier, the collision-group filter (physics group table), exact patch
   normals for subdivision.
-- **Nav**: hull choice, extra edge sets; nav link handle picking and model preview; the Nav Links map check
-  (needs nav link type vdata).
+- **Nav**: hull choice, extra edge sets; nav link model preview; the Nav Links map check (needs nav link type
+  vdata). (Nav link handle picking is ported.)
 - **Map check**: Proxy Target Cycle (group proxies not modelled), the progress dialog; Missing reference uses
   approximated per-class reference lists.
 - **Tonemap**: the GPU luminance histogram (a mean-luminance stand-in measures instead).
 - **LPV grid**: needs compiled light-probe data.
 - **Lights**: sky / indirect light of unbaked maps (inferred), shadows, cookies.
-- **Path tool**: AdjustRadiusScale, the class combo, dragging path points.
+- **Path tool**: dragging path points and tangents. (AdjustRadiusScale and the Path Type panel are ported.)
 - **RE only** (behaviour ported, a detail unsettled): see each document's open list.
 
 **Corrections to other docs:** ENTITIES.md / BUILD_RENDER.md said selected objects get no tint (corrected

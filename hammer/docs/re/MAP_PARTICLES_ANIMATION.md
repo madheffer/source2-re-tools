@@ -537,3 +537,18 @@ pinned and sags between them.
 - Model animation: anim graphs (§13: node list), pose parameters, the anim graph parameter keys (type 0x53/0x54), and
   the CS2 programs' extra streams (`addStreams`, tangents), which are not skinned.
 - thumbsrv must be rebuilt and restarted to serve /modelanim (with activity `weights`) and /vsnap.
+
+
+## 15. Path tool additions (coordinator pass 2026-12-01)
+
+- **AdjustRadiusScale** (MMouse drag; press 0x18035b1a0, move 0x18035af30, end 0x18035b500) [D]: on press, with a
+  path in progress whose last node supports a radius: undo "Adjust radius scale"; max = max(64, grid · 32);
+  f0 = sqrt((r − 1/16) / (max − 1/16)); a pixel range W = clamp(viewWidth / 2, 100, 400) starting at
+  cursorX − f0 · W, kept inside 16 .. viewWidth − 16. Each move: f = (x − start) / W clamped, r = (max − 1/16) ·
+  f² + 1/16; with snapping (tool vf 0x1b0) r ≥ grid rounds to the grid, else to 2^round(log2 r); the node's
+  radius_scale is set. Port: `features/paths/path-radius.ts` (+test), registered in `path-tool-commands.ts`.
+- **Tool panel** (CQToolPathUI, build 0x18029f500, docs/data/tool_panels.json): group "Path Tool", "Path Type:"
+  entity class combo with filter mask 0x14 (path and cable classes), bound to the tool's path class, and the
+  key table. Port: `features/paths/components/PathToolPanel.tsx`, mounted for tool 29 in
+  `tools/components/ToolProperties.tsx`. [I: the combo's recent-classes section is not kept.]
+- Still not ported: dragging path points and tangents (PathPointManipulator).
