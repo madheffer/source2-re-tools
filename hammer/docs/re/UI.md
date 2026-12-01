@@ -1275,7 +1275,96 @@ Polygon (`CToolPolygon`, vtable `0x181e3d468`), Mirror (`CToolMirror`, `0x181e38
 (`CToolLocator`, `0x181e370f8`) keep the CBaseTool nullsub in slots 14 and 15. Their Tool Properties page is an
 empty widget [D].
 
-## Hammer Options [D]
+## 6. Hammer Options dialog [D]
+
+Addresses are hammer.dll **20261112** (the Ghidra project). `g_HammerSettings` fields are given as offsets from
+`0x1824c9470` (the loader's `param_1`).
+
+**Entry point.** Tools > `&Options...` (`ShowOptions()`, CQHammerMainWnd slot `0x1801d56e0`, reached through
+`qt_static_metacall 0x180078c50`). No bind command. The slot keeps one `QSharedPointer<CQHammerOptions>`
+(main window +0x580/+0x588): if none is alive it builds a new dialog (0x1c0 bytes, ctor `0x1801e3fd0`),
+then `show()` + `raise()`. Modeless. The ctor sets `WA_DeleteOnClose` (attribute 0x37), so every opening
+after a close builds a new dialog and copies the settings in again.
+
+**Layout (ctor `0x1801e3fd0`).** Title "Hammer Options". A `QListWidget` at +0x30, `setFixedWidth(120)`,
+filled from the page table at `0x18227b4e0` (7 entries of 0x2c bytes: 0x28-byte name + game mask at +0x28).
+An entry is added only when `FUN_18097d790(gameSettings, mask)` is true; every mask is 1, which that
+function always accepts, so CS2 lists all seven: **General, Textures, View 2D, View 3D, Tools,
+Import / Export, Key Bindings**. Each item stores its page index as user data (role 0x100).
+Buttons: `&Ok` (+0x40, `setDefault(true)`), `&Cancel` (+0x48), `&Apply` (+0x38). Button row: stretch,
+Apply, 20 px spacing, Ok, Cancel. The page list and the current page share an HBox (+0x50), and the HBox and
+button row stack in a VBox. Then copy-in `0x1801e5690`, page build `0x1801e4680`, select page 0 `0x1801e5590`.
+
+**Slots (`0x1800799b0`).** 1 → page 6 (Key Bindings), 2 Apply → write-back `0x1801e4e50`, 3 Cancel → `reject()`
+(vf 0x188), 4 Ok → write-back then `accept()` (vf 0x180), 5 `currentRowChanged(int)` → item's page index →
+`0x1801e5590` (swaps the page widget in the HBox and syncs the list row).
+
+**Pages (`0x1801e4680`).** Pages 0-5 are property editors (`g_pPropertyEditorSystem` vf 0x58, flags 0xf) over
+introspected structs that are members of the dialog: General `GeneralOptionsEditableData_t` (+0xd8, wrapped in
+`CQHammerGeneralOptions`), Textures `TexturesOptionsEditableData_t` (+0x110), View 2D `View2DOptionsEditableData_t`
+(+0x138), View 3D `View3DOptionsEditableData_t` (+0x148), Tools `ToolsOptionsEditableData_t` (+0x1a0), Import / Export
+`ImportExportOptionsEditableData_t` (+0x1ac). Page 6 (Key Bindings) is a separate widget (`0x181326f20`, 0x88 bytes).
+
+### General page: `GeneralOptionsEditableData_t` (0x38 bytes)
+
+Attributes registered by `0x1803d6f90` in this order (the editor's row order). Each is a
+`CConcreteToolAttrDirectMember<GeneralOptionsEditableData_t>` built with (name, offset) and given a description
+string (attr +0x38), which is the row's label. The attribute ctors in `0x1803f28f0..0x1803f7340` only set name,
+struct name, `Attribute.<struct>.<name>` and offset. Type ids (vtable slot 5): bool 0, int 1, float 3, string
+`0x1800f4f90`. **No attribute sets a minimum, maximum or step**: the table has nothing besides labels.
+
+| # | member | off | type | label | settings | loader key (section) | default |
+|---|---|---|---|---|---|---|---|
+| 1 | iUndoLevels | 0x00 | int | Maximum number of undo levels | +0x04 | Undo Levels 2 | 100 |
+| 2 | bSaveChangesOnBuildMap | 0x04 | bool | Save changes when building map | +0x16 | Save changes when building the map | 0 |
+| 3 | bRenderFullyUnlitAsFullbright | 0x05 | bool | Render unlit maps as fullbright | +0x17 | Render unlit maps as fullbright | 1 |
+| 4 | bShowSelectionModeChangeNotificationIcons | 0x06 | bool | Show selection mode notification icons | +0x18 | (same as member) | 0 |
+| 5 | bShowToolChangeNotificationIcons | 0x07 | bool | Show tool notification icons | +0x19 | (same as member) | 0 |
+| 6 | bPauseGameOnActivate | 0x08 | bool | Pause the game when hammer is activated | +0x1a | PauseGameOnActivate | 0 |
+| 7 | SolidEntity | 0x10 | string | Default solid entity to create when using tie to entity | +0x50 | SolidEntity | "" |
+| 8 | PointEntity | 0x18 | string | Default point entity to select in the entity tool | +0x58 | PointEntity | "" |
+| 9 | PathEntity | 0x20 | string | Default path entity to select in the path tool | +0x60 | PathEntity | "" |
+| 10 | bReportMapCompileCrashes | 0x28 | bool | Report crashes during map compile | +0x366 | BuildMapReportCrashes (BuildMap) | 1 |
+| 11 | bViewFocusStealing | 0x29 | bool | Steal focus on mouse hover | +0x1d | bViewFocusStealing | 1 |
+| 12 | bMoveSelectedEnabled | 0x2a | bool | Allow drag move of selected objects | +0x1e | bMoveSelectedEnabled | 0 |
+| 13 | bPreviewMotionExtraction | 0x2b | bool | Apply extracted motion when previewing animations | +0x1f | Preview MotionExtraction | 1 |
+| 14 | nViewportFontSize | 0x2c | int | Font size for text in 2d and 3d viewports | +0x24 | ViewportFontSize | 14 |
+| 15 | flVertexSnapRadius | 0x30 | float | Radius to use when snapping to vertex | +0x28 | VertexSnapRadius | 8.0 |
+| 16 | m_bForceStaticPropsForModelDrags | 0x34 | bool | Force model drag-and-drop to create prop_static | +0x2c | ForceStaticPropsForModelDrags | 0 |
+
+All keys are in the loader's (`0x180848e30`) "General" section except row 10. **Key mismatch:** the saver
+(`0x18084c2a0`, entry `0x18084c2c6`) writes row 2 as "Save changes when building map" (hash 0xa8991f67), while the
+loader reads "Save changes when building the map" (hash 0xac8f35e6). So row 2 never comes back from the
+settings file and starts off every session. The port does the same.
+
+**Copy-in (`0x1801e5690`)** copies each field straight across, except rows 7-9. Those go through the getters
+`0x180847840 / 0x180847820 / 0x180847800`, which return the setting, or the game's default class when the
+setting is empty. The default classes are game settings (`g_HammerSettings+0x3b8`) +0x35c / +0x258 / +0x460,
+filled by `HammerGameSettings_LoadFromGameInfo 0x18097cb80` from gameinfo's Hammer block: `DefaultSolidEntity`
+and `DefaultPointEntity` (fallback ""), `DefaultPathEntity` (fallback "path_generic"). Base CS2's
+`csgo/gameinfo.gi` sets trigger_multiple and info_player_start and leaves out DefaultPathEntity, so the result
+is **trigger_multiple / info_player_start / path_generic**.
+
+**Write-back (`0x1801e4e50`)** copies each field back. Rows 7-9 go through the setters `0x18084b5c0 / 0x18084b4f0 /
+0x18084b420`: a class equal to the game default (`V_stricmp_fast`) is stored as "", and a change notifies
+`0x180885d40`. After all pages are written, every open session is refreshed and `0x180848220(…, 0x1b)` is broadcast
+(plus `…, 4` when two Textures-page fields changed). The General page has no clamps. The only clamp in the
+write-back is View 2D +0x188 → `[0.003960784, 1]`. The settings reach disk only when the saver runs (app exit,
+`0x180125d40`).
+
+**Port** (`web/src/config/general-options.ts`, `web/src/features/options/`, `web/src/stores/editor/options-slice.ts`):
+- Tools > Options... opens the dialog through the menu's `qt_slot` "ShowOptions()".
+- The page list, the button row and the General page follow the table above. Rows 1-14 and 16 live in the store's
+  `generalOptions`. Row 15 edits the snap slice's `vertexSnapRadius`, which the vertex snapper reads.
+- Every field is saved through `utils/saved-settings.ts` when Apply / Ok runs (Hammer saves at exit). Values load
+  under the loader keys and save under the saver keys.
+- Extensions: the row styling (no CS2 screenshot compared yet), the "Not ported yet." text on pages 1-6, and
+  number fields with step 1. Nothing in the browser reads rows 1-14 and 16 yet (undo depth stays
+  `UNDO_DEPTH` 100, for example).
+
+## Hammer Options: all pages and Key Bindings [D]
+
+(Second pass, master branch port; the General page details above are the first pass's.)
 
 Build 20261112. `CQHammerOptions` (ctor `0x1801e3fd0`, vtable `0x181e0ec00`), opened by Tools > `&Options...`
 (slot `ShowOptions()`, `0x1801d56e0`): one instance (a QPointer at main window +0x580/+0x588), built only when
@@ -1307,7 +1396,14 @@ the next time it opens.
   Apply turns a zoom-sensitivity-by-mouse-move of 0 into 1 (also in the dialog) and clamps the selection
   overlay alpha to [0.003960784, 1] (the setting only); FBX unit and encoding are stored as `(0 < v)`, the
   default format clamped to [0, 2]. Apply then refreshes the app (`0x181481320`) and posts settings-changed
-  events (`0x180848220` 4 and 0x1b).
+  events (`0x180848220` 4 and 0x1b). The settings reach disk when the saver runs (app exit).
+- Saver keys (`0x18084c2c6`) equal the loader's except "Save changes when building map" (loader: "Save changes
+  when building the map"), so that row never loads back and starts off after a restart.
+- Solid / Point / Path Entity: copy-in goes through getters (`0x180847840 / 820 / 800`) that return the game's
+  class when the setting is empty (game settings from gameinfo's Hammer block, `0x18097cb80`; base CS2:
+  trigger_multiple, info_player_start, and the loader's fallback path_generic); Apply goes through setters
+  (`0x18084b5c0 / 4f0 / 420`) that store "" for a class equal to the game's (`V_stricmp_fast`). (Both found
+  first by the General-page session, branch `claude/cranky-haslett-ca8ed0`.)
 - Key Bindings (`0x181326f20`): "Find:" and a line edit over a read-only QTableView (edit triggers 0, whole
   rows, alternating colours, vertical header hidden, rows 22 px, sections 200 px, last stretched) through a
   QSortFilterProxyModel (filter column -1, case-insensitive, `setFilterWildcard` from the line edit). Columns
@@ -1316,7 +1412,8 @@ the next time it opens.
   descending; the proxy's string compare is case-sensitive, not locale-aware).
 
 Port: `web/src/features/options` (Tools > Options..., Help > Show Key Bindings...). The browser keeps the
-settings in `utils/saved-settings.ts` under Hammer's keys (the two GridIntensity keys carry their section);
+settings in `utils/saved-settings.ts` under Hammer's keys (loads by the loader's, saves by the saver's; the two
+GridIntensity keys carry their section), saved on Apply / Ok since a browser tab has no exit;
 VertexSnapRadius and BackPlane also go into the editor store on Apply. The browse button of Default Material
 Name opens the Asset Browser on materials and a dragged material replaces the text [browser stand-in for the
 asset picker]. The dialog's overall size is not taken from the binary [I].

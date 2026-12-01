@@ -200,3 +200,6 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   copy-in / Apply field mapping to CHammerSettings with the loader keys, defaults and quirks (bool-read SSAO scales,
   Apply clamps), and the Key Bindings page's table, filter and initial sort: `docs/re/UI.md` "Hammer Options".
   Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **Options: saver key mismatch, default entity classes (2026-12-01).** Restores the first pass's UI.md §6 (General page)
+  that the all-pages log overwrote, keeping both; adds the saver/loader key comparison for every Options row (only
+  "Save changes when building map" differs) and the entity-class getters/setters to the all-pages section.
