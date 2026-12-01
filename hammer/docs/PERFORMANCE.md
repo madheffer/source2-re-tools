@@ -83,6 +83,20 @@ it is usually the efficient shape as well as the correct one ([do as Valve does]
   (`frustumCulled` off, as a model warming its materials; sprites, instanced and skinned meshes) is
   never culled, and is measured again each render until it no longer must.
 
+## Draw calls
+
+- **Draw by material, not by object.** Every draw costs three.js ~9 µs of CPU (program, uniforms,
+  state), so a view of a big map is bound by how many there are. World mesh parts go into one
+  `BatchedMesh` per material and shading (`viewport/mesh-batches.ts`), entity helper boxes into one
+  batch for their shapes and one `LineSegments` for their outlines (`viewport/helper-batches.ts`).
+  A node registers its parts in a layout effect and removes them on unmount; a part is replaced in
+  place while it fits its reserved vertices (`part-batch.ts`).
+- **A node's own objects stay for interaction**, on the pick layer (`pick-layer.ts`): the camera
+  does not draw them, the view's raycaster (all layers) picks them, and the selection outline draws
+  them into its stencil. They share one material instead of making one per part.
+- A new kind of map object that appears many times draws through a batch too, not one mesh per node.
+- Selected helpers draw their own wider outline; batch only what is identical across nodes.
+
 ## Transient, high-frequency state
 
 Cursor text, fps, hover and drag previews change many times per second. Components that render many
@@ -141,11 +155,22 @@ Node culling (same setup; after the matrix fix):
 | frame time p50, floor selected | 1.5 ms | 1.1 ms |
 | frame time p50, the whole zoo in view | 13.9 ms | 14.7 ms (noise: nothing to cull) |
 
+Draw batching (same setup; after node culling):
+
+| | before | after |
+| --- | --- | --- |
+| frame time p50, the whole zoo in view | 13.9 ms | 4.4 ms |
+| draw calls, the whole zoo in view | 2 390 | 657 |
+| frame time p50, sample map in view / floor selected | 1.0 / 1.5 ms | 0.6 / 1.0 ms |
+
 ## Known costs still open
 
 - `Scene` still walks the node list once per document change (cheap with the element cache, but O(N)).
-- With the whole map in view nothing can be culled, and a frame is ~14 ms on cache_zoo: the draw
-  calls themselves (one per mesh part, edge line and helper; thousands). Batching static geometry by
-  material would be the next step there.
+- Model helpers (EditorModel) still draw one call per model part: most of the 657 draws left with the
+  whole zoo in view. Zoo models rarely share a material, so batching them by material gains little;
+  instancing repeated models (the same .vmdl placed many times) would.
+- 2D wire views still draw one edge line per mesh (demand frame loop, so only on change).
+- The selection outline's stencil passes draw each selected part on its own (cost ∝ selection,
+  as in Hammer): selecting all 377 meshes costs ~3 ms a frame.
 - A moved mesh rebuilds its own UVs every tick, because world-aligned UVs depend on the origin.
 - Object Properties re-renders on every tick of a drag, as it shows the live origin.
