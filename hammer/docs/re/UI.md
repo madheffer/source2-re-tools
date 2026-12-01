@@ -1373,6 +1373,9 @@ the next time it opens.
 
 - Title "Hammer Options". A QListWidget of the pages, fixed width 120, beside the current page; below, a row
   with a stretch, Apply, 20 px, Ok (`setDefault`), Cancel.
+- Size: the show handler (vf38 `0x1801e4da0`) resizes to 800 x 700 and moves the dialog to the centre of its
+  parent when `g_pSourceControl` is set. That pointer is the VP4003 interface from the connect table at
+  `0x181a3bb40` ({name, pointer} pairs); CS2 ships `bin/win64/p4lib.dll`, which provides VP4003, so it is set.
 - Pages (table `0x18227b4e0`, 7 records `{char name[40]; int flags}`, all flags 1 so all shown via
   `0x18097d790`): General, Textures, View 2D, View 3D, Tools, Import / Export, Key Bindings.
 - Metacall `0x1800799b0`: 1 = show page 6 (Help > Show &Key Bindings...), 2 ApplyClicked = `0x1801e4e50`,
@@ -1416,4 +1419,4 @@ settings in `utils/saved-settings.ts` under Hammer's keys (loads by the loader's
 GridIntensity keys carry their section), saved on Apply / Ok since a browser tab has no exit;
 VertexSnapRadius and BackPlane also go into the editor store on Apply. The browse button of Default Material
 Name opens the Asset Browser on materials and a dragged material replaces the text [browser stand-in for the
-asset picker]. The dialog's overall size is not taken from the binary [I].
+asset picker].
