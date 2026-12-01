@@ -163,8 +163,8 @@ Each RE document ends with its own open list; the ones that are still gaps in be
   normals for subdivision.
 - **Nav**: hull choice, extra edge sets; nav link model preview; the Nav Links map check (needs nav link type
   vdata). (Nav link handle picking is ported.)
-- **Map check**: Proxy Target Cycle (group proxies not modelled), the progress dialog; Missing reference uses
-  approximated per-class reference lists.
+- **Map check**: Nav Links (no nav link type vdata); Missing reference uses approximated per-class reference
+  lists. (Proxy Target Cycle is ported; the progress dialog cannot trigger in the browser.)
 - **Tonemap**: the GPU luminance histogram (a mean-luminance stand-in measures instead).
 - **LPV grid**: needs compiled light-probe data.
 - **Lights**: sky / indirect light of unbaked maps (inferred), shadows, cookies.

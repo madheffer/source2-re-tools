@@ -93,8 +93,11 @@ for map-level issues.
     Hammer's "Depenency on" / "Referenece To"). The per-class reference lists (node vf 0x538 with a
     CMapResourceRegistrationProxy) were not traced: the port takes a mesh's materials as dependencies and an
     entity's resource-typed game data keys as references [I].
+  - Proxy Target Cycle (`map-check-proxies.ts`) [D 0x180bbd310]: a CMapGroupProxy whose `targetGroup` is one of
+    its ancestors; the loader keeps the reference as `props.proxyTarget`.
 - Not ported: Nav Links (0x180bbcec0 → 0x180bd09c0 reads the link type's vdata `m_baseMetrics` /
-  `m_horizontalRange` / `m_verticalRange`; the browser has no nav link type data), Proxy cycles (group
-  proxies are not modelled), Missing Required Entity (empty in CS2), the engine-side check list
-  (0x182737e30), the progress dialog.
+  `m_horizontalRange` / `m_verticalRange`; the browser has no nav link type data), Missing Required Entity (empty
+  in CS2), the engine-side check list (0x182737e30). The progress dialog (CMapCheckProgresDialog under a 5000 ms
+  stall-monitor scope) never appears in the browser: the check runs synchronously in one pass, far below the
+  stall threshold.
 - Test: `map-check.test.ts`.
