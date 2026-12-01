@@ -64,6 +64,20 @@ it is usually the efficient shape as well as the correct one ([do as Valve does]
   stencil, tested against the view's depth; a second depth pass over the scene to recreate that depth
   doubles the draw calls. The canvas has a stencil buffer (`gl={{ stencil: true }}`) for this.
 
+## Matrices
+
+- **Map nodes are static for the renderer.** Each node's objects sit under a `StaticNode` group:
+  matrixAutoUpdate is off, and their matrices are composed when the node renders or gains a child.
+  The view's scene has matrixWorldAutoUpdate off, and `updateViewMatrices` updates only the scene's
+  other children (grid, lights, gizmo) before each render (`viewport/static-matrices.ts`).
+- In three r187 `matrixWorldAutoUpdate = false` on a child does not stop the walk: `updateMatrixWorld`
+  still visits and recomposes every descendant. Skipping work means matrixAutoUpdate off on the
+  objects themselves, or not walking them at all.
+- **Anything that moves a node's objects goes through the node's props** (an `editNodes` write), never
+  `object.position.set` on a map object: nothing would recompose its matrix. Gizmos move their own
+  proxy object, which is outside the nodes.
+- Find a node's objects through `nodeGroups(scene, ids)`, not `scene.traverse`.
+
 ## Transient, high-frequency state
 
 Cursor text, fps, hover and drag previews change many times per second. Components that render many
@@ -106,8 +120,18 @@ Selection outline (same setup, view idle, frame-rate limit off so frame time sho
 | frame time p50, floor selected | 4.2 ms | 1.9 ms |
 | outline pass per frame (floor, or all 377 meshes) | ~1.6 ms, O(scene) | ~0.24 ms, O(selection) |
 
+Matrices (same setup; after the outline fix):
+
+| | before | after |
+| --- | --- | --- |
+| frame time p50, nothing selected | 1.3 ms | 0.9 ms |
+| frame time p50, floor selected | 2.1 ms | 1.3 ms |
+| matrices composed per frame | every object (~5 500) | the scene's non-node children |
+
 ## Known costs still open
 
 - `Scene` still walks the node list once per document change (cheap with the element cache, but O(N)).
+- three.js still frustum-culls every object per render (`projectObject`); it is now the largest
+  per-frame cost on big maps.
 - A moved mesh rebuilds its own UVs every tick, because world-aligned UVs depend on the origin.
 - Object Properties re-renders on every tick of a drag, as it shows the live origin.
