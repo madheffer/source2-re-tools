@@ -189,3 +189,9 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   centre), the centre handle's drag plane (reverse view direction in 2D views, where the camera FOV +0x68 is -1, else
   the gizmo frame's third axis = the work plane normal) and its plane-constrained snapping: `docs/re/APP.md`
   "Vertex snapping". Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **Hammer Options dialog (2026-12-01).** Tools > &Options... (ShowOptions() 0x1801d56e0, modeless, WA_DeleteOnClose),
+  CQHammerOptions' layout (120 px page list of 7 pages, Apply / Ok / Cancel), its slots, the six property-editor
+  pages' EditableData_t structs, and the General page in full: GeneralOptionsEditableData_t's 16 attributes (labels,
+  types, struct and g_HammerSettings offsets, no ranges), copy-in 0x1801e5690 / write-back 0x1801e4e50, the entity
+  class getters / setters and gameinfo defaults, loader / saver keys and defaults, and the saver's mismatched key for
+  "Save changes when building map": `docs/re/UI.md` §6. Ghidra (ReVa :8081) on hammer.dll 20261112.
