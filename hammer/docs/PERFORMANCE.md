@@ -106,6 +106,23 @@ it is usually the efficient shape as well as the correct one ([do as Valve does]
 - A new kind of map object that appears many times draws through a batch too, not one mesh per node.
 - Selected helpers draw their own wider outline; batch only what is identical across nodes.
 
+## Per-frame material changes
+
+The view renders every frame, so anything that marks a material changed every frame makes three.js
+rebuild that material's program parameters every frame (`getParameters`, `getProgram`).
+
+- **No transparent double-sided material without `forceSinglePass`.** three.js draws those in two
+  passes (back faces, then front) and sets `material.needsUpdate` before each. Gizmo handles, the
+  grid, face overlays, sprite quads and CS2 materials with F_RENDER_BACKFACES (which Source 2 draws
+  in one pass, culling off) are single-pass; `singlePass(root)` does it for a third-party object
+  (`viewport/single-pass.ts`).
+- **Third-party per-frame updates run only on change.** three-stdlib's TransformControls re-poses and
+  re-tints every handle each frame; `idleWhenStill` skips it while the camera, the attached object,
+  the hovered axis, the drag state and the settings are unchanged (`viewport/gizmo-idle.ts`).
+- **No allocation in `useFrame`.** Keep scratch vectors and quaternions in a `useMemo` (`RotateGizmo`).
+- To find a material that changes every frame: trap `material.version` with a setter and log the
+  stack (it names three's two-pass path, a setter such as `alphaTest`, or the caller).
+
 ## Transient, high-frequency state
 
 Cursor text, fps, hover and drag previews change many times per second. Components that render many
@@ -180,14 +197,21 @@ Model batching (same setup; after mesh and helper batching):
 | frame time p50, the whole zoo in view | 4.4 ms | 2.2 ms (1.5–2.2 across runs) |
 | frame time p50, sample map in view | 0.6 ms | 0.6 ms |
 
+Gizmos (sample map, then cache_zoo with the floor selected):
+
+| | before | after |
+| --- | --- | --- |
+| material version bumps per frame, translate / scale / component gizmo | 14 (7 handles × 2) | 0 |
+| TransformControls update per idle frame | every frame | only on change |
+| frame time p50, floor selected on cache_zoo (translate gizmo) | 1.3 ms | 0.7 ms |
+| frame time p50, sample map: none / translate / scale / rotate / face gizmo | | 0.3 / 0.5 / 0.5 / 0.4 / 0.5 ms |
+
 ## Known costs still open
 
 - `Scene` still walks the node list once per document change (cheap with the element cache, but O(N)).
 - The 207 draws left with the whole zoo in view are one per distinct model look: the zoo is a
   catalogue of unique models. Fewer would need texture arrays (one draw per shader program).
 - Models drawn with their CS2 programs (unlit maps in the lit modes) still draw one call per part.
-- The translate gizmo's handle materials change version every frame, so three.js rebuilds their
-  program parameters each frame while a gizmo is shown (~0.17 ms).
 - 2D wire views still draw one edge line per mesh (demand frame loop, so only on change).
 - The selection outline's stencil passes draw each selected part on its own (cost ∝ selection,
   as in Hammer): selecting all 377 meshes costs ~3 ms a frame.
