@@ -154,3 +154,6 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   plane matrices at doc+0xdcc / +0xe0c), Align View, Align Cylinder (CRemapCylinderAroundZ, a UV generator writing
   texcoords), Flip Texture and Flip UVs: `docs/re/UI.md` "Modify Texture commands". Open: which camera basis
   vectors 0x1814223c0 / 0x1814223f0 return. PE-only on hammer_20261124.dll.
+- **Texture Rescale dialog and Lightmap Resolution (2026-12-01).** CQTextureScalePopup (layout, statics, lock,
+  slots, the multiply functor and undo text) and the widget's lightmap slider (fill, label format, face attr 22
+  write): `docs/re/UI.md` "Scale dialog and Lightmap Resolution". PE-only on hammer_20261124.dll.

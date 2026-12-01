@@ -820,6 +820,32 @@ hammer.dll 20261124. staticMetaObject `0x18227d5d8`, moc data `0x181dd2fa0`, qt_
   Checked on base-CS2 maps (templates, editor/zoo): parameter-driven faces match that formula with world
   positions to whole tiles, rotated and scaled mesh nodes included once the axes are taken into node space.
 
+#### Scale dialog and Lightmap Resolution [D]
+
+- **Scale... (slot 20 DoScaleDialog).** `CQTextureScalePopup` (staticMetaObject `0x18227d608`, built by
+  `0x180257c70`, qt_static_metacall `0x18007edd0`), title "Texture Rescale", a QGridLayout:
+  - "X:" (0,0) and its QLineEdit (0,1), "Y:" (1,0) and its QLineEdit (1,1), each with a QDoubleValidator; texts
+    from the statics `0x18227b748` / `0x18227b74c` (1.0 at start) formatted `%1` with 'g';
+  - the lock QToolButton (0,2), rowspan 2, AlignLeft|AlignVCenter, checkable, tooltip "Lock X and Y", icons
+    `game:tools/images/common/unlock.png` / `lock.png`; checked at the end of the build, then X gets selectAll;
+  - "Scale Up" (2,0), "Scale Down" (3,0), "Cancel" (4,0), each 1×3.
+  - Slots: OnScaleUp stores `toFloat(X)`, `toFloat(Y)` in the statics and accepts with `(X, Y)`; OnScaleDn the same
+    with `(1/X, 1/Y)`; OnCancel rejects; OnLockXYToggled(checked) copies X's text to Y and disables Y (lock icon),
+    unchecked enables Y (unlock icon); OnXChanged copies X to Y while locked.
+  - On accept the widget runs the multiply functor (vtable `0x181e1e100`, invoke `0x180258540`:
+    `scale *= (sx, sy)`) over the cached records with writeBack, undo `Scale Texture (%.3f,%.3f)`; no refresh.
+- **Lightmap Resolution** (built only when `HammerGameSettings_IsBuilderEnabled(6)`): value QLabel (+0x78, Box frame,
+  AlignHCenter|AlignVCenter) at (1,1); `QSliderNoMouseWheel` (+0x70) at (2,0) 1×3, range -4..4, TicksBothSides, tick
+  interval 1, single step 1, NoFocus; captions "-4 (lower)" (3,0), "0" (3,0) 1×3, "(higher) +4" (3,2) AlignRight.
+  - Fill `0x1802557c0` (signals blocked): `0x180a6a5d0(faces, &v)` true → slider = v and the label from it;
+    false → label "<multiple values>", slider 0; no document → label "-". The empty-set update only re-labels
+    from the slider (`0x1802559c0`) and disables the widget.
+  - Label `0x1802559c0`: v < 0 → ` Bias= ` + v + ` ( scale down by ` + number(pow(2, -v), 'g', 6) + `x ) `;
+    v > 0 → ` Bias= ` + `+` + v + ` ( scale up by ` + pow(2, v) + `x ) `; v = 0 → ` Bias= 0 ( default ) `.
+  - UpdateEditFromSlider (slot 3, slider valueChanged): re-label, emit valueChangedBySlider(float), undo
+    `Set Lightmap Scale Bias`, `0x180a6ccf0(faces, v)` → per mesh `0x1809b8770` → `SetLightmapScaleBias 0x1808e77f0`,
+    which writes v (int) to face attr 22 (`faceData lightmapScaleBias:0`). One undo record per slider step.
+
 #### Modify Texture commands: Justify, Fit, Align, Flip [D]
 
 ToolFaceSelection commands (handlers and bound args from `docs/data/bindings.json`). Every one first asks the face
