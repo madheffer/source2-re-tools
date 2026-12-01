@@ -209,7 +209,7 @@ orientation), m_bLocalCoords' rotation.
 
 | class | address | behaviour (read) |
 | --- | --- | --- |
-| C_OP_BasicMovement | 0x1801c09c0 | gravity (vec input), drag d = clamp(eval, 0, 0.9999999); f = (dt / previous dt)·exp(ln(1−d)/(1/30)·dt); new = cur + (cur − prev)·f + forceScale·dt²·(gravity + forces); prev = cur (the stream pointers swap). Force generators and constraints (def+0x70 / +0x88, passes m_nMaxConstraintPasses) are **open**, as is m_bUseNewCode (0x1801c29d0) |
+| C_OP_BasicMovement | 0x1801c09c0 | gravity (vec input), drag d = clamp(eval, 0, 0.9999999); f = (dt / previous dt)·exp(ln(1−d)/(1/30)·dt); new = cur + (cur − prev)·f + forceScale·dt²·(gravity + forces); prev = cur (the stream pointers swap). The force generators (def+0x70) add into a per-particle acceleration buffer that starts at the gravity (§11.6; the order from ZE Browser's read of 0x1801c0ba0). Constraints (def+0x88, passes m_nMaxConstraintPasses) are **open**, as is m_bUseNewCode (0x1801c29d0) |
 | C_OP_Decay | 0x1801d0d90 | kill when lifetime ≤ 0 or lifetime ≤ age. m_bRopeDecay **open** |
 | C_OP_FadeAndKill | 0x1801c3460 | t = age / life (rcpps); kill when life < age; fade in on [startIn, endIn): smoothstep(f)·(a0 − a0·startAlpha) + a0·startAlpha; fade out on [startOut, endOut): a0 + smoothstep(f)·(a0·endAlpha − a0); a0 = initial alpha; strength < 1 blends with the current alpha |
 | C_OP_AlphaDecay | 0x1801d3150 | kill when alpha · alpha2 ≤ min + FLT_EPSILON |
@@ -236,7 +236,9 @@ rendersystemdx11 keeps; `web/src/features/particle-render/`.
 | `sim-function.ts`, `function-registry.ts` | function instances, seeds, the ported classes |
 | `particle-system.ts` | §1 (ParticleSystemSim: restart, stop, step, advance, stats) |
 | `emitters.ts`, `initializers.ts`, `operators.ts` | §5–7 |
-| `components/ParticleSimScene.tsx` | runs the simulation, draws each renderer through `features/particle-render/sprite-renderer.ts` (§8) |
+| `preemission.ts`, `initializers-place.ts`, `initializers-attrs.ts`, `operators-scalar.ts`, `operators-fade.ts`, `operators-motion.ts`, `sim-helpers.ts` | §11.1–11.6 |
+| `system-group.ts` | §11.7 (ParticleSystemGroup: a system and its children) |
+| `components/ParticleSimScene.tsx` | runs the group, draws each renderer through `features/particle-render/sprite-renderer.ts` (§8) |
 
 "Allocated" in the stats is the peak particle count since the restart (what the engine counts as
 allocated is **open**). Stop Sim stops the emitters and lets the particles live out; Stop Sim With
@@ -250,6 +252,138 @@ Sim does beyond stopping emission is **open**.
 - Float input types and maps not listed in §3; the vector evaluator.
 - Continuous emitter catch-up (0x1801058f0), parent / snapshot / killed-parent emission (§5).
 - RandomColor tint, RandomVector even distribution, sphere CP orientation (§6).
-- Force generators, constraints, BasicMovement's new code path, InterpolateRadius ease, Decay rope (§7).
+- Constraints, BasicMovement's new code path, InterpolateRadius ease, Decay rope (§7).
+- Everything in §11: ported from ZE Browser's reverse of an older particles.dll, not re-read against 20261124.
 - Every function class other than those above and C_OP_RenderSprites (§8) (the preview lists the ones it
   skips).
+
+## 11. Functions ported from ZE Browser
+
+The classes below were ported from ZE Browser (`D:\ze browser\web\src\fx\particles\functions`), whose notes read
+them from an older particles.dll (its "RE" entries) or cross-check them against VRF (its "VRF" entries). **None is
+re-read against build 20261124 yet [O]**; the addresses in ZE Browser's comments are that older build. They were
+chosen by a census of the game's 2,676 particle systems (`particles/**/*.vpcf` through thumbsrv's GET /particle):
+the most-used classes the simulation skipped. With them the simulation runs every function of 681 system trees
+(with children) where it ran 192 single files before; 1,888 trees draw sprites in their first two seconds. With
+the trail and light renderers (PARTICLE_RENDER.md §8, §9) that is 804 trees and 2,185. The largest gaps left are
+C_OP_RenderRopes (272 trees), C_OP_WorldTraceConstraint (213), C_INIT_PositionWarp (209), C_OP_SetVec (199),
+C_INIT_CreateSequentialPathV2 (198) and C_INIT_InitFromCPSnapshot (184).
+
+The preview's control points never move and have no orientation, so local space is world space and
+C_OP_PositionLock has nothing to carry.
+
+### 11.1 Emission and pre-emission
+
+| class | ZE source | behaviour |
+| --- | --- | --- |
+| C_OP_MaintainEmitter | ported_children.js | after m_flStartTime and inside m_flEmissionDuration, emits up to m_nParticlesToMaintain × m_flScale × strength minus the live count; a positive m_flEmissionRate meters it per second |
+| C_OP_SetSingleControlPointPosition | preemission.js | CP m_nCP1 = the transform's point + m_vecCP1Pos (once with m_bSetOnce); children share the parent's points |
+| C_OP_StopAfterCPDuration | ported_children.js | past m_flDuration the system stops (endcap with m_bPlayEndCap); m_bDestroyImmediately kills every particle |
+
+Pre-emission operators run before the emitters each step, +0x918 growing by 0x11 per function (§1).
+
+### 11.2 Placement and velocity initializers
+
+| class | ZE source | behaviour |
+| --- | --- | --- |
+| C_INIT_CreateWithinBox | initializers.js (RE) | position = CP + per axis min + (max − min)·T[counter + 2·seed + k], counter += 3; prev = position. m_bDistributeEvenly (Halton) **open** |
+| C_INIT_RingWave | initializers.js (RE) | a ring of m_flInitialRadius at an even or random angle, rotated by pitch / yaw / roll, plus a point in a ball of m_flThickness; prev = position − outward·speed·previous dt (z kept with m_bXYVelocityOnly) |
+| C_INIT_PositionOffset | initializers.js (VRF) | position and prev += min + (max − min)·stream() per axis, × radius with m_bProportional |
+| C_INIT_VelocityRandom | ported_forces.js (RE) | velocity = the box rule over the local speed range + a random direction × lerp(speed min, max); prev −= velocity × previous dt (unless m_bIgnoreDT) |
+| C_INIT_InitialVelocityNoise | ported_forces.js | **stand-in**: a smooth trigonometric noise of position and time remapped to the output range; the game's simplex noise is **open** |
+
+### 11.3 Attribute initializers
+
+| class | ZE source | behaviour |
+| --- | --- | --- |
+| C_INIT_RandomSequence | initializers.js (VRF) | a weighted list (random or linear), a shuffled / linear deck of min..max, or a uniform pick in min..max |
+| C_INIT_RandomSecondSequence | ported_motion.js (RE) | sequence 1 = trunc((max − min + 1)·stream()) + min |
+| C_INIT_RandomYawFlip | ported_motion.js (RE) | with probability m_flPercent, yaw = (yaw mod π) + π |
+| C_INIT_InitVec | initializers.js (VRF) | the vector input through the set method, normalised with m_bNormalizedOutput, also into prev with m_bWritePreviousPosition |
+| C_INIT_InitFloatCollection | — | the collection input into the output field of every new particle |
+| C_INIT_InheritFromParentParticles | ported_parents.js (RE) | the field of parent particle (i · m_nIncrement) mod count (or a random one) × m_flScale |
+| C_INIT_GlobalScale | ported_remap.js (RE) | radius, offset from the CP and velocity × m_flScale (each switchable) |
+
+### 11.4 Scalar operators
+
+| class | ZE source | behaviour |
+| --- | --- | --- |
+| C_OP_SetFloat | operators.js (RE) | the set method over the input, lerped by m_Lerp, clamped to the field's range (alpha 0..1, radius ≥ 0), strength-blended |
+| C_OP_OscillateScalar | operators.js (VRF) | field += sin(π·phase)·rate·strength·dt inside a per-particle window; rate, frequency and window from constant draws 1, 0, 11, 12 |
+| C_OP_RampScalarLinear | ported_ui.js (RE) | field += a constant-draw rate × strength × dt inside the window |
+| C_OP_RampScalarLinearSimple | ported_motion.js (RE) | field += m_Rate × strength × dt while start ≤ age/life < end |
+| C_OP_ClampScalar | ported_motion.js (RE) | clamp to the two inputs, strength-blended |
+| C_OP_LerpScalar | ported_ui.js (RE) | initial → m_flOutput over [start, end] of the normalised age |
+| C_OP_Spin / C_OP_SpinUpdate | ported_motion.js (RE) | roll += \|2·rate\|·π·dt (2π × the rate in radians: Source's FIXME, kept), slowing over m_fSpinRateStopTime · life to the minimum; SpinUpdate adds roll speed × min(dt, age) |
+
+### 11.5 Fades and the endcap
+
+| class | ZE source | behaviour |
+| --- | --- | --- |
+| C_OP_FadeIn | operators.js (VRF) | alpha = smoothstep(0, fade time, age or normalised age) × initial alpha; the fade time from constant draw 0 between min and max ^ exp |
+| C_OP_FadeOut | operators.js (VRF) | alpha = (1 − u) × initial in the last fade time, u eased with m_bEaseInAndOut. m_flFadeBias **open** |
+| C_OP_FadeInSimple / C_OP_FadeOutSimple | operators.js (VRF) | linear over m_flFadeInTime / the last m_flFadeOutTime of the normalised age |
+| C_OP_EndCapTimedDecay | operators.js (VRF) | in the endcap, everything dies after m_flDecayTime |
+| C_OP_EndCapDecay | ported_motion.js (RE) | in the endcap, a particle dies when life ≤ endcap age − endcap start (as read) |
+| C_OP_LerpEndCapScalar | ported_motion.js (RE) | from the endcap's start, the field moves from its value then to m_flOutput over m_flLerpTime |
+
+### 11.6 Movement and forces
+
+| class | ZE source | behaviour |
+| --- | --- | --- |
+| C_OP_OscillateVector | operators.js (VRF) | per axis as OscillateScalar (draws 3/8, 7/12, 9/15), × the rate-scale input; m_bOffset also moves prev |
+| C_OP_MaxVelocity | ported_forces.js (RE) | the step pos − prev clamped to [min, max] × dt (a zero step with a minimum gets a random direction) |
+| C_OP_PositionLock | operators.js (RE) | no-op: the preview's points never move |
+| C_OP_RandomForce (force) | ported_forces.js (RE) | acc += lerp(min, max, r) per axis, r from a thread-local generator (Math.random here), × strength |
+| C_OP_TwistAroundAxis (force) | ported_motion.js (RE) | acc += normalise(the radial part) × axis × m_fForceAmount × strength |
+| C_OP_AttractToControlPoint (force) | ported_forces.js (RE) | acc −= offset × amount / dist × dist^−falloff × component scale × strength (the game quantises the falloff to quarters) |
+
+### 11.7 Child systems
+
+`system-group.ts` loads m_Children (m_ChildRef resource paths, read from the game through the same GET /particle
+cache; a child that names an ancestor, nests past 16 or makes more than 64 systems is cut, an m_bDisableChild one
+skipped) and steps the tree parent first, depth first. A child waits out m_flDelay on its parent's clock; an
+m_bEndCap child runs only while its parent is in the endcap (ZE Browser's VRF cross-check, **open** against the
+binary). Each child is its own collection with its own seed and shares the parent's control points.
+
+### 11.8 Asset browser previews (ours)
+
+Not a reverse: the asset browser's particle thumbnails and its Preview dock run the group above and draw it through
+the tool-scene pipeline PET's preview uses (`features/toolscene-post/tool-scene-pipeline.ts`).
+
+- **Framing** (`particle-framing.ts`): the capture time is the moment of the most live drawn particles in the first
+  2.5 s; the camera keeps PET's start direction and frames the middle 80% of the particles.
+- **Thumbnails** are 160 px WebP (quality 0.7, about 1 KB; `particle-thumb-format.ts`, versioned). They come from, in
+  order: the pre-rendered set `public/game/particle_thumbs` and its manifest (`npm run particle-thumbs`, which drives
+  a headless Edge / Chrome page of the dev server through the same renderer); the browser's Cache Storage of ones it
+  drew before; the thumbnail worker (`particle-thumb-worker.ts` → `particle-thumbnail-render.ts`, OffscreenCanvas).
+- **Stalls.** The GPU's first compile of a translated spritecard program takes 3–10 s (translation itself ~30 ms).
+  A draw that has to compile waits inside the GPU process every tab shares, so even from a worker the page stops
+  presenting frames (measured: 5 s gaps). Every draw is therefore preceded by `compileAsync`
+  (KHR_parallel_shader_compile): the worker's, and the live views', whose renderers show once compiled.
+- **Preview dock** (`components/ParticleAssetPreview.tsx`): live and orbitable over PET's default ground, the tool-scene
+  grid (**[I]**: that the asset browser's preview draws a grid is inferred from PET and the asset rigs' m_Grid colour,
+  not checked against a screenshot); it loops, a second after every particle has died.
+- Valve's asset browser shows the thumbnail its compile step renders (how that renderer frames and times its shot is
+  **open**); the install's `tools_thumbnail_cache.sqlite3` holds no particle thumbnails.
+- **Why a system draws nothing** (census of the 2,676 systems, 2026-12-01): 1,399 draw fully and 466 draw with some
+  renderers missing; 269 use only C_OP_RenderTrails, 118 only C_OP_RenderRopes, 67 only C_OP_RenderModels, 26 only
+  C_OP_RenderProjected, 22 only C_OP_RenderStandardLight (plus smaller mixes); 186 have sprites but no particle in
+  the first 2.5 s (most read their emission count from a control point the game sets, e.g.
+  PF_TYPE_CONTROL_POINT_COMPONENT on CP1, which is 0 in a bare preview; others need C_OP_NoiseEmitter, snapshots or
+  PF_TYPE_PARTICLE_DETAIL_LEVEL); 70 have no renderer at all.
+
+### 11.9 Preview control points and sequential paths
+
+- **Preview control points** (`system-group.ts previewControlPoints`): the root's first
+  `m_controlPointConfigurations` entry ("preview"): each driver's `m_vecOffset` at its `m_iControlPoint` (0 when
+  absent), every attach type read as the world origin plus the offset **[I]**: PET's preview places its points from
+  these (217 of the game's systems carry offsets).
+- **C_INIT_CreateSequentialPathV2** / **C_OP_MaintainSequentialPath** (`paths.ts`), from ZE Browser (older build):
+  the quadratic path S → M → E of `m_PathParams` (a mid CP becomes 2·mid − (S+E)/2; otherwise lerp(S, E, m_flMidPoint)
+  plus a bulge, random per axis from the table at the seed for bulge control 0), each particle in turn taking the
+  next step 1 / (N − 1), looping or bouncing at the ends; the initializer scatters by ±m_fMaxDistance, the operator
+  pulls positions and previous positions towards their step by the cohesion. **[O]**: m_bCPPairs, the tolerance skip.
+- With them and the rope renderer: 814 trees run fully, 2,295 draw in their first two seconds. Many rope effects
+  still show nothing in a bare preview: their points come from game code (CPs placed at run time), snapshots
+  (C_INIT_InitFromCPSnapshot, C_OP_LightningSnapshotGenerator) or fade by screen size when framed close.

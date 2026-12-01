@@ -257,4 +257,127 @@ sequence index. **[O]** an empty name (taken as all digits: id 0).
 | `sequence-remap.ts` | §6.1 |
 | `sprite-vertices.ts` | §1 |
 | `sprite-renderer.ts` | ties them per renderer and frame; `particle-sim/components/ParticleSimScene.tsx` mounts one per C_OP_RenderSprites |
+| `shared-atlas.ts` | §6: the one sheet atlas every spritecard renderer uses |
+| `trail-vertices.ts`, `trail-renderer.ts` | §8; the renderer also draws ropes (§10) |
+| `rope-vertices.ts` | §10 |
+| `standard-light.ts`, `light-renderer.ts` | §9; the barn records in `toolscene-lighting/lighting-images.ts` |
+| `particle-renderer.ts` | one interface over the three, `createParticleRenderer` |
 | `lib/cs2-shader/translate.ts` | semantic-named streams (`input_TEXCOORD1` → `cs2_TEXCOORD1`), the two platform changes of §5 |
+
+## 8. Trails (C_OP_RenderTrails)
+
+Read from particles.dll 20261124 (2026-12-01). Vtable 0x180529a20; the draw is slot 37 (+0x128) **0x1802d60a0**,
+slot 69 (+0x228) **0x1802d35a0** the vertex controls, slot 70 (+0x230) **0x1802d7440** the flags.
+
+**Program.** spritecard with `F_DRAW_AS_TRAIL` = 1, so the static combo `S_DRAW_AS_TRAIL` in both programs (the
+pixel controls, layers, sheets and render state are the sprites', §2–§6).
+
+**Flags** (0x1802d7440): the shared word and features (0x1802c9580), then `F_DRAW_AS_TRAIL`, bit 0x4000
+(ADDRESS_V_CLAMP) when `m_bClampV`, and the trail's own `m_nOrientationType` (1..5) << 1. Unlike the sprites' slot
+70 it does not set HAS_NO_NORMAL_FOR_LIGHTING (0x2000).
+
+**Vertex controls** (0x1802d35a0), written before the shared fill 0x1802c5880: c0 = (m_flMinSize,
+m_flStartFadeSize, m_flEndFadeSize, m_flMaxSize), c1.x = −depth bias, c1.w = the animation rate (1 for
+MANUAL_FRAMES), c2 = (m_flStartFadeDot, m_flEndFadeDot, m_bEnableFadingAndClamping as 0 / 1, sub-pixel AA scale ×
+(bloom-only ? 2 : 1)); c3.x is not written; after the shared fill c3.w = 0 (the program's trail V mode off).
+
+**Geometry.** One quad per particle: `spritecardtessvb` (0x180305700, 128 rows of two vertices,
+(±1, row/127·2 − 1)) drawn with the one-segment range of `tes_index_buffer` [DAT_18065c740, DAT_18065c744):
+vertices 0, 1, 254, 255, indices 0 1 254, 1 254 255. The program reads t = y·0.5 + 0.5.
+
+**Instance layout** `spritecardparticlesfasttrail` (0x1800b0d70, table 0x1805c93f0, 13 fields of 0x4c bytes:
+name, semantic index, format, u16 offset, slot, slot type), stride 0x94:
+
+| offset | semantic | value (writer 0x18032b180 from the record builder 0x18034b340) |
+| --- | --- | --- |
+| 0x00 | TEXCOORD1 | (random, attribute 39, animation time, attribute 40), as the sprites |
+| 0x10 | TEXCOORD2 | (seq0 through the sheet remap, 0, 0, 0): the second sequence is not passed |
+| 0x20 | COLOR0 (RGBA8) | the tail: the particle's bytes through the renderer colour blend (alpha × m_flAlphaScale), × (m_vecTailColorScale, m_flTailAlphaScale) |
+| 0x24 / 0x34 / 0x44 / 0x54 | TEXCOORD3..6 | four points on the streak's line with their radii (below) |
+| 0x64 | TEXCOORD7 | 0 (not written) |
+| 0x74 | COLOR1 (RGBA8) | the head: × (m_vecHeadColorScale, m_flHeadAlphaScale) |
+| 0x78 | TEXCOORD8 (RGBA8) | (crop U field, crop V field, flip U, flip V): the flips are 0xff, 0 when m_bFlipUVBasedOnPitchYaw and yaw / pitch ≥ π |
+| 0x7c / 0x88 | TEXCOORD9 / 10 | not written by the fast writer (the normal-aligned writer 0x18032a570 has its own layout) |
+
+**The streak** (builder 0x18034b340; FIXED_RATE, 0x18034d200 / 0x18034f100 for the other animation types, picked by
+0x18032a230 on renderer +0x1094): P = the position (after the visibility camera bias), Q = attribute
+m_nPrevPntSource, d = P − Q, dir = d / max(|d|, ε).
+`len = clamp(TRAIL_LENGTH · S · |d| · min(1, age / m_flLengthFadeInTime), m_flMinLength, m_flMaxLength)` with
+S = m_flLengthScale, ÷ dt when the anchor is PREV_XYZ and not m_bIgnoreDT (0x1802d60a0, param block `local_4a0`:
+[0] = 1 / max(fade-in, 1e−9), [4] = S, [8] = min, [12] = max, [16] = m_flConstrainRadiusToLengthRatio,
+[20] = the radius scale, [24] = m_flForwardShift; offsets confirmed against the schema order, +0x3364 …
++0x3378). With v = dir · len and s = m_flForwardShift: TEXCOORD3 = P + v(s − 2), TEXCOORD4 (tail) = P + v(s − 1),
+TEXCOORD5 (head) = P + v·s, TEXCOORD6 = P + v(s + 1). The radius is min(RADIUS · radius scale, len · ratio); the
+tail's .w = r · m_flRadiusTaper (A), the head's r · m_flRadiusHeadTaper (B), TEXCOORD3.w = A − (B − A),
+TEXCOORD6.w = B + (B − A). The program runs a Catmull-Rom spline over the four points and radii from TEXCOORD4
+(t = 0) to TEXCOORD5 (t = 1), and mixes COLOR0 → COLOR1 by t.
+
+**[O]**: the TRAIL_LENGTH constant 0.1 (ZE Browser's read of the constant table builder, older build); the crop
+fields' scale (taken as value × 255); the builder→writer byte conversion of the colour (value × 255 + 0.5,
+clamped); the sorted builders (0x1803444a0 …) and the control-point interpolation variants (0x18034a290 …); ε.
+
+## 9. Standard lights (C_OP_RenderStandardLight)
+
+Vtable 0x1805297d8. Not re-read in this build: Ghidra has no functions at its render slots (0x118 → 0x1800ed9d0,
+0x120 → 0x1800f0370). The port follows ZE Browser's reverse of particles.dll 63babcbf… and scenesystem 243931a0…
+(`render/lights.js`, `render/barn.js`): every live particle with intensity > 0, a radius and an alpha becomes a
+light, up to m_nMaxAllowed; its description (colour = the blended bytes, sRGB-decoded, × intensity × alpha;
+range = radius × m_flRadiusMultiplier; OLD attenuation q = 1 − linearity, l = linearity, colour × (q·10000 + l·100
++ c), FX lights forced to linearity 1, diffuse only; NEW fitted through 50% / 0% distances; without a constant term
+the range is cut where lum709(colour) · atten = 0.001) becomes a barn light (scenesystem 0x1804a3ce0): 1/d²
+falloff matched at m = 0.15 R (k = m² / (q m² + l m + c), colour × k), faded by smoothstep over the last quarter
+(fade = (R / (R − s), 1 / (s − R)), s = 0.75 R).
+
+**The barn record** (480 bytes, `g_BarnLights`, read by spritecard's light loop): m0 = world → box (x / y in −1..1,
+z in 0..1 for the inside test), m2 = (position, w = size² = 1; the falloff is w / max(d², w)), m3 = (fade x, fade y,
+near fade, far fade), m4 = colour (w 0: the barn-door mask from m9), m5 = orientation quaternion, m6 = (cone
+offset, cone scale, capsule length: the cone term saturate(m6.x + m6.y · dot) is 1 for (1, 0)), m9 = the mask's
+edges, m15 (mat4x3) = an extra box (zero passes). **[I]** m0 for a point light: a box of ±R around it.
+
+**Browser**: `light-renderer.ts` hands each frame's lights to `toolscene-lighting/background-map.ts`
+(setParticleLights); `lighting-images.ts` writes them after the rig's directional barns (one cull word: 32 lights
+in all). **[O]**: SPOT / CAPSULE lights drawn as points, light styles, cookies, shadows, fog lighting, the slot table
+by particle id, desaturation / style / renderer tint (taken as 0 / 1 / 1).
+
+## 10. Ropes (C_OP_RenderRopes)
+
+Read from particles.dll 20261124 (2026-12-01). Vtable 0x180527e88; the draw is slot 37 (+0x128) **0x1802d9a50**,
+slot 69 (+0x228) **0x1802d8c70** the vertex controls, slot 70 (+0x230) **0x1802db1f0** the flags (it sets
+`F_DRAW_AS_TRAIL`; **[I]** the rest taken as the trail's, §8). Ropes use the trail program and the
+`spritecardparticlesfasttrail` layout (§8), but one instance per **segment** between consecutive particles.
+
+**Writers.** 0x180333300 (screen-aligned and the other non-normal orientations) and 0x18032e030 (orientations 3 / 4,
+normal-aligned); 0x180335aa0 / 0x18032f4e0 / … are the non-procedural and per-particle-alpha2 variants. Segment s
+reads particles s−1, s, s+1, s+2, clamped to [0, n−1] for an open rope and wrapped for `m_bClosedLoop` (n − 1
+segments, or n), mirrored with `m_bReverseOrder`; `m_nSplitField` (19 = none) breaks the rope where it changes.
+
+| field | value |
+| --- | --- |
+| TEXCOORD1 | (0, attribute 39 of s, the collection's time (+0x50), attribute 40 of s) |
+| TEXCOORD2 | (0, 0, V at the start, 0) |
+| COLOR0 / COLOR1 | particle s / s+1: bytes trunc(tint · 255) & 0xff, alpha clamp(alpha scale · 255 · ALPHA), through the colour blend; alpha 0 at both ends across a split or for a zero-length segment |
+| TEXCOORD3..6 | the four particles' positions, .w = RADIUS · the radius scale |
+| TEXCOORD7 | (V at the end, roll, yaw, pitch of s) |
+| TEXCOORD8 | 0 |
+| TEXCOORD9 / 10 | normal writer only: `m_nVectorFieldForOrientation` (+0x3520) of s / s+1; else not written |
+
+**V.** From the draw: 1 / max(`m_flTextureVWorldSize`, ε), the scroll rate and the offset (or `m_nTextureVParamsCP`'s
+x, y, z), scaled by the distance between `m_nScaleCP1` / `m_nScaleCP2` when set. V starts at scroll rate × time
+(plus an offset the draw carries when the first particle changes, +0x4 of its state) and grows by each segment's
+world length; with `m_bUseScalarForTextureCoordinate` V = attribute × `m_flScalarAttributeTextureCoordScale`.
+The vertex controls take c3.z = the offset and c3.w = 1 / the world size, and the program uses (V + c3.z) · c3.w.
+
+**Vertex controls** (0x1802d8c70): c0 = the rope's plain floats (m_flMinSize, m_flStartFadeSize, m_flEndFadeSize,
+m_flMaxSize: a rope fades out once it is that large on screen), c1.x / c1.w as the sprites, c2 = (StartFadeDot,
+EndFadeDot, m_bEnableFadingAndClamping, sub-pixel AA scale), c3.x not written, the shared fill, then c3.z / c3.w.
+
+**Tessellation.** k = the smallest with 2^k ≥ clamp(size · m_flTessScale · 0.1, m_nMinTesselation,
+m_nMaxTesselation) (at most 128): the draw uses `tes_index_buffer` level k (§8: 2^k sub-segments, segment j from
+row ⌊127j/2^k⌋ to ⌊127(j+1)/2^k⌋ of `spritecardtessvb`), so the program evaluates the spline at 2^k + 1 rows.
+size = 1024 × the bounds' projected size / the particle count (FUN_18001e530 / FUN_1800c2460).
+
+**[O] / [I]**: the size measure (approximated by the bounds' diagonal / distance); the carried V offset; the
+scale-by-CP-distance terms; the split bookkeeping beyond "alpha 0 across a change". **[I]** browser: zero-length
+segments (and zero-length trails, §8) are not submitted: their equal points give the program's tangent a NaN,
+which a D3D rasteriser drops but which reaches the browser's HDR target and turns the frame black through bloom.
+They draw nothing in the game (alpha 0 / radius 0).

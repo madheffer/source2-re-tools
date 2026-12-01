@@ -51,6 +51,11 @@ client.dll (install, 20261124) was read as raw machine code for PET_LIGHTING §8
 dumps (thumbsrv `/shader` returns wrong programs for some shaders with dynamic combo rules).
 The PET_LIGHTING port is committed in cs2-hammer-browser as bf81ac7 (web/src/features/toolscene-lighting,
 toolscene-post, toolscene-sky).
+PARTICLE_RENDER §8 (trails: draw 0x1802d60a0, writer 0x18032b180, builder 0x18034b340) and §10 (ropes: draw
+0x1802d9a50, writers 0x180333300 / 0x18032e030) were read from `/particles_20261124.dll` in Ghidra (2026-12-01).
+§9 (C_OP_RenderStandardLight) and PARTICLE_SIM §11 (about 45 more function classes, child systems, preview control
+points, sequential paths) are ported from ZE Browser's reverse of an older particles.dll and marked [O] where not
+re-read against 20261124: Ghidra has no functions at the standard light's vtable slots in this build.
 
 Re-applying names (stop the ReVa server first; headless needs the lock):
 
