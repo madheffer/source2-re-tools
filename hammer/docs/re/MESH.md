@@ -3188,8 +3188,13 @@ attribute, else the shader's value above, from thumbsrv /material; a material th
 absent = 0), the merge, flag 1 `weldAllVertices` (MergeVerticesWithinDistance over every vertex in dense order — the
 vertex store's GetAllElements 0x1802ca760 walks the dense records — 0.001, no connect, average). The commands wait for
 the materials' shaders before merging; the Bridge tool finishes its set-up when they arrive. The tool ignores vf
-0x808's result (0x1802dca20 goes on with the unmerged copy and the second mesh's handles) [I]: the browser's tool holds
-nothing then.
+0x808's result [D]: 0x1802dca20 (edges) / 0x1802dc3c0 (faces) append the list after the call
+whether it was remapped or not, so a refused merge leaves the working copy unmerged and the second mesh's handles as
+they were, read in the first mesh: one that resolves there (index < table size, live, same serial) names one of the
+first mesh's elements, one that does not is skipped (0x180cbb560 swaps it for the invalid handle; FindBoundaryEdgesOfFaces
+likewise). state[1] stays set, so the commit (0x1802dd8e0, param 4) still deletes the second node. The browser does
+the same (`setupBridge`; `edgeHandle` / `edgeOfHandle` / `faceHandle` / `faceOfHandle` / `resolveHandle` in
+lib/mesh/half-edge-order.ts).
 
 **Merge Meshes** (ToolFaceSelection/MergeMeshes, CToolPolyFaceSelection::Cmd_MergeMeshes 0x180384e80): undo "Merge
 Meshes" on CSelection (no merge descriptor); GetSelectedFacesByMesh; fewer than two meshes → "Nothing to merge, all faces
@@ -3197,5 +3202,7 @@ belong to a single mesh" (level 4); the first mesh marked; for each other mesh i
 flags 1, delete 1, no lists but its selected faces as param 9, no message); each success appends those (mapped) faces
 to the first mesh's; 0x180922b70(face set, first mesh, faces, 1, 0) makes them the face selection; every mesh merged →
 "Successfully Merged %i meshes" (r8d = the mesh count, level 5), else "Failed to merge one or more of the meshes
-containing the selected faces" (level 4). Port: `features/mesh/merge-meshes.ts` (faces carried through the weld's face
-map; a face the weld removes drops out, as its stale handle would).
+containing the selected faces" (level 4). Port: `features/mesh/merge-meshes.ts`: the faces are carried as handles, as
+Hammer does (the first mesh's own, then each merge's param 9 list as handles of the merged mesh, taken before the
+weld; the merge copies the first mesh's table and the weld edits it in place), and resolved in the final mesh for
+0x180922b70, so a face a weld removes drops out (its serial was bumped, so not even a reused slot resolves it).

@@ -473,3 +473,10 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   (0x180b1af90 flags 1 / delete 1 per extra mesh, face reselect 0x180922b70 mode 1, "Successfully Merged %i meshes"
   with the mesh count, level 5). WeldAllVertices' vertex list 0x1802ca760 walks the dense records. Ghidra (ReVa :8081)
   on hammer.dll 20261112.
+- 2026-12-03 Bridge tool, refused merge (MESH.md §4.23): 0x1802dca20 / 0x1802dc3c0 never test vf 0x808's result and
+  append the second mesh's edge / face list after the call, remapped or not, so a refused MergeMesh leaves the working
+  copy unmerged and the second mesh's handles read in the first (live: index < table size, entry not free, serials
+  equal; 0x180cbb560 swaps a dead one for the invalid handle and skips it). The commit 0x1802dd8e0 (param 4) deletes
+  state[1] whenever it is set, so the second node goes even then. Merge Meshes keeps its face selection as handles
+  through every merge and weld (the weld edits the merged table in place; freeing bumps the serial, so a stale handle
+  never resolves to a reused slot). Ghidra (ReVa :8081) on hammer.dll 20261112.
