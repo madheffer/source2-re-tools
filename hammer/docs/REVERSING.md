@@ -447,3 +447,9 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   0x1808d6ea0 / 0x1808c0120 and U / V Axis 0x1808d7df0; the control-point drag 0x1802dbb70, steps drag
   (hammer_bridge_drag_pixels_per_step 16), panel slots 0x1800821d0, render 0x1802d9de0, drop selection (SelectEdges
   mode 1 = replace). Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **The Bridge command (B) and float32 bridge math (2026-12-03).** `docs/re/MESH.md` §4.22: ToolEdgeSelection/Bridge
+  0x18036cbe0 → 0x180b19370 → 0x180b18a70 (connected sets 0x180cb0da0, two-edge fallback), CMapMesh::BridgeEdgeLists
+  0x1809aa8f0, CMapMesh::BridgeEdges 0x1809aad70 (wrap 0x1809bad30 with flags 0), selection replace (IsEmpty vf 0xd8);
+  ToolFaceSelection/Bridge 0x180381c40 → 0x180b19460 (backup, boundary edges, closed-face delete, restore on failure).
+  §4.21: the float order of 0x180bfb320, 0x180cc3290's face point order, 0x180d21700 / 0x180bf6790 / 0x180bf5f00 and the
+  1.01 mulss in 0x180d25020's quad split. Ghidra (ReVa :8081) on hammer.dll 20261112.

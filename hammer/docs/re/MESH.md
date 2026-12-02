@@ -294,6 +294,37 @@ pair twin first) hammer.dll wins.
   (0x180902150 for a dropped overlay material, 0x1809022a0 for the Overlay tool's brush, which every new overlay
   copies): AddVertices(4) + AddFace(0, 1, 2, 3), so the quad reads [3, 0, 1, 2] (`create-face.ts`).
 
+### Element numbering after edits [D] (build 20261112, read 2026-12-03)
+
+What index Hammer gives each vertex, edge and face, and which handle an edge op is handed. Every topology op keeps the
+half-edge table above with Hammer's allocation (handles from the FIFO free list, records swap-deleted), so these
+follow from the table alone:
+- **Vertices**: dense order of the vertex store. The vertex set's Select All (vf34 0x180910f30 → 0x180911dd0) lists
+  them through GetAllElements 0x1802ca760 (dense walk); the writer writes them in dense order. PolyMesh vertex i =
+  dense i.
+- **Faces**: dense order of the face store for the index (PolyMesh face i = dense i, what the writer writes), but the
+  face set's Select All (vf34 0x18091f9f0 → 0x180922ee0) walks the **face handle table**: 0x18011b950 gives the first
+  live handle, then handle + 1 onwards skipping free entries (table entry's dense index −1), each face kept when
+  0x1808dfac0(face, 3, 1) allows it. So Select All adds faces in **handle order**, which differs from the dense order
+  once a face was freed and its handle reused (an extrude: the cap moves into the removed face's dense slot, a side
+  takes its handle). Port: `facesByHandle` (lib/mesh/half-edge-order.ts), used by Select All / Invert.
+- **Edges**: an edge's handle is its **full edge**, the pair's lower-handle half (GetFullEdge 0x1800c50a0). The edge
+  set's "all edges" walk 0x180913570 (Select All, vf34 0x180918f60 → 0x180919cf0) goes through the half-edge records in
+  **dense order** and keeps each half whose handle index is below its twin's. Edge picking lists the hit face's edges
+  through 0x1800bf220, which pushes each half-edge's full edge (the twin when the twin's index is lower), so the edge
+  selection only ever holds full edges and every edge op (BevelEdges' `H = [e0, twin(e0), …]`, ExtrudeEdges,
+  CutEdgeByPlane's 0x180ccb3d0 (tail, head) then SplitEdge, ConnectEdges' 0x180ccb7f0) starts from that half.
+  Port: `meshEdges` = `hammerEdges` (dense half-edges, lower half, as [tail, head]), so edge component index i is
+  Hammer's i-th edge in that walk; BevelEdges, ExtrudeEdges and CutEdgeByPlane canonicalize their input pairs,
+  as ConnectEdges and ExtrudeAlongEdges (0x180cc44a0) already did. Faces a table cannot hold (non-manifold input:
+  AddFace refuses) keep the old first-appearance walk.
+- **Invert** (vf35: 0x1809105d0 / 0x180918450 / 0x18091f320) copies the set, runs Select All, then removes the copy
+  (op 3, which compacts in order), so it keeps Select All's order.
+- **After a reload** handles are dense indices again (the loader), so the lower half of a pair, the edge order and the
+  face handle order can all change across save → load in Hammer too; the port does the same.
+- Not ported here: the selection-mode conversions (Alt / Shift / Ctrl + mode key) and box select keep their own walks
+  (not read in this pass).
+
 ## 3. Operation catalogue (command → handler → op)
 
 Handler addresses are the bound functions from `docs/data/bindings.json` (`Class::Cmd_*`).
@@ -952,9 +983,9 @@ there are at most twice as many half-edges as faced ones. The guard therefore ca
 valid input; it only keeps non-manifold input (on which Hammer would loop forever) from hanging the
 editor.
 
-**Port notes [D]:** MergeVertices' new survivor handle is not modelled: PolyMesh has no vertex free
-list, so the port keeps `keep`'s index (same position and data). Vertex numbering after a bevel is
-therefore the port's (originals keep their indices, new vertices are appended).
+**Port notes [D]:** MergeVertices' survivor is the collapse core's new vertex handle (EditMesh.merge runs 0x180c9e450 on
+the table and `keep` names the new vertex), so vertex numbering after a bevel is Hammer's: dense order, with the freed
+handles reused FIFO ("Element numbering" in §2).
 
 ### 4.11 ExtrudeEdges [D] (CHammerPolyMesh 0x1808ce0b0)
 
@@ -3039,7 +3070,44 @@ hammer_gizmo_axis_length px at the centre (0x1806b79f0).
 Port: `lib/mesh/bridge-chains.ts`, `bridge-plan.ts`, `bridge-edges.ts`, `bridge-uvs.ts`, `bridge-faces.ts`,
 `bridge-math.ts`; `features/bridge/`. Not ported: the two-mesh case (CMapMesh::MergeMesh 0x1809a18b0 →
 CHammerPolyMesh::MergeMesh 0x1808e0750 → 0x180c93c60 is not in the browser; the tool holds nothing then) and the
-direct Bridge command (B, 0x18036cbe0 → 0x180b19370). The preview runs the op on the whole working mesh (the modified /
+direct Bridge command (B) is §4.22. The preview runs the op on the whole working mesh (the modified /
 unmodified split is display only). A mesh holding face parameters but no corner UVs gets them written out first
-(Hammer always keeps corner UVs). Float arithmetic is done in doubles, in Hammer's operation order, as elsewhere in the
-port; render layer 0xc is drawn without the depth test [I].
+(Hammer always keeps corner UVs). All of the tool's arithmetic is float32 in the decompile's operation order (`lib/mesh/f32.ts`:
+Math.fround after every +, −, ×, ÷, √, which is bit-exact for single operations on floats; MSVC emits scalar SSE and
+no FMA), including 0x180bfb320's Newell plane (sums in loop order, N · 1/(|N| + FLT_EPSILON)), the face point order of
+0x180cc3290 / 0x180cc3780 (the head of each half-edge from the face's first: loop[1] … loop[0]), the quad path of the
+meshutils triangulator (0x180d21700 crosses, |·|² y, x, z; 0x180bf6790 segment distances; the split test against
+float 1.01, mulss) and every inlined dot / length order (noted per function in the code). Render layer 0xc is drawn
+without the depth test [I].
+
+### 4.22 The Bridge command (B) [D] (build 20261112 addresses, read 2026-12-03)
+
+**Edges** ToolEdgeSelection/Bridge 0x18036cbe0: fewer than two selected edges → "Must select at least two edges to
+bridge"; a selected edge not open (0x180925660) → "All selected edges must be open in order to bridge edges" (status
+level 3, no undo). Undo "Bridge Edges" (the selection manager), then 0x180b19370 → GetSelectedEdgesByMesh →
+0x180b18a70(doc, mode 0 bridge / 1 merge, meshes, edges by mesh, &out, errors):
+- more than two meshes → "All selected edges must belong to at most two different meshes";
+- two meshes: the second merged into a copy of the first (0x180b1af90; failure → "Selected edges are from two
+  different meshes that could not be merged (%s)"), the second node deleted after;
+- one mesh: 0x180cb0da0 → 0x180cb04b0 connected sets; two sets → A = the set holding the selection's first edge, B the
+  other; otherwise exactly two selected edges → A = [e0], B = [e1]; else "Selection must contain exactly two sets of
+  connected edges";
+- CMapMesh::BridgeEdgeLists 0x1809aa8f0 (op "BridgeEdges"): |A| ≠ |B| → "The two sets of selected edges do not contain
+  the same number of edges: %i != %i"; 0x180ca7f70(A, B) with its messages (§4.21 "Chains"); per pair
+  CMapMesh::BridgeEdges 0x1809aad70 (op "BridgeEdges"): CHammerPolyMesh::BridgeEdges 0x1808bd660 (F = the first valid
+  of GetFacesConnectedToEdge(A); none → nothing; CPolygonMesh::BridgeEdges 0x180c9a140; the new face's material index
+  := F's when in [0, material count +0x34a0), else −1), then 0x1809bad30(mesh, [face across A from the new face
+  (0x180cc7710)], 3, [new face], flags 0): the texture parameters wrapped from the A side, the corner UVs left as
+  AddFace made them (§4.11c without step 2). Out: A[i], B[i] per bridged pair.
+A message → "Could Not Bridge Edges: %s". Then the edge set: vf 0x220, IsEmpty (vf 0xd8) false → RemoveAll (vf
+0xb8), the out edges added (0x1803766b0 mode 2), the pivot refreshed.
+
+**Faces** ToolFaceSelection/Bridge 0x180381c40: undo "Bridge Faces", 0x180b19460: GetSelectedFacesByMesh, one or two
+meshes; per mesh a backup copy, FindBoundaryEdgesOfFaces of its faces, the faces with no open edge (0x180caebb0)
+deleted (DeleteFaces); 0x180b18a70(mode 0, the boundary edges, no out, no messages). Failure → every mesh restored
+from its backup and "Bridge: The selection must contain exactly two sets of connected faces with an equal number of
+boundry edges." (level 4); success → the face set emptied (vf 0xb8).
+
+Port: `lib/mesh/bridge-command.ts`, `features/bridge/bridge-plain-commands.ts`; `wrapFaceTextures(…, flags)` gained
+the flags argument. Not ported: the two-mesh merge (0x180b1af90 / CMapMesh::MergeMesh); the browser says so in the
+"Could Not Bridge Edges" line. A failed command records no undo step (Hammer's is empty).
