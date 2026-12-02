@@ -422,3 +422,10 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
 - **Open-row normals (2026-12-02).** `docs/re/MESH.md` §2: a removed face's open rows keep the corner normal Hammer held
   (ComputeNormalsForFaces 0x1808c8e10 recomputes changed faces at the end of every operation, so an op starts from the
   current corner normals; copies and lerps carry the normal stream).
+- **Mesh subdivision, second pass (2026-12-02).** `docs/re/COLLISION_SUBDIV_UV.md` §2.5 / §2.8–§2.11: the bake core
+  0x180cf5100 + recursive split 0x180d08df0 (arc-length side splits 0x180cf4c30, CollapseFace, slot grids, 1e-6 weld,
+  soft inner edges); the quad fix 0x180d04e90 and its four callers; the operation face flags (listener vf4 7, vf6 6,
+  0x180ccf9e0 4, outermost op only) and vf10's refresh; hammer.dll's own normal grid 0x180cff740 / vertex fan
+  0x180d02330 / triangle order 0x180b97600 and the node transform; the Display flags tool+0x258 consumed by
+  CMapMeshBase::vf2 0x1808eda80 (subdivision wireframe = cache+0x78 lines), ShowMeshSubdivision a bool.
+  Ghidra (ReVa :8081) and capstone on hammer.dll 20261112.

@@ -2723,6 +2723,108 @@
    "name": "CPolygonMesh::OnClearFaceVertexData",
    "kind": "f",
    "note": "listener vf8: a corner row reset to the stream defaults (20261112 0x180ce1190)"
+  },
+  {
+   "addr": "0x1808facc0",
+   "name": "CMapMesh::SetToolDrawFlags",
+   "kind": "f",
+   "note": "mesh+0x39d8 = flags (from a mesh tool's +0x258); on a change vf 0x760(1) (COLLISION_SUBDIV_UV.md 2.11) (20261112 0x1808facd0)"
+  },
+  {
+   "addr": "0x1808f7ed0",
+   "name": "CMapMesh::GetToolDrawFlags",
+   "kind": "f",
+   "note": "returns mesh+0x39d8; only caller the tile mesh normals renderable 0x180af0db0 (20261112 0x1808f7ee0)"
+  },
+  {
+   "addr": "0x1808fa8f0",
+   "name": "CMapMeshBase::DrawWireframe",
+   "kind": "f",
+   "note": "(mesh, cache, ctx, colour, renderMode, subdiv): push mode, outline lines (0x1808f94c0 mode 2); subdiv && has subdivision: subdivision wireframe (mode 3) in colour with RGB >> 1 (COLLISION_SUBDIV_UV.md 2.11) (20261112 0x1808fa900)"
+  },
+  {
+   "addr": "0x1808f94b0",
+   "name": "CMapMeshBase::DrawRenderMesh",
+   "kind": "f",
+   "note": "(mesh, faces, count, ctx, mode, colour, …): scene object of the render cache by mode (0 faces, 1 ?, 2 outline lines, 3 subdivision wireframe) via 0x180b9ac90, then render flags (20261112 0x1808f94c0)"
+  },
+  {
+   "addr": "0x180b9ac80",
+   "name": "PolyMeshRenderCache_CreateSceneObject",
+   "kind": "f",
+   "note": "mode 0 faces (0x180b9a300), 1 0x180b93370, 2 / 3 lines 0x180b96540(…, subdiv = mode == 3) (20261112 0x180b9ac90)"
+  },
+  {
+   "addr": "0x180b96530",
+   "name": "PolyMeshRenderCache_CreateLineSceneObject",
+   "kind": "f",
+   "note": "subdiv 0: index buffer cache+0x70 / count +0x58 (Polymesh wireframe), 1: cache+0x78 / +0x5c (subdivision wireframe); vertex buffer +0x68 / +0x54 (20261112 0x180b96540)"
+  },
+  {
+   "addr": "0x1808f9c40",
+   "name": "CMapMeshBase::DrawNormals",
+   "kind": "f",
+   "note": "flag 4: per face-vertex row (0x1808db0b0) p→p+8·normal colour 0xffff2020, p→p+8·tangent 0xff2020ff, mode 5 with depth bias 0x40000000 (20261112 0x1808f9c50)"
+  },
+  {
+   "addr": "0x1808fa220",
+   "name": "CMapMeshBase::DrawVertexPoints",
+   "kind": "f",
+   "note": "flag 2: every vertex passing 0x1808dfcf0(v, 7) as a point (0x181415920) of size 3 in the wireframe colour (20261112 0x1808fa230)"
+  },
+  {
+   "addr": "0x1808f9870",
+   "name": "CMapMeshBase::DrawEdgeSmoothing",
+   "kind": "f",
+   "note": "flag 8: mode 4, depth bias; edges with smoothing mode 1 in MeshHardEdges, mode 2 in MeshSoftEdges (0x1808d8d40) (20261112 0x1808f9880)"
+  },
+  {
+   "addr": "0x1808db0a0",
+   "name": "CHammerPolyMesh::GetFaceVertexFrames",
+   "kind": "f",
+   "note": "per face-vertex row: position, normal, tangent (normalised) streams; a row with subdivision samples gives every sample's position (0x180d03d80) and patch normal (0x180cff740), no tangent (20261112 0x1808db0b0)"
+  },
+  {
+   "addr": "0x180d046e0",
+   "name": "CPolygonMesh::GetCornerSubdivisionSampleCount",
+   "kind": "f",
+   "note": "(2^(level-1)+1)^2 of the corner's row level (polymesh+0x1b38), 0 without a level (20261112 0x180d046f0)"
+  },
+  {
+   "addr": "0x1808d8d30",
+   "name": "CHammerPolyMesh::GetEdgeSmoothingMode",
+   "kind": "f",
+   "note": "edge flags: bit 0 → 1 (hard), else bit 1 → 2 (soft), else 0 (20261112 0x1808d8d40)"
+  },
+  {
+   "addr": "0x180b994c0",
+   "name": "PolyMeshRenderCache_Update",
+   "kind": "f",
+   "note": "(cache, polymesh, materials, flags, count, …, subdivParam = ShowMeshSubdivision − 1 → cache+0x50, …): rebuild (0x180b934c0) when the polymesh, +0x50 or +0x18 changed (20261112 0x180b994d0)"
+  },
+  {
+   "addr": "0x180b934b0",
+   "name": "PolyMeshRenderCache_Build",
+   "kind": "f",
+   "note": "subdivData = has subdivision && cache+0x50 != −1 ? polymesh+0x1b30 : null (the only use of +0x50); counts by 0x180b90000, buffers Polymesh auxiliary / wireframe / triangle / subdivision wireframe (20261112 0x180b934c0)"
+  },
+  {
+   "addr": "0x180847a90",
+   "name": "HammerSettings_GetShowMeshSubdivision",
+   "kind": "f",
+   "note": "bool settings+0x33 (20261112 0x180847aa0)"
+  },
+  {
+   "addr": "0x18084be60",
+   "name": "HammerSettings_SetShowMeshSubdivision",
+   "kind": "f",
+   "note": "settings+0x33 = bool; on a change posts the change event (0x180845810) (20261112 0x18084be70)"
+  },
+  {
+   "addr": "0x180af0da0",
+   "name": "CMapTileMesh_DrawNormals",
+   "kind": "f",
+   "note": "tile mesh renderable (CMapTileMesh::vf2): with mesh tool draw flag 4, per tile a frame of axes (20261112 0x180af0db0)"
   }
  ]
 }

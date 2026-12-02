@@ -198,8 +198,10 @@ in `CollisionModels.tsx`.
   per corner `(1 << (level−1)) + 1` squared vertices (or 1 without a level); 0x180d3ef80 tessellates.
 - The tessellation is the shared CPolygonMesh library's. Its patch code was decompiled in resourcecompiler
   20260923 (cs2-map-compiler `MeshTessellation.cs`, docs/addresses/geometry/subdivision.md: 0x1813bda20
-  corner patch, 0x1813bcc40 grid, 0x1813c7b90 displace, 0x1813c26a0 stitch); the hammer.dll copies were not
-  re-read [I: same library]. **Not Catmull-Clark:**
+  corner patch, 0x1813bcc40 grid, 0x1813c7b90 displace). hammer.dll's own copies were read (2026-12-02, §2.5):
+  the patch helpers and the normal grid are the same code; the render mesh does not use the resourcecompiler
+  stitch 0x1813c26a0 but its own patch emitter 0x180b97600 (the same triangles in another order, §2.5).
+  0x180d3ef80, named here before, only sizes an array. **Not Catmull-Clark:**
   - a face is subdivided when the corner at `faceEdgeIndices[f]`'s head has a level;
   - one quad patch per corner: corner p0, c1 = mid(p0, next), centre = mean of the loop, c2 = mid(p0, prev);
     grid point (r, c) = lerp(lerp(p0, c2, r/n), lerp(c1, centre, r/n), c/n), n = 2^(level−1);
@@ -212,13 +214,14 @@ in `CollisionModels.tsx`.
 
 - `lib/mesh/polymesh.ts`: `subdiv: { levels, disp, uv }` per corner; `lib/vmap/mesh-extras.ts` reads it
   (texcoord samples through the binding). `lib/mesh/subdivision.ts`: the surface above (patches, displacement,
-  stitch, edge points), stored texcoord samples or a bilinear corner-UV grid.
+  Hammer's patch emitter and polygon path, §2.5), stored texcoord samples or a bilinear corner-UV grid.
 - `features/subdivision/subdivision-parts.ts` + two lines in `viewport/components/MeshNode.tsx`: with
   ToggleMeshSubdivision on, a mesh with data draws its subdivided parts; picking maps triangles back to the
   source faces. Off, or without data: the cage.
 - Unedited maps keep their subdivision bytes (the element is not rewritten). Edits keep the subdivision as Hammer
   does (§2.6, §2.7); the writer rewrites it when it changed.
-- Tests: `lib/mesh/subdivision.test.ts`, `lib/vmap/mesh-extras.test.ts` (cache_zoo).
+- Tests: `lib/mesh/subdivision.test.ts`, `lib/mesh/subdivision-normals.test.ts`, `lib/vmap/mesh-extras.test.ts`
+  (cache_zoo).
 
 ### 2.4 Second pass: paint, tools, topology edits [D unless marked]
 
@@ -244,40 +247,105 @@ faces, else makes one undo record:
   in §2.6. The level tools do more (resample, stream round trip, refresh): §2.6.
 - Port: `lib/mesh/subdivision-edit.ts`, `subdivision-level.ts`, `subdivision-samples.ts`, `subdivision-refresh.ts`,
   `features/subdivision/subdivision-commands.ts`.
-- Bake (`bakeSubdivision`): each patch cell becomes a quad. Vertices are shared on equal positions (4
-  decimals), and UVs, paint and face parameters come from the source face. **Not 1:1 [open]:** Hammer's bake
-  core is 0x180cf5100 (called from BakeSubdivisionForFaces at 0x1808bd127), a CPolygonMesh implementation of
-  its own: it gathers the patch grids (0x180cf1e10 displacement, 0x180cf29b0 face-vertex streams), splits the
-  faces' edges (0x180cb3e10 edge list), adds the grid edges with AddEdgeToFace 0x180c8d5e0 and ends with
-  0x180d08150(face, 0) on every result. resourcecompiler's 1813baa40 (cs2-map-compiler `SubdivisionBake.cs`:
-  recursive quad split, cells cut on the diagonal, 1e-6 merge) is different code, so it is no reference for
-  Hammer's element order or weld; 0x180cf5100 (832 lines) still has to be read.
+- Bake (`bakeSubdivision`, `lib/mesh/subdivision-bake.ts`): BakeSubdivisionForFaces read and ported, §2.8.
 - Saving: `lib/vmap/subdivision-writer.ts` writes `subdivisionLevels` per face-vertex row and every
   subdivision stream's blocks. It creates displacement:0 / texcoord:0 and their bindings when missing, and it
   runs only when the mesh's subdivision changed (save.ts), also after a topology rebuild (bake).
 
 **Topology edits:** §2.7.
 
-### 2.5 Normals
+### 2.5 Normals, triangle order and the node transform [D] (hammer.dll 20261112, read 2026-12-02)
 
-`lib/mesh/subdivision-normals.ts`:
-- `positionNormals` is 0x1813be620 ported exactly: a grid corner's normal is one triangle's, every other
-  point's is the normalised sum of two unit cross products.
-- The seams between a face's own patches are always averaged.
-- The face centre is the normalised sum of its patches' centre normals.
-- Border points shared with other faces are averaged when the normals pass the smoothing cosine + 1e-5
-  (0x1813c8830's test). The smoothing cosine comes from the mesh's `smoothingAngle` (load.ts keeps it), 40°
-  when absent [I].
-- Edge flags (hard/soft) are not modelled. The library's exact walk is not reproduced: the vertex fan
-  0x1813c6140, the border resampling against finer neighbours 0x1813c0960, and the corner normals
-  0x1813bd320 from control points and displacement.
-- `subdividedMesh` returns per-corner normals (lerped and normalised over stitched points; polygon faces
-  take their Newell normal), and `subdivision-parts.ts` replaces the part normals with them.
+**Path.** 0x180b934c0 walks each face (in its material batches). A face whose first half-edge head has a level
+(the byte at polymesh+0x1b38) goes to **0x180b97600**; any other face takes the polygon path below. 0x180b97600
+lists the face's half-edges from its first one (0x180cf6740, which also reads, per corner, the level of the
+neighbour's corner at this vertex across the next edge: p = max(1, 2^level / 2^faceLevel)). Per corner it builds
+every vertex stream's grid through **0x180cfd710** (0x1813c1cc0 in resourcecompiler): stream mode 1 positions
+(0x180d03d80), mode 2 normals (**0x180cff740**), mode 3 tangents (0x180cfdae0). A vertex attribute is the corner
+attributes lerped, times the stream weight, plus the grid value; a stream with a grid has weight 0, so the normal
+is the normal grid's value.
 
-**Still not ported:**
-- the exact library normal walk (above);
-- Hammer's triangle order;
-- displacement under non-uniform node scales.
+**The patch normal grid, 0x180cff740** (the same code as resourcecompiler 0x1813c3cf0; cs2-map-compiler's
+`SubdivisionNormalGrid` port of it was checked bit for bit against Valve's grids). With n = 2^(level − 1),
+g = n + 1, h the corner's half-edge (the patch is the corner at its head), c = the smoothing cosine
+(polymesh+0x3470) and threshold = c + 1e-5:
+1. every point its position normal from the displaced position grid (0x180cfa070 = 0x1813be620): a grid corner
+   one triangle's unit normal, every other point the normalised sum of two unit cross products;
+2. row n averaged with the previous corner's column n, column n with the next corner's row n, each from
+   **0x180cfc3b0** (one border line rebuilt from the control points and the displacement with the line beside it:
+   its ends one triangle, the points between two, signed by side and index; the (side, index) branches confirmed
+   in the disassembly), each sum normalised;
+3. the centre (n, n): the sum over the loop of each corner patch's corner-3 normal (**0x180cf8d70**), normalised;
+4. the vertex corner (0, 0), **0x180d02330**: walk the half-edges into the vertex by t = twin(next(cur))
+   (0x180cc7220: record +0x20 next, +0x10 twin) back to h; the first t is the end, every t whose edge is not
+   smooth for the patches (**0x180d06f60**) a new start; then sum the corner-0 normals (0x180cf8d70) from the
+   start up to the end. If a fan half-edge has no face or its corner no level, the result is the cage corner
+   normal of h instead (0x180ca27f0); normalised either way;
+5. row 0 (the edge of next(h)) and column 0 (the edge of h), each skipped when the edge is open
+   (CPolygonMesh::IsEdgeOpen) or hard (flags bit 0); soft = flags bit 1. The neighbour line is 0x180cfc3b0 of
+   twin(next(h)) side 1 index 0 (row side) or of prev(twin(h)) side 0 index 0 (column side):
+   - none (the neighbour face is not subdivided): the cage corner normals of twin and prev(twin) (row side; the
+     column side prev(twin) then twin) lerped by i·0.5/n for i = 1..n, written unnormalised where soft or where
+     threshold < dot(current, unit(lerp));
+   - else the far end: unit(far + nb[n2]) with far = 0x180cf8d70(prev(twin), 1) (row) or (twin, 2) (column);
+     where soft or threshold < dot, point n and nb[n2] become unit(that + point n); then nb[0] = point (0, 0);
+   - a coarser neighbour (n2 < n): per neighbour segment the two ends averaged with nb (same test) and the points
+     between lerped (not normalised); a finer or equal one: point k averaged with nb[k·n2/n] for k = 1..n−1.
+
+- 0x180cf8d70: P = the displaced control point k, Q1 one grid step towards a neighbour control, Q2 the diagonal
+  step (table **0x181818fc0**, 4 × 11 ints, the same values as resourcecompiler's 0x18243e8a0);
+  unit((Q1 − P) × (Q2 − P)); zero for a face-less half-edge, the frame normal for a corner without a level.
+- Controls and frame, **0x180cf9470**: c0 = the corner, c1 = mid(corner, next), c2 = mid(corner, previous),
+  c3 = the loop's mean; the frame from 0x180cf6d50 (the face's first half-edge heads, §2.2). Cached per corner in
+  a 0x58-byte record.
+- Edge flags (the edge data stream at polymesh+0x258a, type 4, read by edge index 0x180cc1230): bit 0 hard, bit 1
+  soft. 0x180d06f60 (patches): flags first, then c > 0.99999 hard, c < 1e-5 smooth, else threshold < dot of the
+  two patches' corner-0 normals; it does **not** test for an open edge. 0x180cce430 (the cage, used by
+  0x180ca27f0): open → not smooth, then the flags, then the same cosine rules against the two faces' Newell
+  normals (0x180ca2550).
+- 0x180ca27f0, the cage corner normal: the same t = twin(next) walk with 0x180cce430 on t's edge (its lower-handle
+  half), the faces' normals summed from the start up to the end, normalised.
+- The smoothing cosine: CMapMesh smoothingAngle, cos(angle · 0.017453292) at +0x3470; a node without the
+  attribute has the CMapMeshBase constructor's 40 (0x1808ff430, MESH.md §4.11d).
+- Normalising (the inlined VectorNormalize): the reciprocal of the length times each axis for lengths between
+  1e-17 and 1e17, zero at zero (0x180bfcdf0 beyond).
+- A corner with a level and no displacement block is not handled by Hammer (0x180cf8d70 reads it unchecked); the
+  port reads zeros [I].
+
+**Triangle order, 0x180b97600.** Patches in loop order from the face's first half-edge (corner 1, 2, …, 0 in
+PolyMesh numbering). Per patch the vertices are emitted as (a, b, t) records, every attribute lerped between two
+grid points and **not renormalised** (normals included): row 0 as n cells of p points lerp(G(0,c), G(0,c+1), k/p),
+then G(0,n); then for each row r = 1..n the q − 1 points between G(r−1,0) and G(r,0) (q = the previous corner's
+p), then G(r,0..n). Triangles: the first cell's p segments fan to G(1,1); later row-0 segments j to G(1, j+1)
+(p = 1) or G(1, ⌊(j + p/2)/p⌋); the bridges (row0[c·p + p/2], G(1,c+1), G(1,c)); the corner
+(G(0,0), G(1,1), C1[1]) and column 0's segments to G(1,1); per row r ≥ 2 the column-0 strip (q = 1:
+(G(r−1,0), G(r−1,1), G(r,1)), (G(r,0), G(r−1,0), G(r,1)); else the middle triangle first, then the segments below
+q/2 to G(r−1,1), the rest to G(r,1)); then the inner cells (G(r,c), G(r,c+1), G(r+1,c+1)),
+(G(r,c), G(r+1,c+1), G(r+1,c)). These are the resourcecompiler stitch's triangles in another order and rotation.
+
+**Polygon faces** (no level, in a mesh with subdivision data), 0x180b934c0: the corner streams are copied as they
+are (the normal stream is the cage's corner normals); from the first half-edge's head on, each edge gets 2^level
+points (0x180d03cd0: the level of the twin's corner, the neighbour's corner at the edge's start; one point when
+there is no neighbour), every stream lerped by i/count. The loop is triangulated by **0x180d25020** against the
+corners' Newell normal (0x180bfb320); a result of another count than points − 2 zeroes the indices.
+
+**Node transform.** The vertex buffer is the polymesh's streams and the patch grids in mesh space. The node
+transform (CMapMesh vf 0xa0: origin, angles, scales; the caller 0x1808faf20 passes it in) is applied only to the
+positions handed to the triangulator and its normal (0x180bfde00 per point); the scene object draws the mesh with
+the node transform. So a displacement lives in the mesh-space face frame and scales with the node.
+
+**Port.** `lib/mesh/subdivision-patch-normals.ts` (0x180cf9470, 0x180cf8d70, 0x180cfc3b0, 0x180d06f60,
+0x180d02330, 0x180cce430, 0x180ca27f0, on the mesh's half-edge table from `half-edge-order.ts`),
+`lib/mesh/subdivision-normals.ts` (0x180cfa070, 0x180cff740), `lib/mesh/subdivision-tessellate.ts` (0x180b97600's
+vertex records and triangles), `lib/mesh/subdivision.ts` (`subdividedMesh`: patches in loop order, the polygon
+path with the triangulator, three normals per triangle), `lib/mesh/subdivision-node.ts` (the display vertices
+taken back to mesh space by the node's angles and scales, the surface built there and mapped back by R·S; normals
+by R·S⁻¹, normalised [I: the draw's normal transform is the shader's, not hammer.dll's]),
+`features/subdivision/subdivision-parts.ts` (memoised per mesh and node transform). Checked against
+cs2-map-compiler's SubdivisionNormalGrid on every subdivided patch of cache_zoo, ancient_zoo and train_zoo (5188
+patches, all within 3.5e-5: float32 against double); the ridge-mesh expectations in `subdivision-normals.test.ts`
+come from it. corner-normals.ts (the cage's own normals) walks its own ring and takes another fan at a vertex with
+two open sides (two ancient_zoo patches differed through it); the subdivision path uses the table walk.
 
 ### 2.6 Sample blocks, level changes and the displacement refresh [D] (build 20261112, read 2026-12-02)
 
@@ -383,10 +451,11 @@ Port: `refreshSubdivision` (`lib/mesh/subdivision-refresh.ts`).
 - With subdivision, faces flagged & 5 go to 0x1808d5810(faces, n, op+0xc1). CPolygonMeshOperation's ctor
   0x180c898f0 sets op[0xc1] = 1.
 - Flag 4 comes from TransformPositions (0x1808e9f77 → 0x180ccf9e0(verts, 4): the faces of the vertices) and
-  from the SplitEdge pre-change hook (flags 6).
+  from the topology listener (added faces 7, changed faces 6): every flag source is in §2.10.
 
-Port: `refreshAfterMove`. It runs on every gizmo tick of a component move (`features/viewport/gizmo-target.ts`),
-on the mesh as the previous tick left it, so the ticks chain as Hammer's do.
+Port: `refreshAfterMove` for TransformPositions. It runs on every gizmo tick of a component move
+(`features/viewport/gizmo-target.ts`), on the mesh as the previous tick left it, so the ticks chain as Hammer's do.
+Topology ops end with the same refresh through `operation` (§2.10).
 
 **PostLoadFromFile → 0x180d02ed0**: every face gets 0x180d08150(face, the level of its first half-edge's
 corner). Port: `postLoadMesh` (`lib/vmap/mesh-extras.ts`, called by `readPolygonMesh`).
@@ -420,16 +489,264 @@ new corner the head corner's record, `defaultCorner` has level 0, and `toPolyMes
 
 `subdivision-carry.ts` (loop matching, "reshaped faces get 0") is gone.
 
-**Still open [open]:**
-- 0x180d04e90(old edge, new face) (ExtendEdges step 4; SetupForExtrude per (side, cap edge)). On a quad whose
-  corner has a level it rebuilds the quad's displacement from the neighbouring faces' boundary lines (0x180ccb3f0,
-  0x180cb5ba0 ×8, 0x180d04280 ×4, then a 0x180cfb9d0 / 0x180bfa9b0 write-back; 816 lines). It has been read only
-  to its structure and is not ported.
-- The vf10 refresh after topology ops: which faces each op flags & 5 is not mapped (TransformPositions' 4 and
-  SplitEdge's 6 are). The port refreshes after component moves only.
-- The Display group's "Subdivision Wireframe" (tool+0x258 & 0x10, beside Show Normals & 4 and Draw Wireframe &
-  1). Its render consumer is not located: only the panel builders 0x18027c2c0 / 0x180283900 / 0x1802b2730 test
-  the bit. The checkbox has no effect in the port.
+The Display group's "Subdivision Wireframe" (formerly open here) is settled in §2.11.
+
+### 2.8 Bake [D]
+
+Build 20261112, read 2026-12-02. The command 0x180387990 ("Bake subdivision") clears the face selection (vf 0xb8),
+then per mesh runs CMapMesh::BakeSubdivisionForFaces 0x1809aa250(faces, **triangulate 0**, outFaces) and selects
+outFaces (0x180922b70(…, 2, 0)).
+
+**CHammerPolyMesh::BakeSubdivisionForFaces 0x1808bd070** (op "BakeSubdivisionForFaces"):
+1. the core 0x180cf5100(faces, triangulate, outFaces, outEdges);
+2. MergeVerticesWithinDistance(vertices of outFaces (0x180cbef90), 1e-6 (0x358637bd), connect 0, average 1);
+3. AssignSmoothingModeToEdges(outEdges, 2): soft;
+4. with a normal stream, the corner normals round those vertices are recomputed (0x1808c8bf0). The port stores no
+   corner normals (they come from the edge flags), so this step has nothing to write.
+
+**Core 0x180cf5100:**
+1. The listed faces whose level (0x180d03c30 on the face's first half-edge, the corner at its head) is 1, then 2,
+   … 5, each pass in input order. So coarser faces bake first.
+2. Per face, before anything changes, a 0x68-byte record: the level; the vertices from the head of the first
+   half-edge on (0x1800bf5a0); the vertex-stream grids (0x180cf1e10 over the +0xd0 store) and the face-vertex-stream
+   grids (0x180cf29b0 over +0xb20). Both run per corner from that same head (0x1803344d0), (N+1)² points each,
+   N = 2^(level−1): the corner values from 0x180cf9d70 (corner, 0.5 midpoints towards next and previous, mean of
+   the loop) lerped as in §2.2, each float then `lerp·w + sample` from 0x180cfd710 (displacement for positions,
+   bound subdivision samples for texcoord / paint). The weights are 0x180d04a50's: an unbound stream w = 1 with the
+   corner lerp, a bound subdivision stream (texcoord, paint) w = 0 with the corner's own block read at the grid index
+   g (stride = the stream's component count, 0x180cfd710), positions w = 0 with 0x180d03d80 → 0x180cf8690: the
+   corner's grid at its **own** level, displaced by its own block, written into one buffer (cf1e10's local_2d98) that
+   the face's corners share in patch order; a corner without a level writes nothing. All are read with the **face's**
+   indices g < (N+1)². So a corner whose level differs from the face's gets its own grid's entry g (scrambled when
+   the grid is coarser, the previous corner's buffer entries past its own count), and its blocks past their end are
+   undefined memory (the port reads 0, as it does for a buffer entry no corner wrote; a null block reads the zero
+   dummy 0x181818fa8).
+3. 0x180d08150(face, 0) on every listed face: their corners drop to level 0 and lose their blocks.
+4. Per face, **0x180d08df0(face, level, depth 0, vertices, slots, (2N)²·n, 0)** (recursive; runs for n > 2, depth
+   < level, and only quads below depth 0):
+   1. per side v[i−1] → v[i], i = 0 first (so the side into v[0] first): mid[i−1] = **0x180cf4c30(face, v[i−1],
+      v[i], 0.5)**. It walks the face boundary from v[i−1] forward to v[i] (FindHalfEdgeIntoVertexInFace, next,
+      head), takes the polyline length L (every segment 0 long → the segment count, each counted 1), and in the
+      segment holding L/2, u = (L/2 − before)/length: u < 0.01 → the segment's start vertex, u > 0.99 → its end
+      vertex, else SplitEdge(start, end, u) 0x180c916a0. A side a neighbour already split is reused. Everything is
+      float32 (disassembly: subss / mulss, |d|² = (dz² + dy²) + dx², sqrtss, addss sums, `whole·t` once, then
+      `(whole·t − before) / length`, comiss against 1.0f, 0.01f, 0.99f), and the split vertex's position is the
+      vertex stream lerp (b − a)·u + a in float32 (0x180ccce00).
+   2. per i: the face holding mid[i−1] and mid[i] (0x180cb5b60 → 0x180cb53a0), AddEdgeToFace(it, mid[i−1], mid[i])
+      0x180c8d5e0 (cuts corner v[i] off), c[i] = SplitEdge(mid[i−1], mid[i], 0.5);
+   3. per i: AddEdgeToFace(face holding c[i−1], c[i]; c[i−1], c[i]) → e[i];
+   4. the face on both e[0] and e[1] (GetFacesConnectedToEdge ×2, f1 tried before f2) is the polygon of the c's:
+      **CollapseFace 0x180ca0f50** → 0x180ca0b40: its vertices from the first half-edge's head; the first is collapsed
+      with each later one it has an edge to (FindHalfEdge, the full edge, 0x180c9e450), stopping at the first
+      refusal; the survivor gets the averaged vertex data (0x180c962d0 / 0x180cdcab0). It is the centre, and each
+      corner face is now the quad (v[i], mid[i], centre, mid[i−1]).
+   5. Depth 0: per corner i, the quad found from (centre, v[i]) owns slot block i·W² (W = 2N, a W×W row-major slot
+      grid): slot 0 ← the half-edge into v[i] (0x180cb5ba0), W−1 ← into mid[i], W²−1 ← into centre, W(W−1) ← into
+      mid[i−1]; then the quad recurses at depth 1. Depth d ≥ 1, quad (q0..q3), mids m0..m3 (m_k on q_k → q_k+1),
+      centre c: the sub-quads (q0, m0, c, m3) at offset 0, (m0, q1, m1, c) at w, (m3, c, m2, q3) at w·W, (c, m1, q2,
+      m2) at (W+1)·w (w = 2^(level−d)), in that order; each is found from (its corner q_k, c), written at its block's
+      slots 0, w−1, (W+1)(w−1), (w−1)·W and recursed into before the next. Checked in the disassembly
+      (0x180d0938f … 0x180d099d3): the recursion's vertex array [rbp+0x50..0x80] is (q0, m0, c, m3), (m0, q1, m1, c),
+      (m3, c, m2, q3), (c, m1, q2, m2), with m_k = mids[k] at [rsi + 16k]; the slot offsets are 0, 2<<(L−d−1),
+      (N << (L−d−1))·4 and (4N+2) << (L−d−1). The leaf writes come last, so slot
+      (2r+a, 2c+b) ends as leaf cell (r, c)'s half-edge into its corner (a, b).
+5. The faces of the slots (0x180d026c0: half-edges → faces, each once) give through 0x180cb3e10 (→ 0x180cb8da0) the
+   edges with both faces among them, appended to outEdges: the grid's inner edges, not the baked face's border.
+6. Per slot i: patch p = i / (2N)², row R and column C in the patch's 2N×2N slot grid, grid point
+   g = (N+1)·⌊(R+1)/2⌋ + ⌊(C+1)/2⌋ + p·(N+1)². The slot's head vertex (0x180ccae80) is noted for g, and its corner
+   row (0x180cc1130) is written with the face-vertex grid's g (0x180d07c20 on +0xb20). With triangulate, every cell
+   (r, c) then gets AddEdgeToFace(face of slot (2r, 2c), point (r, c), point (r+1, c+1)), appended to outEdges.
+7. After every face: per face in the same order, per grid point g, the noted vertex's row is written with the vertex
+   grid's g (0x180d07c20 on +0xd0). A vertex two baked faces share ends with the later face's point.
+8. outFaces = the faces of every slot, each once, ascending by face handle (a sorted tree), written to the caller's
+   list.
+
+Not modelled: what undefined memory holds (block reads past the end, buffer entries no corner wrote: read as 0);
+corner-stream lerps of SplitEdge on unbaked neighbours stay in double precision.
+
+Port: `lib/mesh/subdivision-bake.ts` (core and wrapper), `lib/mesh/subdivision-bake-split.ts` (0x180cf4c30,
+0x180cb5b60, CollapseFace, 0x180d08df0) on FullEditMesh, so handles, free lists and face starts follow the half-edge
+table; `features/subdivision/subdivision-commands.ts`. Tests: `lib/mesh/subdivision-bake.test.ts` (element order of
+a level-1 face, a displaced level-2 face, coarser-first neighbours, triangulate, a mixed-level corner, the float32
+reuse test).
+
+### 2.9 Quad fix 0x180d04e90 [D]
+
+Build 20261112, read 2026-12-02 in full (decompile and disassembly; 20261124 0x180d04e80). Both arguments are
+**edges**, not (edge, face).
+
+**Callers** (every xref):
+- CHammerPolyMesh::ExtendEdges 0x1808cdd80, per pair after the vertex move and the material copy: (old edge, new
+  edge). The new face already has the old face's level (wrapper 0x180cacd70).
+- BridgeEdges 0x180c9a61c, when the bridge face got a level > 0: (edge 1, edge 2).
+- The edge tool's FinishExtrude 0x18036c64e (ExtendEdges route), per (new face, old face): E = 0x180cb0410(new face,
+  old face), the edge they share; E' = 0x180cbca00(new face, E), the edge across; then (E, E').
+- The face tool's FinishExtrude 0x1803816af, per (side face, base edge) left after the stale-face purge:
+  (0x180cbca00(side, base), base). The base edges are CHammerPolyMesh::ExtrudeFaces' last output (0x1808ce7e0): per
+  side face, 0x180cbca00(side, 0x180cb0410(side, its cap)), the edge across the side from the one it shares with its
+  cap. So both FinishExtrudes pass (cap or old-face edge, outer edge).
+
+0x180cbca00(face, edge) = 0x180cbd050(the edge's half in the face, −1): in an even face with more than 2 vertices,
+n/2 half-edges on; otherwise invalid.
+
+**Steps:**
+1. F = 0x180cb40b0(A, B): A's canonical half's face, else its twin's, whichever is also one of B's faces. None: return.
+2. Return unless F's level (the corner of its first half-edge, +0x1b38) is > 0 and F has 4 vertices (0x180ca3af0).
+3. oA, oB = the faces across A and B from F (0x180cc7710). Neither has a level (0x180d03b60): return. oA has none:
+   A and B swap (in the caller's variables; no caller reads them afterwards).
+4. (a0, a1) and (b0, b1) = tail and head of A's and B's halves in F (0x180ccb3f0 → 0x180ccb7f0). n = 2^(level − 1),
+   w = n + 1.
+5. The half-edges into a0, a1, b0, b1 in F, oA and oB (0x180cb5ba0 ×8). Four lines from 0x180d04280(h, side, 0, …, w):
+   A0 = column 0 of a0 in oA, A1 = row 0 of a1 in oA, B0 = column 0 of b0 in oB, B1 = row 0 of b1 in oB.
+   - 0x180d04280 takes 0x180d04070's line (0x180cfb9d0's undisplaced line at the **face's** level, plus frame · the
+     corner's block when there is one) and resamples it to w points: equal counts are copied; with more points every
+     ((count − 1)/(w − 1))-th is taken; with fewer each segment is lerped in (w − 1)/(count − 1) steps (`i · (1/r)`)
+     and the last point copied. A line of fewer than 2 points (no level, no face) returns 0 and leaves the output
+     alone.
+6. B lines:
+   - oB invalid (B open): B0 = A1 + (b0 − a1), B1 = A0 + (b1 − a0);
+   - otherwise a B line that returned 0: point i = lerp(b, (b0 + b1)/2, i/n).
+7. Four passes, i = 0 … n, t = (i · 0.5)/n, line[j] = lerp(from[j], to[j], t):
+   - a0 row i (A0 → B1); a1 column i (A1 → B0); b0 row i (B0 → A1); b1 column i (B1 → A0);
+   - 0x180cfb9d0(the half-edge into the corner, side, i) gives the undisplaced line and F's frame, 0x180bfa9b0
+     inverts the frame; with a displacement stream bound and the corner's block present, sample i·c + j (rows) or
+     j·c + i (columns), j < min(w, c), becomes inverse · (line[j] − undisplaced[j]) (0x180bfcfa0). The stream is
+     locked and unlocked round each write (0x1808e04d0 / 0x1808ea4e0).
+   Every corner is overwritten completely: F becomes the ruled surface between A's and B's boundary lines, halfway at
+   the centre. The function flags nothing itself.
+
+**0x180bfa9b0** (checked here): the transpose, then the whole matrix (translation included) divided by the squared
+length of its first column (the frame's B axis) when that differs from 1 by ≥ 0.001 and is not 0. B is normalised, so
+only a degenerate face's zero frame is special, and it stays zero. A zero-width quad (SetupForExtrude's ExtendEdges at
+distance 0) has a zero frame, so the fix writes 0 there; FinishExtrude's call rebuilds it after the drag.
+
+Port: `lib/mesh/subdivision-quad-fix.ts` (`quadFix` on a host over an EditMesh or a PolyMesh, `quadFixMesh`,
+`resampleLine`, `oppositeEdge`, `sharedEdge`, `sideBaseEdges`, `finishSideFaces`, `finishExtendedFaces`).
+`extend-edges.ts` runs it per pair after the move; the wrapper's level writes now happen on the EditMesh first
+(`editFaceLevel`), and `newFaces` / `oldFaces` are output face indices. `features/viewport/comp-extrude.ts` keeps the
+side faces' base edges at SetupForExtrude and runs both FinishExtrude steps before the texture step. `toFrame`
+(`subdivision-frame.ts`) uses 0x180bfa9b0's single scale. BridgeEdges is not ported, so its call has no browser path.
+Not modelled: a corner block smaller than the face's level (Hammer writes past its end; the port skips those samples).
+Tests: `lib/mesh/subdivision-quad-fix.test.ts`.
+
+### 2.10 Operation face flags and the end-of-operation refresh [D]
+
+Build 20261112, read 2026-12-02 (20261124 addresses in ADDRESSES.md through manual_mesh.json).
+
+**Recording.** The CPolygonMeshOperation ctor 0x180c898f0(name, flag, bRecord) stores bRecord at +0x40, the flag at
++0xc0 (displacement capture) and 1 at +0xc1. BeginOperation 0x180c96d80 takes the op as polymesh+0x3478 only when none
+is open and sets op+0x41 = 1 for a recording op; a nested op is not stored, and its EndOperation returns at once. So
+only the **outermost** op records and refreshes. EndOperation 0x180caa260 clears +0x41, sets the op's change summary
+(+0x44), re-adapts displacement captured in op+200 (only ops built with the flag; AdaptFacesToDisplacement), then calls
+vf10 0x1808e2c30 and clears +0x3478.
+
+The flags live in the op's hash +0x68 (face handle → bits; slot = murmur3 fmix of the handle, linear probing). Writers:
+- **0x180cae780(op, face, bits)** ORs the bits in (only while +0x41). The listener (CPolygonMesh, vtable 0x1818173d0)
+  calls it:
+  - vf4 0x180ce2410 OnFaceAdded: **7**. Fired by AddFace 0x180c8e7c0 and by SplitFace's new face 0x180c91fa0 (and by
+    0x180ce5b00, a mesh-copy path no ported op reaches). It also records new face → source face in the second hash
+    +0x88 (0x180cae5d0, which BevelFaces, BridgeEdges and 0x180cacd70 call too; no flags).
+  - vf6 0x180ce2270 OnFaceTopologyChanging: **6**. Fired by SplitEdge 0x180c91090 (the face of h, then of its twin),
+    SplitFace 0x180c8ce70 (the face), RemoveEdge 0x180ca9060 (both faces, after its checks), RemoveFace 0x180cd7550
+    (per half-edge, the face across when there is one; a faceless twin is removed instead), ReplaceFaceEdges
+    0x180cd9610 (the face), 0x180cd5e70 (the faces round a vertex: CollapseEdge 0x180c9e450 for both ends,
+    MergeUnconnectedVertices), the FlipAllFaces topology 0x180cbfb50 (every face) and 0x180cdf030 (a weld path no
+    ported op reaches).
+  - vf5 0x180ce2750 OnFaceRemoved (from FreeFace 0x180cc0790): the face leaves both hashes, so a removed face is never
+    refreshed.
+- **0x180ccfa80(faces, bits)** directly, and **0x180ccf9e0(verts, bits)** on the faces round the vertices:
+  - 4: TransformPositions, OffsetFacesAlongNormal, ApplyTransformsToVertices, 0x180cdcbf0 (a vertex position setter:
+    SmoothEdges and tool code), 0x180cf4480 (AdaptFaces), every face on ApplyTransform; 0x14: PostLoadFromFile,
+    ConstructFromDmeMesh, ConstructFromTexturePlanePolygons, 0x180cd3ef0;
+  - 8: AssignSmoothingModeToEdges, 0x1808e73f0, 0x180cdc9c0;
+  - texture, UV and material ops: InitializeTextureUVs, edge peel, Fast Texture, QuadSliceFaces, AverageVertexUVs,
+    FlipFaceUVs and BridgeEdgesInterpolated 0x10; the texture-parameter ops 0x20 / 0x40 / 0x60 by channel
+    (0x180cc7ec0); AssignMaterialToFaces, SetFaceMaterialIndex, BakeWholeMeshOverrideMaterial and 0x180ca7c10 0x80;
+    SetFaceFlags 0x100. Of all these only the 4s are & 5.
+
+**vf10** (CHammerPolyMesh 0x1808e2c30): faces & 0xd → corner normals (0x1808c8e20); with subdivision (0x180d04a30),
+the faces & 5 from 0x180cc6b10 (hash slot order) → 0x1808d5810(faces, n, op+0xc1), and the bounds reset. Nothing but
+the ctor writes +0xc1 (a scan of every `mov byte [reg + 0xc1]` in hammer.dll finds no other writer on an op), so
+withNeighbours is always 1.
+
+So an op refreshes the faces it added, the faces whose loops it changed (split, dissolved into, round a collapsed
+edge, flipped, next to a removed face) and the faces round vertices it moved, but not faces whose corners it only
+copied (AddFace does not flag the faces next to the new one).
+
+Port: `lib/mesh/op-face-flags.ts`. `FaceFlags` is the hash (by face handle). `HalfEdgeMesh.listener` gets the three
+listener calls (`faceAdded`, `faceChanging`, `faceFreed`) at the same places in `half-edge-mesh.ts`,
+`half-edge-split.ts` and `half-edge-remove.ts`; `EditTable` attaches the open operation to its table, so every EditMesh
+made inside an op records. `operation(fn)` is BeginOperation / EndOperation: the outermost call ends with
+`refreshSubdivision(result, faces & 5, true)`, a nested call just runs. The op entry points run inside it:
+`extendEdges`, `extrudeFaces`, `extrudeEdges`, `extrudeEdgesForDrag`, `extrudeVertices`, `bevelEdges`, `connectEdges`,
+`combineFaces`, `clipFaces`, `cutEdges`, each `splitByPlane` piece, `bakeSubdivision`, `flipAllFaces`, `extrudeFacesBy`
+(which flags the faces round the offset caps' vertices with 4) and `bevelFaces`. Component moves keep
+`refreshAfterMove`. Not modelled: the hash slot order (the port refreshes in face order, which matters only where two
+refreshed lines write the same corner sample) and the op+200 displacement capture (no ported op builds its op with
+the flag). Tests: `lib/mesh/op-face-flags.test.ts`.
+
+### 2.11 Display: ShowMeshSubdivision modes and Subdivision Wireframe [D]
+
+Build 20261112, read 2026-12-02 (addresses 20261112; the 20261124 ones are in tools/re/names/manual_mesh.json and
+manual_ui.json).
+
+**ShowMeshSubdivision has two values.** It is a bool, settings+0x33: getter 0x180847aa0 returns the byte, setter
+0x18084be70 stores it and on a change posts the change event (0x180845810). Its only writers are that setter (called by
+Cmd_ToggleMeshSubdivision 0x1801241d0 with `!get`) and the settings loader; its readers are the toggle, the menu check
+state (0x1801c78e0, action id 7) and the render-mesh build 0x1808faf20, which passes `byte − 1` (so 0 or −1) to
+0x180b994d0 → cache+0x50. The only reader of cache+0x50 is 0x180b934c0's `!= −1` test: no level offset, no cap. So
+the two modes are: on = meshes with subdivision data render their tessellated surface and build the two line lists
+below; off = the cage, and no subdivision wireframe exists. Both are ported (`toggles.ToggleMeshSubdivision`,
+`features/subdivision/subdivision-parts.ts`, `mesh-display/components/MeshDisplay.tsx`).
+
+**The draw flags.** The three tool panels' Display checkboxes are moc slots of CQToolFaceSelectionUI (0x180084bc0:
+1 ToggleDrawNormals, 2 ToggleDrawWireframe, 3 ToggleDrawSubdivisionWireframe), CQToolEdgeSelectionUI (0x1800844d0:
+0 ToggleDrawEdgeSmoothing, 1–3 the same, 4 ToggleDrawEdgeLength → DAT 0x1824c96cc, 5 DoPerformPeel) and
+CQToolVertexSelectionUI (0x180088f40: 2 ToggleDrawNormals, 4 ToggleDrawWireframe, 5 ToggleDrawSubdivisionWireframe).
+Each slot sets the bit when the checkbox state is 2, else clears it, in tool+0x258 (Draw Wireframe 1, Show Normals 4,
+Show Hard / Soft Edges 8, Subdivision Wireframe 0x10); on a change it calls 0x1808facd0(mesh, flags) for every mesh in
+tool+0x248, which stores mesh+0x39d8 and calls vf 0x760(1). The list is rebuilt by 0x1800b3ae0 (the tool's component
+selection meshes, slot 66, plus the hover mesh +0x238; a mesh leaving it gets 0), and every mesh gets 0 when the tool
+deactivates (vf23 0x1800b1f8d). Defaults: CBaseMeshSelectionTool's constructor 0x1800b1620 writes 0x11; CreateTools
+0x180337900 ORs 2 into the vertex tool's (0x13). Nothing saves them.
+
+**The consumer** is CMapMeshBase::vf2 0x1808eda80 (the `this` there is mesh+0xd0, so it reads +0x3908 = mesh+0x39d8;
+a displacement scan for 0x39d8 finds only the setter, the getter 0x1808f7ee0 and two constructors). In pass 5:
+- 2D views (view vf 0x20): `0x1808fa900(mesh, cache, ctx, colour 0x1808655a0, mode 3, subdiv 1)`, and bit 2 points.
+- 3D: the faces (0x1808f94c0 mode 0), then with `flags & 1` (or the node selected with node+0x380 & 2): the wireframe
+  draw in SelectionWireframe (settings +0x15c, alpha forced 255; 0x80c0c0c0 when ctx has an override, 0x18141d1f0),
+  mode 8 (mode 5 under depth bias then 7 at alpha 0x40 for tile meshes, mesh+0x39e1); otherwise, with the view's
+  DrawMeshEdges ("viewport" property), 0x30000000 in mode 8 under depth bias. Both pass `flags & 0x10` as `subdiv`.
+  Then `flags & 2` → 0x1808fa230 (unless an override), `& 4` → 0x1808f9c50, `& 8` → 0x1808f9880.
+- **0x1808fa900(mesh, cache, ctx, colour, mode, subdiv)**: push `mode`, draw 0x1808f94c0 mode 2; if `subdiv` and the
+  polymesh has subdivision (0x180d04a30), 0x1808f94c0 mode 3 in the colour with R, G and B shifted right by one
+  (alpha kept); pop.
+- 0x1808f94c0 → 0x180b9ac90: mode 2 and 3 are 0x180b96540(cache, …, subdiv = mode == 3), a line scene object over the
+  cache's vertex buffer (+0x68, count +0x54) with index buffer +0x70 / count +0x58 ("Polymesh wireframe") or +0x78 /
+  +0x5c (the subdivision wireframe, allocated only when its count is positive). With no subdivision data handed to
+  0x180b934c0 the +0x5c count is 0, so mode 3 draws nothing while ShowMeshSubdivision is off.
+- The lines (0x180b97600 params 11 and 13, per corner patch of n cells with edge ratios p, q, the vertex layout of
+  §2.5): **outline** = row 0 (n·p segments through the stitched points) and column 0 (n·q segments: G(r−1,0), the
+  q − 1 column points of row r, G(r,0)), i.e. the face boundary on the displaced surface; a face without a level gives
+  its polygon loop with the neighbours' points (0x180b934c0). **Subdivision wireframe** = rows 1..n (G(r,0)→G(r,n))
+  then columns 1..n (G(0,c)→G(n,c)), one cell a segment: the inner grid and the seams between the face's patches.
+- **Show Normals** 0x1808f9c50: positions, normals and tangents of every face-vertex row (0x1808db0b0); lines
+  p → p + 8·normal (0xffff2020) and p → p + 8·normalize(tangent.xyz) (0xff2020ff), mode 5 under depth bias. A row with
+  subdivision samples (0x180d046f0 > 0, independent of ShowMeshSubdivision) gives every sample position (0x180d03d80)
+  and patch normal (0x180cff740) and no tangent row.
+- **Points** 0x1808fa230: every vertex passing 0x1808dfcf0(v, 7), size 3, the wireframe colour.
+- **Hard / soft edges** 0x1808f9880: mode 4 under depth bias, edges of smoothing mode 1 (0x1808d8d40: flags bit 0) in
+  MeshHardEdges, then mode 2 (bit 1) in MeshSoftEdges.
+- The tile mesh adds its own normals renderable (CMapTileMesh::vf2 → 0x180af0db0, the only caller of the getter).
+
+**Port.** `features/mesh-display/mesh-draw-flags.ts` (the flags per tool with Hammer's defaults, the panel binding
+for every "tool+0x258 & bit" checkbox, the mesh list = meshes owning selected components plus the hovered mesh),
+`lib/mesh/subdivision-wire.ts` (both line lists from `patchLayout`), `lib/mesh/mesh-display-lines.ts` (normals,
+hard / soft edges), `mesh-display/components/MeshDisplay.tsx` (the vf2 rules above, from `viewport/components/
+MeshNode.tsx`). The port's old component-mode edges (#9aa3ad) and vertex dots (#c9d1da, size 6) had no source and
+are replaced by these. Tests: `subdivision-wire.test.ts`, `mesh-display-lines.test.ts`, `mesh-draw-flags.test.ts`.
+[I]: the port's hover mesh is the mesh of the hovered component; node+0x380 & 2 (selected-mesh wireframe) and the
+ctx override colour are not modelled; the points' depth state (0x181415920 with arg 1) is taken as depth-tested.
 
 ## 3. The UV2 channel
 

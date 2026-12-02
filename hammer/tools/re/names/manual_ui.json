@@ -1537,16 +1537,22 @@
    "note": "4 x {hash, idx} material string attrs that enable Detail Density"
   },
   {
-   "addr": "0x18016b360",
-   "name": "CMapView::IsActive",
+   "addr": "0x180084bc0",
+   "name": "CQToolFaceSelectionUI::qt_static_metacall",
    "kind": "f",
-   "note": "IToolRenderableViewHost slot 3: view+0x80 != 0. Ctor zeroes +0x80; no CMapView/CMapViewMgr writer found (gap) [D, Ghidra 20261112 decompile, byte-identical in 20261124]"
+   "note": "moc: 22 slots; 1 ToggleDrawNormals |4, 2 ToggleDrawWireframe |1, 3 ToggleDrawSubdivisionWireframe |0x10 on tool+0x258, each pushes the flags to tool+0x248 meshes via 0x1808facd0 (COLLISION_SUBDIV_UV.md 2.11) (20261112 0x180084bc0)"
   },
   {
-   "addr": "0x18016b520",
-   "name": "CMapViewHUD::DrawScreenSpace",
+   "addr": "0x1800844d0",
+   "name": "CQToolEdgeSelectionUI::qt_static_metacall",
    "kind": "f",
-   "note": "per-view HUD step (view at HUD+0x70): active view frame at 0x18016b694 (two outlines 3 and 4 px in, 0xff0000ff, 0x181410fa0) when view slot 3 (+0x80) or (mgr+0x168 > 0 and view == mgr+0x48[0], else scan: first visible 3D mode != 9, first visible 3D mode 9, first hidden 3D); never reads mgr+0x38. Also Loading map / Map not loaded text for type 4 [D, Ghidra 20261112 decompile, byte-identical in 20261124]"
+   "note": "moc: 0 ToggleDrawEdgeSmoothing |8, 1 ToggleDrawNormals |4, 2 ToggleDrawWireframe |1, 3 ToggleDrawSubdivisionWireframe |0x10, 4 ToggleDrawEdgeLength (DAT 0x1824c96cc), 5 DoPerformPeel (COLLISION_SUBDIV_UV.md 2.11) (20261112 0x1800844d0)"
+  },
+  {
+   "addr": "0x180088f40",
+   "name": "CQToolVertexSelectionUI::qt_static_metacall",
+   "kind": "f",
+   "note": "moc: 0 OnMergeRangeModeChanged, 1 OnMergeDistanceChanged, 2 ToggleDrawNormals |4, 3 ToggleTargetMerge, 4 ToggleDrawWireframe |1, 5 ToggleDrawSubdivisionWireframe |0x10 (COLLISION_SUBDIV_UV.md 2.11) (20261112 0x180088f40)"
   }
  ]
 }

@@ -894,10 +894,13 @@ subdivData = (polymesh has subdivision (0x180d04a30) && cache+0x50 != -1) ? poly
 ```
 
 So **on** (param 0): meshes that carry subdivision data render their subdivided surface; **off** (−1):
-they render the base cage. The toggle handler only marks the UI dirty; [I] meshes rebuild through the
+they render the base cage. These are the only two modes: ShowMeshSubdivision is a bool (settings+0x33, getter
+0x180847aa0, setter 0x18084be70) and `!= −1` is the only use of cache+0x50 (COLLISION_SUBDIV_UV.md §2.11). The
+toggle handler only marks the UI dirty; [I] meshes rebuild through the
 `EventShowMeshSubdivisionChange_t` listener (0x180150020 / 0x18014ff90 subscribe) and the mesh+0x39ec cache
-reset. The face-tool "Subdivision Wireframe" (`ToggleDrawSubdivisionWireframe`, 0x1802b2730) is a
-separate setting.
+reset. The mesh tools' "Subdivision Wireframe" (`ToggleDrawSubdivisionWireframe`, tool+0x258 & 0x10) is a
+separate, per-tool draw flag: it adds the render mesh's subdivision wireframe (cache+0x78, built only while
+ShowMeshSubdivision is on) to the mesh wireframe draw 0x1808fa900 (COLLISION_SUBDIV_UV.md §2.11).
 
 ### 7. Select backfacing (confirm) [D]
 
