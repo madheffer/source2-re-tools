@@ -1750,13 +1750,13 @@
    "addr": "0x1808c8e10",
    "name": "CHammerPolyMesh::ComputeNormalsForFaces",
    "kind": "f",
-   "note": "[I] faces -> vertices -> 0x1808c8be0 (per corner normal via 0x180ca27e0)"
+   "note": "decompiled (20261112 0x1808c8e20): the vertices of the faces (0x180cbef80 -> 0x180cbe4a0), then 0x1808c8be0 on them; MESH.md 4.19"
   },
   {
    "addr": "0x180ca27e0",
    "name": "CPolygonMesh::ComputeCornerNormal",
    "kind": "f",
-   "note": "disassembled (20261124): walk half-edges into v by opposite(next(h)); sector from last to first non-smooth edge (0x180cce420); sum unit face normals (0x180ca2540); normalise. MESH.md 4.19"
+   "note": "decompiled (20261112 0x180ca27f0): h0 = a half-edge into v (for a face corner, the face's); walk opposite(next(h)) on the half-edge table (open sides follow the table splice); sector from last to first non-smooth edge (0x180cce420 on GetFullEdge); sum unit face normals (0x180ca2540); normalise. MESH.md 4.19"
   },
   {
    "addr": "0x180cce420",
@@ -2572,7 +2572,7 @@
    "addr": "0x180cc6b00",
    "name": "CPolygonMeshOperation::GetFacesWithFlags",
    "kind": "f",
-   "note": "[I] name; decompiled: (op, out, mask) the faces of the op hash +0x68 with flags & mask, in hash slot order (20261112 0x180cc6b10)"
+   "note": "[I] name; decompiled: (op, out, mask) slots 0..capacity-1 of the op hash +0x68 in order, every non-empty slot (word bit31 clear) with flags (+0x20) & mask, its 16-byte handle (+0x10) appended (20261112 0x180cc6b10). COLLISION_SUBDIV_UV.md 2.10"
   },
   {
    "addr": "0x180ce2400",
@@ -2825,6 +2825,54 @@
    "name": "CMapTileMesh_DrawNormals",
    "kind": "f",
    "note": "tile mesh renderable (CMapTileMesh::vf2): with mesh tool draw flag 4, per tile a frame of axes (20261112 0x180af0db0)"
+  },
+  {
+   "addr": "0x1808c8be0",
+   "name": "CHammerPolyMesh::ComputeNormalsAtVertices",
+   "kind": "f",
+   "note": "decompiled (20261112 0x1808c8bf0): per vertex every half-edge into it (twin(out(v)) 0x180cc3fa0, then twin(next(h)) 0x180cc7210, open halves included) -> corner row (0x180cc1120) = 0x180ca27e0(h); MESH.md 4.19"
+  },
+  {
+   "addr": "0x180c88090",
+   "name": "CUtlHashtable_FaceFlags::Insert",
+   "kind": "f",
+   "note": "decompiled (20261112 0x180c880a0): op hash +0x68 insert (slot 0x28): lookup; growth when cap*3 < count*4+4 -> rehash 0x180834a60((count*4+4)/3); the new entry takes its home slot (hash & mask), occupant moved by 0x180155fe0; bit 30 = last of chain unless the occupant shares the home. COLLISION_SUBDIV_UV.md 2.10"
+  },
+  {
+   "addr": "0x180c87ea0",
+   "name": "CUtlHashtable_FaceSource::Insert",
+   "kind": "f",
+   "note": "decompiled (20261112 0x180c87eb0): the same insert for the op hash +0x88 (slot 0x30), growth 0x180ca9c80, move-out 0x180c9a8d0"
+  },
+  {
+   "addr": "0x180155fe0",
+   "name": "CUtlHashtable_FaceFlags::MoveOut",
+   "kind": "f",
+   "note": "decompiled (same address in 20261112): moves the occupant of slot p to the first empty slot walking from its own home, passing the chain bit 30 to it (or back to the member before p). COLLISION_SUBDIV_UV.md 2.10"
+  },
+  {
+   "addr": "0x180834a60",
+   "name": "CUtlHashtable_FaceFlags::Rehash",
+   "kind": "f",
+   "note": "decompiled (20261112 0x180834a70): n raised to the minimum (+0x18, 0x20) and to a power of two; slot vector allocated for that (0x1800bf810 mode 1); slots emptied; old entries re-placed from the last old slot to the first via 0x1808348a0. COLLISION_SUBDIV_UV.md 2.10"
+  },
+  {
+   "addr": "0x1808348a0",
+   "name": "CUtlHashtable_FaceFlags::PlaceByHash",
+   "kind": "f",
+   "note": "decompiled (20261112 0x1808348b0): (map, hash word, bGrow) count+1, home slot, occupant moved by 0x180155fe0, no key lookup"
+  },
+  {
+   "addr": "0x180c884f0",
+   "name": "CUtlHashtable_FaceFlags::Remove",
+   "kind": "f",
+   "note": "decompiled (20261112 0x180c88500): finds the key in its chain; empties the slot (no back-shift); at-home non-last entry pulls the chain's next member into the home slot; a non-home last member hands bit 30 to the member before it. Called by OnFaceRemoved. COLLISION_SUBDIV_UV.md 2.10"
+  },
+  {
+   "addr": "0x180cb7dc0",
+   "name": "CHalfEdgeMesh::FindFacesConnectedToVertices",
+   "kind": "f",
+   "note": "decompiled (20261112 0x180cb7dd0): per vertex GetFacesConnectedToVertex 0x180323100, faces deduplicated by index in an RB tree, copied out in node (first-met) order; optional per-face count of listed vertices"
   }
  ]
 }

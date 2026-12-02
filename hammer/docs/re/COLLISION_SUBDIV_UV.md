@@ -640,7 +640,7 @@ only the **outermost** op records and refreshes. EndOperation 0x180caa260 clears
 (+0x44), re-adapts displacement captured in op+200 (only ops built with the flag; AdaptFacesToDisplacement), then calls
 vf10 0x1808e2c30 and clears +0x3478.
 
-The flags live in the op's hash +0x68 (face handle → bits; slot = murmur3 fmix of the handle, linear probing). Writers:
+The flags live in the op's hash +0x68 (face handle → bits; layout below under **Hash**). Writers:
 - **0x180cae780(op, face, bits)** ORs the bits in (only while +0x41). The listener (CPolygonMesh, vtable 0x1818173d0)
   calls it:
   - vf4 0x180ce2410 OnFaceAdded: **7**. Fired by AddFace 0x180c8e7c0 and by SplitFace's new face 0x180c91fa0 (and by
@@ -669,11 +669,49 @@ the faces & 5 from 0x180cc6b10 (hash slot order) → 0x1808d5810(faces, n, op+0x
 the ctor writes +0xc1 (a scan of every `mov byte [reg + 0xc1]` in hammer.dll finds no other writer on an op), so
 withNeighbours is always 1.
 
+**Hash** (op+0x68, read 2026-12-02 from the insert, remove, rehash and walk code) [D]:
+- Header (offsets from op+0x68): +0x00 slot vector size, +0x04 its allocation count (bit 31: external memory),
+  +0x08 slots, +0x10 count, +0x14 capacity (a power of two; mask = capacity − 1), +0x18 minimum capacity
+  (0x20, set by the ctor at op+0x80), +0x1c no-grow flag (0 from the ctor). The ctor leaves everything else 0.
+- Slot, 0x28 bytes: +0x00 word (0x80000000 = empty; bit 30 = last member of its chain; bits 0..29 the hash),
+  +0x08 key = the face handle's first dword, +0x10 the 16-byte handle, +0x20 the flags.
+- Key and hash: the face handle dword is index (bits 0..21) | generation << 22. The generation is the handle
+  table entry's high 10 bits: FreeFace 0x180cc0790 sets the entry to (entry | 0x3fffff) + 0x400000, a handle
+  taken from the free list (0x180c8c480) keeps it, a new table entry and a loaded file (0x180cd5590) start at 0.
+  hash = murmur3 fmix32(key): h = (x >> 16 ^ x) · 0x85ebca6b; h = (h >> 13 ^ h) · 0xc2b2ae35; h ^= h >> 16
+  (0x180ccfa80, 0x180cae780, vf5). An entry's home is hash & mask.
+- Lookup (inlined in 0x180cae780 / 0x180ccfa80): no entry when the home slot holds no member of that home's
+  chain; else probe forward, stepping over other chains and empty slots, until the key (hash bits 0..29 and the
+  key dword) is met or a member with bit 30 ends the chain.
+- Insert 0x180c880a0 (slot size 0x28; 0x180c87eb0 is the same code for the +0x88 hash, slot 0x30): when
+  capacity · 3 < count · 4 + 4, rehash((count · 4 + 4) / 3) first; count + 1; the new entry takes its home slot.
+  An occupant moves out (0x180155fe0); the new word has bit 30 unless the occupant belonged to its own chain.
+- 0x180155fe0(p): walking from the occupant's own home to the first empty slot, the chain's bit 30 moves onto the
+  moving entry; if p still has bit 30 after that walk, the walk back from p gives it to the chain member before p
+  (when one sits between the empty slot and p). The occupant is copied to the empty slot, p is emptied.
+- Rehash 0x180834a70(n): n is raised to the minimum (32), then to a power of two v; the slot vector is
+  allocated for v slots (0x1800bf810 mode 1, no doubling), and the capacity is v doubled while 2v fits the
+  allocated count. The allocated count is the allocator's block size (g_pMemAlloc GetSize) / 0x28, so the
+  capacity is v unless the allocator hands back at least twice the bytes asked for; the port takes v [I: the
+  allocator's rounding is runtime behaviour, but no tier0 size class rounds a block up by 2×]. All slots are
+  emptied and the old entries re-placed from the **last** old slot to the first (0x1808348b0: the insert's
+  placement without lookup or growth check). So the first insert makes 32 slots, the 25th key 64, the 49th 128.
+- Remove 0x180c88500 (vf5): the slot is emptied and count − 1; nothing shifts back, except that an entry that
+  was at its home and not last has the next member of its chain moved into the home slot, and a last member not
+  at its home hands bit 30 to the chain member before it.
+- Walk 0x180cc6b10(op, list, mask): slots 0 … capacity − 1 in order, every non-empty slot whose flags & mask, its
+  16-byte handle appended. vf10 calls it with 0xd (normals) and 5 (subdivision), so both lists are in slot order.
+- FindFacesConnectedToVertices 0x180cb7dd0 (under 0x180ccf9e0): per listed vertex, GetFacesConnectedToVertex
+  0x180323100's faces, deduplicated by face index in a red-black tree whose node array is copied out in node
+  order, i.e. each face once in first-met order; 0x180ccfa80 then flags them in that order.
+
 So an op refreshes the faces it added, the faces whose loops it changed (split, dissolved into, round a collapsed
 edge, flipped, next to a removed face) and the faces round vertices it moved, but not faces whose corners it only
 copied (AddFace does not flag the faces next to the new one).
 
-Port: `lib/mesh/op-face-flags.ts`. `FaceFlags` is the hash (by face handle). `HalfEdgeMesh.listener` gets the three
+Port: `lib/mesh/op-face-flags.ts`. `FaceFlags` keeps the hash as `lib/mesh/op-face-hash.ts` (slot for slot, as
+above), keyed by the packed face handle (`HeStore.handle`: index | generation << 22; `HeStore` keeps the
+generations and carries them in `StoreState.gen`). `HalfEdgeMesh.listener` gets the three
 listener calls (`faceAdded`, `faceChanging`, `faceFreed`) at the same places in `half-edge-mesh.ts`,
 `half-edge-split.ts` and `half-edge-remove.ts`; `EditTable` attaches the open operation to its table, so every EditMesh
 made inside an op records. `operation(fn)` is BeginOperation / EndOperation: the outermost call ends with
@@ -681,9 +719,9 @@ made inside an op records. `operation(fn)` is BeginOperation / EndOperation: the
 `extendEdges`, `extrudeFaces`, `extrudeEdges`, `extrudeEdgesForDrag`, `extrudeVertices`, `bevelEdges`, `connectEdges`,
 `combineFaces`, `clipFaces`, `cutEdges`, each `splitByPlane` piece, `bakeSubdivision`, `flipAllFaces`, `extrudeFacesBy`
 (which flags the faces round the offset caps' vertices with 4) and `bevelFaces`. Component moves keep
-`refreshAfterMove`. Not modelled: the hash slot order (the port refreshes in face order, which matters only where two
-refreshed lines write the same corner sample) and the op+200 displacement capture (no ported op builds its op with
-the flag). Tests: `lib/mesh/op-face-flags.test.ts`.
+`refreshAfterMove`. The refresh visits the faces in the hash's slot order (`FaceFlags.faces`). Not modelled: the
+op+200 displacement capture (no ported op builds its op with the flag). Tests: `lib/mesh/op-face-flags.test.ts`,
+`lib/mesh/op-face-hash.test.ts`.
 
 ### 2.11 Display: ShowMeshSubdivision modes and Subdivision Wireframe [D]
 

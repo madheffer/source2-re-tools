@@ -2185,6 +2185,29 @@ So the corner sums the unit normals of the faces between the last and the first 
 the sector that holds the corner's face. When every edge is smooth it sums the whole ring. The faces are
 not weighted.
 
+**Fan walk on the half-edge table [D]** (re-read 2026-12-02 in build 20261112: ComputeNormalsForFaces
+0x1808c8e20 → 0x1808c8bf0 → 0x180ca27f0; IsEdgeSmooth 0x180cce430, open test 0x180cce330, face normal
+0x180ca2550, Newell plane 0x180bfb320).
+- 0x1808c8e20 lists the vertices of the faces (0x180cbef90 → GetVerticesOfFaces 0x180cbe4b0). 0x1808c8bf0
+  then, per vertex v, walks every half-edge into v (from twin(out(v)) 0x180cc3fb0, stepping twin(next(h))
+  0x180cc7220 until it comes round) and writes 0x180ca27f0(h) into the corner row of h (0x180cc1130). So a
+  face corner's h0 is the face's half-edge into the corner vertex (in a PolyMesh face loop, corner k is the
+  head of half-edge k − 1), every corner at a touched vertex is recomputed (also those of faces outside the
+  list), and so are the rows of open half-edges into v: their walk starts on their own open (non-smooth)
+  edge, so an open row takes the fan that follows it round v.
+- The step `opposite(next(h))` reads the table's own records (0x50-byte half-edge records: +0x10 opposite,
+  +0x20 next, +0x30 face). An open half-edge's `next` is whatever AttachEdgesToFace 0x180c95e70 spliced
+  (§2), so at a vertex with two or more open sides the walk crosses each gap to the open fan the table links
+  it to. Each edge is tested as GetFullEdge (the pair's lower handle). Open edges are never smooth, so the
+  sector is always the corner's own fan between its open sides.
+- Port: `corner-normals.ts` now walks the mesh's half-edge table (`half-edge-order.ts` topology: the file's
+  own table, or AddVertices + AddFace per face for a mesh made in the browser). The old port rebuilt a
+  boundary loop of its own ("the first open half-edge out of v"), which at a vertex with two open sides could
+  cross to the wrong fan and sum another fan's faces. Regression test: `corner-normals.test.ts` "a vertex
+  with two open sides".
+- Open [port]: `cornerNormals` gives face corners only; open half-edges' rows keep the value they carry
+  (he-rows.ts) instead of taking 0x180ca27f0's walk when a vertex of theirs is recomputed.
+
 **Check against Hammer's files.** The rule was run on every mesh of the Valve maps in content/csgo/maps and
 compared with each corner's stored faceVertexData "normal:0":
 - train_zoo: 2231 meshes, 1673 of them with edge flags; 7 of 248 391 corners differ;

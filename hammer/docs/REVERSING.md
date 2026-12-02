@@ -429,3 +429,12 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   0x180d02330 / triangle order 0x180b97600 and the node transform; the Display flags tool+0x258 consumed by
   CMapMeshBase::vf2 0x1808eda80 (subdivision wireframe = cache+0x78 lines), ShowMeshSubdivision a bool.
   Ghidra (ReVa :8081) and capstone on hammer.dll 20261112.
+- **Corner-normal fan walk, op face hash order (2026-12-02).** `docs/re/MESH.md` §4.19: ComputeNormalsForFaces
+  0x1808c8e20 → vertices of the faces → 0x1808c8bf0 (every half-edge into each vertex, open halves included) →
+  0x180ca27f0, whose opposite(next(h)) walk runs on the half-edge table, so at a vertex with several open sides it
+  crosses each gap as AttachEdgesToFace spliced it. `docs/re/COLLISION_SUBDIV_UV.md` §2.10: the op's face hash
+  (op+0x68) slot for slot: murmur3 fmix32 of the face handle dword (index | generation << 22; FreeFace bumps the
+  generation), 0x28-byte slots with bit 31 empty / bit 30 last-of-chain, insert 0x180c880a0 (home slot, occupant
+  moved by 0x180155fe0), growth at cap*3 < count*4+4 (0x180834a70: min 32, power of two, re-placed from the last
+  slot), remove 0x180c88500, walk 0x180cc6b10 in slot order; FindFacesConnectedToVertices 0x180cb7dd0 first-met
+  order. Ghidra (ReVa :8081) on hammer.dll 20261112.
