@@ -257,6 +257,15 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   `scales` in their own axes, 0x180b1d720 / 0x180b1d9c0 / 0x180bffc30). Status bar readouts 0x1801f41b0 / 4320 / 4490:
   colour names and plain text. The scale constructors clear +0x238, so only translate / rotate take a leading '-'.
   Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **Rotate / scale, second pass (2026-12-02).** SELECTION.md §8.1c / §8.1d: the selection pivot (CObjectSelectionSet
+  vf47 0x1809353d0 → the first node's origin, copied by vf38 0x180935500), frames for several objects (FUN_1800cefd0),
+  the bounds the object tool passes (0x1803a9f80), children through node vf26, flag 8 (rotate vf46 0x1806c2b40, scale /
+  box vf46: each node about its own origin), capabilities and transformLocked (CObjectSelectionSet vf26 0x180933820,
+  node vf144, +0x367), the component frames (0x1808c45d0 faces, 0x1808c3d20 edges with the border loop 0x1808c6380,
+  0x1808c4eb0 vertices), CBoxScaleGizmoHelper 0x1816db720 (handles 0x1806c63f0, pivot vf16, plane 0x1806bc840, update
+  vf44 0x1806bd430 / 0x1806bbbb0, render 0x1806c5b20, typed vf34 0x1806bb4c0; only the six face handles are live, +0x556
+  is never set), and the GizmoManipulator commands (AbortDrag = Drag's release 0x18011ea90; K / J / Alt / Ctrl).
+  Ghidra (ReVa :8081) on hammer.dll 20261112.
 - **Edge smoothing modes and corner normals (2026-12-02).** MESH.md §4.19: ToolEdgeSelection SetNormalsDefault /
   Hard / Soft (K / H / J) = CToolPolyEdgeSelection 0x18036f1b0 with mode 0 / 1 / 2 (undo "Set edge normals …",
   per mesh MarkElement + CMapMesh::AssignSmoothingModeToEdges 0x1809a86b0 → CHammerPolyMesh 0x1808bb750: flags
