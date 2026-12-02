@@ -807,10 +807,90 @@ Port: `web/src/features/viewport/scale-drag.ts` (maths, readout), `scale-apply.t
 `scale-typed.ts`, `components/ScaleGizmo.tsx`. The rotate and scale gizmos take a target (`gizmo-target.ts`:
 one object, or mesh components with the work plane axes) built by `hooks/use-gizmo-target.ts`. Undo "Scale
 selection" for objects. Entity `scales` load into the node props and save back (lib/vmap). [I]: the
-screen-space pick approximates the pick pass; the component sets' local frame (CPoly*SelectionSet vf46) is
-not ported (components use the work plane axes in both spaces); the box-scale gizmo (Select mode) is not
-ported; children are not visited (a selected group moves only its origin, a solid entity not at all).
+pick is tested on screen against the shapes the pick pass draws (the axis strip width read as a diameter).
 
+
+### 8.1c Several objects, groups, local space, transform lock [D] (build 20261112)
+
+- **Pivot.** CObjectSelectionSet vf47 0x1809353d0 (the reference point): one non-group node its origin, else
+  vf48(0) 0x1809350e0 = **the first selected node's origin**; vf38 0x180935500 copies it into the pivot +0xc0
+  (vf72 0x180938270 SetPivot) after the selection changes. The pivot picker overrides it (WORKPLANE.md §7).
+- **Frame** (FUN_1800cefd0): world space the work plane; local space one object its matrix (vf 0xa0 =
+  CMapPoint::GetLocalTransform 0x1809eb280, origin + angles, for meshes too: their display vertices carry the
+  rotation and `angles` keeps it), several objects the first object's matrix for the translate gizmo only and
+  identity (world axes) for the others.
+- **Bounds** passed to CGizmo vf9 by the object tool (0x1803a9f80): box 1 = one object in local space its own
+  box (0x180864df0), else the world box (set vf 0x158) or, with a turned work plane, the union in work plane
+  space (set vf45); box 2 = one object its own box, else the world box. vf49 takes box 2 in local space.
+- **Children.** Node origins are world positions (vf20 composes no parent), and CMapNode vf26 0x180856de0 /
+  CMapEntity vf26 hand the transform record to every child: a group or solid entity's children take the same
+  transform, each by its own rules. Translate does the same (vf26 with the translation).
+- **Flag 8.** The rotate helper sets it in local space (vf46 0x1806c2b40: 0x40 | 8·local), the scale and box
+  helpers in local space with several objects (0x10 | 8). With it CMapMesh vf26 / CMapEntity vf26 skip the
+  pivot: the rotation (axis in the gizmo frame, +0xc4) turns each node about its own origin in its own frame
+  (DoTransform / CMapEntity vf25 set only the angles, 0x1809eb630 composing node × R; origin unchanged), and a
+  scale works in each node's frame about its own origin (meshes bake diag(s) into their local vertices with no
+  translation, entities multiply their scales and restore the origin).
+- **Capabilities.** The object tool sets the gizmo per manipulation mode only when CObjectSelectionSet vf26
+  0x180933820 passes: no selected node is **transformLocked** (+0x367, FUN_180865570) and each node's vf144
+  (0x180852b00, default 0xf; terrain, proxy instances, physics pins and instances drop bits) has the mode's
+  bits: Select 0xc (box gizmo, type 4), Translate 1 (type 0), Rotate 2 (type 2), Scale 4 (type 3), Pivot →
+  type 1 (0x1803a9d80).
+- **GizmoManipulator** (b_old.json descriptor 3): AbortDrag (Esc) has the same callback as Drag's release
+  (0x18011ea90): it ends the drag and keeps it. SetBoxManipulateAboutCenter (K) / ...ApplyUniformScaling (J) /
+  AlternateManipulation (Alt) / ToggleSnapping (Ctrl) pass their held state to CGizmo (0x1806b6e50 → helper vf16,
+  0x1806b6e70 → vf17, 0x1806b6e30 → +0x16 and helper vf37, 0x1806b7080 → +0x17).
+
+Port: `gizmo-target.ts` (objectsTarget: any count, children, flag 8), `rotate-apply.ts` rotateNodeLocal,
+`scale-apply.ts` scaleNodeLocal, `gizmo-frame.ts` objectsFrame, `components/Scene.tsx` (transformLocked),
+`commands/gizmo-commands.ts` (AbortDrag, K, J), lib/vmap/load.ts (transformLocked). [I]: the vf144 bits of
+instances, terrain and pins are not modelled (every node allows 0xf); the translate gizmo's handles are
+still drei's (it moves every selected object and their children).
+
+### 8.1d The component frame and the box gizmo [D] (build 20261112)
+
+**Component frame** (CBaseMeshSelectionTool 0x1800b6020: in local space `frame = set vf46`, the pivot is its
+origin; world space the work plane and the set's pivot). Columns X, Y, Z:
+- Faces, CPolyFaceSelectionSet vf46 0x18091eaf0: the first island (FindFaceIslands) of the first mesh's
+  selected faces → 0x1808c45d0: n = Σ world face normals, t = Σ texture axis U (channel 0 face data, mesh
+  local), origin = mean face centre; |Σn| < 1 or |Σt| < 1 → the first face's n and t. X = n × t, Y = n × X,
+  Z = n (each normalised). A mesh under a deformer goes through it (0x1809dcac0 / 0x180c1ef50).
+- Edges, 0x1808c3d20: the face the first edge shares with a later edge (else its first face); d = the first
+  edge's direction (half-edge order); every edge open and closing a border loop (0x1808c6380, 0x180c9c830 = 3)
+  → origin the loop's centre, n its plane fit (0x180bfb320), else origin the first edge's midpoint and n that
+  face's normal; tiny n / d → the node matrix's Z / X; X = n × d, Y = n × X, Z = n; n × d tiny → the node matrix.
+- Vertices, 0x1808c4eb0: the edges between selected vertices (0x180cb3e20) as above; none → the first vertex's
+  first edge, origin at the vertex.
+
+**CBoxScaleGizmoHelper** (vtable 0x1816db720, gizmo type 4, the Select mode's gizmo):
+- Handles (0x1806c63f0, records {id, opposite, 0, point} at +0x268 over the vf49 box, in the frame): 3 / 4 / 5
+  the +X / +Y / +Z face centres, opposite 9 / 10 / 11, each only with extent on its axis; edge midpoints 6..8,
+  12..20 and corners 21..28 (a corner's opposite stays in the face plane most facing the view) are laid out
+  too, but they draw and pick only with +0x556 set (0x1806c5950), which only the constructor writes (0): the
+  six face handles are the live ones.
+- Pivot (vf16 0x1806bdd60): the opposite handle, or with K the midpoint of handle and opposite.
+- Drag plane (0x1806bc840): a face handle takes, of the other two axes, the one more parallel to the cursor
+  ray (tie → the second), through the pivot; edges the plane of their two axes; corners the face plane, or a
+  camera-facing plane with K.
+- Update (vf44 0x1806bd430): the cursor on the plane, snapped on every axis by the snap helper (snapper vf4 →
+  0x1800cfcb0 → CToolSnapHelper::Snap, no constraint) while snapping is on and uniform scaling off (vf47
+  0x1806bde50), kept to the axis from the start point; 0x1806bbbb0 in the frame: d = handle − pivot, Δ = point
+  − handle, for each moved axis with |d|, |Δ| > 0.001: s = Δ / d + 1; new size = max(1, size·s) in local space
+  or without snapping, else snapper vf3 max(grid, size·s); uniform (J) gives every moved axis the largest s;
+  +0x94 = d, +0xac = scale, +0xa0 = d·scale. With hammer_gizmo_compute_matrix (default 1) 0x1806bbfc0 also
+  builds the matrix +0x24 about the pivot. Readout: " Scale: " with the mask of the axes along which handle
+  and opposite differ (0x1806bba70). Apply: as the scale gizmo (vf46: 0x10, | 8 local with several objects).
+- Render (vf24 0x1806bdba0 → 0x1806c5b20): face handles in their axis colours (entries 0 / 1 / 2, hot 3), a
+  screen square of 6 px (edges / corners 4 px; ×1.5 hot, 0x1806c54e0) and a cone (0x1806c5da0) along handle −
+  opposite from 18 px to 6 px inside the handle, radius 6 px, colour × 0.7; a face pair within 0.999 of the
+  view direction hides (0x1806c4dd0).
+- Typed (vf34 0x1806bb4c0): "%f" for a face handle (edges / corners "%f%c%f"), relative to the last scale
+  +0x254, through 0x1806bbbb0 (minimum and snapping apply), one complete transform; '-' refused.
+
+Port: `comp-frame.ts`, `hooks/use-gizmo-target.ts` (local component frame and pivot), `box-drag.ts`,
+`box-typed.ts`, `components/BoxGizmo.tsx` (objects and components, Select mode). [I]: an edge's vertex order
+(its direction sign), the face order in an island, the border loop's plane fit (Newell's normal), a vertex's
+first edge, and a face without texture axes (the default mapping) in the component frame.
 
 ### 8.2 Shift with a gizmo: clone, stamp, extrude [D] (build 20261112)
 
@@ -930,6 +1010,10 @@ quick-hide sets, one per set type** (type = set vf 0x250, compared by its first 
   `"Unhide quick-hidden"`, then 0x1808a37b0: every set cleared (vf 0xb8) and destroyed (vf 0x20), count 0,
   EventSelectionQuickHide_t.
 - 0x18089fd40(mgr, node) with a node: true when some quick-hide set contains it (vf 0x270).
+- Drawing: `CMapDoc::IsNodeVisible` 0x180891cd0 (mode 0) asks 0x1808a01a0(mgr, node), which walks the same
+  quick-hide sets (vf 0x50); a quick-hidden node then gets `SetVisibilityState(false)` (vf193 0x608) through
+  0x180894ca0, the same path a `force_hidden` node takes, so its scene objects (a light entity's scene light
+  included) go off. The port drops quick-hidden lights from the lit views and Show Light Overlap.
 - Quick hide never writes `force_hidden` (+0x366): only 0x18086bc00 writes it, called from one UI check box
   (0x1803b10ba). The sets are document state, not map elements, so they are not saved.
 - Edge mode: ToolEdgeSelection binds H to SetNormalsHard (0x18036f1b0, arg 1), which wins over the session's

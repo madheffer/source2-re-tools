@@ -290,3 +290,6 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   text at 17, 7x7 PE_IndicatorMenuCheckMark at x + 3): `docs/re/UI.md` "Menu item drawing". PE-only on
   hammer_20261124.dll / toolframework2_20261124.dll; UpdatePrefabsMenu cross-checked in Ghidra (ReVa :8081) on
   hammer.dll 20261112.
+- **Quick hide and lights (2026-12-02).** SELECTION.md §8.4: IsNodeVisible 0x180891cd0 checks the quick-hide sets
+  (0x1808a01a0), so a quick-hidden node goes through SetVisibilityState(false) like a force_hidden one and its
+  scene light goes off.
