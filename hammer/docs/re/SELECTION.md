@@ -666,6 +666,187 @@ vf52 0x1806bf6c0 is the surface-drop variant (snaps to the trace hit, flag +0x10
 Port: `web/src/features/viewport/gizmo-snap.ts` (`constrainedSnap`), used by `Gizmo.tsx` and
 `CompGizmo.tsx`; the per-tick write replaces only the selected nodes (`editNodes`, docs/PERFORMANCE.md).
 
+### 8.1 The rotate gizmo [D] (build 20261112)
+
+**CRotateGizmoHelper** (vtable 0x1816dbc50, 52 slots; ctor 0x1806c22e0, one of the five helpers CGizmo
+0x1806b6590 builds). Handles (+0x1f4 while dragging, set by CBaseGizmoHelper vf19 0x1806b89a0): 2 = the
+free (trackball) sphere, 3/4/5 = the X/Y/Z rings (axis = handle % 3); the render (vf24 0x1806c4060)
+tints 3 red, 4 green, 5 blue, 2 white.
+
+- **Size.** The render and the drag read the ConVar `hammer_gizmo_axis_length` (80, object 0x1824c2040,
+  registered at 0x180051560) as the ring/sphere radius and `hammer_gizmo_line_thickness` (3, 0x1824c2050)
+  as the line width. `gizmo_rot_max_dist` (8) and `hammer_gizmo_rot_inflate` (6) exist; their readers
+  were not traced (the port picks within 8 px).
+- **Start** (vf43 0x1806c3190). Ring: if |dot(axis, normalize(pivot − eye))| <= 0.1 the ring is edge-on
+  and the drag is a screen drag along the tangent of the projected axis (+0x270 = 1, tangent at
+  +0x254); otherwise the start angle +0x274 is the cursor's angle on the ring plane (0x1806c26f0:
+  atan2 in the plane of the other two frame axes, degrees, +360 when negative). Trackball: the start
+  point is the cursor ray on the sphere (0x180bfe430; a miss uses the closest point at the radius).
+- **Update** (vf44 0x1806c3610). Ring: the cursor angle (edge-on: 0.5 degree per pixel along the
+  tangent) goes through 0x1806c92c0, which keeps the running angle (+0x278) continuous across the
+  0/360 seam (a jump over 180 degrees adds or removes 360; the result is fmod 360). If helper vf48
+  (0x1806b8df0 → snapper vf2) says rotation snapping is on, snapper vf6 truncates it: CSnapContext with
+  the RotationSnapAngle, then 0x1808af050 = `(int)(angle / step) * step` (towards zero, not rounded).
+  The transform is the rotation about the axis through the pivot (+0x1e4). Trackball: axis =
+  normalize(cross(start, now)), angle = acos (degrees), never snapped. The readout is `" Angle: "`.
+- **Snapping on** = the tool's grid snapping (CBaseSelectionTool vf54 0x1800ce470: the snap setting XOR
+  its hold binding) **and** RotationSnappingEnabled (g_HammerSettings +0x6b, default 1;
+  HammerEditorSession/ToggleSnapRotation 0x18013f000). Step = RotationSnapAngle (+0x70, default 15).
+  Increase/DecreaseRotationSnapping (0x18013f030 / 0x18013f020) walk the table 0x181761f80:
+  0.25, 0.5, 1, 5, 5.625, 11.25, 15, 22.5, 30, 45, 90.
+- vf38 0x1806c2e30 → 0x1806c2be0 is the Alt+arrow nudge (§8.3).
+- **Typed angle.** The selection tools bind GizmoNumKey0..9 / GizmoNumKeyDecimal / GizmoComma /
+  GizmoNumKeyMinus (0x1800cfda0 → tool vf 0x1d0 = the CGizmo (tool+0x3d0+0xd8) → CGizmo vf36 → helper
+  vf32), GizmoClearValue (Backspace, 0x1800cfdf0 → helper vf33) and GizmoApplyValue (NumEnter, 0x1800cfe30
+  → CGizmo vf38 → helper vf34). GizmoManipulator/GizmoApplyValue (0x18011ecb0, while the gizmo is
+  hovered) first ends a drag in progress, then applies the same way.
+  - vf32 (0x1806b8d70) works only while the helper has a handle: rotate vf42 (0x1806c2b80) is
+    `+0x25c != -1`, and vf43 sets +0x25c to the dragged handle and keeps it after the drag; vf30(1) resets
+    it to −1. '-' is accepted only as the first character and only when +0x238 is set, which only the
+    scale helpers' constructors do (0x1806c0540, 0x1806bb3a0). The text lives at +0x230.
+  - vf36 (0x1806c2f00) shows the text in the status-bar readout, prefixed with "-" (or with its own
+    "-" removed) when the last angle +0x260 is negative, in the handle's colour.
+  - vf34 (0x1806c23a0): `sscanf("%f")`; on failure the readout gets "<Bad value> : <text>". The value
+    takes the last angle's sign when that is negative; `delta = value − last; last = value`; the
+    rotation by delta about the handle's axis (handle 2: the trackball's last axis +0x264) through the
+    pivot runs as a complete transform: vf49 begin → vf50 update → vf51 end, so one "Rotate selection"
+    record. After a 30 degree drag, typing 45 turns 15 more.
+  - vf44 writes `+0x260 = angle` every tick, and the readout (0x1806bb030 → 0x1806c2150) gets
+    `" Angle: "` plus the angle as CUtlString::operator+=(double), i.e. `%lg`.
+- The selection set applies the matrix to each selected node's transform (vf58, §8): origin turns
+  about the pivot and the angles become MatrixAngles(R × AngleMatrix(angles)); a mesh keeps its local
+  vertices (Freeze Rotation bakes them).
+
+Port: `web/src/features/viewport/rotate-drag.ts` (math), `rotate-apply.ts` (node),
+`components/RotateGizmo.tsx`; undo "Rotate selection" (CToolSelection listener vf0 0x1803a7190 picks
+"Rotate selection" for flag 0x40), one chain id per drag.
+
+### 8.2 Shift with a gizmo: clone, stamp, extrude [D] (build 20261112)
+
+Shift has three meanings, by binding (`hammer_key_bindings.txt`) and the command's modifier tag
+(descriptor +0x24, tested by 0x1813069d0 → 0x18130fcc0 "is a binding with this tag held on the target"):
+
+| where | binding | when | effect |
+| --- | --- | --- | --- |
+| object mode | ToolSelection/CloneSelection (Shift, modifier 3) | held at the press | **Clone the selection and drag the copies** |
+| any gizmo drag | GizmoManipulator/StampClone (Shift) | pressed during a drag | **Leave a copy behind** (object mode only) |
+| face / vertex mode | ToolFaceSelection, ToolVertexSelection/Extrude (Shift, modifier 2) | held at the press | **Extrude**, then drag the new caps |
+| edge mode | ToolEdgeSelection/TransformExtrude (Shift, modifier 2) | held at the press | extrude the edges, then drag |
+
+- **CloneSelection.** The selection tool hands the gizmo its listener at tool+0x370 (CToolSelection
+  vf9 → CGizmoHelper ctor 0x18011cc70 → CGizmo 0x1806b6590 → each helper's +0x10). Listener vf0
+  (0x1803a7190, drag begin): with modifier 3 held it sets +0x43 and records **"Clone objects"** instead of
+  "Translate/Rotate/Scale selection". Listener vf1 (0x1803a7430, every tick): on the first tick, if +0x43
+  and the modifier is still held, it gathers the cloneable selected nodes (node vf 0x178) and calls
+  **CMapDoc CloneObjects 0x18087cf50 with flags 1** (bit 0 = select the copies, 0x1808a3060), passing the
+  drag's translation; the copies get selection state 2 and the transform targets are rebuilt from the
+  new selection. So the originals stay where they were and the copies move. +0x43 is cleared after.
+- **StampClone.** GizmoManipulator/StampClone (0x18011eb60) → gizmo+0xd8+0x58 (the current helper) vf15
+  (0x1806c0490): only while a handle is dragged (+0x1f4 != −1) it calls listener vf3. CToolSelection's
+  vf3 (0x1803a8140) records **"Stamp Objects"** and calls CloneObjects with **flags 0**: a copy where
+  the selection is now, not selected; the drag carries on with the same objects. ToolSelection/StampClone
+  (0x1803a57b0) is the same call when the tool's state is 3. The mesh tools' listener (tool+0xf8,
+  vtables 0x181e3cfb0 / 0x181e3b530 / 0x181e3dda8) has vf3 = 0x180070df0 (`ret`): **no stamp in
+  face/edge/vertex mode.**
+- **Extrude.** CBaseMeshSelectionTool listener vf0 (0x1800b3260): with modifier 2 held it records
+  **"Extrude %s"** and ORs 0x80 into the begin flags; the begin (0x1800b24d0) then runs the tool's
+  SetupForExtrude (vf69). Face tool: 0x180380e40 → per mesh CMapMesh::ExtrudeFaces (0x1809b11d0) with
+  **distance 0** → CHammerPolyMesh::ExtrudeFaces (0x1808ce7e0) → CPolygonMesh::BevelFaces (0x180c981a0,
+  mode 1: connected faces extrude as one region); each new side face copies material index (+0x2fbc) and
+  face flags (+0x2fda) from its source face; OffsetFacesAlongNormal runs only for a non-zero distance.
+  The gizmo then moves the caps. **The result is the same mesh with new faces, not a new object.** Edge
+  tool: vf69 0x18036c060 → ExtrudeEdges (MESH.md §4.11).
+
+- **Vertex tool:** vf69 0x180396040 → CMapMesh::ExtrudeVertices (0x1809b0640) with the grid size
+  (MESH.md §4.11a). **Edge tool:** vf69 0x18036c060 → CMapMesh::ExtrudeEdges (0x1809b02f0), width
+  grid × 0.25, which takes ExtendEdges instead when every selected edge is open (MESH.md §4.11, §4.11b).
+  Both select what the operation returns, after clearing the set.
+- **LockedManipulation** (GizmoManipulator, also Shift, 0x18011ebf0 on press and release): CGizmo+0x15 =
+  "a modifier-2 binding is held" (0x1806b7020), then the helper re-sends its current transform (vf37 →
+  vf50 0x1806b8640, only mid-drag). The only reader of +0x15 is CPathTangentHelper (0x18019cbda, via
+  0x1806b6a90), so for object and component gizmos it changes nothing.
+
+Port: `features/viewport/gizmo-shift.ts` (clone, stamp, lock flag), `stamp-undo.ts`,
+`components/Gizmo.tsx` and `RotateGizmo.tsx` (CloneSelection on the first tick),
+`commands/gizmo-commands.ts` (StampClone, LockedManipulation, typed values), `comp-extrude.ts` +
+`components/CompGizmo.tsx` with `lib/mesh/extrude-faces.ts`, `extrude-vertices.ts`, `extrude-edges.ts`,
+`extend-edges.ts`. Undo: Hammer records the drag once at its start and the stamp's copies separately;
+with whole-document snapshots the stamp opens its own group, the rest of the drag merges into it, and at
+the end of the drag that group's snapshot takes everything as the drag left it minus the copies, so
+undoing the stamp removes only the copies and a second undo reverts the drag.
+
+### 8.3 Arrow-key nudges [D] (build 20261112)
+
+ToolSelection/Nudge{Up,Down,Left,Right} (arrows) and NudgeRotate* (Alt+arrows) are one handler,
+CmdPress_NudgeUp_etc 0x1803a52e0, registered (0x180397800) with direction 0..3 (Up, Down, Left, Right)
+and mode 0 (translate) / 2 (rotate) on the press callback and on the key auto-repeat callback (CmdCb3);
+the release (0x1803a5780) clears the repeat flag tool+0x3b5.
+
+1. Gate: a view under the cursor; the setting "Nudge" (g_HammerSettings +0x82, loader default 1); the
+   tool not busy (vf 0x88); a non-empty selection (set vf 0xd0(1)).
+2. Undo description "Nudge up/down" / "Nudge left/right" (tool+0x3d8) and merge key
+   "CToolSelection:nudge vert" / "...horiz" (tool+0x3e0), which the listener's drag begin passes to
+   UndoRecordStateWithDesc, so a run of nudges in one orientation is one record.
+3. CGizmo vf40 (0x1806b6c30, view, mode, dir): the current helper if its type is `mode`, else the
+   translate (+0x60) or rotate (+0xd68) helper set up from the current one; then helper vf38.
+4. Axes (FUN_1806b7650, adjust on): the camera's forward (0x1814223c0), left (0x1814223d0) and up
+   (0x181422400) vectors each snap to the closest signed frame axis (0x180170be0: +X, +Y, +Z, −X, −Y, −Z,
+   the first strictly larger dot). The camera (+0x50) holds a world-to-view basis as rows at +0x1d8
+   (view x, right), +0x1e8 (view y, up) and +0x1f8 (view z, back); 0x180156ea0 and 0x180156fc0 return
+   their row negated (`xorps` with the sign mask before the store), 0x1801570e0 as is. So 0x1814223c0 =
+   forward (the vector SteamAudioGenerateSingleProbe steps along), 0x1814223d0 = left, 0x181422400 = up;
+   the 2D pan agrees (0x1801571f0 returns forward, −row(+0x1d8) = left and up, and pans the camera by
+   left·dx + up·dy). Unless
+   the camera is orthographic (camera +0x68 == −1, written by the orthographic setup 0x181422890 that
+   SetViewType calls for the 2D views): if `|dot(forward, frame Z)| > 0.2` and the snapped
+   forward is not ±Z, forward becomes +up (looking up) or −up (looking down). Up is flipped last if it
+   opposes the raw camera up.
+5. Translate (vf38 0x1806bec50 → 0x1806bea10): step = the snapper's grid size when grid snapping is on,
+   else 1; Up +step·up, Down −step·up, Left +step·left, Right −step·left. Rotate (vf38 0x1806c2e30 →
+   0x1806c2be0): a fixed **45 degrees**, Up +45 about left, Down −45 about left, Left −45 about forward,
+   Right +45 about forward. Either runs as one complete transform (begin, update, end).
+6. 2D views (+0x84 < 3): if both corners of the selection bounds were on screen before the nudge
+   (0x1801706e0) and the bounds still fit the view, each corner is brought back inside with a 25 px
+   margin (0x180171330: shift = margin − p below 0, size − p − margin past the edge, divided by the
+   zoom, and the camera pans by it).
+
+Port: `features/viewport/nudge-axes.ts` (pure), `nudge.ts`, `commands/nudge-commands.ts`; the bind
+manager gained the auto-repeat callback (`CommandHandler.repeat`). The port's gizmo exists for one
+selected object, whose pivot is its origin; the multi-object pivot (CObjectSelectionSet +0xc0, set vf
+0x238) is not modelled, so nudges act on a single selected object like the gizmo.
+
+### 8.4 Quick hide (H, Ctrl+H, U) [D] (build 20261124)
+
+Port: `web/src/features/quick-hide/`. Session handlers 0x18013ec90 / 0x18013ecb0 / 0x18013ecd0 take the
+session's doc (+0x138, +0x10) and jump to CMapDoc 0x18088e3f0 / 0x18088e4f0 / 0x18088e530. Those work on the
+selection manager at doc+0x120: +0x10 current mode, +0x50[mode] that mode's set, **+0x90/+0x98 a vector of
+quick-hide sets, one per set type** (type = set vf 0x250, compared by its first dword).
+
+- **QuickHideSelection 0x18088e3f0**: return if the mode's set is empty (0x1808a0110 → set vf 0xd8). Undo
+  record `"Quick hide %d selected"` (count = set vf 0xe0) via UndoRecordStateWithDesc 0x18086e4f0 on the doc.
+  0x1808a0680 → 0x18089dc50(mgr, set): find the quick-hide set of the same type, else clone an empty one
+  (vf 0x28(1, mgr)) and append it; add the selection (vf 0xf8(set, 2, 0)); post
+  EventSelectionQuickHide_t (0x18089d2b0). If that returned true, clear the mode's set (0x1808a0a40 → vf 0xb8).
+- **QuickHideUnselected 0x18088e4f0**: undo record `"Quick hide un-selected"` first, then 0x1808a06a0: the
+  objects to keep are the set's objects (vf 0x70), or with an empty set the top of the open-instance stack
+  (0x180885610 → doc+0x98 → 0x180931a70); vertex / edge / face sets first quick-hide their meshes'
+  unselected components (0x18089c890 / 0x18089c370 / 0x18089c5c0: a set of the same type filled over those
+  meshes and inverted, CPoly*SelectionSet vf31 / vf35, then 0x18089dc50) and contribute their meshes.
+  Nothing to keep → status `"Nothing selected, cannot hide un-selected."` (0x18089c2d0, level 3). Otherwise a
+  temporary CObjectSelectionSet (0x180933030, filled 0x180937890, against the world 0x180935710) of the other
+  objects goes through 0x18089dc50. The selection is not cleared.
+- **ShowQuickHide 0x18088e530**: only if 0x18089fd40(mgr, null) (any quick-hide set); undo record
+  `"Unhide quick-hidden"`, then 0x1808a37b0: every set cleared (vf 0xb8) and destroyed (vf 0x20), count 0,
+  EventSelectionQuickHide_t.
+- 0x18089fd40(mgr, node) with a node: true when some quick-hide set contains it (vf 0x270).
+- Quick hide never writes `force_hidden` (+0x366): only 0x18086bc00 writes it, called from one UI check box
+  (0x1803b10ba). The sets are document state, not map elements, so they are not saved.
+- Edge mode: ToolEdgeSelection binds H to SetNormalsHard (0x18036f1b0, arg 1), which wins over the session's
+  QuickHideSelection while the view has focus. ToolSelection binds Alt+H to HideElement (0x1803a5dc0, arg 5:
+  filters the selection by node vf 0x598 & 5) [I on its effect].
+- [I] in the port: a quick-hidden object hides its subtree; Ctrl+H with an open instance also keeps the
+  instance's target; select-all / invert skip quick-hidden objects and components.
+
 ## 9. Not settled
 
 1. **Command order on LMouse release.** For a box to apply, BoxSelect's end (or MoveSelected's)

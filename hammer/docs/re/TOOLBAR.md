@@ -706,9 +706,10 @@ mesh+0x39e4 = f;  UpdateMaterialVisibility(mesh)   // 0x1808fabd0 → 0x1808fad8
 
 The same mask is computed in **CMapMeshBase::vf69 (OnAddedToWorld) 0x1808ed8ca** for new meshes, and in
 0x18088ce80 for pasted/added subtrees. `world+0x2e15` (getter 0x18092e0d0) is a CMapWorld flag; the node
-iterators use it to decide which child worlds to descend into (flag 2 of 0x18085fce0 / 0x180864f00) —
-[I] it marks a prefab/reference world, so **tools materials inside prefabs are always hidden** unless vis
-preview is on.
+iterators use it to decide which child worlds to descend into (flag 2 of 0x18085fce0 / 0x180864f00).
+Its only writer is 0x18092f900, called once, from CMapTileObject::vf6 (0x180b41730) on the tile object's
+world [D, 20261124]: it marks tile-editor worlds, **not prefabs** (an earlier guess here). Tools materials in
+prefabs follow the toggle like everything else.
 
 `UpdateMaterialVisibility` **0x1808fad80**: for each material slot i of the polygon mesh (mesh+0x498,
 count mesh+0x38e0; material = 0x1808da9c0(mesh+0x498, i)):

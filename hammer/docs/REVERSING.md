@@ -231,3 +231,8 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   layer and collision-group names, and the client command filter (engine2 0x180080480: FCVAR_SERVER_CAN_EXECUTE,
   all bits required, aliases never consulted). ENTITIES.md §16.5 / §17.1: Entity Report sort, animation-event and
   asset matching, "Does not contain" (tier0), the Map Variables tab layout. ENTITY_UI.md: port status table.
+- **Quick hide (2026-12-02).** SELECTION.md §8.4: H / Ctrl+H / U through CMapDoc 0x18088e3f0 / e4f0 / e530 into the
+  selection manager's per-type quick-hide sets (+0x90/+0x98), undo labels, the open-instance fallback and the
+  component passes of Ctrl+H; quick hide never writes force_hidden (sole writer 0x18086bc00). TOOLBAR.md §3: the
+  world flag +0x2e15 that forces tools materials hidden is set only by CMapTileObject::vf6, not by prefabs.
+  hammer.dll 20261124 (PE disassembly; ReVa was serving the runtime-DLL project).
