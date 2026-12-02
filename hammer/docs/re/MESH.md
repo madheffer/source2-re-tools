@@ -3068,9 +3068,12 @@ width 2 centre → point lines, white centre → normal·s, valid frame: red tan
 hammer_gizmo_axis_length px at the centre (0x1806b79f0).
 
 Port: `lib/mesh/bridge-chains.ts`, `bridge-plan.ts`, `bridge-edges.ts`, `bridge-uvs.ts`, `bridge-faces.ts`,
-`bridge-math.ts`; `features/bridge/`. Not ported: the two-mesh case (CMapMesh::MergeMesh 0x1809a18b0 →
-CHammerPolyMesh::MergeMesh 0x1808e0750 → 0x180c93c60 is not in the browser; the tool holds nothing then) and the
-direct Bridge command (B) is §4.22. The preview runs the op on the whole working mesh (the modified /
+`bridge-math.ts`; `features/bridge/`. Two meshes (§4.23): `setupBridge` merges the second into a copy of the
+first (lib/mesh/merge-mesh.ts), appends its edges (as lower halves of the merged pairs, vf 0x808 param 8) to the
+first's, or its faces (+ the face offset, param 9) for one boundary / closed-face pass over all of them
+(0x1802dc3c0); the second node is hidden while the tool holds it (vf 0x608(0) on both originals, the preview draws it
+empty) and deleted on the drop in the drop's undo group (0x180880d70; `features/bridge/bridge-merge.ts`). The direct
+Bridge command (B) is §4.22. The preview runs the op on the whole working mesh (the modified /
 unmodified split is display only). A mesh holding face parameters but no corner UVs gets them written out first
 (Hammer always keeps corner UVs). All of the tool's arithmetic is float32 in the decompile's operation order (`lib/mesh/f32.ts`:
 Math.fround after every +, −, ×, ÷, √, which is bit-exact for single operations on floats; MSVC emits scalar SSE and
@@ -3115,5 +3118,62 @@ boundry edges." (level 4); success → the face set emptied (vf 0xb8).
 
 Port: `lib/mesh/bridge-command.ts`, `features/bridge/bridge-plain-commands.ts`; `wrapFaceTextures(…, flags)` gained
 the flags argument; `features/bridge/bridge-plain.ts` records the step with `recordSelectionState` (selection sets and
-pivots) and puts the mesh edit on the same chain. Not ported: the two-mesh merge (0x180b1af90 / CMapMesh::MergeMesh);
-the browser says so in the "Could Not Bridge Edges" line.
+pivots) and puts the mesh edit on the same chain. Two meshes (0x180b18a70, read 2026-12-03): a backup of the first
+mesh (0x1808b23f0 / 0x1808b4080), then 0x180b1af90(doc, first, second, flags 0, no delete, no vertex / half-edge / face
+remap lists, the second's selected edges as param 8, message) → vf 0x808 CMapMesh::MergeMesh (§4.23; "Null mesh" when
+a mesh is missing; failure → "Selected edges are from two different meshes that could not be merged (%s)"). A = the
+first mesh's selected edges as they are, B = the second's mapped to the lower halves of their merged pairs — no
+connected-set split, no first-edge rule. BridgeEdgeLists (mode 0) or MergeEdges(…, 1.0) (mode 1, Merge Edges); a
+failure → the first mesh restored from the backup (0x1808fac20: copy + vf 0x760(1)) and the second node kept; success
+→ the second node deleted (0x180880d70 → 0x18088efb0(doc, node, 3)). The face command runs the same with each mesh's
+boundary edges after its closed faces are deleted. Port: `bridgeTwoMeshes` / `bridgeFacesTwoMeshes` /
+`mergeForBridge` (bridge-command.ts), `features/bridge/bridge-merge.ts` (one `edit` that replaces the first node's
+mesh and drops the second node and everything under it, on the command's undo chain).
+
+### 4.23 MergeMesh: one map mesh into another [D] (build 20261112 addresses, read 2026-12-03)
+
+**CMapMesh::MergeMesh** 0x1809a18b0 (20261124 0x1809a18a0; vf 0x808, op "MergeMesh" on this+0x498): both meshes
+must agree on whether any material has attribute 0xb63029bd = 1 (0x1808dd1d0 over the material list +0x34a0; the
+dynamic-reflection flag), else "Cannot merge meshes with inconstent dynamic reflection maps". The transform is
+inverse(this node matrix) · other node matrix (vf 0xa0, 0x180bfa9b0 invert, 0x180bf88a0 concat). Then
+CHammerPolyMesh::MergeMesh; flag 1 welds the whole mesh at 0.001 (0x1808e0690: MergeVerticesWithinDistance(all
+vertices, 0.001, 0, 1)).
+
+**CHammerPolyMesh::MergeMesh** 0x1808e0750 (op "MergeMesh"): 0x180c93c60(this, other, &newVerts, &newFaces, the four
+remap lists); then op "ApplyTransformToVertices": TransformPositions 0x1808e9800(newVerts, M, no constraint) — the
+positions only (p' = M·p, 0x180bfde00), so the texture axes (face data), corner UVs, normals and tangents come over
+untouched. Then per material of the other mesh (+0x3448 names at +0x3450) its index in this mesh's list by name
+(0x180cba990, V_stricmp), and each new face's material index (the face stream 0x2fbc) mapped through that table; the
+material list refreshed (0x1808eaac0).
+
+**0x180c93c60** (CPolygonMesh merge): 0x180ccbef0 per data group (vertex +0xe0, face-vertex +0xb30, +0x1570, edge
++0x1fb8, face +0x2a08) checks every stream of the other mesh against this mesh's stream of the same name: "Mismatched
+stream types", "Conflicting data state flags", "Conflicting vertex buffer location", "Conflicting subdivision info";
+an unknown name needs a free slot of its type (six per type, "Too many streans of this type"). Then the topology
+0x180c92db0, the data rows (0x180c927f0 per group, 0x180c92a80 for the face-vertex group: missing streams added with
+their defaults, then the other mesh's rows appended in its row order), the new elements' row indices offset by this
+mesh's row counts (vertex +0x10, half-edge +0x40 edge row / +0x44 corner row, face +0x10), the edge-row owner array
+(+0x25a0) given the lower-handle half of each new pair and the corner-row owner array (+0x1118) each new half-edge;
+the other mesh's material names added when missing (0x180c90010); the new vertex and face lists copied out.
+
+**0x180c92db0** (CHalfEdgeMesh merge): for each store (vertices +0x10, half-edges +0x48, faces +0x80) the other's
+count of new elements is allocated (0x180c904b0 / 0x180c90380 / 0x180c90260 → 0x180c8cb20, the store alloc: FIFO free
+list first, the record appended at the dense end); new element i is the other's dense element i. Each record is copied
+with its handles mapped: other handle → other dense index (handle table) → this mesh's new handle (vertex: outgoing
+half-edge; half-edge: head vertex +0x00, twin +0x10, next +0x20, face +0x30; face: first half-edge); the row ints are
+copied (then offset above). The optional lists params 6 / 7 / 9 (vertices, half-edges, faces of the other mesh) are
+mapped the same way (0x180ce3280 / 0x180ce30d0 / 0x180ce2f20); param 8 (half-edges) comes back as the lower half of
+each merged pair.
+
+**Callers.** Bridge tool (§4.21, merged into the working copy), Bridge command (§4.22, 0x180b1af90), Merge Meshes
+(Cmd_MergeMeshes 0x180385126 → 0x180b1af90(…, flags 1, delete 1)), ThickenFaces, the mirror tool. 0x180b1af90 after
+a merge, when the document has a selection manager (+0x120), fills a selection set from the merged mesh (0x1809b3ad0(mesh,
+1) → 0x180922b70) and hands it over (0x18089dc60) [I: not read further; the bridge replaces the selection anyway].
+
+Port: `lib/mesh/merge-mesh.ts` (`mergeTables` = 0x180c92db0 + rows, `mergeMeshes` = CMapMesh::MergeMesh flags 0 on
+display meshes: node rotation / scale are baked into display vertices, so M is the float translation p + (oB − oA)).
+PolyMesh keeps per-face material paths, so the name remap is the second node's faces keeping their path (its node
+material where they name none). A per-corner / per-face array one mesh lacks gets the stream default (0) on that side,
+except channel-0 face parameters, which Hammer always stores (the side without gets its default mapping). Not
+checked [I]: the dynamic-reflection attribute (the browser keeps no material attributes) and the stream conflicts
+(PolyMesh's streams are fixed, so they cannot conflict). Merge Meshes (Cmd_MergeMeshes, flag 1 weld) is not wired yet.

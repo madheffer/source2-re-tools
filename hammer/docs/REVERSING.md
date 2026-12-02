@@ -457,3 +457,11 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   BeginGroupIfIdle 0x18152b070 → OpenGroup 0x18152b0c0 merges only when a merge descriptor is passed, so B (passing
   none) always opens a new group on CSelection; a failed bridge leaves a step whose undo restores the cleared edge
   selection. Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **MergeMesh and the two-mesh bridge (2026-12-03).** `docs/re/MESH.md` §4.23: CMapMesh::MergeMesh 0x1809a18b0
+  (dynamic-reflection check 0x1808dd1d0, inverse(this) · other matrix, flag 1 weld 0x1808e0690), CHammerPolyMesh::MergeMesh
+  0x1808e0750 (TransformPositions 0x1808e9800 on the new vertices only, material remap by name 0x180cba990),
+  CPolygonMesh merge 0x180c93c60 (stream checks 0x180ccbef0, rows 0x180c927f0 / 0x180c92a80, row offsets and owners,
+  materials 0x180c90010), CHalfEdgeMesh merge 0x180c92db0 (alloc 0x180c8cb20 per store in the other's dense order,
+  handle remap; param 8 half-edges back as lower halves). §4.21: the tool's two-mesh set-up 0x1802dca20 / 0x1802dc3c0 and
+  the hide / delete. §4.22: 0x180b18a70's two-mesh branch (backup 0x1808b4080, 0x180b1af90, restore 0x1808fac20, delete
+  0x180880d70). Ghidra (ReVa :8081) on hammer.dll 20261112.
