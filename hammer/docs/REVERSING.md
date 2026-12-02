@@ -307,3 +307,14 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
 - **Quick hide and lights (2026-12-02).** SELECTION.md §8.4: IsNodeVisible 0x180891cd0 checks the quick-hide sets
   (0x1808a01a0), so a quick-hidden node goes through SetVisibilityState(false) like a force_hidden one and its
   scene light goes off.
+- **Decals (2026-12-02).** `docs/re/DECALS.md`, names in `tools/re/names/manual_decals.json`: env_decal's FGD
+  helper `overlay` is COverlayHelper (vf70 0x1807f0300 bounds w·cu / h·cv / d/2; vf2 0x1807f1420 green box in 2D
+  views when selected and in the pick pass; CreateProjectedDecal 0x1807f0570: width / height / depth 64 when missing,
+  rendercolor, RenderOrder, 3x4 transform X·w, Y·h, (X×Y)·d, centre w(0.5 − cu), h(0.5 − cv); vf15 0x1807f12a0 the
+  width −1 rule). csgo_projected_decals' pixel program: depth reconstruction through PerView 0x138 / 0x13c / 0x150,
+  box growth with client PerViewConstantBufferCsgo_t +0x248 (= 1.0 outside the game, writer 0x181202c70 word
+  0x92), cutoff angle, blend per F_BLEND_MODE read from each combo's output. The view drop: CreateDragObjects
+  0x180180170, CreateStaticOverlayFromMaterial 0x1801813c0 (overlay materials only; grid snap, the 90° turned
+  surface frame, quad at local z 16, CMapStaticOverlay factory defaults projectionFar 128), the material drop's
+  refusal of decal / overlay materials (0x1809eb0d0 / 0x1809eb130). Ghidra (ReVa :8081) on hammer.dll 20261112 and
+  client.dll 20261124; shader data through thumbsrv.
