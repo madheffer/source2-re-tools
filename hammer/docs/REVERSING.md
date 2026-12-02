@@ -419,3 +419,6 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   new vertex with 0x180cd5e70 ×2); MergeVerticesWithinDistance 0x180cd26f0 runs its merge rounds over all clusters
   at once. Replaying the block tool (CreateFace ×6 + weld) gives exactly the half-edge arrays of every untouched base-map
   box. DmeMesh import (0x1815d83a0) not ported.
+- **Open-row normals (2026-12-02).** `docs/re/MESH.md` §2: a removed face's open rows keep the corner normal Hammer held
+  (ComputeNormalsForFaces 0x1808c8e10 recomputes changed faces at the end of every operation, so an op starts from the
+  current corner normals; copies and lerps carry the normal stream).

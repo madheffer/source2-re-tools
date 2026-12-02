@@ -248,8 +248,12 @@ pair twin first) hammer.dll wins.
   n1 ← lerp(t, prev t, u)); a face taken away (RemoveFace, RemoveVertex's triangles, a collapse's two-sided loops)
   leaves its half-edges its corner values (EditMesh writes the faces' corners onto their rows first). Tested: every
   open row of ancient_zoo round-trips (texcoord, normal, tangent), and survives a Connect (`open-rows.test.ts`).
-  The normal of a row that loses its face during an edit is written as 0: the port keeps no per-corner normals between
-  saves (the writer recomputes faced normals from the edge flags and the smoothing angle).
+  Normals: Hammer recomputes the normals of the faces an operation or transform changed when it ends
+  (ComputeNormalsForFaces 0x1808c8e10, §4.19), so when an op starts every corner's normal:0 row holds the corner normal
+  of the mesh as it stands. EditMesh seeds every corner with that (`edit-mesh-table.ts` seedNormals, the node's
+  smoothing cosine carried as PolyMesh.smoothCos), copies and lerps carry it like the other streams, and a removed
+  face leaves it on its open rows (tested in `open-rows.test.ts`). A loaded file's own normal rows can differ only where
+  the file holds stale normals (§4.19: 7 of 248 391 corners on train_zoo).
 - **AddEdge** 0x180c92190: h0 then h1, twins, next = twin, no face. **AddFace** 0x180c8e7c0(v0..vn-1): half-edge i is
   v_i→v_{i+1}, the existing one when it is free (one with a face refuses), else checks (a vertex with edges needs an open
   fan, two open fans need the next edge to exist; adjacent existing edges must be linked) and AddEdge; then the face
