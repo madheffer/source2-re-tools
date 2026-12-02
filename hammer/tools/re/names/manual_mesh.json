@@ -2129,6 +2129,138 @@
    "name": "CPolygonMeshFaceVertexStore::AddRow",
    "kind": "f",
    "note": "[I] name; decompiled: appends a corner row (stores the half-edge handle, grows the five streams, subdivision byte 0); returns the row"
+  },
+  {
+   "addr": "0x1808c7010",
+   "name": "CHammerPolyMesh::RebuildCornerSubdivisionUVs",
+   "kind": "f",
+   "note": "[I] name; decompiled: texcoord subdivision block of one corner from 0x1808c6ae0 patch UVs and the displaced grid arc lengths (COLLISION_SUBDIV_UV.md 2.6) (20261112 0x1808c7020)"
+  },
+  {
+   "addr": "0x1808c6ad0",
+   "name": "CHammerPolyMesh::GetCornerPatchUVs",
+   "kind": "f",
+   "note": "[I] name; decompiled: corner, next-mid and prev-mid UVs by half-edge arc-length ratio, centre = inverse column-n length weighted midpoints (20261112 0x1808c6ae0)"
+  },
+  {
+   "addr": "0x1808c7d40",
+   "name": "CHammerPolyMesh::UpdateSubdivisionUVsForFaces",
+   "kind": "f",
+   "note": "[I] name; 0x1808c7020 on every corner of the faces (20261112 0x1808c7d50)"
+  },
+  {
+   "addr": "0x1808e6450",
+   "name": "CHammerPolyMesh::SetFaceSubdivisionLevel",
+   "kind": "f",
+   "note": "[I] name; decompiled: ensure streams, 0x180d08150, UVs, refresh 0x1808d5810(faces round, 1), clear when none left (20261112 0x1808e6460)"
+  },
+  {
+   "addr": "0x1808e67e0",
+   "name": "CHammerPolyMesh::SetSubdivisionLevelForFaces",
+   "kind": "f",
+   "note": "[I] name; per face as 0x1808e6460 (20261112 0x1808e67f0)"
+  },
+  {
+   "addr": "0x1808b6aa0",
+   "name": "CHammerPolyMesh::EnsureSubdivisionStreams",
+   "kind": "f",
+   "note": "[I] name; displacement (type 2) + texcoord (type 1) subdivision streams, paint extra attribute streams (20261112 0x1808b6ab0)"
+  },
+  {
+   "addr": "0x1808e3720",
+   "name": "CPolygonMeshDataStore::Clear",
+   "kind": "f",
+   "note": "[I] name; clears a stream store (20261112 0x1808e3730)"
+  },
+  {
+   "addr": "0x1808d5800",
+   "name": "CHammerPolyMesh::RefreshSubdivisionDisplacement",
+   "kind": "f",
+   "note": "[I] name; decompiled: 0x1808d51c0 per face, 0x1808d5af0 per vertex, 0x1808bbd20 per edge half (20261112 0x1808d5810)"
+  },
+  {
+   "addr": "0x1808d51b0",
+   "name": "CHammerPolyMesh::AverageFaceSubdivisionSeams",
+   "kind": "f",
+   "note": "[I] name; patch seams column n / row n averaged, centre = mean (20261112 0x1808d51c0)"
+  },
+  {
+   "addr": "0x1808d5ae0",
+   "name": "CHammerPolyMesh::AverageVertexSubdivisionDisplacement",
+   "kind": "f",
+   "note": "[I] name; sample 0 world offsets averaged round a vertex, else zeroed (20261112 0x1808d5af0)"
+  },
+  {
+   "addr": "0x1808bbd10",
+   "name": "CHammerPolyMesh::StitchSubdivisionEdgeHalf",
+   "kind": "f",
+   "note": "[I] name; row 0 vs column 0 displaced lines averaged (coarse/fine lerp), one-sided zeroed (20261112 0x1808bbd20)"
+  },
+  {
+   "addr": "0x180cdad40",
+   "name": "CPolygonMeshFaceVertexStore::SetRowSubdivisionLevel",
+   "kind": "f",
+   "note": "[I] name; per subdivision stream a new block (default), resampled from the old (0x1808c92a0 family) (20261112 0x180cdad50)"
+  },
+  {
+   "addr": "0x1808c9a60",
+   "name": "ResampleSubdivisionBlockFloat3",
+   "kind": "f",
+   "note": "[I] name; same: copy, finer: subsample, coarser: bilinear (20261112 0x1808c9a70)"
+  },
+  {
+   "addr": "0x180d04060",
+   "name": "CPolygonMesh::GetSubdivisionGridLine",
+   "kind": "f",
+   "note": "[I] name; side 0 row i / side 1 column i of a corner grid, displacement added (20261112 0x180d04070)"
+  },
+  {
+   "addr": "0x180cfc110",
+   "name": "CPolygonMesh::GetSubdivisionGridLineLength",
+   "kind": "f",
+   "note": "[I] name; polyline length of 0x180d04070 (20261112 0x180cfc120)"
+  },
+  {
+   "addr": "0x180cf8680",
+   "name": "CPolygonMesh::GetCornerSubdivisionGrid",
+   "kind": "f",
+   "note": "[I] name; bilinear grid of the 4 patch corners from 0x180cf9470 (20261112 0x180cf8690)"
+  },
+  {
+   "addr": "0x180d084f0",
+   "name": "CPolygonMesh::SetSubdivisionGridLinePositions",
+   "kind": "f",
+   "note": "[I] name; positions back to displacement through the inverse frame (20261112 0x180d08500)"
+  },
+  {
+   "addr": "0x180bfa9a0",
+   "name": "MatrixInvertTR",
+   "kind": "f",
+   "note": "[I] name; transpose with rows rescaled when an axis length^2 differs from 1 by >= 0.001 (20261112 0x180bfa9b0)"
+  },
+  {
+   "addr": "0x180d02ec0",
+   "name": "CPolygonMesh::NormalizeFaceSubdivisionLevels",
+   "kind": "f",
+   "note": "[I] name; PostLoadFromFile: every face 0x180d08150(face, first corner level) (20261112 0x180d02ed0)"
+  },
+  {
+   "addr": "0x180cf50f0",
+   "name": "CPolygonMesh::BakeSubdivisionForFacesCore",
+   "kind": "f",
+   "note": "[I] name; the bake core (not read in full) (20261112 0x180cf5100)"
+  },
+  {
+   "addr": "0x180d04e80",
+   "name": "CPolygonMesh::FixSubdivisionOnQuad",
+   "kind": "f",
+   "note": "[I] name; quad displacement rebuild after extend/extrude (not ported) (20261112 0x180d04e90)"
+  },
+  {
+   "addr": "0x180ca6400",
+   "name": "CPolygonMeshFaceVertexStore::CopyRow",
+   "kind": "f",
+   "note": "[I] name; streams, level (0x180cdad50) and subdivision blocks (20261112 0x180ca6410)"
   }
  ]
 }

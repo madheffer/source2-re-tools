@@ -380,3 +380,14 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   and drawing (0x18090b150, Snap 0x18090b5f0, 0x18090b430), and CQInputBindManager's capture flag word
   (StartActiveCommand 0x18130d900, per-frame 0x181312e00, end 0x18130d480: bit 2 BlankCursor, bit 4 warp per frame,
   bit 8 restore; flag words 1 / 7 / 11 in the bindings). Ghidra (ReVa :8081) and capstone on hammer.dll 20261112.
+- **Mesh subdivision, sample blocks and topology (2026-12-02).** `docs/re/COLLISION_SUBDIV_UV.md` §2.6 / §2.7: the
+  level bytes and subdivision blocks are face-vertex row data (store polymesh+0xb20; CopyRow 0x180ca6410 copies
+  both, SplitEdge's new corner keeps the head corner's); 0x180cdad50 resamples blocks on a level change
+  (0x1808c92a0 family: copy / subsample / bilinear); 0x180d08150 sets a face's level and, from level 0, writes the
+  bound streams' patch lerp (0x180cf3810 … round trip of Get/SetFaceVertexStreamData); 0x1808c7020 rebuilds a
+  corner's texcoord block by displaced arc length (0x1808c6ae0 patch UVs); the level tools 0x1808e6460 / 0x1808e67f0;
+  the displacement refresh 0x1808d5810 (face seams 0x1808d51c0, vertex average 0x1808d5af0, edge halves
+  0x1808bbd20 + 0x180d08500) run by vf10 0x1808e2c30 on faces flagged & 5 (TransformPositions flags 4); PostLoad
+  0x180d02ed0; the ops that write levels (BevelFaces sides ← cap, BevelEdges strips ← 0, BridgeEdges, DissolveEdge,
+  ExtendEdges' wrapper, the bake core 0x180cf5100). Open: 0x180d04e90, the bake core, the per-op & 5 flag map,
+  the Subdivision Wireframe consumer. Ghidra (ReVa :8081) and capstone on hammer.dll 20261112.

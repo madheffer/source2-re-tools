@@ -216,8 +216,8 @@ in `CollisionModels.tsx`.
 - `features/subdivision/subdivision-parts.ts` + two lines in `viewport/components/MeshNode.tsx`: with
   ToggleMeshSubdivision on, a mesh with data draws its subdivided parts; picking maps triangles back to the
   source faces. Off, or without data: the cage.
-- Unedited maps keep their subdivision bytes (the element is not rewritten). A topology edit rebuilds the
-  mesh element with all levels 0 (subdivision lost); a vertex move keeps it.
+- Unedited maps keep their subdivision bytes (the element is not rewritten). Edits keep the subdivision as Hammer
+  does (§2.6, §2.7); the writer rewrites it when it changed.
 - Tests: `lib/mesh/subdivision.test.ts`, `lib/vmap/mesh-extras.test.ts` (cache_zoo).
 
 ### 2.4 Second pass: paint, tools, topology edits [D unless marked]
@@ -227,9 +227,8 @@ in `CollisionModels.tsx`.
   per corner (`Subdivision.paint`, mesh-extras.ts).
 - `subdividedMesh` carries every per-corner paint stream through the patches: stored samples, else the
   corner values lerped like the positions (0x1813b82f0).
-- `subdivision-parts.ts` colours the surface with `paintColors` of the subdivided mesh. The vmap loader does
-  not read per-corner paint streams at all (paint feature), so loaded meshes still draw without paint until
-  that lands.
+- `subdivision-parts.ts` colours the surface with `paintColors` of the subdivided mesh. The loader reads the
+  face-vertex paint streams (mesh-extras.ts `PAINT_STREAMS`), so loaded subdivided meshes draw their paint.
 
 **Tools.** The handler addresses are from tools/re/out/b_old.json. Each does nothing with no selected
 faces, else makes one undo record:
@@ -241,30 +240,23 @@ faces, else makes one undo record:
 | UpdateSubdivisionUVs | 0x180383560 | Recompute subdivision texture coordinates | 0x180a6ab10 → 0x1809acb70 → 0x1808c7d50: 0x1808c7020 on every corner of the selected faces |
 | BakeSubdivision | 0x180387990 | Bake subdivision | CMapMesh::BakeSubdivisionForFaces 0x1809aa250 → 0x1808bd070, then the new faces are selected (0x180922b70(…, 2, 0)) |
 
-- 0x1808c7020 rebuilds a corner's samples from the texcoord stream (+0x10e0) through 0x180d03d80; it was not
-  read to the end. The port rebuilds texcoords and paint as the patch lerp and displacement as zero [I].
-- Port: `lib/mesh/subdivision-edit.ts`, `features/subdivision/subdivision-commands.ts`.
+- 0x1808c7020 rebuilds a corner's texcoord samples only (displacement and paint are untouched), read to the end
+  in §2.6. The level tools do more (resample, stream round trip, refresh): §2.6.
+- Port: `lib/mesh/subdivision-edit.ts`, `subdivision-level.ts`, `subdivision-samples.ts`, `subdivision-refresh.ts`,
+  `features/subdivision/subdivision-commands.ts`.
 - Bake (`bakeSubdivision`): each patch cell becomes a quad. Vertices are shared on equal positions (4
-  decimals), and UVs, paint and face parameters come from the source face. The library's element order and
-  the 1e-6 weld are not reproduced (cs2-map-compiler `SubdivisionBake.cs` has them).
+  decimals), and UVs, paint and face parameters come from the source face. **Not 1:1 [open]:** Hammer's bake
+  core is 0x180cf5100 (called from BakeSubdivisionForFaces at 0x1808bd127), a CPolygonMesh implementation of
+  its own: it gathers the patch grids (0x180cf1e10 displacement, 0x180cf29b0 face-vertex streams), splits the
+  faces' edges (0x180cb3e10 edge list), adds the grid edges with AddEdgeToFace 0x180c8d5e0 and ends with
+  0x180d08150(face, 0) on every result. resourcecompiler's 1813baa40 (cs2-map-compiler `SubdivisionBake.cs`:
+  recursive quad split, cells cut on the diagonal, 1e-6 merge) is different code, so it is no reference for
+  Hammer's element order or weld; 0x180cf5100 (832 lines) still has to be read.
 - Saving: `lib/vmap/subdivision-writer.ts` writes `subdivisionLevels` per face-vertex row and every
   subdivision stream's blocks. It creates displacement:0 / texcoord:0 and their bindings when missing, and it
   runs only when the mesh's subdivision changed (save.ts), also after a topology rebuild (bake).
 
-**Topology edits [D from MESH.md].** Hammer keeps subdivision through mesh ops: the level is face-vertex
-data (polymesh+0x1b38), interpolated or copied with the corners. Ops reset the corners of the faces they
-make or change (0x180d08140(face, 0), e.g. bevel strips), and CHammerPolyMesh::vf10 refreshes faces flagged
-`& 5` when subdivision is present. The browser's topology ops (extrude, bevel and so on) build new PolyMeshes
-without `subdiv`, so the levels are lost on those ops. Carrying them would mean every op mapping corners.
-Vertex moves keep the data.
-
-**Carrying levels through ops (port).** `lib/mesh/subdivision-carry.ts`: a result face whose vertex loop
-matches a source face (any start, either direction) keeps that face's corner data. Any other face (created
-or reshaped) gets level 0 [I: reshaped faces are reset like created ones]. The browser's ops keep original
-vertex and face indices, so this is the corner mapping. Applied in `extrude-faces.ts`, `extrude-edges.ts`,
-`extend-edges.ts`, `extrude-vertices.ts` and `mesh-flip.ts` (FlipNormals also keeps channel-1 UVs on their
-corners now). Another agent is editing those op files concurrently; the one-line wraps may need re-adding if
-they are rewritten.
+**Topology edits:** §2.7.
 
 ### 2.5 Normals
 
@@ -286,6 +278,158 @@ they are rewritten.
 - the exact library normal walk (above);
 - Hammer's triangle order;
 - displacement under non-uniform node scales.
+
+### 2.6 Sample blocks, level changes and the displacement refresh [D] (build 20261112, read 2026-12-02)
+
+This section uses 20261112 addresses (the Ghidra build). MESH.md's 0x180d08140 / 0x1808d5800 / 0x1808e2c20 are
+the 20261124 addresses of **0x180d08150**, **0x1808d5810** and **CHammerPolyMesh::vf10 0x1808e2c30**; the names
+are in ADDRESSES.md (manual_mesh.json, 20261124 addresses with the 20261112 one in the note).
+
+**Where the data lives.** The level bytes belong to the face-vertex store (`store = polymesh+0xb20`, levels at
+store+0x1018 = polymesh+0x1b38). Each subdivision stream keeps one block pointer per face-vertex row
+(polymesh+0x1d58 for the displacement stream, type 2), sized by the level. So the level and the blocks are row
+data. CopyFaceVertexRow 0x180ca6410 copies the level (through 0x180cdad50) and every block (0x180ca7220 …
+0x180ca6f80). The streams' lerp 0x180ccdcd0 touches neither.
+
+**0x180cdad50(store, row, level)** (level < 6):
+- It counts the subdivided rows (store+0x1008).
+- For every subdivision stream (the store+0xa50 list; types 0–4 = float, float2, float3, float4, int) it makes a
+  new block of the level's size, filled with the stream default (0x1808b77d0 / 0x1808b7c70 / 0x1808b82f0 /
+  0x1808b8d70 / 0x1808b7370).
+- 0x1808c92a0 / 0x1808c95f0 / 0x1808c9a70 / 0x1808ca060 / 0x1808c9000 then fill it from the old block. Same
+  level: copied. Old finer: every (n_old/n_new)-th sample. Old coarser: each old cell lerped bilinearly.
+- Level 0 frees the block.
+
+Port: `resampleBlock`.
+
+**0x180d08150(face, level)**:
+- Per corner it takes the old level (minimum over the face, capped at 5) and calls 0x180cdad50.
+- When the level is > 0 and some corner had 0, 0x1803344d0 lists the face's corners. Every face-vertex stream
+  type then goes through 0x180cf3810 / 0x180cf3ad0 / 0x180cf3d90 / 0x180cf4050 / 0x180cf3550:
+  - GetFaceVertexStreamData (0x180bf2090 …). For a subdivided corner, 0x180bf24f0 with flag 0 returns the patch
+    grid of the corner values from 0x180cf9d70 (the corner, the 0.5 midpoints towards the next and previous
+    corners, the mean of the loop), lerped like the positions.
+  - SetFaceVertexStreamData 0x180cdc1d0 (op scope "SetFaceVertexStreamData") writes that grid into the bound
+    subdivision block (texcoord, paint).
+- Displacement is not a face-vertex stream, so its new blocks are 0.
+
+Port: `setCornerLevels` / `editFaceLevel` (`lib/mesh/subdivision-level.ts`).
+
+**0x1808b6ab0 (ensure)**:
+- It creates the `displacement` (type 2, 3 floats) and `texcoord` (type 1) subdivision streams when they are
+  missing. A new texcoord stream runs 0x1808c7d50 over every face.
+- It adds an extra attribute stream (AddExtraAttributeStream 0x1808b49a0) for each face-vertex stream named
+  VertexPaintTintColor, VertexPaintBlendParams, VertexPaintBlendParams1, PerVertexLighting or
+  VertexPaintDetailWeight.
+
+**0x1808c7020(corner)** is UpdateSubdivisionUVs per corner, and also runs after every level change through
+0x1808c7d50. It needs the texcoord face-vertex stream (+0x10e0) and the texcoord subdivision stream (+0x1b1a,
+type 1). It writes only that stream's block, and only when its sample count matches:
+- 0x180d03d80 → 0x180cf8690 gives the corner's grid (corners and frame from 0x180cf9470, displacement added
+  through 0x180bfcfa0).
+- 0x1808c6ae0 gives the patch texcoords:
+  - uv0 = the corner's texcoord.
+  - uv1 = lerp(uv0, uv(next), A/(A+B)). A = length of the corner's row 0, B = length of the next corner's
+    column 0. 0x180cfc120 is the polyline length of 0x180d04070's line (side 0 = row i, side 1 = column i,
+    displaced).
+  - uv2: likewise, with the corner's column 0 and the previous corner's row 0.
+  - uv3 = the edge-midpoint texcoords (each found like uv1), weighted by 1 / length of that corner's column n
+    (midpoint → centre). A zero length takes that midpoint alone. The loop first walks every corner once; those
+    results are unused.
+- Sample (r, c) = lerp(lerp(uv0, uv2, t), lerp(uv1, uv3, t), s):
+  - s = arc length along row r up to column c, over the row's length;
+  - t = arc length down column c up to row r, over the column's length;
+  - either is 0 when the length is 0.
+
+Port: `cornerUVSamples` (`lib/mesh/subdivision-samples.ts`).
+
+**Level tools.** Increase/Decrease run 0x1808dd260 → **0x1808e6460(face, level)** per face. Set runs
+**0x1808e67f0** per face. Both act only when the face's level differs:
+1. a level > 0 runs 0x1808b6ab0;
+2. 0x180d08150;
+3. 0x1808c7020 on every corner;
+4. 0x1808d5810(faces round the face's vertices (0x1800bf5a0 + 0x180cb8610), 1);
+5. when no subdivision is left (0x180d04a30), the subdivision stores are cleared: 0x1808e3730 on +0xd0 / +0xb20
+   / +0x1fa8 / +0x29f8, the 30 subdivision stream slots at +0x1570 reset, +0x1b18 / +0x1b1a unbound, and the
+   bounds reset.
+
+Port: `setFaceLevels`.
+
+**0x1808d5810(faces, n, withNeighbours)** is the displacement refresh:
+1. Per face, 0x1808d51c0. With a level and blocks on every corner, each corner's column n (r = 0…n−1) is
+   averaged sample by sample with the next corner's row n (c = 0…n−1): the seam from the edge midpoint to the
+   centre. Every corner's centre sample (the last) becomes the mean of the corners' centre samples. These are raw
+   frame offsets: one face, one frame.
+2. With withNeighbours, per vertex of the faces (0x180cbef90), 0x1808d5af0. It walks the half-edges into the
+   vertex (0x1808b19a0) and skips open ones.
+   - If every face has a block, the sample 0 world offsets (frame 0x180ca2020 · d) are averaged and written back
+     as inverse(frame) · mean. 0x180bfa9b0 is that inverse: the transpose, with a row divided by its axis'
+     squared length when that differs from 1 by ≥ 0.001.
+   - Otherwise every corner with a block gets sample 0 zeroed.
+3. Per edge of the faces (0x180cb3e10) with a face on both sides and a displacement stream:
+   - 0x180cc3bb0 gives (h1, h2). 0x1808bbd20(prev(h1), h2) and 0x1808bbd20(prev(h2), h1) each take the first
+     corner's row 0 and the second corner's column 0: the two faces' half-lines from the same vertex to the edge
+     midpoint, as displaced world points (0x180d04070).
+   - Equal counts: the points are averaged one by one.
+   - Unequal counts: the coarser points are averaged with every ratio-th finer point, and the finer points
+     between are lerped between those averages.
+   - A side without a level zeroes the other side's line.
+   - 0x180d08500 writes the points back as inverse(frame) · (p − undisplaced p).
+
+Port: `refreshSubdivision` (`lib/mesh/subdivision-refresh.ts`).
+
+**vf10 0x1808e2c30**:
+- Faces flagged & 0xd get their corner normals (0x1808c8e20).
+- With subdivision, faces flagged & 5 go to 0x1808d5810(faces, n, op+0xc1). CPolygonMeshOperation's ctor
+  0x180c898f0 sets op[0xc1] = 1.
+- Flag 4 comes from TransformPositions (0x1808e9f77 → 0x180ccf9e0(verts, 4): the faces of the vertices) and
+  from the SplitEdge pre-change hook (flags 6).
+
+Port: `refreshAfterMove`. It runs on every gizmo tick of a component move (`features/viewport/gizmo-target.ts`),
+on the mesh as the previous tick left it, so the ticks chain as Hammer's do.
+
+**PostLoadFromFile → 0x180d02ed0**: every face gets 0x180d08150(face, the level of its first half-edge's
+corner). Port: `postLoadMesh` (`lib/vmap/mesh-extras.ts`, called by `readPolygonMesh`).
+
+### 2.7 Topology ops [D]
+
+The explicit level writes are the callers of 0x180d08150:
+- BevelFaces 0x180c9914e: each side face across a cap edge ← the cap's level (0x180d03b60 of the cap). So
+  extruded and bevelled side faces are subdivided like their cap.
+- BevelEdges 0x180d0ed67: the strip faces ← 0 (Phase 4 step 1).
+- BridgeEdges 0x180c9a5f2: the max of the two faces.
+- DissolveEdge 0x180ca9610: the max when both faces are subdivided, else 0.
+- ExtendEdges' wrapper 0x180cacd70: new face ← old face.
+- BakeSubdivisionForFaces' core 0x180cf5100: 0.
+- PostLoadFromFile 0x180d02ed0, and the level tools.
+
+Everything else rides on row copies. A corner copy (0x180ca6410) carries the level and blocks; a fresh row
+(AddEdge 0x180c90c70) has level 0. SplitEdge: AddEdge copies h's row into n0 and t's into n1 (0x180ca6410), then
+0x180ccdcd0 lerps only the streams. So **a split corner keeps the level and blocks of the corner at the head of
+the split half-edge in that face**.
+
+Port: every EditMesh carries the corner record (`Corner.sub`, `lib/mesh/edit-mesh.ts`). `splitEdge` gives the
+new corner the head corner's record, `defaultCorner` has level 0, and `toPolyMesh` writes `subdiv`. Per op:
+- `extrude-faces.ts`: the corner records are copied like the other corner streams, then sides ← cap through
+  `applyFaceLevels`;
+- `extrude-edges.ts` / `bevel-edges.ts`: strip faces ← 0 (`clearFaceLevels`);
+- `extend-edges.ts`: new face ← old face;
+- `dissolve-edges.ts`: max-or-0 (`editFaceLevel`, blocks resampled);
+- `connect-edges.ts`, `extrude-vertices.ts`, clip, quad slice, combine: corner copies only;
+- `mesh-flip.ts`: records stay on their corner, blocks copied untransposed.
+
+`subdivision-carry.ts` (loop matching, "reshaped faces get 0") is gone.
+
+**Still open [open]:**
+- 0x180d04e90(old edge, new face) (ExtendEdges step 4; SetupForExtrude per (side, cap edge)). On a quad whose
+  corner has a level it rebuilds the quad's displacement from the neighbouring faces' boundary lines (0x180ccb3f0,
+  0x180cb5ba0 ×8, 0x180d04280 ×4, then a 0x180cfb9d0 / 0x180bfa9b0 write-back; 816 lines). It has been read only
+  to its structure and is not ported.
+- The vf10 refresh after topology ops: which faces each op flags & 5 is not mapped (TransformPositions' 4 and
+  SplitEdge's 6 are). The port refreshes after component moves only.
+- The Display group's "Subdivision Wireframe" (tool+0x258 & 0x10, beside Show Normals & 4 and Draw Wireframe &
+  1). Its render consumer is not located: only the panel builders 0x18027c2c0 / 0x180283900 / 0x1802b2730 test
+  the bit. The checkbox has no effect in the port.
 
 ## 3. The UV2 channel
 

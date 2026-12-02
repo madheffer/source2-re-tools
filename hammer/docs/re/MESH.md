@@ -668,8 +668,8 @@ Loop until H has no half-edge with a face:
     it exists (the first pair is C[0]→C[last]). The list is reserved at 6n.
 
 **Phase 4 — fix-up.**
-1. Strip faces = 0x180d026b0(strip half-edges). Each gets 0x180d08140(face, 0), which resets
-   the corners' subdivision byte.
+1. Strip faces = 0x180d026b0(strip half-edges). Each gets 0x180d08140(face, 0), which drops the
+   corners' level and blocks (ported: `clearFaceLevels`, COLLISION_SUBDIV_UV.md §2.7).
 2. 0x180d18f30(mesh, Hcopy, normal, maxInset, width) re-places the inset vertices ("Inset
    placement" below). Hcopy is a copy of the full H taken before the walk (Ghidra local_750 ←
    local_910), so it still holds every selected half-edge in input order, not what the walk left.
@@ -1031,7 +1031,8 @@ returned.
 3. The new face copies **materialindex** (+0x2fbc) from the old face. No other face data is
    copied; AddFace had no template.
 4. 0x180d04e90(old edge, new face): returns at once unless the new face's corner subdivision byte
-   is set (it then fixes subdivision data on quads); not ported.
+   is set (it then rebuilds the quad's displacement; COLLISION_SUBDIV_UV.md §2.7, not ported). The new face's
+   level comes from the wrapper (old face's level, ported in extend-edges.ts).
 5. outEdges = newEdges, outFaces = oldEdges.
 
 **SetupForExtrude** (§4.11) passes dist 0 and selects outEdges: **the new outer edges q'–p'**, one
@@ -1319,7 +1320,7 @@ Its only caller is the clipper's mode 2.
   4. If faces remain: 0x1809b5fb0, the cap faces get the material arg
      (AssignMaterialToFaces), and world-align texture init (flags 0xe).
   5. **Back:** the same with the plane negated, `(-n, -d)`.
-- **mode 1**: 0x1802e1350 (not read).
+- **mode 1**: 0x1802e1350, and the rest of the tool (plane, picking, snapping, apply, render): docs/re/CLIPPER.md.
 - **mode 2**: 0x1802e1540 → CutEdgeByPlane on a new mesh.
 
 **ClipFacesByPlane** (op "ClipFacesByPlane"):
@@ -2421,7 +2422,8 @@ preventDefault).
   - **CHammerPolyMesh::vf10** 0x1808e2c20:
     1. faces flagged `& 0xd` get their corner normals recomputed (0x1808c8e10 → 0x1808c8be0 →
        0x180ca27e0);
-    2. with subdivision present (0x180d04a20), faces flagged `& 5` go to 0x1808d5800 and the
+    2. with subdivision present (0x180d04a20), faces flagged `& 5` go to 0x1808d5800 (the displacement
+       refresh, COLLISION_SUBDIV_UV.md §2.6; 20261112 0x1808d5810) and the
        cached bounds are reset;
     3. stream bookkeeping (0x1808eaab0);
     4. the attached listener (+0x3538) gets vf1(op).
