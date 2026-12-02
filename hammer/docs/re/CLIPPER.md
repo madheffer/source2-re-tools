@@ -116,12 +116,22 @@ The tool key HammerEditorSession/ToolClipper (Shift+X) goes through 0x180137fb0 
   - classes 0 and 1: crossings 0x180d70720 (on-plane corners; SplitEdge(v_i, v_j, d_i / (d_i − d_j)) for an edge
     crossing between non-plane corners), keyed along normalize(n × faceNormal), V_qsort ascending (0x180d703b0);
     SplitFace 0x180d6fc30: every neighbouring pair (k, k+1), different vertices, the first face of the work list
-    holding both (0x180cb4b90), split when 0x180cce8d0 allows (0x180c8d5e0); the split face flagged keep, the new
+    holding both (0x180cb4b90), split when 0x180cce8d0 allows (below; 0x180c8d5e0); the split face flagged keep, the new
     face (appended) remove, the new edge a cut edge (flag 1); refused → the existing edge (0x180cb0450), if any, a cut
     edge (flag 0). Faces flagged remove are deleted (0x180cd79c0) when bRemove;
   - else the face is kept.
   - caps: per cut edge, the half-edge without a face starts CreateFaceInEdgeLoop 0x180c8fbf0 (scope
     "CreateFaceInEdgeLoop"); an edge with no open side is skipped.
+- **0x180cce8d0(mesh, face, a, b)** (may the face be split between corners a and b): needs the position stream and
+  a ≠ b. dir = normalize(B − A); the face's corner positions (0x1808c6700 count, 0x180cc3660) and fitted normal
+  (0x180bfb320); the plane S through A with normal normalize(dir × faceNormal); C0 = (dir, dir·A), C1 = (−dir, −dir·B).
+  For each side (previous corner → corner, starting with the last → the first): its crossing with S (|f0 − f1| ≥
+  0.001 and t in [0, 1]), or its start when it lies in S (|f0| < 0.001); a crossing more than 0.01 in front of both
+  C0 and C1 refuses the split. Then the face is triangulated (0x180d1c750 → 0x180d221a0 / 0x180d22840) and the point
+  a third of the way from A to B tested (0x180d23980: the bounds widened by 1% of the largest extent of the first
+  polygon the process ever tested (a function-static), then each triangle by 0x180d22c20 — inside its three edge
+  half-spaces by −1e-7 along the triangle normal, or within 1e-14 squared of an edge (0x180bf6190)); failing that the
+  point two thirds of the way; neither inside → refused. The port tests the polygon itself (the triangles cover it).
 - **CutEdgeByPlane**: per edge, `t = IntersectRayPlane(p0, p1 − p0)`, SplitEdge when 0.001 < t < 0.999 (MESH.md §4.14).
 
 ## 6. Apply and the commands [D]
@@ -170,3 +180,23 @@ wireframe_vertex_color material, bit 2 translucent, 0x10 / 0x20 depth variants):
   facing — fill 0x60808080 mode 0x16, outline 0x80e0e0e0 modes 8 and 7, a tick along normalize(facing × dir) of
   0.1 × half-side in 0x40e0e0e0; then both points as handles (0x181415920, size = handle radius 6, 0xffffff00); then
   the snap helper's drawing (0x18090b430).
+- **Snap helper** (tool+0x98). 0x18090b150(on) sets +0x18 = on and clears +0x1c, +0x30, +0x44 (PreActivate on,
+  Deactivate off). Snap 0x18090b5f0 runs CSnapContext::SnapPoint with R = VertexSnapRadius and R + 28, which writes
+  the result type +0x1c and the candidate type +0x30 / position +0x38; with a candidate, +0x44 = the pixel distance
+  from the view's cursor (view vf 0x50) to it (view vf 0x38). Drawing 0x18090b430, not in pass 4, while +0x18:
+  t = (+0x44 − R) / ((R + 28) − R) clamped; +0x1c > 1 → a ring (0x181415920, size 4.0, shape 2) 0xff28ffff and the big
+  ring's colour 0xff50ff28; +0x30 > 1 → a ring of size R, shape 4, colour (255,40,40) with alpha 255 − 239·t; both in
+  render layer 0xb (0x1812194d0). Called by CBaseToolPlane::vf2 after the `has line` block, so it draws without a
+  line too.
+
+## 8. Mouse capture (CQInputBindManager) [D]
+
+StartActiveCommand 0x18130d900, for a command with flag word bit 1 (cmd+0x28): the first capture saves the cursor
+(GetCursorPos 0x181332d60 → +0x130), sets an override BlankCursor (Qt 10) when bit 2 is set, records bit 2 (+0x140)
+and a mode +0x144 (bit 4 → 1, else bit 8 → 2, else 0), and activates the captured widget's bind targets
+(0x18130c9f0: the hot view). Each frame (0x181312e00) the cursor is read with GetCursorPos, deltas against +0x128;
+mode 1 warps it back to +0x130 (SetCursorPos 0x181332ec0). The last capture's end (0x18130d480) restores the
+override cursor (bit 2), warps the cursor back for mode 2 and deactivates the targets. Flag words in the bindings:
+1 (49 commands, DragClip among them: a plain grab, the cursor visible and absolute), 7 (camera / zoom: hidden and
+warped), 11 (brush radius / rotate: hidden, put back at the end). The port passes the word to `bind.onCapture`;
+only bits 2 / 4 take the pointer lock.

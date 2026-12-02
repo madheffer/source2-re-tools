@@ -368,3 +368,9 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   boxes come only from helpers' vf61 (vtable scan of every C*Helper, slots 0x160 / 0x1e8), the default ±8
   CAlignedBoxHelper from CreateHelpers 0x1808991d0. DECALS.md §3 Browser: Mod2X / Liquid blended in linear space by
   decoding a resolved copy of the destination. Ghidra (ReVa :8081) and pefile/capstone on hammer.dll 20261112.
+- **Clipping Tool, second pass (2026-12-02).** `docs/re/CLIPPER.md`: the split test 0x180cce8d0 in full (side
+  crossings against the plane through the cut, 0.01 from both ends; the 1/3 and 2/3 points against the triangulated
+  face, 0x180d1c750 / 0x180d23980 / 0x180d22c20 with its function-static 1% bounds slack), the snap helper's fields
+  and drawing (0x18090b150, Snap 0x18090b5f0, 0x18090b430), and CQInputBindManager's capture flag word
+  (StartActiveCommand 0x18130d900, per-frame 0x181312e00, end 0x18130d480: bit 2 BlankCursor, bit 4 warp per frame,
+  bit 8 restore; flag words 1 / 7 / 11 in the bindings). Ghidra (ReVa :8081) and capstone on hammer.dll 20261112.
