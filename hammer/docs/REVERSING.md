@@ -257,3 +257,16 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   1e-5 extremes). Checked against Hammer's stored normal:0 on Valve's zoo maps: 7 of 248 391 corners differ on
   train_zoo, 34 of 66 289 on cache_zoo, all stale or zero normals in the file. hammer.dll 20261124 (PE
   disassembly; ReVa was serving the runtime-DLL project).
+- **Instancing 1:1 (2026-12-02).** INSTANCES_OVERLAYS.md §1.1 / §3.1 / §5 / §6: lights, particles and helpers
+  exist once per instance path (CBarnLightHelper::vf2 0x180805960 → vf78 0x1808063d0, CLightSceneObjectContainer
+  FUN_180a344f0 keyed by the path ids, transform = top of the context matrix stack; CParticleHelper slots from
+  0x180861040; only model helpers implement vf62); the path tint 0x1808a4020 (product of instance tintColor
+  +0x564) times CMapMesh::vf195 0x1809a1b70 in mesh render data 0x180901920 / CMapStaticOverlay::vf1; the
+  instance's ToolAttrs (Tint Color, Not a Vis Contributor, CMapInstance::AddToolAttrs 0x18098e970); the path
+  record 0x1808a4610 (p[0] selected path instance with +0x380, p[1] +0x384 = Dota tile sets only, p[2] scope) and
+  the +0x380 writers CObjectSelectionSet vf94 / vf82, so a selected instance's content draws in
+  PrefabSelectionStencil; CreateInstanceFromSelection's origin = the selection set pivot (vf 0x238 +0xc0: placed,
+  else vf47 / vf48 = the first selected object's origin) and the work plane's angles (FUN_180924bb0);
+  CMapPrefab::vf268 0x180990db0 with the entity name fixup (CMapGameDataNode::vf157 0x1808296f0,
+  CMapEntityIONode::ApplyNameFixup 0x180984ea0, param fixup 0x1809a0ca0); New Cordon / Tie to Entity / Import add
+  through 0x1808794d0 with parent 0. Ghidra (ReVa :8081) on hammer.dll 20261112.

@@ -49,6 +49,38 @@ re-projects. Saving: a new CMapInstance is written in the schema's attribute ord
 reference set once every node has its element (`lib/vmap/instance-target.ts`, `save.ts` [shared]).
 Cost on train_zoo (12 486 nodes, 8 instances): ~6.5 ms per document change for index and copies.
 
+### 1.1 Scene objects and helpers per instance path (pass 2026-12-02) [D]
+
+- **Lights.** `CBarnLightHelper::vf2` 0x180805960 calls its vf78 0x1808063d0 with the render context. vf78
+  reads the context's path record (`ctx+0x80`: visible byte +4, the instance id list at +0x10 / vector +0x50),
+  creates the scene light and registers it in a `CLightSceneObjectContainer` keyed by that id list
+  (FUN_180a344f0); its transform (FUN_180806e10, object +0x30) is the top of the context's matrix stack
+  (`ctx+0xcc + (ctx+0xc8 − 1)·0x30`) = path matrix × entity transform. The two other light helper classes
+  (vtables 0x1817598c8 / 0x181759e08, vf78 0x180808c80 / 0x18080b5f0) and CLightHelper (FUN_1807dace0) do the
+  same; lookups go by (helper, path ids) (FUN_180a34730, e.g. 0x180176a00). So **every light inside a target
+  lights once per instance, at the instance**, and not at all in place.
+- **Particles.** CParticleHelper keeps one particle instance per path: FUN_1807f5f80 enumerates the entity's
+  paths with 0x180861040(entity, out, 2), which walks up every target and its referrers (0x58-byte path
+  records).
+- **Helpers.** Helper renders take their stencil flags from the same path record (CIconHelper::vf2
+  0x1807d7c40 → 0x18085f5a0), so icons and helper lines draw once per path. Only the model helpers implement
+  helper vf62 (path renderables: CModelHelper 0x1807e91a0 and 6 others); every other helper's vf62 is the
+  empty 0x180070df0.
+- **Path tint.** FUN_1808a4020 multiplies the `tintColor` (vf195, CMapInstance +0x564) of every instance on
+  the path, per channel `(a·b + 127) / 255`. CMapMeshBase render data per path (0x180901920) and
+  CMapStaticOverlay::vf1 0x1808fcde0 draw with RGB = own tint × path tint and alpha = renderAmt
+  (FUN_1809b3bf0, +0x3bb8). A mesh's own tint is CMapMesh::vf195 0x1809a1b70: its parent's tint when the parent
+  IsA CMapEntity (a brush entity's `rendercolor`), else its `tintColor` (+0x3bb4). Models take no path tint.
+
+**Port**: `features/instances/drawn-nodes.ts` (`drawnNodes` = nodes outside closed targets + copies;
+`copyTransform` = path matrix × source transform, scales kept), used by `map-lights/components/MapLights.tsx`
+(scene lights), and by `Scene.tsx` for MapParticles, EntityHelpers and CollisionModels (copies of shown
+owners). A copy's parent is its parent's copy (ropes / path nodes resolve). `instance-copies.ts` gives mesh
+copies `props.drawTint` and overlay copies their multiplied `overlay.tint`; `MeshNode.tsx` draws with
+`drawTint` or `lib/vmap/entity-color.ts meshTint` (BatchedMesh instance colour in `mesh-batches.ts`, the CS2
+programs' instance tint in `MeshCs2Parts.tsx`). Mesh `tintColor` / `renderAmt` load and save (`load.ts`,
+`save.ts`). Tests: `drawn-nodes.test.ts`, `instance-tint.test.ts`.
+
 ## 2. Opening (activating) and closing an instance
 
 The document's active-instance stack is **doc+0x98** (+0x10 count, +0x18 data): 0x180931a60 = top,
@@ -80,7 +112,9 @@ with 0x180894b60 (visibility/selectable re-evaluation), **EventActiveInstanceCha
   (interface vf1), else the world. Port: `newNodeParentOf()` in the create paths the browser has: New
   Entity (`entities/create-entity.ts`), Paste (`edit/clipboard.ts`), Paste Special
   (`edit/paste-special.ts`), Insert Image Plane (`edit/objects.ts`) [shared, one-line edits]. There is no
-  block / mesh creation tool in the browser yet; cordons stay world children [I].
+  block / mesh creation tool in the browser yet. Also through 0x1808794d0 with parent 0 [D]: New Cordon
+  (CCordonMgr::CreateCordon 0x180a6e0b0), Tie to Entity's new entity (0x180888dbc), Import (ConvertFile
+  0x1815315b9); ported in `cordons/cordon-commands.ts`, `entities/tie-to-entity.ts`, `sessions/import-export.ts`.
 - **Other open referrers of the same target** [D]: 0x18098f980(inst, 1) first runs 0x18098f980(other, 0)
   on every other referrer. In the editor this cannot be reached: only an editable node can be
   activated, i.e. one inside the open instance's target, and an instance of target T inside T is a cycle
@@ -112,6 +146,19 @@ open; mesh → nothing; other nodes → Object Properties) and HammerEditorSessi
 **Port** (`features/instances/instance-index.ts`, `scoped-pick.ts`; `ViewController.tsx` [shared]):
 `editable()`; clicks skip out-of-scope hits and map copies to their instance; Groups-mode climbing
 stops at the scope; box/lasso skip out-of-scope nodes. With no instance in the map nothing changes.
+
+### 3.1 The instance's own properties [D]
+
+CMapInstance::AddToolAttrs 0x18098e970 (after CMapNode::AddBaseToolAttrs): `tintColor` (Color, display
+**"Tint Color"**, no group, sort priority 0; get/set vf195 / vf196, +0x564, set → vf236(1)) and `visexclude`
+(bool, display **"Not a Vis Contributor"**, priority −1, description "If set, the contents of the prefab will
+not be included in visibility calculations."; vf135 IsIncludedInVis = !+0x561). Help ids
+`EmbeddedProperty.CMapInstance.<name>`, context `hammer_embedded_properties`. CMapPrefab inherits both.
+
+**Port**: `features/instances/instance-properties.ts`, `components/InstanceProperties.tsx` (rows after the
+Transform group, undo "Change: Tint Color" / "Change: Not a Vis Contributor", help pane text through
+`INSTANCE_ATTRS`); `load.ts` / `save.ts` keep `tintColor` (white = no prop) and `visexclude`;
+`viewport/view-filter.ts` Vis preview hides an excluded instance and what it draws.
 
 ## 4. Gray out objects outside the instance
 
@@ -155,10 +202,23 @@ that value as above; the ring shader is unchanged (its B/A ring = prefab).
   | 0x1000000000 when node vf116 (IsStaticGeometry)
   ```
   So 0x80000 is "selected, but seen through a reference": a selected node drawn through a path that is
-  not in scope, or a node inside a non-active reference owner (node+0x374 bit 1, set by 0x18086d1a0), or
-  any node of a prefab path (p[0]) / with node+0x385. The writers of the path record ctx+0x80 and of
-  node+0x380 / +0x384 / +0x385 were not traced, so the port keeps: selected CMapPrefab nodes and the copies
-  of their map in the prefab layer, a selected instance's copies in the selection layer [I].
+  not in scope, or a node inside a non-active reference owner (node+0x374 bit 1), or any node of a path
+  through a selected instance (p[0]) / with node+0x385.
+- **The path record** (0x1808a4610(pathObj, node, rec, activePath, …), pass 2026-12-02) [D]: ids at +0x10
+  (0x1808a4290: each path instance's vf 0x890, then the node's nodeID +0x300); `p[2]` = the open instance's
+  path is a prefix of this path; byte 3 = equal paths; byte 4 / 5 / 6 visible (cleared by an instance that is
+  hidden: 0x18098f5c0 = +0x370 && +0x55c, +0x55d, +0x55e); +8 the path tint (§1.1); +0xc the outermost group
+  colour; then per path instance: **p[0] = it is selected (+0x1f0) with +0x380 bit 0**, **p[1] = its +0x384**.
+- **+0x380** is set by CObjectSelectionSet::vf94 0x180936db0 (selection changed: removed → 0, added → set
+  +0xcc) and vf82 0x1809381a0 (sets +0xcc and re-applies it), which object tools call with 1 on activate and
+  0 on deactivate (e.g. 0x1800cd4f0, 0x1803a9892): "drawn as selected by the active tool". **+0x384** is
+  written only by Dota's tileinstanceset.cpp (0x180947f60) and **+0x385** by CToolPhysics (0x18035e5b0 / vf44);
+  neither exists in CS2's browser editor. **node+0x374 bit 1** (0x18086d1a0): some ancestor's reference owner
+  (vf230) is not active and contains the node, i.e. content of a closed instance / prefab, which the browser
+  only has as copies.
+- So: a selected instance or prefab node itself → SelectionStencil; **everything drawn through it →
+  PrefabSelectionStencil**. Port: `overlay-layers.ts` (the earlier [I] "copies in the selection layer" was
+  wrong and is fixed).
 - **Highlight**: mechanism only, no producers in the browser. Object-mode hover (CToolSelection::vf44
   0x1803a0270) calls node vf154 (0x4d0) / vf155 (0x4d8), which only CMapDeformerLattice / CMapSmartProp /
   CMapLatticeControlPointLocator implement. The token 0x1d001cd8 is the render-layer id that
@@ -182,8 +242,12 @@ TogglePrefabVisibility 0x180142cf0, ImportPrefab 0x180141ff0.
 - Create [D]: messages "No objects are selected." / "The selection mode must be groups, objects, or
   meshes in order to create an instance" / "Cannot create an instance which only contains another single
   instance"; undo "Create instance from %d objects"; transform: one object → its origin and angles,
-  several → the selection bounds' centre and the caller's angles (session: doc+0xda8, not traced; [I]
-  zero); a CMapGroup in the world (the open prefab's world when one is open), a CMapInstance with the same
+  several → the selection set's pivot (FUN_18089fc40 → set vf 0x238 = +0xc0: the placed pivot, else what
+  FUN_1801e06e0 re-derives on a selection change when +0x78 is set (document sets): vf47 0x1809353d0 = one
+  non-group object's origin, else vf48 0x1809350e0(set, 0) = **the first selected object's origin**, never a
+  bounds centre) and the work plane's angles (FUN_180924bb0 = MatrixAngles(workPlane +0x24);
+  CreateInstanceFromSelection 0x180143e20 passes the session's work plane doc+0xda8); no parking of the
+  target; a CMapGroup in the world (the open prefab's world when one is open), a CMapInstance with the same
   transform targeting it added with parent 0 (the open instance's target); the selection moved into the
   group (vf57); the instance selected.
 - Bake [D]: undo "Bake Instances", selection cleared; per selected instance 0x18087a230: hidden (+0x370
@@ -198,8 +262,18 @@ TogglePrefabVisibility 0x180142cf0, ImportPrefab 0x180141ff0.
   those objects is deleted** (0x180880d70 → 0x18088efb0(doc, node, 3)); the instance and its clones are
   selected. One undo group (the create's).
 - Collapse prefabs [D]: undo "Collapse Selected Prefabs" (0x18087b070 over the selected prefabs) / "Collapse
-  All Prefabs" (0x18087aa30 over every prefab); each goes through 0x18087a230 like a bake. [I] CMapPrefab's
-  own vf268 (and its entity-name fixup with targetName / fixupEntityNames) was not read; names are kept.
+  All Prefabs" (0x18087aa30 over every prefab); each goes through 0x18087a230 → **CMapPrefab::vf268
+  0x180990db0**: a CMapGroup at the prefab's origin / angles in its parent (its runtime source id +0x35c from
+  the prefab, deformationMode 0); the entity name fixup (prefix: targetName; with fixupEntityNames
+  "<targetName>_" when useTargetNameAsPrefix and a name, else "<targetName><nodeID>_" — the last entry of the
+  id path +0x310, 0x180865760); FUN_18092e520 applies it to the prefab map's world with the world's names:
+  CMapGameDataNode::vf157 0x1808296f0 (`_entname_fixup_prefix` for entity_name_fixup_persist classes; keys of
+  GDIV 1/2/0x11/0x17 = target_destination, target_name_or_class, filterclass, pointentityclass; nested KV3
+  strings) and CMapEntityIONode::ApplyNameFixup 0x180984ea0 (targetname, connection targets unless
+  fromGlobalRelay, params naming a listed entity — which resets paramMap — and paramMap `value` strings);
+  "fixupable" = not empty, not `! * ? @`, not an FGD class name; format "%s%s". Port:
+  `prefab-name-fixup.ts` (+ test); the browser keeps no typed KV3 entity keys, so nested KV3 keys have nothing
+  to fix.
 
 **Port**: `features/instances/instance-build.ts` (pure, tested): create, replace, bake, collapse, with
 the messages and undo texts; registered in `instance-commands.ts`. Collapse uses the loaded prefab map
@@ -273,17 +347,13 @@ the messages and undo texts; registered in `instance-commands.ts`. Collapse uses
 
 ## 8. Not ported / open
 
-- Prefab editing: nested prefabs inside an open prefab are untested; session switching while a prefab is open
-  keeps the open state per session key, but parked documents are not re-checked. The version-control checks
-  of 0x180138c40 are not modelled.
-- Mesh copies without stored UVs built before /matinfo answers keep world-aligned UVs until the next
-  document change.
-- The writers of the path record ctx+0x80 and node+0x380/+0x384/+0x385 (§5), the caller passing the
-  highlight flag in toolscenenodes, 0x18086d1a0 bit 2's reader, CMapPrefab vf268's name fixup.
-- Entity helper boxes: the batched box's pick mesh carries the stencil flag
-  (`viewport/components/NodeObject.tsx` [shared]), so boxes are outlined and tinted when selected, stay
-  out of the gray-out inside the open instance, and are outlined as a selected instance's copies.
-- Not checked visually (no dev server on :5179 for the headless Edge script during these passes).
+- Version control (Perforce) checks of 0x180138c40 and AddPrefabsToVersionControl / CheckoutPrefabs: the
+  browser has no version control; the commands say so.
+- Highlight stencil producers (CToolSelection hover → node vf154 / vf155) belong to deformer lattices and
+  smart props, which the browser does not model; not an instance feature.
+- Checked visually 2026-12-02 in headless Edge (dev server with thumbsrv): three light_omni2 → Replace Objects
+  With Instances → three lit pools at the instances; opening one instance and changing the shared light's
+  colour temperature re-coloured all three; a red Tint Color on a mesh instance tints its copy.
 
 ## 9. Performance
 
