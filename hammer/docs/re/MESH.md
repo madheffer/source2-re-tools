@@ -2074,6 +2074,15 @@ them), not cases where the rule is wrong.
 
 Port: `lib/mesh/edge-smoothing.ts`, `lib/mesh/corner-normals.ts`, `lib/vmap/edge-flags.ts` (read / write),
 `features/mesh/edge-normals.ts`. The views light with these normals and the writer stores them.
+- PolyMesh keeps the flags as `edgeFlags`, nonzero values keyed by the sorted vertex pair, and the whole flag
+  value is kept so other bits round-trip. A save rewrites flags and normal:0 when the flags or the
+  positions changed.
+- In edge mode H runs this command, ahead of HammerEditorSession/QuickHideSelection. Checked in the app,
+  and by the test `features/mesh/edge-normals.test.ts`.
+- Open [port]: topology ops built on EditMesh (extrude, bevel and others) drop `edgeFlags`, where Hammer
+  copies an edge's attributes onto its splits (§4.17). The subdivided-surface normals
+  (`lib/mesh/subdivision-normals.ts`) do not read the flags yet. Normals use display space, so they differ
+  from Hammer's mesh-local ones only on non-uniformly scaled meshes [I].
 
 ## 5. Primitive creation (block tool) [D]
 
