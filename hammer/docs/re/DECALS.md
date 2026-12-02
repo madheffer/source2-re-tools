@@ -69,7 +69,14 @@ The engine draws the decal box; the pixel program reads the scene depth under th
   engine would rebuild from depth, so the program's depth reads take that surface's depth plane
   (`sceneDepth: 'surface'`: `cs2SurfaceDepth(pixel) = z + Δx·dz/dx + Δy·dz/dy`) and every per-pixel test above stays
   the program's. Draw state: no depth write, LessEqual with polygon offset toward the camera, the blend above
-  (decal-material.ts); Mod2X and Liquid scale the display-encoded colour by `factor^(1/2.2)` [I]. PerView 0x138/0x13c
+  (decal-material.ts). Mod2X and Liquid are blended **in linear space**, as the engine does in its HDR target
+  before the tonemap: before each such decal draws, the (multisampled) canvas is resolved into a single-sample
+  RGBA8 target (`blitFramebuffer`, decal-destination.ts; WebGL2 has no framebuffer fetch); the decal's program
+  reads its pixel, decodes it with the inverse of the view's own encode (unlit: exact sRGB decode; CsgoForward:
+  sRGB decode, / k8, the tonemap curve solved as a quadratic, / scalar*k0*2.8), multiplies by `2*src` (Mod2X) or
+  source 1 (Liquid), encodes again and writes with blending off, keeping the destination alpha. Checked in
+  headless Edge against the linear reference: exact to the byte in both encodes. Limits [I]: the destination is the
+  8-bit display colour, and a pixel the tonemap clipped at its white point decodes to the white point. PerView 0x138/0x13c
   are filled `2, −1` (three's z) and 0x150 `1 / viewport` [I from use]; Csgo 0x248 = 1 [D].
 - Drawn wherever the engine's `renderdecals` is on, through the view's programs (§5); the box: DecalBox.tsx; the
   wireframe overlay's decal layer: DecalWireframes.tsx.
@@ -89,7 +96,8 @@ The engine draws the decal box; the pixel program reads the scene depth under th
   (factory defaults 0x1808fbc30: projectionFar **128**, mode 0, backFacingAngle 90) gets one quad
   (0x180902140, "CreateFaceLocalFromPoints") at `(∓w/2, ∓h/2, 16)` local, texcoords (0,1)(1,1)(1,0)(0,0), w × h the
   material's world mapping size; undo "Drag and Drop Object" (0x18017faa0).
-- Browser: overlay-drop.ts / overlay-drop-view.ts; the model / particle / smart prop drops are not ported yet [O].
+- Browser: overlay-drop.ts (the overlay node); the drag itself is features/asset-drop (§6). overlay-drop-view.ts
+  (the earlier create-on-drop) is no longer used.
 
 ## 5. Which views draw decals, Fullbright, the wireframe overlay [D]
 
@@ -122,3 +130,56 @@ hammer.dll 20261112 (Ghidra): CMapView::SetupRenderLayers (20261124 0x180173d60)
   viewport's bind chain [I: after the camera]); DecalWireframes.tsx + decal-wire.ts draw the decal layer (instanced,
   barycentric edges ≈ the rasterizer's one-pixel lines [I]). Not ported [O]: the overlay's Opaque / Translucent /
   Reflective layers; the wireframe program's stencil test (ref 1, NotEqual).
+
+## 6. Dragging assets onto a map view: models, particles, smart props, overlays [D]
+
+hammer.dll 20261112 read in Ghidra; addresses 20261124 (names in `tools/re/names/manual_asset_drop.json`).
+
+- **Events.** CQMapView vf34..vf37 (dragEnter 0x18022ac90, dragMove 0x18022ae50, dragLeave 0x18022b090, drop
+  0x18022b120) hand the cursor (x device ratio) to the session's CMapViewDropTarget (+0x17b8). No view-type test.
+- **DragEnter 0x18017f770.** Undo history suspended (+0x8c = 1); selection mode saved (+0x160) and, for modes < 3,
+  the selection (+0xf0); CreateDragObjects 0x180180170; on success BeginDropDrag 0x1801793f0.
+- **CreateDragObjects 0x180180170.** A vmat goes to CreateStaticOverlayFromMaterial (§4; the overlay is put in the
+  created list +0xb8 and dragged like the rest). Otherwise one point for all dropped assets: the view's HitTestFirst
+  (flags 1), no hit: DropPointOnWorkPlane 0x1801817b0; snapped to the grid in the work plane (CSnapContext). Per asset:
+  - **vmdl**: CreateEntity 0x18089a910: origin, angles = DropAnglesFromNormal 0x1809392a0(n, wpX, wpNormal),
+    SetClassname(class), key `model`. Class = Model_GetDefaultEntityClass 0x1814aafc0 (`model_primary_associated_entity`,
+    else 0x1814ab040: a `model_key` reference named `prop_data` and an `anim` subasset give prop_ragdoll /
+    prop_physics / prop_dynamic / prop_static), replaced by `prop_static` when **ForceStaticPropsForModelDrags**
+    (settings +0x2c, 0x180847890, default off) is on.
+  - **vpcf** (resource loaded): CreateEntity: `effect_name` first, origin, SetClassname("info_particle_system"); no
+    angles.
+  - **vsmart**: CMapSmartProp (0x1809d3120 / 0x18099cf70), into the world, origin + angles (0x180a1f9d0, the same
+    angles), SetSmartPropFilename 0x1809d6490.
+  - each joins the world where new nodes go (0x1808794d0) and the created list.
+- **DropAnglesFromNormal 0x1809392a0.** Z = n; v = -(work plane X) (+0xdb4), or the work plane normal (+0xe4c) when
+  |dot(n, v)| > 0.99; Y = normalize(n x v); X = normalize(Y x n); MatrixAngles. A floor drop with the default work
+  plane faces yaw 180.
+- **BeginDropDrag 0x1801793f0.** Manipulation-mode slot cleared (CmdCb6 0x1801382a0 with 0), selection mode Objects
+  (0x180138f70 with 1), the object tool in Translate (SetActiveTool(g_SelectionModeToToolId[mode], 1)), the list
+  selected (0x180890cc0), the gizmo's translate flag +0x27a cleared (0x1806b7060), tool +0x3b5 = 1, then the
+  gizmo's external drag begins at the cursor (CGizmo vf19, CBaseGizmoHelper vf12 0x1806b74b0, vf43 0x1806beeb0:
+  the centre handle; in 3D its plane is the gizmo frame's Z, the work plane normal, through the pivot).
+- **DragMove.** With objects: gizmo vf20, vf13 0x1806b75c0, CTranslateGizmoHelper vf44 0x1806bf3d0, **vf52
+  0x1806bf6b0**: with snapping, a vertex the snapper finds (vf 0x20, 0x1800cfcb0, returning > 1) is the position;
+  otherwise the view HitTest under the cursor with flags **0x8888** (0x8 tool test off, 0x80 all nodes, 0x800 drop
+  hits whose IHitTestable vf3 0x1808553f0 is true = **selected nodes**, i.e. the dragged ones; 0x8000 tool vf 0x58)
+  gives the position in a perspective view, snapped through the snapper's vf 0x28 (0x1800cfaf0) in the hit plane;
+  without a hit (or in a 2D view) the cursor's point on the drag plane (through the gizmo's current origin [I]),
+  snapped in that plane. Without objects: the material preview 0x180180b60(mode 0) [O: not ported]. Alt held sets
+  tool +0x3b8 [O: its reader not traced].
+- **SnapPointInPlane 0x1808afd20** (via 0x1800cfaf0: the plane distance rounded to 0.01; grid flag = snap flags & 2):
+  grid off: the point projected onto the plane. Grid on: in work plane space, the 12 grid lines of the grid cell
+  around the point (through the cell's floor / ceil coordinates, each running 1 unit past the cell), cut with the
+  plane (|f0 - f1| < 0.001: parallel, its start counts only when on the plane; else t in [0, 1]); the nearest cut
+  wins, else the point itself. On a floor this is the nearest grid corner.
+- **DragLeave 0x18017fd30.** Drag ended, created nodes deleted (0x18088efb0), selection mode restored, for modes <= 2
+  the selection restored, undo resumes.
+- **Drop 0x18017faa0.** Gizmo vf21 / vf14 ends the drag; the flag +0x27a back from g_HammerSettings +0x260; the
+  material drop 0x180180b60(mode 1) (a vmat only: refuses decal / overlay materials); with objects one undo record
+  **"Drag and Drop Object"** (UndoRecordStateWithDesc) and the list stays selected (0x18086e390).
+- Browser: `web/src/features/asset-drop/` (drop-session.ts lifecycle, drop-place.ts angles / snap / vf52,
+  drop-nodes.ts the nodes, drop-snap.ts vertex snapping, drop-view.ts the view events); the dragged path is kept by
+  `features/assets/drag-asset.ts` (HTML drag data is hidden until the drop); the trace's skip set is
+  `ViewCtl.trace(x, y, skip)`. [I] the `anim` subasset test uses the index's `model_has_embedded_animation`; the
+  CMapSmartProp element is written with only its base attributes, smartPropFilename and the transform.

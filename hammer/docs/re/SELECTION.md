@@ -1170,6 +1170,33 @@ the zoos) only have object sets. The current build writes no `setType`.
 [I] in the port: a set of another type than the selection's ignores an add (also when merging); the drop marker
 is the browser's; set-hidden objects drop out of picking, snapping and select-all as quick-hidden ones do.
 
+### 8.6 The selection's bounds (status bar ' %dw %dl %dh @(...)') [D] (build 20261112, addresses 20261124)
+
+- CQHammerStatusBar 0x1801f4f30: the active selection set's vf 0x158; when the box is valid, size =
+  (int)(|max - min| + 0.5) per axis and centre %.0f. CObjectSelectionSet vf 0x158 = 0x1800ccbb0, the cached world
+  box +0x60, refreshed by vf44 / vf93 0x1809338a0: per selected node the bounds update 0x18085eb10, then the union
+  of each node's **+0x134** (0x180865680).
+- **Node bounds 0x18085eb10**: +0x11c/+0x134/+0x14c/+0x164 cleared; vf188 (local; meshes their vertices), vf189;
+  each visible child that is no instance target adds +0x11c, and +0x134 when its vf 0x2e0 is true; each helper
+  (entity +0x180 / +0x188) gets vf61(+0x11c culling, +0x134 selection, +0x14c local, +0x164); an empty +0x134 becomes
+  the origin point (0x18086d9f0). CMapEntity's vf188 / vf189 are `ret` (vtable 0x18175bd00), so an entity's box is
+  its helpers'.
+- **Helpers** (CMapEntity::CreateHelpers 0x1808991d0): an explicit FGD `size(...)` first adds a CAlignedBoxHelper
+  of that box (0x180899130); `required_parent_class` adds an error_indicator; in editor mode 3, when no helper's
+  vf 0x160 is true and vf 0x888 [I: point entity], the default +-8 CAlignedBoxHelper (0x1807d1a00).
+- **vf61 by class** (every C*Helper vtable scanned, slots 0x160 / 0x1e8): writers of +0x134 are the model family
+  0x1807ef900 (origin + its world box +0xd8 unless `nobounds`), CBaseOrthoVolumeHelper 0x180b681f0 (overlay,
+  lodhint: vf70 through the entity transform, zero-thick axes +-0.5), CIconHelper / CErrorIndicatorHelper 0x1807d84e0
+  (the origin point), CAlignedBoxHelper 0x1807d23d0 (origin + mins..maxs), and the rarely used orientedwidthheight,
+  sweptplayerhull, proxy selection, tile shape [O]. Spheres, lights (a +-4096 culling box only), capsules, lines,
+  axes ... write only +0x11c or nothing. vf 0x160 is false for CEditBoxHelper (box_*), spheres, capsules, light cones,
+  lines, axes, points, text, frustums, cubemaps, doors, water, external maps, bake / tonemap / fog-controller
+  helpers and a few more; true for the rest (models, icons, overlays, lights, particles ...).
+- So an iconsprite entity shows `0w 0l 0h`, an entity without helpers 16x16x16, a model its posed box, env_decal
+  its decal box.
+- Port: `web/src/features/helpers/helper-bounds.ts`, `selection-bounds.ts`, `hooks/use-selection-bounds.ts`;
+  StatusBar.tsx. [O] other node classes keep their own box (their vf188 not ported); CLODHintHelper's vf70.
+
 ## 9. Not settled
 
 1. **Command order on LMouse release.** For a box to apply, BoxSelect's end (or MoveSelected's)

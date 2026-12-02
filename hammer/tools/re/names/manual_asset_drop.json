@@ -1,0 +1,226 @@
+{
+ "functions": [
+  {
+   "addr": "0x1800ccbb0",
+   "name": "CObjectSelectionSet::GetBounds",
+   "kind": "f",
+   "note": "vf 0x158 (slot 43 of 0x181777258): returns this+0x60, the cached world box the status bar and the gizmo read (docs/re/SELECTION.md 8.4)"
+  },
+  {
+   "addr": "0x1809338a0",
+   "name": "CObjectSelectionSet::ComputeBounds",
+   "kind": "f",
+   "note": "vf93 (0x2e8): clear box; per selected node bounds update (0x18085eb10, recursive) then union of node +0x134 (0x180865680)"
+  },
+  {
+   "addr": "0x18085eb10",
+   "name": "CMapNode::UpdateBounds",
+   "kind": "f",
+   "note": "clears +0x11c/+0x134/+0x14c/+0x164; vf188, vf189; children (+0x370 visible, no instance target) union +0x11c, +0x134 when child vf 0x2e0; each helper (+0x180/+0x188) vf61(+0x11c,+0x134,+0x14c,+0x164); empty +0x134 -> origin point (0x18086d9f0)"
+  },
+  {
+   "addr": "0x180865680",
+   "name": "CMapNode::GetSelectionBounds",
+   "kind": "f",
+   "note": "copies +0x134 (min) / +0x140 (max)"
+  },
+  {
+   "addr": "0x18086d9f0",
+   "name": "AABB_AddPoint",
+   "kind": "f",
+   "note": "grow the box by a point (finite coordinates only)"
+  },
+  {
+   "addr": "0x1808991d0",
+   "name": "CMapEntity::CreateHelpers",
+   "kind": "f",
+   "note": "FGD helpers via HelperRegistry_Create (mode +0xd0); explicit size -> CAlignedBoxHelper first (0x180899130); required_parent_class -> error_indicator; mode 3, no helper with vf 0x160 true and vf 0x888 -> default +-8 CAlignedBoxHelper; vf 0x7d8 adds them"
+  },
+  {
+   "addr": "0x180899130",
+   "name": "CMapEntity::AddClassSizeBox",
+   "kind": "f",
+   "note": "CAlignedBoxHelper of the class size (class +0x11 set) else +-8"
+  },
+  {
+   "addr": "0x1807d1a00",
+   "name": "CAlignedBoxHelper_Create",
+   "kind": "f",
+   "note": "new CAlignedBoxHelper(mins, maxs), mode +0xfc = 2, flags +0xa0/+0xa1 = 0"
+  },
+  {
+   "addr": "0x1807d23d0",
+   "name": "CAlignedBoxHelper::vf61",
+   "kind": "f",
+   "note": "origin + mins..maxs into +0x11c, +0x14c, and (when +0xa0 == 0) +0x164, +0x134"
+  },
+  {
+   "addr": "0x1807d1dc0",
+   "name": "CAlignedBoxHelper::vf44",
+   "kind": "f",
+   "note": "vf 0x160: +0xa0 == 0 (suppresses the default entity box)"
+  },
+  {
+   "addr": "0x180b681f0",
+   "name": "CBaseOrthoVolumeHelper::vf61",
+   "kind": "f",
+   "note": "world box of vf70 through the entity transform (0x180b67720), zero-thick axes +-0.5, into +0x11c, +0x134, +0x164; vf 0x230 box into +0x14c (COverlayHelper, CLODHintHelper)"
+  },
+  {
+   "addr": "0x180b67720",
+   "name": "CBaseOrthoVolumeHelper::WorldBounds",
+   "kind": "f",
+   "note": "entity GetLocalTransform (vf 0xa0) applied to vf70's corners, re-boxed"
+  },
+  {
+   "addr": "0x1807d84e0",
+   "name": "CIconHelper::vf61",
+   "kind": "f",
+   "note": "the origin copy (+0xa8) as a point into +0x11c, +0x134, +0x164 (also CErrorIndicatorHelper)"
+  },
+  {
+   "addr": "0x1809392a0",
+   "name": "DropAnglesFromNormal",
+   "kind": "f",
+   "note": "Z = n; Y = normalize(n x -wpX) (wp normal when |dot| > 0.99); X = normalize(Y x n); MatrixAngles (0x180bfa710)"
+  },
+  {
+   "addr": "0x1814aafc0",
+   "name": "Model_GetDefaultEntityClass",
+   "kind": "f",
+   "note": "asset key model_primary_associated_entity, else 0x1814ab040"
+  },
+  {
+   "addr": "0x1814ab040",
+   "name": "Model_GuessEntityClass",
+   "kind": "f",
+   "note": "model_key ref 'prop_data' and an 'anim' subasset: ragdoll / physics / dynamic / static"
+  },
+  {
+   "addr": "0x180847890",
+   "name": "CHammerSettings::GetForceStaticPropsForModelDrags",
+   "kind": "f",
+   "note": "+0x2c, ForceStaticPropsForModelDrags (default off)"
+  },
+  {
+   "addr": "0x18017f770",
+   "name": "CMapViewDropTarget::DragEnter",
+   "kind": "f",
+   "note": "undo +0x8c = 1; save selection mode (+0x160) / selection (+0xf0); CreateDragObjects; FUN_1801793f0 starts the drag; failure deletes +0xa0 list"
+  },
+  {
+   "addr": "0x18017fd30",
+   "name": "CMapViewDropTarget::DragLeave",
+   "kind": "f",
+   "note": "end drag (0x1801796f0), delete created nodes (+0xb8), restore selection mode and (mode <= 2) selection, undo resumes"
+  },
+  {
+   "addr": "0x1801793f0",
+   "name": "CMapView::BeginDropDrag",
+   "kind": "f",
+   "note": "clear manip prev (0x1801382a0, 0), selection mode Objects (0x180138f70, 1), object tool Translate, select list, gizmo flag 0 (0x1806b7060), tool +0x3b5 = 1, gizmo vf19(view, pos) begin centre drag"
+  },
+  {
+   "addr": "0x1806b7060",
+   "name": "CGizmo::SetTranslateFlag27a",
+   "kind": "f",
+   "note": "writes the translate helpers' +0x27a (gizmo +0x2da, +0x55a); drop restores it from g_HammerSettings +0x260"
+  },
+  {
+   "addr": "0x1806b74b0",
+   "name": "CBaseGizmoHelper::BeginExternalDrag",
+   "kind": "f",
+   "note": "vf12: handle +0x1f4 = gizmo vf 0xe8 if none; vf43 begin; vf49"
+  },
+  {
+   "addr": "0x1806b75c0",
+   "name": "CBaseGizmoHelper::ExternalDragMove",
+   "kind": "f",
+   "note": "vf13: vf44 update, vf50"
+  },
+  {
+   "addr": "0x1806b7540",
+   "name": "CBaseGizmoHelper::EndExternalDrag",
+   "kind": "f",
+   "note": "vf14: vf45, vf51(0), listener vf6"
+  },
+  {
+   "addr": "0x1806bf3d0",
+   "name": "CTranslateGizmoHelper::vf44",
+   "kind": "f",
+   "note": "drag tick: centre handle (+0x1f4 == 0) -> vf52, else vf53"
+  },
+  {
+   "addr": "0x1806beeb0",
+   "name": "CTranslateGizmoHelper::vf43",
+   "kind": "f",
+   "note": "drag begin: centre handle in 3D: plane = frame Z through the pivot, grab point, trace 0x8888 hit normal (+0x104)"
+  },
+  {
+   "addr": "0x1806bf6b0",
+   "name": "CTranslateGizmoHelper::vf52",
+   "kind": "f",
+   "note": "centre-handle surface drag: snapping: vertex (snapper vf 0x20 > 1) wins; trace (flags 0x8888) hit -> snapped in the hit plane (snapper vf 0x28); else drag plane point snapped in plane"
+  },
+  {
+   "addr": "0x1808afd20",
+   "name": "CSnapContext::SnapPointInPlane",
+   "kind": "f",
+   "note": "grid off: project onto plane; on: 12 grid lines of the cell (work plane space, +-1 past) cut with the plane, nearest cut wins"
+  },
+  {
+   "addr": "0x1800cfaf0",
+   "name": "CGizmoBasedTool::SnapPointInPlane",
+   "kind": "f",
+   "note": "snap-provider slot 5: CToolSnapHelper::Snap type 2 (vertex), else 0x1808afd20 with the plane distance rounded to 0.01, grid flag = snap flags & 2"
+  },
+  {
+   "addr": "0x1800cfcb0",
+   "name": "CGizmoBasedTool::SnapPoint",
+   "kind": "f",
+   "note": "snap-provider slot 4: CToolSnapHelper::Snap type 1"
+  },
+  {
+   "addr": "0x1808553f0",
+   "name": "CMapNode_HitTestable_IsSelected",
+   "kind": "f",
+   "note": "IHitTestable vf3: node +0x1f0 != 0; HitTest flag 0x800 drops such hits"
+  },
+  {
+   "addr": "0x18022ac90",
+   "name": "CQMapView::dragEnterEvent",
+   "kind": "f",
+   "note": "vf34 -> CMapViewDropTarget::DragEnter"
+  },
+  {
+   "addr": "0x18022ae50",
+   "name": "CQMapView::dragMoveEvent",
+   "kind": "f",
+   "note": "vf35: with objects the tool gizmo vf20(view, pos), Alt -> tool +0x3b8; else material preview 0x180180b60(0)"
+  },
+  {
+   "addr": "0x18022b090",
+   "name": "CQMapView::dragLeaveEvent",
+   "kind": "f",
+   "note": "vf36 -> 0x18017fd30"
+  },
+  {
+   "addr": "0x18022b120",
+   "name": "CQMapView::dropEvent",
+   "kind": "f",
+   "note": "vf37 -> 0x18017faa0 (drop: gizmo vf21, material drop 0x180180b60(1), undo 'Drag and Drop Object', select list)"
+  },
+  {
+   "addr": "0x1809d3120",
+   "name": "CMapSmartProp_GetFactory",
+   "kind": "f",
+   "note": "node factory for CMapSmartProp (with 0x18099cf70, mapnodefactory.h)"
+  },
+  {
+   "addr": "0x180a1f9d0",
+   "name": "CMapTransform_SetOriginAngles",
+   "kind": "f",
+   "note": "-> 0x180a21280"
+  }
+ ]
+}

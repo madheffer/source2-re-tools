@@ -357,3 +357,14 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   constraint, else 0x1808afd30's 12 grid lines), SplitByPlane 0x1809b9e60 with the per-face clipper and caps, the
   three apply paths, and the render (mode table 0x181a3e230, colours, line widths 3 / 2, handles). Ghidra (ReVa
   :8081) and capstone on hammer.dll 20261112.
+- **Asset drag onto a view, selection bounds, decal blends (2026-12-02).** `docs/re/DECALS.md` §6, names in
+  `tools/re/names/manual_asset_drop.json`: CQMapView vf34..vf37 into CMapViewDropTarget (DragEnter 0x18017f770,
+  CreateDragObjects 0x180180170, BeginDropDrag 0x1801793f0, DragLeave 0x18017fd30, Drop 0x18017faa0 "Drag and Drop
+  Object"); vmdl class (model_primary_associated_entity, else prop_data / anim → ragdoll / physics / dynamic /
+  static; ForceStaticPropsForModelDrags), vpcf → info_particle_system, vsmart → CMapSmartProp; the drop angles
+  0x1809392a0; the gizmo's external drag and CTranslateGizmoHelper vf52 (vertex, trace with HitTest 0x8888 dropping
+  selected nodes, snap in the hit plane 0x1808afd20's 12 grid lines). `docs/re/SELECTION.md` §8.6: the status bar's
+  bounds are CObjectSelectionSet +0x60 = the union of node +0x134 from CMapNode's bounds update 0x18085eb10; entity
+  boxes come only from helpers' vf61 (vtable scan of every C*Helper, slots 0x160 / 0x1e8), the default ±8
+  CAlignedBoxHelper from CreateHelpers 0x1808991d0. DECALS.md §3 Browser: Mod2X / Liquid blended in linear space by
+  decoding a resolved copy of the destination. Ghidra (ReVa :8081) and pefile/capstone on hammer.dll 20261112.
