@@ -245,6 +245,11 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   and the two quick-hide bridges: SelectionSetFromQuickHide (Shift+R, 0x18088e180, "Quick Hidden %s" sets) and
   HideUnselected (Ctrl+Shift+R, 0x18013ec10: invert, new set, invert back, hide). Ghidra (ReVa :8081) on hammer.dll
   20261112.
+- **Selection set tree drag and drop (2026-12-02).** SELECTION.md §8.5 "Tree drag and drop and expanding":
+  CQSelectionSetTreeWidget::dropEvent vf37 0x18024c600 (Ctrl copy 0x180a22a20 "_copy", Shift merge 0x180a24da0
+  then delete, above / below reorder 0x180a24e00, on reparent 0x180a251a0), the same-type rule with the "invalid"
+  type of sets without data (so typed sets cannot move to the root), and the expanded-set list (+0x80, 0x180247780).
+  Ghidra (ReVa :8081) on hammer.dll 20261112.
 - **Rotation snapping and the scale gizmo (2026-12-02).** SELECTION.md §8.1 / §8.1b: rotation snapping is snapper
   vf2 0x18035bc20 = the selection tool's vf54 0x1800ce470 (SnappingEnabled +0x68 XOR its ToggleSnapping modifier,
   Ctrl) and RotationSnappingEnabled +0x6b, GridSnappingEnabled not involved; snapper vf3 0x18035bcb0 is the minimum

@@ -1088,9 +1088,28 @@ the zoos) only have object sets. The current build writes no `setType`.
   selection (vf 0x118), makes a set "SelectionSet<n>" (0x180a23c10) of it at the root (0x180a22bb0), inverts back,
   then hides that set (0x180a25a20(set, 0)).
 
-[I] in the port: a set of another type than the selection's ignores an add; the tree's nested sets are always
-expanded; drag reparent / merge / copy ("Reparent selection sets", "Merge selection set", "Copy selection set")
-are not ported; set-hidden objects drop out of picking, snapping and select-all as quick-hidden ones do.
+**Tree drag and drop and expanding** (port: `set-moves.ts`, `dropSets` in `selection-set-actions.ts`):
+- CQSelectionSetTreeWidget::dropEvent (vf37 0x18024c600) moves the tree's selected sets; the target is the set
+  under the cursor (none on empty space). Ctrl (modifier bit 0x04000000): "Copy selection set" (0x180248420 →
+  0x180a22a20(mgr, set, target, "_copy")). Shift (0x02000000): "Merge selection set" (0x180248700: 0x180a24da0
+  adds each set's items to the target, 0x180ad3990 mode 2, nothing with no target; then every dragged set is
+  deleted through 0x180a230b0, which shows its items first). Otherwise, only over a set: indicator AboveItem /
+  BelowItem → "Reorder selection sets" (0x180247e70 → 0x180a24e00(set, target, 0 / 1)); OnItem → "Reparent
+  selection sets" (0x180248150 → 0x180a251a0(set, target)). Then the event's drop action is cleared.
+- 0x180a251a0 reparent: no-op onto itself or its current parent; a null target means the root. A set may only go
+  under a parent of the same type and never under itself or its sub-sets (0x180ad4bf0). The type is
+  0x180ad45b0: the data's vf 0x250, or for a set without data the static hash of "invalid" (0x1824fc70c, not the
+  object type 0x0deaf71a); the root set has no data, so only sets without data can be moved to the top level.
+- 0x180a24e00 reorder: under the target's parent (refused when the target is the root or the set itself), with the
+  same type check when the parent changes, then placed before / after the target (0x180ad49a0).
+- 0x180a22a20 copy: name + "_copy", or 0x180a23c10 on that name when a set has it; a new set with the source's
+  items (0x180a22bb0) under the target (the root when none), then each sub-set copied under the new set the same way.
+- Expanding: 0x180247780 builds a set's item expanded only when the set is in the editor's list (+0x80); the
+  tree's ItemExpanded / ItemCollapsed slots (connected in 0x180247210) add / remove it. Sets start collapsed, and
+  the state is not saved in the map.
+
+[I] in the port: a set of another type than the selection's ignores an add (also when merging); the drop marker
+is the browser's; set-hidden objects drop out of picking, snapping and select-all as quick-hidden ones do.
 
 ## 9. Not settled
 
