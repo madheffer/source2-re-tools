@@ -341,7 +341,24 @@ the messages and undo texts; registered in `instance-commands.ts`. Collapse uses
     is set**, so the prefab and everything drawn through it is hidden; `viewport/view-filter.ts`
     `prefabsHidden`). AddPrefabsToVersionControl / CheckoutPrefabs (Perforce) post "Version control is not
     available in the browser editor".
-  - The file dialogs are a path prompt (content-relative maps/....vmap) [I: dialog form].
+  - **The file dialogs** [D, build 20261124]: ImportPrefab 0x180141ff0 beeps (QApplication::beep) without a
+    document, opens QFileDialog::getOpenFileName("Import Prefab", start = session+0x1e0, the folder last
+    imported from, else 0x181480da0's default, "Map file(*.vmap)"), beeps on cancel, stores the chosen folder
+    (V_ExtractFilePath → session+0x1e0), then undo "Import Prefab" and 0x180880200 (alloc CMapPrefab, path
+    setter 0x18099bfe0 → 0x18099c060 makes it relative to CONTENT and fixes slashes, Step_LoadingPrefab,
+    0x1808794c0 adds it). 0x1801423c0(&path, save): save = getSaveFileName("Create Prefab Map", start
+    `<maps dir>\prefabs`, "Map File (*.vmap)"), re-asked with "A new location must be selected in order to
+    save the file." when 0x18147f8e0 refuses the name; open = getOpenFileName("Open Prefab Map", same filter).
+  - **Browser form** [I]: `features/instances/prefab-files.ts` + `prefab-pick.ts` +
+    `components/prefab-file-dialog.tsx`. The browser user's files are the signed-in account's maps; an account
+    map "door" is the content path `maps/door.vmap` (what Hammer writes for a map in the addon's maps folder,
+    so a downloaded map plus its prefabs opens in Hammer). Reads and writes go to the account map of that
+    name (case-insensitive, newest of equal names), else /api/content. The dialogs keep the Qt titles and
+    filter, list the account's maps like a folder, and keep "File name:" (a bare name, or a content path
+    such as maps/prefabs/door.vmap for the install's content tree). Open dialogs add "Browse Local File..."
+    (uploaded into the account, asking before replacing a map of that name; kept for the browser session
+    when signed out). Save asks before replacing. Not modelled: the remembered import folder (the account
+    has no folders) and 0x18147f8e0's name check.
 - Bug found and fixed on the way: `instance-copies.ts` read a missing `scales` prop as 0 (Number('') = 0),
   collapsing any node without that prop; now the default.
 

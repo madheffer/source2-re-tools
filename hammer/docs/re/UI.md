@@ -567,8 +567,21 @@ A newly created pane defaults to 3D All Lighting (`CreatePane 0x1801f1820`).
 
 ## Not determinable statically, or not traced
 
-- **`Update*Menu()` slots.** Enable and check state at show time. Their bodies sit behind
-  `qt_static_metacall` and were not followed.
+- **`Update*Menu()` slots.** Enable and check state at show time, behind `qt_static_metacall`
+  0x180078c50 (slots: 0 UpdateFileMenu, 1 SubWindowActivated, 2 UpdateEditMenu 0x1801d0d30, 3 UpdateMapMenu
+  0x1801d18c0, 4 UpdateViewMenu 0x1801d2d10, 5 UpdatePrefabsMenu 0x1801d3500). UpdateEditMenu and
+  UpdatePrefabsMenu are ported (`features/menus/menu-state.ts`); the others were not followed.
+  UpdatePrefabsMenu [D, Ghidra + disassembly]: Import Prefab (+0x400) enabled with a session; both New Prefab
+  items (+0x408/+0x410) with a non-empty selection (selection set vf 0xd8); Collapse Selected (+0x420) when
+  0x1808796e0 finds a selected prefab; Collapse All (+0x428) when 0x180879660 finds a CMapPrefab in the world
+  tree; Display Prefabs (+0x430) checked = doc+0xac8 (set to 1 by the CMapDoc constructor 0x180876750, so
+  checked by default; 0 → filter bit 0x40 hides prefabs).
+- **Menu item drawing.** The app style is CQSource2Style (toolframework2 0x180540070): a QProxyStyle over
+  QStyleFactory::create("windows") (QCommonStyle fallback) whose drawControl / drawPrimitive are
+  QProxyStyle's own, and no QMenu stylesheet is set, so menus draw as QWindowsStyle CE_MenuItem: a check
+  column of windowsCheckMarkWidth 12 on every item, text at frame 2 + 12 + hmargin 3 = 17 from the item's
+  left, and a checked item's PE_IndicatorMenuCheckMark (a 7x7 tick of 1x3 strokes at item x + 3, centred
+  vertically, text colour). Ported in `features/menus/components/MenuBarItem.tsx`.
 - **Runtime lists.** Tools Visualization modes, Asset Tag view modes and the GPU/RTX submenus come from
   scenesystem or the render device at runtime. RTX availability is hardware-dependent.
 - **Version Control submenu.** Depends on P4/VCS availability at runtime.

@@ -279,3 +279,14 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   CMapPrefab::vf268 0x180990db0 with the entity name fixup (CMapGameDataNode::vf157 0x1808296f0,
   CMapEntityIONode::ApplyNameFixup 0x180984ea0, param fixup 0x1809a0ca0); New Cordon / Tie to Entity / Import add
   through 0x1808794d0 with parent 0. Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **Prefabs menu, prefab file dialogs and QMenu drawing (2026-12-02).** UpdatePrefabsMenu 0x1801d3500
+  (qt_static_metacall 0x180078c50 slot 5; the slot table is in `docs/re/UI.md` "`Update*Menu()` slots"): enable
+  and check rules for Import / New Prefab ×2 / Collapse Selected / Collapse All / Display Prefabs (doc+0xac8, set
+  by the CMapDoc constructor 0x180876750). ImportPrefab 0x180141ff0 (beep without a document or on cancel,
+  remembered import folder session+0x1e0, CONTENT-relative path 0x18099c060) and the prefab save / open dialog
+  0x1801423c0 ("Create Prefab Map" / "Open Prefab Map"): `docs/re/INSTANCES_OVERLAYS.md` §7. Menu drawing:
+  toolframework2's CQSource2Style 0x180540070 is a QProxyStyle over "windows" that leaves drawControl /
+  drawPrimitive to Qt, with no QMenu stylesheet, so menus are QWindowsStyle CE_MenuItem (12 px check column,
+  text at 17, 7x7 PE_IndicatorMenuCheckMark at x + 3): `docs/re/UI.md` "Menu item drawing". PE-only on
+  hammer_20261124.dll / toolframework2_20261124.dll; UpdatePrefabsMenu cross-checked in Ghidra (ReVa :8081) on
+  hammer.dll 20261112.
