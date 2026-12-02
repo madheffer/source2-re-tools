@@ -689,9 +689,12 @@ tints 3 red, 4 green, 5 blue, 2 white.
   the RotationSnapAngle, then 0x1808af050 = `(int)(angle / step) * step` (towards zero, not rounded).
   The transform is the rotation about the axis through the pivot (+0x1e4). Trackball: axis =
   normalize(cross(start, now)), angle = acos (degrees), never snapped. The readout is `" Angle: "`.
-- **Snapping on** = the tool's grid snapping (CBaseSelectionTool vf54 0x1800ce470: the snap setting XOR
-  its hold binding) **and** RotationSnappingEnabled (g_HammerSettings +0x6b, default 1;
-  HammerEditorSession/ToggleSnapRotation 0x18013f000). Step = RotationSnapAngle (+0x70, default 15).
+- **Snapping on** = snapper vf2 (0x18035bc20, the selection tool's snap helper, vtables 0x181e37398 /
+  0x181e376a0 / 0x181e3f480): the tool's vf 0x1b0 = CBaseSelectionTool vf54 (0x1800ce470:
+  **SnappingEnabled** g_HammerSettings +0x68, 0x1806b4dc0, XOR the tool's ToggleSnapping modifier, Ctrl,
+  0x1813069d0(tool, 0)) **and** RotationSnappingEnabled (+0x6b, 0x180848070, default 1;
+  HammerEditorSession/ToggleSnapRotation 0x18013f000). GridSnappingEnabled (+0x69) plays no part.
+  Step = RotationSnapAngle (+0x70, default 15).
   Increase/DecreaseRotationSnapping (0x18013f030 / 0x18013f020) walk the table 0x181761f80:
   0.25, 0.5, 1, 5, 5.625, 11.25, 15, 22.5, 30, 45, 90.
 - vf38 0x1806c2e30 → 0x1806c2be0 is the Alt+arrow nudge (§8.3).
@@ -702,10 +705,12 @@ tints 3 red, 4 green, 5 blue, 2 white.
   hovered) first ends a drag in progress, then applies the same way.
   - vf32 (0x1806b8d70) works only while the helper has a handle: rotate vf42 (0x1806c2b80) is
     `+0x25c != -1`, and vf43 sets +0x25c to the dragged handle and keeps it after the drag; vf30(1) resets
-    it to −1. '-' is accepted only as the first character and only when +0x238 is set, which only the
-    scale helpers' constructors do (0x1806c0540, 0x1806bb3a0). The text lives at +0x230.
+    it to −1. '-' is accepted only as the first character and only when +0x238 is set: the base
+    constructor 0x1806b7280 writes the word +0x238 = 1, and only the two scale helpers' constructors
+    (0x1806c0540, 0x1806bb3a0) clear the byte again, so **the rotate helper accepts a leading '-' and the
+    scale helpers refuse it**. The text lives at +0x230.
   - vf36 (0x1806c2f00) shows the text in the status-bar readout, prefixed with "-" (or with its own
-    "-" removed) when the last angle +0x260 is negative, in the handle's colour.
+    "-" removed) when the last angle +0x260 is negative.
   - vf34 (0x1806c23a0): `sscanf("%f")`; on failure the readout gets "<Bad value> : <text>". The value
     takes the last angle's sign when that is negative; `delta = value − last; last = value`; the
     rotation by delta about the handle's axis (handle 2: the trackball's last axis +0x264) through the
@@ -713,6 +718,14 @@ tints 3 red, 4 green, 5 blue, 2 white.
     record. After a 30 degree drag, typing 45 turns 15 more.
   - vf44 writes `+0x260 = angle` every tick, and the readout (0x1806bb030 → 0x1806c2150) gets
     `" Angle: "` plus the angle as CUtlString::operator+=(double), i.e. `%lg`.
+- **Status bar readout** (EventGizmoAngleChanged_t → CQHammerStatusBar 0x1801f4320; Length 0x1801f41b0 and
+  Scale 0x1801f4490 work the same): the event carries the text and an RGB mask. Unless the mask is
+  (1,1,1) the label starts with the names of its non-zero components, "Red", "Green", "Blue" joined by
+  ", "; then " Angle: " and the text, set on the plain QLabel +0x88 (no colour). The rotate helper's mask
+  is its handle colour: X ring "Red Angle: 15", trackball (white) " Angle: 15".
+- **Colours** (0x1806c9120, entries of the gizmo table 0x1816db5b0 read by 0x1806b7220, RGBA bytes):
+  rings X / Y / Z = (200,30,30) / (50,200,30) / (30,110,200), the hot handle (render data +0x70) =
+  (255,230,0); entries 4..9 go to +0x52c..+0x540 (their uses in the render data were not traced).
 - The selection set applies the matrix to each selected node's transform (vf58, §8): origin turns
   about the pivot and the angles become MatrixAngles(R × AngleMatrix(angles)); a mesh keeps its local
   vertices (Freeze Rotation bakes them).
@@ -720,6 +733,84 @@ tints 3 red, 4 green, 5 blue, 2 white.
 Port: `web/src/features/viewport/rotate-drag.ts` (math), `rotate-apply.ts` (node),
 `components/RotateGizmo.tsx`; undo "Rotate selection" (CToolSelection listener vf0 0x1803a7190 picks
 "Rotate selection" for flag 0x40), one chain id per drag.
+
+### 8.1b The scale gizmo [D] (build 20261112)
+
+**CScaleGizmoHelper** (vtable 0x1816dbaa0, 52 slots; ctor 0x1806c0540; CGizmo +0x578, gizmo type 3 = the
+Scale manipulation mode; type 4, CBoxScaleGizmoHelper 0x1816db720 at +0x810, is the Select mode's box).
+Handles: **1** the uniform cube at the pivot, **3/4/5** the X/Y/Z axes, **6/7/8** the XY / YZ / XZ planes.
+All the maths runs in the gizmo frame (the axes matrix +0x148: the work plane in world space, the object
+matrix in local space, §8 and TOOLBAR.md §1.5). The bounds are copied at the drag's begin (vf49 0x1806c16e0:
+in local space the second box argument of CBaseGizmoHelper vf1 (+0x214), else the first (+0x1fc), to +0x27c).
+
+- **Start** (vf43 0x1806c18a0): +0x274 = the cursor, +0x24c = the handle. Except for handle 1: the handle
+  point (0x1806c0b50, axes scaled by L = `hammer_gizmo_axis_length` in world units at the pivot,
+  0x1806b79f0): the axis end, or 0.55·(a + b)·L for a plane; the drag plane (0x1806c12b0): an axis takes,
+  of the other two axes, the one with the larger |dot| with the cursor ray (a tie takes the second); plane
+  6 / 7 / 8 takes Z / X / Y; the start point +0x240 = the cursor ray on that plane (0x1806b8e80).
+- **Update** (vf44 0x1806c1970):
+  - uniform: `s = (x − x0)·0.01 + 1`, clamped to [0.001, 10000], written straight into the matrix diagonal
+    and +0xac; never snapped;
+  - otherwise the cursor on the drag plane; an axis (0x1806b7240) keeps only its movement along the axis
+    from the start point; then 0x1806c0e20 in the frame: n = the handle direction, `s = max(0, dot(p −
+    pivot, n)) / |handle − pivot|` (the cursor point itself, not its movement: grabbing an axis line half
+    way starts at 0.5). With snapping (param 4) s goes through 0x1806c1e70 and the minimum size; then each
+    axis with |n| > 0.001 gets s (+0xac), the others 1; +0x94 = the handle offset, +0xa0 = offset × scale.
+  - **Snap** 0x1806c1e70, only while snapper vf1 (the tool's vf54: SnappingEnabled XOR Ctrl) is on: for
+    each axis with n ≥ 0.001 and each bounds face e of that axis with |e − pivot| ≥ 0.001: target =
+    (e − pivot)·s + pivot; lo = (int)(target / grid)·grid (towards zero), hi = lo − grid when target ≤ 0,
+    else lo + grid; the candidate scales max(0, (lo − pivot)/(e − pivot)) and the same for hi replace the
+    best (starting at **1**) only when strictly nearer to s. No face: s unchanged. A box whose faces sit on
+    the grid, scaled 2x about its centre, has the candidates 1 and 3 equally near and stays at 1.
+  - **Minimum size** (snapper present, s < 1): for each axis with n > FLT_EPSILON and extent > FLT_EPSILON,
+    r = min(1, minSize(extent·s) / extent), snapper vf3 (0x18035bcb0) minSize(v) = max(grid, v) with
+    snapping on, else max(0.125, v); s is raised to the smallest r when s ≤ it.
+  - The readout (EventGizmoScaleChanged_t, 0x1806bb210 → 0x1801f4490): the handle's mask (x for 3/6/8, y for
+    4/6/7, z for 5/7/8, all for 1), the scale vector and the text. Label: the colour names unless the mask
+    is (1,1,1), " Scale: ", then the typed text, else each masked component `%.2f` joined by ", ", or for
+    the (1,1,1) mask **the length of the scale vector** (`%lg`: a uniform 2 reads 3.4641).
+- **Render** (vf24 0x1806c1ce0 → CScaleGizmoRenderData 0x1816dbfd8, drawn by 0x1806c7370), L in world
+  units (0x1806b96d0: the ConVar clamped to [10, 400] px), ConVars axis length (80), line thickness (3) and
+  `hammer_gizmo_axis_scale` (1.5, 0x1824c2030): each axis a line from the pivot to L·scale and a cube of half
+  size 0.1·L at its end (0x1806c7be0); the uniform cube (half 0.1·L) at the pivot, colour entry 16
+  (200,60,200); each plane the square A·a + B·b, a in [0.5·L·sa, 0.5·L·sa + 0.25·L], b likewise
+  (0x1806c79f0 → 0x181416b70), coloured as its normal axis (XY blue, YZ red, XZ green). An axis within 0.999
+  of the view direction (0x1806b9b20) hides with its planes. While dragging (vf22) only the dragged handle
+  and the uniform cube draw; a uniform drag draws a 4 px point instead of the cube. The pick pass (mode
+  0x1f) adds a strip along each axis from 0.1·L to 1.1·L, width 2·1.5·0.1·L. A moved pivot draws a line to
+  the reference point (entry 15).
+- **Typed values** (vf34 0x1806c0620; keys as in §8.1; vf42 0x1806bcd70: +0x24c != −1): uniform and axes
+  read "%f", a plane "%f%c%f" (else one "%f" for both values); failure → "<Bad value> : <text>". Values are
+  relative to the last scale +0x250 (vf44 copies +0xac there every tick; vf30 resets it to (1,1,1) outside
+  a drag): uniform s = value / last.x, clamped; otherwise the handle offset scaled per axis by value / last
+  goes through 0x1806c0e20 without snapping, so a plane gets the mean of its two ratios; a plane's two
+  values go to XY = (x, y), YZ = (y, z), XZ = (x, z). One complete transform (vf49 → vf50 → vf51 with
+  0x200), then last ×= scale.
+- **Applying** (vf46 0x1806c1620: flags 0x10, | 0x20 for the uniform handle, | 8 in local space with
+  several objects): CObjectSelectionSet vf61 → node vf26 with the record:
+  - **CMapMesh** vf26 0x1809a28e0: M = A·diag(s)·A⁻¹ about the pivot (0x180b1dbc0; flag 8: each node in its
+    own matrix, 0x180b1d240). CMapMesh::DoTransform 0x1809a2710 runs CMapNode::Transform (CMapPoint vf25
+    0x1809eb380 moves **only the origin**: origin = M·origin) and bakes `inv(new)·M·old` into the vertices
+    (CHammerPolyMesh::ApplyTransform 0x1808b9f70; flag 8 drops its translation). Angles and scales stay;
+    texture axes, texture scale and corner UVs are untouched (TOOLBAR.md App. E).
+  - **CMapEntity** vf26 0x180895df0, by its GD class type (+0x550 → +0xc): **5 (SolidClass) does not scale
+    itself** (only its children); 10 / 11 (path / pathnode) and any uniform scale take M; every other
+    entity re-expresses a non-uniform scale in its own axes (0x180b1d720: the handle offset and its scaled
+    offset through the frame into entity space, ratio per axis, clamped to [0.001, 10000]; 0x180b1d9c0:
+    E·diag(r)·E⁻¹ about the pivot). CMapEntity vf25 0x180895c10 multiplies its **scales** (+0xb8) by the
+    column lengths (0x180bffc30) of M·E (E = vf 0xa8, the unscaled matrix) and moves the origin by M.
+  - Other nodes (CMapNode vf26 0x180856de0): the origin moves by M, then the children.
+- **Mesh components** (CBaseMeshSelectionTool, the same helpers): the component sets move positions only
+  (TOOLBAR.md App. E), so a scale or rotation moves the selected vertices about the pivot.
+
+Port: `web/src/features/viewport/scale-drag.ts` (maths, readout), `scale-apply.ts` (nodes, bounds),
+`scale-typed.ts`, `components/ScaleGizmo.tsx`. The rotate and scale gizmos take a target (`gizmo-target.ts`:
+one object, or mesh components with the work plane axes) built by `hooks/use-gizmo-target.ts`. Undo "Scale
+selection" for objects. Entity `scales` load into the node props and save back (lib/vmap). [I]: the
+screen-space pick approximates the pick pass; the component sets' local frame (CPoly*SelectionSet vf46) is
+not ported (components use the work plane axes in both spaces); the box-scale gizmo (Select mode) is not
+ported; children are not visited (a selected group moves only its origin, a solid entity not at all).
+
 
 ### 8.2 Shift with a gizmo: clone, stamp, extrude [D] (build 20261112)
 

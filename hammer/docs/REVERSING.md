@@ -236,3 +236,15 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   component passes of Ctrl+H; quick hide never writes force_hidden (sole writer 0x18086bc00). TOOLBAR.md §3: the
   world flag +0x2e15 that forces tools materials hidden is set only by CMapTileObject::vf6, not by prefabs.
   hammer.dll 20261124 (PE disassembly; ReVa was serving the runtime-DLL project).
+- **Rotation snapping and the scale gizmo (2026-12-02).** SELECTION.md §8.1 / §8.1b: rotation snapping is snapper
+  vf2 0x18035bc20 = the selection tool's vf54 0x1800ce470 (SnappingEnabled +0x68 XOR its ToggleSnapping modifier,
+  Ctrl) and RotationSnappingEnabled +0x6b, GridSnappingEnabled not involved; snapper vf3 0x18035bcb0 is the minimum
+  size (grid, else 0.125). CScaleGizmoHelper 0x1816dbaa0 (gizmo type 3): start vf43 0x1806c18a0, update vf44
+  0x1806c1970, handle points 0x1806c0b50, drag plane 0x1806c12b0, scale from the cursor 0x1806c0e20, bounds snap
+  0x1806c1e70, typed values vf34 0x1806c0620, render data 0x1816dbfd8 / 0x1806c7370 (cubes, plane squares
+  0x181416b70), colour table 0x1816db5b0, ConVar hammer_gizmo_axis_scale 1.5. Application: CMapMesh vf26 0x1809a28e0
+  / DoTransform 0x1809a2710 (origin by CMapPoint vf25 0x1809eb380, the rest baked by ApplyTransform), CMapEntity vf26
+  0x180895df0 / vf25 0x180895c10 (SolidClass never scales, path / pathnode take the matrix, others scale their
+  `scales` in their own axes, 0x180b1d720 / 0x180b1d9c0 / 0x180bffc30). Status bar readouts 0x1801f41b0 / 4320 / 4490:
+  colour names and plain text. The scale constructors clear +0x238, so only translate / rotate take a leading '-'.
+  Ghidra (ReVa :8081) on hammer.dll 20261112.

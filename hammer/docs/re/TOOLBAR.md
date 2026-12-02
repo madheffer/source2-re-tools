@@ -257,8 +257,10 @@ the exclusive group would then re-check by the refresh].
 **Gizmo setup call** (every tool): `gizmo = tool->vf 0x1d0()`; `CGizmo::vf9` 0x1806b6ea0
 `(type, entityKind, space, refPoint, pivot, boundsMin, boundsMax, objectMatrix, workplaneMatrix)`.
 Gizmo types (helper chosen by CGizmo::vf9): 0 translate (+0x60), 1 pivot (+0x2e0), 2 rotate (+0xd68),
-3 scale (+0x578), 4 select-mode gizmo (+0x810) [D offsets; names I from the mesh tool's mode map
-Select→4, Translate→0, Rotate→2, Scale→3, Pivot→1, 0x1800b6020].
+3 scale (+0x578, CScaleGizmoHelper), 4 select-mode box scale (+0x810, CBoxScaleGizmoHelper) [D: offsets,
+and the helpers by the vtables their constructors 0x1806c0540 / 0x1806bb3a0 write (SELECTION.md §8.1b); the
+mode map Select→4, Translate→0, Rotate→2, Scale→3, Pivot→1 is the mesh tool's, 0x1800b6020]. The two box
+arguments of vf9 are boxes (min, max) each: +0x1fc (world / work plane) and +0x214 (local).
 
 `CBaseGizmoHelper::vf1` 0x1806b89d0 stores them and picks the **axes matrix** (helper+0x148) [D]:
 ```
