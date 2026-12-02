@@ -1318,7 +1318,7 @@ Its only caller is the clipper's mode 2.
   4. If faces remain: 0x1809b5fb0, the cap faces get the material arg
      (AssignMaterialToFaces), and world-align texture init (flags 0xe).
   5. **Back:** the same with the plane negated, `(-n, -d)`.
-- **mode 1**: 0x1802e1350 (not read).
+- **mode 1**: 0x1802e1350, and the rest of the tool (plane, picking, snapping, apply, render): docs/re/CLIPPER.md.
 - **mode 2**: 0x1802e1540 → CutEdgeByPlane on a new mesh.
 
 **ClipFacesByPlane** (op "ClipFacesByPlane"):

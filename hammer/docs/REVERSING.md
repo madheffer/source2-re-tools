@@ -344,3 +344,11 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   order of every gizmo, the component frame's half-edge direction (0x180ccb3f0 / 0x180ccb7f0) and border-loop fit
   (0x180bfb320), and CTranslateGizmoRenderData (0x1806ba530: arrows, plane squares, the 4 px centre; typed length vf34
   0x1806be150). Ghidra (ReVa :8081) and RTTI on hammer.dll 20261112.
+- **Clipping Tool (2026-12-02).** `docs/re/CLIPPER.md`: CToolClipper / CBaseToolPlane (vtables 0x181e33548 /
+  0x181de1dd8, CreateTools defaults: handle radius 6, keep Front, caps off), the bindings (DoClip 0x1802e30f0(0) stays
+  for the next cut, FinishClip (1) returns to the selection tool), SetActiveTool's OnReselected for the tool key
+  (keep-mode cycle), PreActivate's capture and selection clear, the line pick 0x1800d1ac0 (2D work plane, 3D trace
+  with the preview pieces, the surface plane while dragging) and the plane snap 0x1800cfaf0 (vertex snap with a plane
+  constraint, else 0x1808afd30's 12 grid lines), SplitByPlane 0x1809b9e60 with the per-face clipper and caps, the
+  three apply paths, and the render (mode table 0x181a3e230, colours, line widths 3 / 2, handles). Ghidra (ReVa
+  :8081) and capstone on hammer.dll 20261112.
