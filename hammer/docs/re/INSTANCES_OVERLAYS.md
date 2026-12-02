@@ -118,7 +118,7 @@ with 0x180894b60 (visibility/selectable re-evaluation), **EventActiveInstanceCha
 - **Other open referrers of the same target** [D]: 0x18098f980(inst, 1) first runs 0x18098f980(other, 0)
   on every other referrer. In the editor this cannot be reached: only an editable node can be
   activated, i.e. one inside the open instance's target, and an instance of target T inside T is a cycle
-  (CMapDoc_PasteNodes refuses it: "Cannot paste an instance inside of itself."). Not ported.
+  (CMapDoc_PasteNodes refuses it: "Cannot paste an instance inside of itself.", §2.1). Not ported.
 - Work plane [D, WORKPLANE.md §6]: the session's EventActiveInstanceChanged_t handler 0x180138a20.
 
 **Port** (`features/instances/active-instance.ts`, `stack-edit.ts`, `instance-commands.ts`): the stack
@@ -131,6 +131,34 @@ Instance": the target parked at the origin, the instance popped and selected, `o
 ToolSelection/ActivateObject (double-click: empty pick → close; instance with the Selection tool →
 open; mesh → nothing; other nodes → Object Properties) and HammerEditorSession/ExitActiveEditScope
 (`app/register-commands.ts` [shared]).
+
+### 2.1 Pasting an instance inside of itself
+
+[D, build 20261112, reached through tools/re/reva_call.py] CMapDoc_PasteFromClipboard 0x18088a9f3's callee
+**CMapDoc_PasteNodes 0x18088ad30** (0x18088ad20 in 20261124; string xref 0x18088b0ff). Callers: Paste
+(CMapDoc::Paste) and Paste Special (once per copy, the copy's group as the parent, made by 0x1808794d0 first).
+- Parent = the caller's node, else the active instance's target (stack top 0x180931a60(doc+0x98), vf1), else the
+  world (doc+0x88).
+- For each clipboard root: if it IsA CMapInstance (vf 0x770 "CMapInstance", so CMapPrefab too), target =
+  0x18098f1f0(node, 1) (+0x550, resolved from the handle +0x558 when null); when **0x1808667c0(parent, target)**
+  is true the root is left out. Every other root is pasted (0x18085ff20 copies it).
+- 0x1808667c0(node, target) (also CMapNode::AddChild's ancestor guard): walk node → parent (+0x198); at each node,
+  if it has `target` attribute referrers (0x180864c00(node, 3)), recurse from each referrer first; then node ==
+  target → true. Past the root → false. So a cycle through any chain of nested instances is caught.
+- Pasted count < clipboard count → 0x18089c2e0("Cannot paste an instance inside of itself.", 3) (status line),
+  and the paste goes on with what is left. The "Paste" undo record and the selection clear (0x1808a2f10) were
+  already done by the caller, so a paste that leaves everything out still records "Paste".
+- Only clipboard roots are checked: an instance inside a pasted group is not.
+- Prefabs: a CMapPrefab's target is its map's world, one CMapFileManager::OpenReference per file, so prefabs of the
+  same file share it and that world's referrers are every prefab of the file in every loaded map.
+
+**Port** (`features/instances/paste-cycle.ts`, called by `edit/clipboard.ts` Paste and `edit/paste-special.ts` per
+copy [shared]): instance targets by node id; prefab targets by file (`prefabKey`); an open prefab's edit root
+stands for its map's world (the walk stops there and continues through the prefabs of that file); prefab maps
+loaded but not open are walked in their own node lists (`prefab-maps.ts loadedPrefabMaps`). Tests:
+`paste-cycle.test.ts`. [I] Not modelled: Hammer's OpenReference also shares the file of an open session map, so a
+prefab of the session's own map file would target that session's world; the browser loads prefab maps apart from
+sessions and has no reliable session file path to compare.
 
 ## 3. Editing scope (selectable flag)
 

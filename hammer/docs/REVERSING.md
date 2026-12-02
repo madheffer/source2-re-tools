@@ -480,3 +480,9 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   state[1] whenever it is set, so the second node goes even then. Merge Meshes keeps its face selection as handles
   through every merge and weld (the weld edits the merged table in place; freeing bumps the serial, so a stale handle
   never resolves to a reused slot). Ghidra (ReVa :8081) on hammer.dll 20261112.
+- 2026-12-03 Pasting an instance inside of itself (INSTANCES_OVERLAYS.md §2.1): CMapDoc_PasteNodes 0x18088ad30 (string
+  xref 0x18088b0ff; 0x18088ad20 in 20261124) leaves out each clipboard root that IsA CMapInstance (CMapPrefab too) whose
+  target (0x18098f1f0) is reached by 0x1808667c0(parent, target): walk up +0x198, recursing first through every
+  `target` referrer (0x180864c00(node, 3)) of each node. Parent = caller's, else the active instance's target, else the
+  world. Fewer pasted than the clipboard holds → 0x18089c2e0("Cannot paste an instance inside of itself.", 3); the rest
+  is pasted. Only roots are checked. Paste Special runs it once per copy. Ghidra (ReVa :8081) on hammer.dll 20261112.
