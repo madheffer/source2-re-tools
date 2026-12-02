@@ -3133,8 +3133,14 @@ mesh and drops the second node and everything under it, on the command's undo ch
 ### 4.23 MergeMesh: one map mesh into another [D] (build 20261112 addresses, read 2026-12-03)
 
 **CMapMesh::MergeMesh** 0x1809a18b0 (20261124 0x1809a18a0; vf 0x808, op "MergeMesh" on this+0x498): both meshes
-must agree on whether any material has attribute 0xb63029bd = 1 (0x1808dd1d0 over the material list +0x34a0; the
-dynamic-reflection flag), else "Cannot merge meshes with inconstent dynamic reflection maps". The transform is
+must agree on whether any material has bNeedsDynamicReflectionMap = 1 (string token 0xb63029bd = MurmurHash2 of the
+lower-case name, seed 0x31415926; 0x1808dd1d0 over the material list +0x34a0, material vf 0x50 GetIntAttribute), else
+"Cannot merge meshes with inconstent dynamic reflection maps". The attribute is a shader attribute: the CS2 shaders'
+reconstructed .vfx (VRF ShaderExtract over shaders_vulkan_dir.vpk) declare BoolAttribute(bNeedsDynamicReflectionMap,
+true) in simple_water and false in csgo_water / csgo_water_fancy, and no other shader names it; no compiled material in
+csgo / core carries it in m_intAttributes (shader attributes are not baked into vmat_c). The same token sits beside
+0xe00077ef = flWaterDepth (csgo_water) in 0x1809515b0 / 0x18096aa10, which group the dynamic-reflection meshes by
+water height. The transform is
 inverse(this node matrix) · other node matrix (vf 0xa0, 0x180bfa9b0 invert, 0x180bf88a0 concat). Then
 CHammerPolyMesh::MergeMesh; flag 1 welds the whole mesh at 0.001 (0x1808e0690: MergeVerticesWithinDistance(all
 vertices, 0.001, 0, 1)).
@@ -3176,4 +3182,20 @@ PolyMesh keeps per-face material paths, so the name remap is the second node's f
 material where they name none). A per-corner / per-face array one mesh lacks gets the stream default (0) on that side,
 except channel-0 face parameters, which Hammer always stores (the side without gets its default mapping). Not
 checked [I]: the dynamic-reflection attribute (the browser keeps no material attributes) and the stream conflicts
-(PolyMesh's streams are fixed, so they cannot conflict). Merge Meshes (Cmd_MergeMeshes, flag 1 weld) is not wired yet.
+(PolyMesh's streams are fixed, so they cannot conflict). `mergeMesh(first, second, flags, needs)` is CMapMesh::MergeMesh:
+the dynamic-reflection check through `needs` (features/materials/dynamic-reflection.ts: the material's own int
+attribute, else the shader's value above, from thumbsrv /material; a material the browser cannot fetch reads as
+absent = 0), the merge, flag 1 `weldAllVertices` (MergeVerticesWithinDistance over every vertex in dense order — the
+vertex store's GetAllElements 0x1802ca760 walks the dense records — 0.001, no connect, average). The commands wait for
+the materials' shaders before merging; the Bridge tool finishes its set-up when they arrive. The tool ignores vf
+0x808's result (0x1802dca20 goes on with the unmerged copy and the second mesh's handles) [I]: the browser's tool holds
+nothing then.
+
+**Merge Meshes** (ToolFaceSelection/MergeMeshes, CToolPolyFaceSelection::Cmd_MergeMeshes 0x180384e80): undo "Merge
+Meshes" on CSelection (no merge descriptor); GetSelectedFacesByMesh; fewer than two meshes → "Nothing to merge, all faces
+belong to a single mesh" (level 4); the first mesh marked; for each other mesh in order 0x180b1af90(doc, first, it,
+flags 1, delete 1, no lists but its selected faces as param 9, no message); each success appends those (mapped) faces
+to the first mesh's; 0x180922b70(face set, first mesh, faces, 1, 0) makes them the face selection; every mesh merged →
+"Successfully Merged %i meshes" (r8d = the mesh count, level 5), else "Failed to merge one or more of the meshes
+containing the selected faces" (level 4). Port: `features/mesh/merge-meshes.ts` (faces carried through the weld's face
+map; a face the weld removes drops out, as its stale handle would).

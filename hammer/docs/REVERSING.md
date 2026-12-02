@@ -465,3 +465,11 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   handle remap; param 8 half-edges back as lower halves). §4.21: the tool's two-mesh set-up 0x1802dca20 / 0x1802dc3c0 and
   the hide / delete. §4.22: 0x180b18a70's two-mesh branch (backup 0x1808b4080, 0x180b1af90, restore 0x1808fac20, delete
   0x180880d70). Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **bNeedsDynamicReflectionMap and Merge Meshes (2026-12-03).** `docs/re/MESH.md` §4.23: MergeMesh's token 0xb63029bd =
+  MurmurHash2(lower("bNeedsDynamicReflectionMap"), 0x31415926), found by hashing the names in every CS2 shader's
+  reconstructed .vfx (VRF ShaderExtract over game/csgo|core/shaders_vulkan_dir.vpk): BoolAttribute true in simple_water,
+  false in csgo_water / csgo_water_fancy; 0xe00077ef = flWaterDepth. Not in any vmat_c m_intAttributes (shader
+  attributes are not baked into compiled materials), nor as plain text in any binary. Cmd_MergeMeshes 0x180384e80
+  (0x180b1af90 flags 1 / delete 1 per extra mesh, face reselect 0x180922b70 mode 1, "Successfully Merged %i meshes"
+  with the mesh count, level 5). WeldAllVertices' vertex list 0x1802ca760 walks the dense records. Ghidra (ReVa :8081)
+  on hammer.dll 20261112.
