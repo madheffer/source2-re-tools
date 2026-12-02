@@ -402,3 +402,13 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   0x180cbfb50; ring walks 0x180323100 / 0x180323770 / 0x1808b2140 / 0x180cc3bd0 / 0x180cb9a40 / 0x180cb8620;
   FUN_1808eb3f0 (weld) on an open edge reads face-vertex row −1 (0x180cc1130). Facepunch's s&box HalfEdgeMesh.cs used
   as a reading map (it differs on the container and the pair free order). Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **Data rows, load repair, overlay faces (2026-12-02).** `docs/re/MESH.md` §2 "Half-edge state": the data stores are
+  dense rows with owner back-pointers; CPolygonMesh's listener (vtable 0x181769ed8 in 20261112) appends rows
+  (OnVertexAdded 0x180ce2ab0, OnEdgeAdded 0x180ce1340: corner rows h0, h1, then the edge row; OnFaceAdded 0x180ce2410)
+  and swap-deletes them (0x180cd61e0 / 0x180cd64d0; OnVertexRemoved 0x180ce2d80, OnEdgeRemoved 0x180ce1940 on the
+  lower half before FreeHalfEdgePair frees the records, OnFaceRemoved 0x180ce2750); FlipAllFaces 0x180cc03b0 hands
+  each half-edge its new next's corner row; save writes record rows raw and the data arrays in row order.
+  RemoveInvalidComponents 0x180cd8220 (CheckFaceIntegrity 0x180c9b270 → RemoveFace(f, 1); CheckEdgeIntegrity
+  0x180c9ab70 → MergeOverlappingEdges 0x180cd0d00 for a two-sided loop with FindOverlappingEdge 0x180cbd240, else
+  RemoveHalfEdgePair(lower, 1); repeated until stable) and RemoveIsolatedVertices 0x180cd88d0. Overlay quads:
+  CreateFaceLocalFromPoints 0x180902150 / 0x1809022a0 → CHammerPolyMesh::CreateFace (AddVertices + AddFace).

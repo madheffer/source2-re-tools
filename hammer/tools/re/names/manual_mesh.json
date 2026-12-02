@@ -2122,7 +2122,7 @@
    "addr": "0x180ce2260",
    "name": "CPolygonMesh::OnFaceTopologyChanging",
    "kind": "f",
-   "note": "[I] name; decompiled: ITopologicalDataStore slot 6 (face): while an op records, adds the face to its change map (0x180cae770, flags 6) and snapshots subdivided faces (0x180d08720)"
+   "note": "[I] name; decompiled: listener vtable 0x1818173d0 slot 6, called by SplitEdge (both faces), SplitFace, RemoveEdge (both), RemoveFace (each face across), ReplaceFaceEdges, 0x180cd5e60, FlipAllFaces topology; ORs 6 into the op face flags (0x180cae770) and, for an op with +0xc0, snapshots subdivided faces (0x180d08720) (20261112 0x180ce2270)"
   },
   {
    "addr": "0x180c90c70",
@@ -2236,7 +2236,7 @@
    "addr": "0x180bfa9a0",
    "name": "MatrixInvertTR",
    "kind": "f",
-   "note": "[I] name; transpose with rows rescaled when an axis length^2 differs from 1 by >= 0.001 (20261112 0x180bfa9b0)"
+   "note": "[I] name; decompiled: transpose (translation inverted); the whole matrix scaled by 1/|column 0|^2 when that differs from 1 by >= 0.001 and is not 0 (20261112 0x180bfa9b0)"
   },
   {
    "addr": "0x180d02ec0",
@@ -2248,13 +2248,13 @@
    "addr": "0x180cf50f0",
    "name": "CPolygonMesh::BakeSubdivisionForFacesCore",
    "kind": "f",
-   "note": "[I] name; the bake core (not read in full) (20261112 0x180cf5100)"
+   "note": "[I] name; BakeSubdivisionForFaces core read in full, COLLISION_SUBDIV_UV.md 2.8 (20261112 0x180cf5100)"
   },
   {
    "addr": "0x180d04e80",
    "name": "CPolygonMesh::FixSubdivisionOnQuad",
    "kind": "f",
-   "note": "[I] name; quad displacement rebuild after extend/extrude (not ported) (20261112 0x180d04e90)"
+   "note": "[I] name; decompiled (edgeA, edgeB): F = face on both, level > 0 and 4 vertices; the side whose neighbour has a level is A; per i rows/columns of F's corners = lerp(A line, B line, (i/2)/n) written as inverse(frame)(p - undisplaced); B open: A lines moved across; COLLISION_SUBDIV_UV.md 2.9 (20261112 0x180d04e90)"
   },
   {
    "addr": "0x180ca6400",
@@ -2411,6 +2411,288 @@
    "name": "CHalfEdgeMesh::GetFaceVertexIndex",
    "kind": "f",
    "note": "record +0x44 corner row; 0xffffffff for an invalid half-edge (20261112 0x180cc1130)"
+  },
+  {
+   "addr": "0x180d08de0",
+   "name": "CPolygonMesh::SubdivideFaceIntoQuadGrid",
+   "kind": "f",
+   "note": "[I] name; decompiled: bake: recursive quad split of a face (mids, corner cuts, CollapseFace of the inner polygon), fills the leaf half-edge slots (20261112 0x180d08df0)"
+  },
+  {
+   "addr": "0x180cf4c20",
+   "name": "CPolygonMesh::SplitFaceBoundaryAtParameter",
+   "kind": "f",
+   "note": "[I] name; decompiled: point at arc length t from a to b along the face boundary; reuses a vertex within u<0.01/u>0.99 of the segment, else SplitEdge (20261112 0x180cf4c30)"
+  },
+  {
+   "addr": "0x180ca0f40",
+   "name": "CPolygonMesh::CollapseFace",
+   "kind": "f",
+   "note": "[I] name; decompiled: op \"CollapseFace\": averaged vertex data (0x180c962d0/0x180cdcab0) on the survivor of 0x180ca0b40 (20261112 0x180ca0f50)"
+  },
+  {
+   "addr": "0x180ca0b30",
+   "name": "CHalfEdgeMesh::CollapseFace",
+   "kind": "f",
+   "note": "[I] name; decompiled: first vertex (head of first half-edge) collapsed with each later one it has an edge to (0x180c9e450), stops at first refusal (20261112 0x180ca0b40)"
+  },
+  {
+   "addr": "0x180cf1e00",
+   "name": "CPolygonMesh::GetFaceSubdivisionVertexGrids",
+   "kind": "f",
+   "note": "[I] name; decompiled: per corner from the first half-edge head, (N+1)^2 vertex-stream points: 0x180cf9d70 lerp * w + 0x180cfd710 sample (20261112 0x180cf1e10)"
+  },
+  {
+   "addr": "0x180cf29a0",
+   "name": "CPolygonMesh::GetFaceSubdivisionFaceVertexGrids",
+   "kind": "f",
+   "note": "[I] name; decompiled: as 0x180cf1e10 over the face-vertex store (+0xb20) (20261112 0x180cf29b0)"
+  },
+  {
+   "addr": "0x180d07c10",
+   "name": "CPolygonMeshDataStore::SetRowData",
+   "kind": "f",
+   "note": "[I] name; decompiled: writes every stream of a row from a float buffer (bake writes) (20261112 0x180d07c20)"
+  },
+  {
+   "addr": "0x180d026b0",
+   "name": "CHalfEdgeMesh::GetFacesOfHalfEdges",
+   "kind": "f",
+   "note": "[I] name; decompiled: faces of a half-edge list, each once, first-occurrence order (20261112 0x180d026c0)"
+  },
+  {
+   "addr": "0x180cb3e00",
+   "name": "CPolygonMesh::GetEdgesOfFacesWithCount",
+   "kind": "f",
+   "note": "[I] name; decompiled: jmp 0x180cb8da0 on the half-edge mesh: edges of a face list with the number of listed faces on each (20261112 0x180cb3e10)"
+  },
+  {
+   "addr": "0x180cb5b50",
+   "name": "CPolygonMesh::FindFaceSharedByVertices",
+   "kind": "f",
+   "note": "[I] name; decompiled: 0x180cb53a0 on the half-edge mesh (20261112 0x180cb5b60)"
+  },
+  {
+   "addr": "0x180d03c20",
+   "name": "CPolygonMesh::GetSubdivisionLevelOfHalfEdge",
+   "kind": "f",
+   "note": "[I] name; decompiled: level byte of the half-edge corner row (+0x1b38) (20261112 0x180d03c30)"
+  },
+  {
+   "addr": "0x180cfd700",
+   "name": "CPolygonMesh::GetCornerSubdivisionSamplePointers",
+   "kind": "f",
+   "note": "[I] name; decompiled: per stream component of a corner: its own subdivision block (bound streams) or the computed position/normal/tangent buffer from 0x180d03d80 at the corner level (20261112 0x180cfd710)"
+  },
+  {
+   "addr": "0x180d04a40",
+   "name": "CPolygonMesh::SetupSubdivisionStreamWeights",
+   "kind": "f",
+   "note": "[I] name; decompiled: per component {kind, slot, weight, stride}: unbound weight 1 stride 0, bound weight 0 stride = component count (20261112 0x180d04a50)"
+  },
+  {
+   "addr": "0x180b975f0",
+   "name": "MeshRender_SubdivFacePatches",
+   "kind": "f",
+   "note": "render-mesh build: one subdivided face, patches from the first half-edge, vertices as (a,b,t) lerps of the stream grids, Hammer's patch triangle order (COLLISION_SUBDIV_UV.md 2.5) (20261112 0x180b97600; map exact)"
+  },
+  {
+   "addr": "0x180cf6730",
+   "name": "SubdivFace_ListCornersAndRatios",
+   "kind": "f",
+   "note": "face half-edges from the first; per corner the level of the neighbour corner across the next edge and p = max(1, 2^lvl / 2^faceLevel) (20261112 0x180cf6740; map exact)"
+  },
+  {
+   "addr": "0x180cff730",
+   "name": "SubdivPatch_NormalGrid",
+   "kind": "f",
+   "note": "patch normal grid: position normals, seams, centre, vertex corner, mesh-edge borders vs neighbour (flags, smoothing cos + 1e-5); rc 0x1813c3cf0 (20261112 0x180cff740; map exact)"
+  },
+  {
+   "addr": "0x180cfa060",
+   "name": "SubdivPatch_PositionNormals",
+   "kind": "f",
+   "note": "position grid to normals; rc 0x1813be620 (20261112 0x180cfa070; map exact)"
+  },
+  {
+   "addr": "0x180cfc3a0",
+   "name": "SubdivPatch_BorderNormals",
+   "kind": "f",
+   "note": "one patch border line rebuilt from controls + displacement (side 0 row / 1 column, index 0 / n); rc 0x1813c0960 (20261112 0x180cfc3b0; map exact)"
+  },
+  {
+   "addr": "0x180cf8d60",
+   "name": "SubdivPatch_CornerNormal",
+   "kind": "f",
+   "note": "patch corner k normal from the displaced corner and two grid neighbours (table 0x181818fc0); rc 0x1813bd320 (20261112 0x180cf8d70; map exact)"
+  },
+  {
+   "addr": "0x180cf9460",
+   "name": "SubdivPatch_ControlsAndFrame",
+   "kind": "f",
+   "note": "patch controls c0..c3 and the face frame N/T/B, cached per corner (0x58 record) (20261112 0x180cf9470; map exact)"
+  },
+  {
+   "addr": "0x180d02320",
+   "name": "SubdivPatch_VertexCorner",
+   "kind": "f",
+   "note": "vertex fan of corner-0 patch normals from the last crease; cage corner normal when a fan corner lacks a face/level; rc 0x1813c6140 (20261112 0x180d02330; map exact)"
+  },
+  {
+   "addr": "0x180d06f50",
+   "name": "SubdivPatch_CornerSmooth",
+   "kind": "f",
+   "note": "edge flags (bit0 hard, bit1 soft), then smoothing cos vs the two patches corner-0 normals; no open-edge test; rc 0x1813c8830 (20261112 0x180d06f60; map exact)"
+  },
+  {
+   "addr": "0x180cc7210",
+   "name": "CHalfEdgeMesh_NextHalfEdgeIntoVertex",
+   "kind": "f",
+   "note": "twin(next(h)): the turn about h's head (20261112 0x180cc7220; map exact)"
+  },
+  {
+   "addr": "0x180d03cc0",
+   "name": "SubdivFace_LevelAcross",
+   "kind": "f",
+   "note": "level of the twin's corner (0 without a face): the points a polygon face puts on an edge (20261112 0x180d03cd0; map exact)"
+  },
+  {
+   "addr": "0x180cae770",
+   "name": "CPolygonMeshOperation::AddFaceFlags",
+   "kind": "f",
+   "note": "[I] name; decompiled: when the op records (+0x41), face handle -> flags |= bits in the op hash +0x68 (murmur3 fmix of the handle) (20261112 0x180cae780)"
+  },
+  {
+   "addr": "0x180cae5c0",
+   "name": "CPolygonMeshOperation::SetFaceSource",
+   "kind": "f",
+   "note": "[I] name; decompiled: when the op records, new face -> source face in the op hash +0x88 (BevelFaces, BridgeEdges, 0x180cacd60, OnFaceAdded) (20261112 0x180cae5d0)"
+  },
+  {
+   "addr": "0x180cc6b00",
+   "name": "CPolygonMeshOperation::GetFacesWithFlags",
+   "kind": "f",
+   "note": "[I] name; decompiled: (op, out, mask) the faces of the op hash +0x68 with flags & mask, in hash slot order (20261112 0x180cc6b10)"
+  },
+  {
+   "addr": "0x180ce2400",
+   "name": "CPolygonMesh::OnFaceAdded",
+   "kind": "f",
+   "note": "[I] name; decompiled: listener vtable 0x1818173d0 slot 4: face data row, op face flags 7 (0x180cae770), face data copied from the source and the source recorded (0x180cae5c0) (20261112 0x180ce2410)"
+  },
+  {
+   "addr": "0x180ce2740",
+   "name": "CPolygonMesh::OnFaceRemoved",
+   "kind": "f",
+   "note": "[I] name; decompiled: listener vtable 0x1818173d0 slot 5 (from FreeFace): the face leaves the op hashes +0x68 / +0x88 and is appended to the removed list +0xb0; its face data row freed (20261112 0x180ce2750)"
+  },
+  {
+   "addr": "0x180d04270",
+   "name": "CPolygonMesh::GetSubdivisionGridLineResampled",
+   "kind": "f",
+   "note": "[I] name; decompiled: (h, side, index, ?, out, n, &scale): 0x180d04060 line resampled to n points (same count copied, finer every ratio-th, coarser lerped); 0 when the line has < 2 points (20261112 0x180d04280)"
+  },
+  {
+   "addr": "0x180cb40a0",
+   "name": "CPolygonMesh::GetFaceSharedByEdges",
+   "kind": "f",
+   "note": "[I] name; decompiled: the face of edge A (canonical half, then twin) that edge B also has (20261112 0x180cb40b0)"
+  },
+  {
+   "addr": "0x180cb0400",
+   "name": "CPolygonMesh::GetEdgeSharedByFaces",
+   "kind": "f",
+   "note": "[I] name; the edge two faces share (FinishExtrude, ExtrudeFaces side list) (20261112 0x180cb0410)"
+  },
+  {
+   "addr": "0x180cfb9c0",
+   "name": "CPolygonMesh::GetSubdivisionGridLineAndFrame",
+   "kind": "f",
+   "note": "[I] name; decompiled: (h, side, index, cache, outFrame 3x4, outPts, max): the corner's undisplaced row/column at the face's level (first half-edge corner) and its displacement frame (0x180cf9460) (20261112 0x180cfb9d0)"
+  },
+  {
+   "addr": "0x180cd5e60",
+   "name": "CHalfEdgeMesh::RedirectVertexEdges",
+   "kind": "f",
+   "note": "[I] name; decompiled: listener slot 6 on the faces round the vertex (0x180323100), then its half-edges re-pointed; CollapseEdge, MergeUnconnectedVertices (20261112 0x180cd5e70)"
+  },
+  {
+   "addr": "0x180cb5b90",
+   "name": "CPolygonMesh::GetHalfEdgeIntoVertexInFace",
+   "kind": "f",
+   "note": "[I] name; wrapper of 0x180cafdc0 (face, vertex) (20261112 0x180cb5ba0)"
+  },
+  {
+   "addr": "0x180d03b50",
+   "name": "CPolygonMesh::GetFaceSubdivisionLevel",
+   "kind": "f",
+   "note": "[I] name; decompiled: the level byte (+0x1b38) of the corner of the face's first half-edge (20261112 0x180d03b60)"
+  },
+  {
+   "addr": "0x180ccf9b0",
+   "name": "CPolygonMesh::MarkAllFacesChanged",
+   "kind": "f",
+   "note": "[I] name; decompiled: 0x180ccfa70 over every face (20261112 0x180ccf9c0)"
+  },
+  {
+   "addr": "0x180ce2d70",
+   "name": "CPolygonMesh::OnVertexRemoved",
+   "kind": "f",
+   "note": "listener vf1: swap-deletes the vertex's data row (0x180cd61e0); the moved row's vertex takes the index (20261112 0x180ce2d80)"
+  },
+  {
+   "addr": "0x180ce1930",
+   "name": "CPolygonMesh::OnEdgeRemoved",
+   "kind": "f",
+   "note": "listener vf3 (lower half): swap-deletes the edge row (owner +0x25a0 and twin take the index), then the corner rows of the half and its twin (owner +0x1118) (20261112 0x180ce1940)"
+  },
+  {
+   "addr": "0x180cd61d0",
+   "name": "CPolygonMeshDataGroup::RemoveRow",
+   "kind": "f",
+   "note": "swap-delete of a data row in every stream (last row into the slot) (20261112 0x180cd61e0)"
+  },
+  {
+   "addr": "0x180cd64c0",
+   "name": "CPolygonMeshFaceVertexData::RemoveRow",
+   "kind": "f",
+   "note": "swap-delete of a face-vertex (corner) row (20261112 0x180cd64d0)"
+  },
+  {
+   "addr": "0x180c9b260",
+   "name": "CHalfEdgeMesh::CheckFaceIntegrity",
+   "kind": "f",
+   "note": "loop from the first half-edge returns to it, every half-edge on the face (20261112 0x180c9b270)"
+  },
+  {
+   "addr": "0x180c9ab60",
+   "name": "CHalfEdgeMesh::CheckEdgeIntegrity",
+   "kind": "f",
+   "note": "twin, vertices, faces, loop membership, next, head ring, no overlapping edge (20261112 0x180c9ab70)"
+  },
+  {
+   "addr": "0x180cbd230",
+   "name": "CHalfEdgeMesh::FindOverlappingEdge",
+   "kind": "f",
+   "note": "another half-edge from h's tail to h's head, circling the tail (20261112 0x180cbd240)"
+  },
+  {
+   "addr": "0x180cd0cf0",
+   "name": "CHalfEdgeMesh::MergeOverlappingEdges",
+   "kind": "f",
+   "note": "a two-sided loop's edges merged into one new pair (RemoveInvalidComponents, collapse) (20261112 0x180cd0d00)"
+  },
+  {
+   "addr": "0x180902140",
+   "name": "CMapStaticOverlay::CreateFaceLocalFromPoints",
+   "kind": "f",
+   "note": "op scope; Reset, CHammerPolyMesh::CreateFace(4 points, uvs), material (overlay material drop) (20261112 0x180902150)"
+  },
+  {
+   "addr": "0x180902290",
+   "name": "CMapStaticOverlay::CreateFaceLocalFromPoints2",
+   "kind": "f",
+   "note": "same for the Overlay tool's brush node (0x1803b3bd0) (20261112 0x1809022a0)"
   }
  ]
 }

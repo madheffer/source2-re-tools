@@ -209,13 +209,35 @@ pair twin first) hammer.dll wins.
   +0x400000). Loops "for each" in dense order (GetAllElements 0x1802ca760) or in handle order (0x180d02ed0,
   0x180cd88d0 walk the table skipping free entries).
 - **Load** (CDmePolygonMesh → CPolygonMesh 0x1815e1250 → 0x180cd5d20 → 0x180cd5590): array index i = handle i = dense
-  i, free lists empty, records copied as stored. PostLoadFromFile 0x1809a2aa0 then runs RemoveInvalidComponents
-  (0x180cd8220: faces failing 0x180c9b270 removed, then edges failing 0x180c9ab70) and RemoveIsolatedVertices
-  (0x180cd88d0: RemoveVertex(v, 1) on every vertex with no edge, handle order). Valid files have nothing to remove
-  (every base-CS2 vmap checked has no −1 entry and its twins at 2k / 2k+1).
+  i, free lists empty, records copied as stored (a −1 entry becomes an invalid handle; the element stays live), every
+  data index kept as the element's row. PostLoadFromFile 0x1809a2aa0 then repairs (`half-edge-repair.ts`):
+  - RemoveInvalidComponents 0x180cd8220, repeated until a pass changes nothing: every face (dense order) failing
+    CheckFaceIntegrity 0x180c9b270 (the loop from the first half-edge returns to it, all on the face) is removed,
+    RemoveFace(f, 1) (call-site r8b = 1); then every live half-edge (dense order) failing CheckEdgeIntegrity 0x180c9ab70
+    (valid twin pointing back, distinct end vertices matching the twin's, not faceless on both sides, a face that
+    holds it in its loop, a next on the same face that is not the twin, a live head vertex whose ring holds the twin,
+    no overlapping edge) is merged with its overlapping edge (FindOverlappingEdge 0x180cbd240) when the two form a
+    two-sided loop — (twin h, p) when next(twin h) = p and next(p) = twin h, else (h, twin p) when next(h) = twin p and
+    next(twin p) = h — by MergeOverlappingEdges 0x180cd0d00 (r9 = 0), else (or when that refuses)
+    RemoveHalfEdgePair(lower half, 1) (r8b = 1). A face reference counts only while it names a live face (the handle's
+    serial), so a face freed for a missing first half-edge leaves its half-edges failing the check, and the cascade can
+    take neighbouring faces with it.
+  - RemoveIsolatedVertices 0x180cd88d0: handle order, RemoveVertex(v, 1) on every vertex with no edge (0x180ca3750).
+  Valid files have nothing to remove (every base-CS2 vmap checked: no −1 entry, twins at 2k / 2k+1).
 - **Save** (CMapMesh vf125 0x1809a2f20 → 0x1815e0a60 → 0x180ce3ad0 → 0x180ce3550): every store written in dense
-  order, every handle reference as the referenced element's dense index. So a loaded mesh saved without topology
-  changes writes its arrays unchanged (tested on template_defuse and every mesh of ancient_zoo).
+  order, every handle reference as the referenced element's dense index, every data index as the element's row
+  (record +0x10 / +0x40 / +0x44 copied raw); the data arrays are written in row order (0x1815dc010, 0x1815dcab0). A
+  loaded mesh saved without topology changes writes all ten index arrays unchanged (tested on template_defuse and
+  every mesh of ancient_zoo; ancient_zoo has 1238 meshes whose corner rows are not in half-edge order).
+- **Data rows** (`he-rows.ts`). The vertex, face, edge and face-vertex (corner) data stores are dense row arrays with
+  an owner back-pointer per row (edge rows +0x25a0, corner rows +0x1118). The listener (CPolygonMesh, vtable
+  0x181769ed8) appends rows: OnVertexAdded vf0 0x180ce2ab0, OnEdgeAdded vf2 0x180ce1340 (corner row of h0, corner row
+  of h1, then one edge row owned by the lower half), OnFaceAdded vf4 0x180ce2410; and frees them by swap-delete
+  (0x180cd61e0 / 0x180cd64d0: the last row moves into the slot and its owner, for an edge row both halves, takes the
+  index): OnVertexRemoved vf1 0x180ce2d80, OnEdgeRemoved vf3 0x180ce1940 (called by FreeHalfEdgePair on the lower
+  half before the records go: its edge row, then the corner rows of the lower half and of its twin), OnFaceRemoved
+  vf5 0x180ce2750. Vertex, face and edge rows therefore stay in step with the dense stores; corner rows drift:
+  FlipAllFaces (0x180cc03b0) gives every half-edge its new next's corner row and rewrites the back-pointers.
 - **AddEdge** 0x180c92190: h0 then h1, twins, next = twin, no face. **AddFace** 0x180c8e7c0(v0..vn-1): half-edge i is
   v_i→v_{i+1}, the existing one when it is free (one with a face refuses), else checks (a vertex with edges needs an open
   fan, two open fans need the next edge to exist; adjacent existing edges must be linked) and AddEdge; then the face
@@ -252,6 +274,9 @@ pair twin first) hammer.dll wins.
   primitives directly (extrude-faces.ts BevelFaces, extrude-along-edges.ts, mesh-flip.ts). EditMesh.toPolyMesh lists
   vertices and faces in dense order (edit-mesh-output.ts). A mesh without a table that fits (made in the browser from
   a vertex / face list) gets the one AddVertices + AddFace per face in order makes (`half-edge-order.ts` topology).
+  Overlays are built as Hammer builds them: CHammerPolyMesh::CreateFace 0x1808cb1f0 from CreateFaceLocalFromPoints
+  (0x180902150 for a dropped overlay material, 0x1809022a0 for the Overlay tool's brush, which every new overlay
+  copies): AddVertices(4) + AddFace(0, 1, 2, 3), so the quad reads [3, 0, 1, 2] (`create-face.ts`).
 
 ## 3. Operation catalogue (command → handler → op)
 
@@ -1094,9 +1119,10 @@ returned.
    processed once per pair, in order.
 3. The new face copies **materialindex** (+0x2fbc) from the old face. No other face data is
    copied; AddFace had no template.
-4. 0x180d04e90(old edge, new face): returns at once unless the new face's corner subdivision byte
-   is set (it then rebuilds the quad's displacement; COLLISION_SUBDIV_UV.md §2.7, not ported). The new face's
-   level comes from the wrapper (old face's level, ported in extend-edges.ts).
+4. 0x180d04e90(old edge, new edge), the subdivision quad fix: returns at once unless the new face has a level
+   (the wrapper gave it the old face's) and is a quad; it then rebuilds the quad's displacement from the old face's
+   boundary lines (COLLISION_SUBDIV_UV.md §2.9; ported in `subdivision-quad-fix.ts`, run per pair by
+   extend-edges.ts).
 5. outEdges = newEdges, outFaces = oldEdges.
 
 **SetupForExtrude** (§4.11) passes dist 0 and selects outEdges: **the new outer edges q'–p'**, one
@@ -1277,10 +1303,10 @@ translation), default scale (flag 8), on every present channel; these are Align 
 
 - **Face tool** vf70 0x1803814b0, lists tool+0x568 (the side faces: CMapMesh::ExtrudeFaces' fifth argument,
   which CHammerPolyMesh::ExtrudeFaces 0x1808ce7e0 fills with BevelFaces' new faces; the same list it
-  world-aligns itself when dist ≠ 0) and tool+0x580 (per side face the edge 0x180cbca00 found against the
-  cap): it removes entries whose face handle is no longer valid (both lists, from the back), runs
-  0x180cbca00 + 0x180d04e90 per pair (the subdivision fix: returns at once unless the face's corner
-  subdivision byte is set), then **world-aligns the side faces**.
+  world-aligns itself when dist ≠ 0) and tool+0x580 (per side face its base edge: 0x180cbca00 across the side from
+  the edge it shares with its cap, 0x180cb0410): it removes entries whose face handle is no longer valid (both
+  lists, from the back), runs 0x180d04e90(0x180cbca00(side, base edge), base edge) per pair (the subdivision quad
+  fix, COLLISION_SUBDIV_UV.md §2.9), then **world-aligns the side faces**.
 - **Vertex tool** vf70 0x1803964c0: **world-aligns tool+0x9c[i]**, ExtrudeVertices' fourth output (the
   faces round the returned vertices, §4.11a).
 - **Edge tool** vf70 0x18036c530, lists tool+0x9c (CMapMesh::ExtrudeEdges' seventh argument) and tool+0x9f
@@ -1293,7 +1319,8 @@ translation), default scale (flag 8), on every present channel; these are Align 
 
 Port: `features/viewport/comp-extrude.ts` (`extrudeForDrag` keeps the lists and returns `finish`, which
 `CompGizmo.tsx` calls on mouse up in the drag's undo chain), `lib/mesh/texture-init.ts`
-(`worldAlignFaces`), `lib/mesh/wrap-face-textures.ts`. 0x180d04e90 (subdivision faces only) is not ported.
+(`worldAlignFaces`), `lib/mesh/wrap-face-textures.ts`; the quad fix 0x180d04e90 in both FinishExtrudes:
+`lib/mesh/subdivision-quad-fix.ts` (`sideBaseEdges` at SetupForExtrude, `finishSideFaces`, `finishExtendedFaces`).
 
 ### 4.11f ToolEdgeSelection/Extrude (X) [D] (handler 0x18036e2b0; build 20261112)
 
@@ -2489,7 +2516,7 @@ preventDefault).
     1. faces flagged `& 0xd` get their corner normals recomputed (0x1808c8e10 → 0x1808c8be0 →
        0x180ca27e0);
     2. with subdivision present (0x180d04a20), faces flagged `& 5` go to 0x1808d5800 (the displacement
-       refresh, COLLISION_SUBDIV_UV.md §2.6; 20261112 0x1808d5810) and the
+       refresh, COLLISION_SUBDIV_UV.md §2.6; 20261112 0x1808d5810; which faces carry & 5: §2.10 there) and the
        cached bounds are reset;
     3. stream bookkeeping (0x1808eaab0);
     4. the attached listener (+0x3538) gets vf1(op).
