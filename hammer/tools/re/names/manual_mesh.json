@@ -2693,6 +2693,36 @@
    "name": "CMapStaticOverlay::CreateFaceLocalFromPoints2",
    "kind": "f",
    "note": "same for the Overlay tool's brush node (0x1803b3bd0) (20261112 0x1809022a0)"
+  },
+  {
+   "addr": "0x180ca3910",
+   "name": "CHalfEdgeMesh::ComputeNumOpenEdgesInVertexLoop",
+   "kind": "f",
+   "note": "open half-edges round a vertex (20261112 0x180ca3920)"
+  },
+  {
+   "addr": "0x180cb8b90",
+   "name": "CHalfEdgeMesh::FindFirstOpenEdgeInVertexLoop",
+   "kind": "f",
+   "note": "first open half-edge round a vertex (20261112 0x180cb8ba0)"
+  },
+  {
+   "addr": "0x180c95b50",
+   "name": "CHalfEdgeMesh::AreVerticesConnectedByEdgePair",
+   "kind": "f",
+   "note": "a neighbour of A joins B (20261112 0x180c95b60)"
+  },
+  {
+   "addr": "0x180ce1210",
+   "name": "CPolygonMesh::OnCopyFaceVertexData",
+   "kind": "f",
+   "note": "listener vf7: dst corner row ← src corner row (20261112 0x180ce1220)"
+  },
+  {
+   "addr": "0x180ce1180",
+   "name": "CPolygonMesh::OnClearFaceVertexData",
+   "kind": "f",
+   "note": "listener vf8: a corner row reset to the stream defaults (20261112 0x180ce1190)"
   }
  ]
 }

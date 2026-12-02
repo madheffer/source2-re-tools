@@ -238,6 +238,18 @@ pair twin first) hammer.dll wins.
   half before the records go: its edge row, then the corner rows of the lower half and of its twin), OnFaceRemoved
   vf5 0x180ce2750. Vertex, face and edge rows therefore stay in step with the dense stores; corner rows drift:
   FlipAllFaces (0x180cc03b0) gives every half-edge its new next's corner row and rewrites the back-pointers.
+- **Open-side corner rows.** A half-edge with no face still owns a corner row, and its values survive: the loader
+  keeps them, the table carries them with the row (`DataRows.data`, moved by the swap-delete), and the writer emits
+  them (stream defaults 0 only for a row that never had values). Where Hammer copies rows the table does too:
+  OnEdgeAdded's sources (SplitEdge h, t; SplitFace hB, hA; ReplaceFaceEdges out, twin(in); MergeOverlappingEdges
+  the old twins), AddFace's reuse of a free half-edge (vf 0x38 from its twin, done in the first pass, so even a refused
+  face leaves it), ReplaceFaceEdges' vf 0x38 (an existing connecting half-edge ← out) and vf 0x40 (a kept incoming or
+  outgoing half cleared to the defaults); SplitEdge's wrapper lerps open sides like faced ones (h ← lerp(prev h, n0, u),
+  n1 ← lerp(t, prev t, u)); a face taken away (RemoveFace, RemoveVertex's triangles, a collapse's two-sided loops)
+  leaves its half-edges its corner values (EditMesh writes the faces' corners onto their rows first). Tested: every
+  open row of ancient_zoo round-trips (texcoord, normal, tangent), and survives a Connect (`open-rows.test.ts`).
+  The normal of a row that loses its face during an edit is written as 0: the port keeps no per-corner normals between
+  saves (the writer recomputes faced normals from the edge flags and the smoothing angle).
 - **AddEdge** 0x180c92190: h0 then h1, twins, next = twin, no face. **AddFace** 0x180c8e7c0(v0..vn-1): half-edge i is
   v_i→v_{i+1}, the existing one when it is free (one with a face refuses), else checks (a vertex with edges needs an open
   fan, two open fans need the next edge to exist; adjacent existing edges must be linked) and AddEdge; then the face
@@ -602,6 +614,16 @@ also used by the bevel profile):
 - **Joined by an edge:** collapse that edge (0x180c9f8d0, t).
 - **Refusals:** sharing a face without bConnect, or not being on a boundary (no open half-edge),
   make the merge fail (return 0). The member then stays pending.
+- **0x180cd1860 in detail [D]:** each vertex needs exactly one open half-edge (0x180ca3920 count = 1, then
+  0x180cb8ba0); with N = head(open A), an open half-edge N→B means a triangle AddFace([A, N, B]) then the collapse
+  core (RemoveFace(triangle, 0) when that fails), likewise M = head(open B) with M→A; otherwise refused when the
+  closed sides share a face or a neighbour of A joins B (0x180c95b60), else AddVertex, redirect A then B
+  (0x180cd5e70), splice the boundary loops (prev(open A) → open B, prev(open B) → open A), RemoveVertex(A, 0),
+  RemoveVertex(B, 0). Port: `FullEditMesh.mergeVertices`, `half-edge-split.ts` spliceVertices.
+- **Rounds [D]** (0x180cd26f0): a round tries every pending member of **every** cluster (clusters in seed order,
+  members in member order); rounds repeat while a round both merged and failed (at most |V|). This matters for the
+  block: a corner whose first merge left two open fans succeeds once the neighbouring corners' merges have zipped
+  the shared edges. Port: `lib/mesh/mesh-merge.ts`.
 
 **Primitive consequence.** A block is welded 24 → 8 by 16 pairwise merges, in cluster order
 (seeds in vertex dense order). Each merge allocates one vertex and frees two, so the final
@@ -2286,7 +2308,14 @@ args `(polys, material, alignMode, outFaces)`):
    pivot (`vf 0x460`), followed by 0x1808670c0. outFaces receives the face list.
 
 For a block, 24 vertices are created (6 quads × 4, in the §5 face and point order) and welded
-to 8. No input vertex survives: every corner ends as a vertex allocated by the last merge of
+to 8. Port: `lib/mesh/block-mesh.ts` (the sample map's boxes); its half-edge arrays equal those of every untouched
+box in the base maps (all 5 in template_defuse, 56 of the 91 six-face meshes of ancient_zoo).
+
+**Mesh import [not ported].** HammerApp/ImportFile reads .dmx / .obj / .fbx through the DMX importers into a DmeMesh,
+then CMapMesh::ConstructFromDmeMesh → 0x1815d83a0 builds the polygon mesh (vertex welding, face sets, materials;
+"Conversion from DmeMesh to PolygonMesh removed %i of %i faces"). That converter is not ported; the browser reads
+Wavefront OBJ itself (`lib/obj.ts`), so an imported mesh gets the table AddVertices + AddFace per face in order makes,
+not Hammer's. No input vertex survives: every corner ends as a vertex allocated by the last merge of
 its cluster. Clusters are seeded in dense order, and members join in dense order. The final
 indices follow from replaying that sequence on the FIFO / swap-last containers (§4.8a).
 

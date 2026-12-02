@@ -412,3 +412,10 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   0x180c9ab70 → MergeOverlappingEdges 0x180cd0d00 for a two-sided loop with FindOverlappingEdge 0x180cbd240, else
   RemoveHalfEdgePair(lower, 1); repeated until stable) and RemoveIsolatedVertices 0x180cd88d0. Overlay quads:
   CreateFaceLocalFromPoints 0x180902150 / 0x1809022a0 → CHammerPolyMesh::CreateFace (AddVertices + AddFace).
+- **Open-side corner rows, no-edge MergeVertices, block weld (2026-12-02).** `docs/re/MESH.md` §2, §4.8a, §5: corner
+  rows of faceless half-edges keep their values (AddEdge source copies, AddFace reuse vf 0x38 0x180ce1220 in the first
+  pass, ReplaceFaceEdges vf 0x38 / vf 0x40 0x180ce1190, SplitEdge lerps); CHalfEdgeMesh::MergeVertices 0x180cd1860
+  (one open half-edge each via 0x180ca3920 / 0x180cb8ba0, triangle + collapse for a shared boundary, else splice at a
+  new vertex with 0x180cd5e70 ×2); MergeVerticesWithinDistance 0x180cd26f0 runs its merge rounds over all clusters
+  at once. Replaying the block tool (CreateFace ×6 + weld) gives exactly the half-edge arrays of every untouched base-map
+  box. DmeMesh import (0x1815d83a0) not ported.
