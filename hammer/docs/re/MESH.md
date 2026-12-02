@@ -119,7 +119,7 @@ FlipAllFaces 0x180cc03a0, BevelFaces 0x180c98190):
 | +0x10 | twin (opposite) handle. The edge's canonical half is the lower index of the pair (BevelFaces picks `min(h, twin)`) |
 | +0x20 | next handle |
 | +0x30 | face handle (invalid = the open side) |
-| +0x40 | int edge-data row (shared by both halves of the edge); +0x44 int face-vertex (corner) row: its UV, normal, tangent and paint row. [D] OnEdgeAdded 0x180ce1330, InterpolateFaceVertexData 0x180ccdcc0. The corner sits at the head vertex [I] (§4.17) |
+| +0x40 | int edge-data row (shared by both halves of the edge); +0x44 int face-vertex (corner) row: its UV, normal, tangent and paint row. [D] OnEdgeAdded 0x180ce1330, InterpolateFaceVertexData 0x180ccdcc0. The corner sits at the head vertex [D]: 0x180cafdd0(face, v) (Ghidra; build 20261112) walks v's outgoing half-edges h and returns `twin(h)` whose face is the given face, i.e. the half-edge of the face whose head is v (§4.17) |
 
 **Data stores [D]** (BevelFaces snapshots each, CollapseEdges lerps the vertex ones).
 
@@ -214,11 +214,11 @@ or UI).
 | Connect / ConnectSmooth | 0x18036dcc0 | ConnectEdges 0x1809acba0 | CPolygonMesh::ConnectEdges 0x180ca4380 (§4.13) | D |
 | Smooth | 0x18036dff0 | SmoothEdges 0x1809b8d40 | | I |
 | CreatePolygonFromEdges | 0x18036bda0 | CreateFaceInEdgeLoop 0x1809af1d0 | | S |
-| SetNormalsDefault / Hard / Soft | 0x18036f1b0 | AssignSmoothingModeToEdges 0x1809a86b0 | 0x1808bb750 | D |
+| SetNormalsDefault / Hard / Soft | 0x18036f1b0 | AssignSmoothingModeToEdges 0x1809a86b0 | 0x1808bb750 (§4.19) | D |
 | WeldUVs | 0x18036f4a0 | | AverageEdgeUVs 0x1808bb9e0 | D |
-| Extrude (drag) | gizmo | vf69 SetupForExtrude 0x18036c060, vf70 FinishExtrude 0x18036c530 | ExtrudeEdges 0x1808ce0b0 (§4.11) | D |
+| Extrude (drag) | gizmo | vf69 SetupForExtrude 0x18036c060, vf70 FinishExtrude 0x18036c530 | ExtrudeEdges 0x1808ce0b0 (§4.11); all-open selections → ExtendEdges; port `lib/mesh/extrude-edges.ts` | D |
 | ExtrudeAlongEdges | | "ExtrudeEdgeLoopsAlongEdges" 0x180373eb0 ("The profile edge loop(s) must only contain open edges.") | | S |
-| Extend | | ExtendEdges 0x1809afe40 | 0x1808cd420 | S |
+| Extend | | ExtendEdges 0x1809afe40 | 0x1808cd420 (§4.11b); port `lib/mesh/extend-edges.ts` | D |
 | CutTool / ArcTool | | → CToolEdgeCut / CToolEdgeArc (UpdateArcParameters 0x180313140) | | S |
 | SelectRing / SelectRibs | 0x18036f0b0 / 0x18036f130 | CPolyEdgeSelectionSet::SelectRings 0x180919280 / SelectRibs 0x180919040 | | D |
 
@@ -232,8 +232,8 @@ or UI).
 | QuadSlice | 0x1803817f0 | QuadSliceFaces 0x1809b6330 | 0x1808e2da0 | D |
 | RemoveBadFaces | 0x180385440 | RemoveBadFaces 0x1809b75e0 | 0x1808e3f10 | D |
 | Thicken / ThickenTool | 0x180387d40 / 0x18038b500 | ThickenFaces 0x1809ba640; CToolThicken UpdateThickenParameters 0x1803c0830 | 0x1808e85c0 | D |
-| FaceBevelTool | 0x18038b590 | → CToolFaceBevel (UpdateBevelParameters 0x18032cdd0 → ExtrudeFaces 0x1808ce7d0) | | D |
-| Extrude (drag) | gizmo | vf69 SetupForExtrude 0x180380e40 | ExtrudeFaces 0x1808ce7d0 | S |
+| FaceBevelTool | 0x18038b590 | → CToolFaceBevel, tool 21 (§4.18; UpdateBevelParameters 0x18032cdd0 → ExtrudeFaces 0x1808ce7e0 in 20261112) | OffsetFacesAlongNormal §4.1a | D |
+| Extrude (drag) | gizmo, Shift held at the press (SELECTION.md §8.2) | vf69 SetupForExtrude 0x180380e40 → CMapMesh::ExtrudeFaces 0x1809b11d0 (distance 0) | CHammerPolyMesh::ExtrudeFaces 0x1808ce7e0 → BevelFaces 0x180c981a0 mode 1; port `lib/mesh/extrude-faces.ts` | D |
 | Bridge | 0x180381c40 | (face bridge) | | |
 | MergeMeshes / Extract / Detach | 0x180384e80 / 0x180384de0 | MergeMesh 0x1809a18a0; "MergeFaces" 0x1803898b0 | CopyFaces 0x1808ca440 | S |
 | Mirror | 0x180385670 | | | |
@@ -292,8 +292,60 @@ They keep a working copy and re-run on every parameter change: "Update*Parameter
    geometry.
 
 Face-tool drag extrude calls SetupForExtrude, which runs ExtrudeFaces with 0 distance and
-then moves the caps with the gizmo. CToolFaceBevel calls ExtrudeFaces twice per update with
-(extrude, inset).
+then moves the caps with the gizmo. CToolFaceBevel's UpdateBevelParameters calls ExtrudeFaces once
+over the selection, or once per face with "Each Face" (§4.18).
+
+**Arguments [D]** (build 20261112, 0x1808ce7e0): `ExtrudeFaces(mesh, faces, dist, inset, outNew,
+outSides, outCaps)`. `outNew` (sized to the face count) receives BevelFaces' new faces, which are the
+caps: they keep the input handles and are what OffsetFacesAlongNormal moves. `outSides` receives the
+side faces, which copy material and flags. `outCaps` is optional and is resolved through
+0x180cb0410 / 0x180cbca00.
+
+### 4.1a OffsetFacesAlongNormal [D] (CHammerPolyMesh 0x1808e12f0 in 20261112, 0x1808e12e0 in 20261124)
+
+`OffsetFacesAlongNormal(faces, dist, inset, outVerts)` runs inside op "OffsetFacesAlongNormal".
+Half-edge record (0x50 bytes): +0x00 vertex (the head), +0x10 opposite, +0x20 next, +0x30 face.
+The helpers are 0x180ccae80 (vertex), 0x180cc73e0 (next), 0x180cc7630 (opposite), 0x180cc2900 (face),
+0x180cc4210 (the face's first half-edge) and 0x180cbd980 (prev).
+
+1. **Planes.** For each face in list order: `plane = 0x180cc2c40(face)` (normal and d from the loop,
+   0x180bfb320), then `plane.d += dist`.
+2. **Buffers.** `P` = the position stream (attribute +0x688), `Q` = a copy of `P`, `off[v]` = 0.
+3. **Per face, per half-edge h** (from the first half-edge, through next). `v = head(h)`, `p = P[v]`,
+   `N` = the face's normal.
+   - If `inset == 0`, or the face across h (`face(opposite(h))`) is in the list: `Q[v] += dist·N`.
+   - Otherwise, if `off[v] == 0`:
+     1. `eIn = normalize(p - P[head(prev(h))])`.
+     2. Walk round v: `c = h`; repeat `n = next(c)`, `c' = opposite(n)`, until `face(c')` is not in
+        the list (an open edge counts as not in the list), or `c' == h`. On the second exit nothing
+        is done.
+     3. `eOut = normalize(P[head(n)] - p)`. `Ng` = the normal of `face(n)`.
+     4. `dIn = normalize(dist·N + inset·(N × eIn))`, `dOut = normalize(dist·Ng + inset·(Ng × eOut))`.
+     5. `n1 = normalize(eIn × dIn)`, `n2 = normalize(eOut × dOut)` (two planes through p).
+     6. `b = normalize(dIn + dOut)`.
+     7. If the planes meet (0x1808df560: `1 - |n1·n2| > 1e-5`):
+        `dir = normalize(-(n1 × n2))`, flipped when `dir·b < 0`, and `off[v] = |inset|·dir`.
+     8. If they are parallel and `1 - dIn·dOut > 1e-4`:
+        `θ = acos(eOut·b)` and `off[v] = b·|inset| / sin(2π - (θ + π))`.
+     9. If they are parallel otherwise: `off[v] = b·|inset|`.
+4. **Per face, per half-edge again.** Each vertex is put on the shifted plane:
+   - `off[v] ≠ 0` and `|dist| ≥ 1e-4`: the segment `P[v] → P[v] + g_flConfigMaxCoord (16384)·off[v]`
+     is cut with the plane;
+   - `off[v] ≠ 0` and `|dist| < 1e-4`: `Q[v] = P[v] + off[v]`;
+   - `off[v] == 0`: the segment `P[v] → Q[v]` is cut with the plane.
+
+   The cut is `d0 = n·a - d`, `d1 = n·b - d`. If `|d0 - d1| ≥ 0.001` and `t = -d0/(d1 - d0)` is in
+   [0, 1], then `Q = a + t(b - a)`. Else, if `|d0| < 0.001`, then `Q = a`. Otherwise Q is left as it is.
+   For a flat region the accumulated `k·dist·N` comes back to `dist·N`. The faces are cut one after
+   another, so the result depends on face order only where the region is not flat.
+5. **Write.** `P[v] = Q[v]` for the vertices of the faces (0x180cbef90). The stream is marked dirty
+   (0x180ccf9e0, 4). `outVerts` gets that vertex list.
+
+Result: with `dist = 0`, boundary vertices move `inset` in from each boundary edge, and a corner
+lands on both inset lines. With both values set, the cap lands on the plane `dist` out, inset from
+the old boundary by `inset` at the cap. Port: `web/src/lib/mesh/offset-faces.ts`. The plane d is taken
+through the loop's centroid, as 0x180bfb320 builds it [D]: the Newell normal over |n| + FLT_EPSILON and
+d = −n·centroid (the same plane routine §4.11d's Absolute placement uses).
 
 ### 4.2 ThickenFaces [D] (0x1808e85c0)
 
@@ -493,13 +545,31 @@ count +0x28 / table +0x30, half-edges +0x50 / +0x60 / +0x68, faces +0x88 / +0x98
 | 0x180cbe4a0 | GetVerticesOfFaces | unique vertices, first occurrence in (face order, corner order from the face's first half-edge) |
 | 0x180c91be0 / 0x180c92600 | AddVertices(n) / AddVertex | allocate from the vertex store (FIFO free list) |
 | 0x180c92180 | AddEdge(&h0, &h1, …) | [D] allocates h0 then h1 from the half-edge store (0x180c8c7c0 ×2). Each is the other's twin, `next` points to the twin (an isolated edge) and the face is invalid. AddFace makes h0 point to v_{i+1} and h1 to v_i. Fails above 0x3fffff half-edges and logs "Failed to allocate mesh edges for mesh, maximum edge count %i has been reached." |
-| 0x180c8e7b0 | AddFace(verts, n) | for i = 0..n-1: reuse FindHalfEdge(v_i→v_{i+1}) when it exists and is free, else AddEdge; then the face (0x180c8c470) and the links (0x180c95e60). Fails (returns 0) on a non-manifold request. CPolygonMesh::AddFace 0x180c8f8a0 wraps it in an op scope |
-| 0x180c8ce60 | SplitFace(hA, hB) | hA and hB in the same face: new edge pair between their heads; one side keeps the face, the other gets a new face (0x180c91f90) and its half-edges are re-pointed (which side: [I]) |
+| 0x180c8e7b0 | AddFace(verts, n, &face, src) | for i = 0..n-1: reuse FindHalfEdge(v_i→v_{i+1}) when it exists and is free, else AddEdge; then the face (0x180c8c470) and the links (0x180c95e60). Fails (returns 0) on a non-manifold request (a reused half-edge already has a face: error 2). CPolygonMesh::AddFace 0x180c8f8a0 wraps it in an op scope. **Data [D]** (Ghidra 0x180c8e7c0): a reused free half-edge gets its twin's corner row (listener vf 0x38 0x180ce1220 (dst = h, src = twin(h)) → 0x180ca6590); a new half-edge pair gets fresh corner rows with every face-vertex stream's default (AddEdge passes invalid sources to OnEdgeAdded 0x180ce1340); the face row gets every face stream's default (OnFaceAdded vf 0x20 0x180ce2410 with an invalid source: 0x180c905d0 / 0x180c90870 / 0x180c909c0 / 0x180c90b30 append each slot's default, 0x180ca6850… copy only from a valid source). See "Stream defaults" below |
+| 0x180c8ce60 | SplitFace(hA, hB) | [D] (Ghidra 0x180c8ce70) A = head(hA), B = head(hB), same face, A ≠ B, refused when FindHalfEdge(A→B) exists. AddEdge(h0, h1, src0 = hB, src1 = hA): h0 = A→B, h1 = B→A, and OnEdgeAdded copies h0's corner (at B) from hB and h1's (at A) from hA, so both sides keep the old corner values. Links: next(h0) = old next(hB), next(h1) = old next(hA), next(hA) = h0, next(hB) = h1. **The old face keeps h0's side** (B … A) and h0 becomes its first half-edge, so read from it the loop is [A, B, …]; the new face (0x180c91fa0(&new, old) — source face = the old one) gets h1 (first half-edge) and the loop A … B, read as [B, A, …] |
 | 0x180c91690 | SplitEdge(a, b, t, &v) | [D] `CHalfEdgeMesh::SplitEdge` 0x180c91080 inserts v. Vertex data: `InterpolateVertexData(v, a, b, t)` 0x180ccdf30 over the five vertex streams, each `d[a] + (d[b]-d[a])·t` (float streams 0x180cccb60; integer streams take the nearer end). Both corner pairs are interpolated with 0x180ccdcc0. Handle reuse and allocation order: §4.17 (h stays P→A, new n0 = A→Q, new n1 = Q→A, twin stays A→P) |
 | 0x180cd7540 | RemoveFace(face, bFreeEdges) | [D] walks the face's half-edges (0x180cd7ce0 per half-edge, freeing edges left with no face when bFreeEdges), then frees the face (0x180cc0780) |
-| 0x180cd2390 | CPolygonMesh::MergeVertices(a, b, t, &v) | op "MergeVertices". a–b joined by an edge: collapse it (0x180c9f8d0, t). Otherwise merge the two (0x180cd1850) with data blended at t |
+| 0x180cd2390 | CPolygonMesh::MergeVertices(a, b, t, &v) | op "MergeVertices". a–b joined by an edge: collapse it (0x180c9f8d0, t). Otherwise merge the two (0x180cd1850) with data blended at t. **Collapse data [D]** (Ghidra 0x180c9f8e0, h = a→b): blends are taken before the topology change: vertex data `blend(a, b, t)` (0x180ccc550), and per face of the edge one corner blend, `blend(prev(h), h, t)` in face(h) and `blend(twin, prev(twin), t)` in face(twin) (0x180ccc740), i.e. a's corner → b's corner. The core 0x180c9e450 then **allocates a new vertex** (AddVertex 0x180c92610) and frees both a and b (0x180cd8a90 ×2); the blends are written to the new vertex and to its corners in those two faces (0x180cafdd0). So with t = 0 the survivor carries a's position, vertex data and a's corners in the edge's two faces; the corners of every other face round a or b are untouched |
 
-### 4.10 BevelEdges [D driver, topology, shape curve; corner placement partial] (CPolygonMesh 0x180d0d7f0)
+**Stream defaults [D]** (build 20261112). CPolygonMesh keeps four data groups (vertex +0xd0,
+face-vertex +0xb20, edge +0x1fa8, face +0x29f8; ctor 0x180c89520 → group ctor 0x1809a7270), each with
+typed containers of six stream slots; a slot holds a presence byte and a **default value**, and a new
+element (vertex, corner row, edge row, face row) is appended with each slot's default unless the
+listener copies a source row. The group ctor zeroes every default. The generic AddStream 0x1808b4140
+stores a default only when it is given one: the vmap loader's seven call sites (0x1815de114,
+0x1815de5c4, 0x1815dea74, 0x1815df6c6, 0x1815df9b6, 0x1815dfca6, 0x1815dff96; all `[rsp+0x38] = 0`)
+pass none, and the stream check 0x1808b5eb0 sets the face stream 0x16 (lightmapScaleBias) default to 0
+explicitly. So on a mesh read from a vmap, a face made without a template has material index 0 (the
+mesh's first material), texture axes U = V = (0,0,0,0), texture scale (0,0), lightmap bias 0 and
+flags 0, and a new corner row has texcoords (0,0) and zero in every other stream. Only
+CHammerPolyMesh::AddExtraAttributeStream (0x1808b49a0; the paint tool, and 0x1808b6ab0 for meshes with
+subdivision displacement) writes non-zero defaults, from its table at 0x181769da0:
+VertexPaintTintColor (1,1,1,1), VertexPaintBlendParams/1 0, PerVertexLighting (1,1,1,0),
+VertexPaintDetailWeight 1. The browser port uses the zero defaults (`EditMesh.defaultCorner`, face
+data of `src −1` in lib/mesh/edit-mesh.ts); PolyMesh keeps no material list, so material index 0 is
+represented by face 0's material.
+
+### 4.10 BevelEdges [D driver, topology, shape curve, inset placement, UV fit; profile corner patches partial] (CPolygonMesh 0x180d0d7f0)
 
 `BevelEdges(mesh, edges, n, mode, segments, width, shape, outA, outB, outFaces, outD, distStream)`
 (args 4..12 from the disassembly at the three call sites):
@@ -553,9 +623,13 @@ Loop until H has no half-edge with a face:
      new V0→A is in the face across p.
    - Likewise, `IVAD(V1, N)` splits `twin(nx)` (N→V1). nx keeps its handle as B→N, and
      `FindHalfEdge(V1→B)` is the new half-edge in h's face, between h and nx.
-   - So the cut runs between B and A inside h's face.
+   - So the cut runs between B and A inside h's face. With SplitFace's sides (table above: hA
+     → B, hB → A), **h's face keeps the strip** [B, A, V0, V1] and the rest of the face, from B round
+     to A, is the new face.
 5. If p ∈ H: `A2 = IVAD(A, B)` (on the new cut, `width` from A), then
-   `V0 = MergeVertices(V0, A, 0)` (A collapses onto V0 and keeps V0's data), then `A = A2`
+   `V0 = MergeVertices(V0, A, 0)` (A collapses onto V0 and keeps V0's data: position, vertex
+   data and V0's corners in the two faces of the edge; corners of other faces stay — see
+   MergeVertices in the table; the survivor is a new vertex handle), then `A = A2`
    (0x180d0e356 / 0x180d0e38f).
 6. If nx ∈ H: `B2 = IVAD(B, A)` (A as left by step 5), `V1 = MergeVertices(V1, B, 0)`, `B = B2`
    (0x180d0e444 / 0x180d0e47d).
@@ -596,12 +670,16 @@ Loop until H has no half-edge with a face:
 **Phase 4 — fix-up.**
 1. Strip faces = 0x180d026b0(strip half-edges). Each gets 0x180d08140(face, 0), which resets
    the corners' subdivision byte.
-2. 0x180d18f30(mesh, H, normal, maxInset, width) re-places the inset vertices (not read).
-3. UVs: on the canonical edges (`min(h, twin)`), `while (0x180d1b040(...)) {}`, then
-   0x180d1b720 writes every captured face's UVs from its fitted projection.
+2. 0x180d18f30(mesh, Hcopy, normal, maxInset, width) re-places the inset vertices ("Inset
+   placement" below). Hcopy is a copy of the full H taken before the walk (Ghidra local_750 ←
+   local_910), so it still holds every selected half-edge in input order, not what the walk left.
+3. UVs: on the canonical edges (`min(h, twin)`) of the strip list, `while (0x180d1b040(...)) {}`,
+   then 0x180d1b720 writes every captured face's UVs from its fitted projection.
 
 **Phase 5 — profile.**
-- **mode 0** (extrude): outFaces = the faces of H (0x180d026b0). No profile is built.
+- **mode 0** (extrude): outFaces = the faces of the **strip half-edge list** (Phase 3 step 10;
+  0x180d026b0 on that list) [D]: the two strips of each edge and the end pieces, not the faces of
+  H. No profile is built.
 - **mode ≠ 0:**
   1. 0x180d13b40(state, mesh, edges).
   2. Edge list: mode 2 keeps only input edges that have faces on **both** sides, so open edges
@@ -654,17 +732,28 @@ segments even.
 4. 0x180d13160 then finishes the grid records, and the face lists become newFaces.
 
 **Inset placement [D]** (0x180d18f30 → 0x180d18280; fallback 0x180d17b90, used only when the
-first returns false, i.e. there is no position stream):
-1. **Partner.** For each H[i] whose face is a quad after the cut, partner j is the index in H
-   of `next(twin(next(h_i)))`: the selected half-edge continuing round the corner in the
-   neighbouring strip.
+first returns false, i.e. there is no position stream; Ghidra 20261112: 0x180d18f40 → 0x180d18290,
+fallback 0x180d17ba0):
+1. **Partner.** For each H[i] that has a face and whose face is a quad after the cut
+   (`next⁴(h) == h`), `q = next(twin(next(h_i)))`; partner j is the first index of q in H, taken
+   only when `q ≠ twin(h_i)` and q has a face [D]: the selected half-edge continuing round the
+   corner in the neighbouring strip. All partners are found before any vertex moves.
 2. For each i with a partner:
-   - `w_i = min(width, maxInset[i])` and `d_i = normalize(cross(a1-a0, normal_i))`. Offset
+   - `w_i = min(width, maxInset[i])` and `d_i = normalize(cross(normal_i, a1-a0))` with
+     `(a0, a1) = GetEdgeVertices(h_i)` = (tail, head) [D from the decompile: d.x = e.z·n.y −
+     e.y·n.z]. On faces wound counter-clockwise seen from outside that is the inward side. Offset
      segment i is the edge moved by `d_i·w_i`; the same for j.
    - If `dot(normal_i, normal_j) >= cos(1°)` (0.99985), the corner vertex `head(next(h_i))` is
      placed:
-     - at the offset endpoint when the two offset directions are within 5° of parallel
-       (`|dot| >= cos 5°` = 0.99619), or when the closest-point solve (0x180bf67f0) fails;
+     - at the offset **head** of edge i, `a1 + d_i·w_i`, when the two offset directions are
+       within 5° of parallel (`|dot| >= cos 5°` = 0.99619), or when the closest-point solve
+       (0x180bf67f0, Ghidra 0x180bf6800) fails [D]. The solver [D] (lines p0–p1, q0–q1): a line whose
+       direction has every component under 1e-6 in magnitude counts as a point and **succeeds** with
+       that point and its projection on the other line (0x180bf5cd0: `t = (x·d − a·d)/|d|²`, 0 when
+       `|d|² < 1e-5`); otherwise with d1 = p1−p0, d2 = q1−q0, r = q0−p0,
+       `den = (d1·d2)² − |d2|²·|d1|²` and it fails when `|den| < 1e-6` (an absolute threshold; it
+       then returns a clamped midpoint, which this caller ignores), else
+       `s = ((r·d2)(d1·d2) − (r·d1)|d2|²)/den`, `t = ((r·d2)|d1|² − (r·d1)(d1·d2))/den`;
      - otherwise at the **midpoint of the closest points of the two offset lines**: the miter.
    - Otherwise the vertex keeps the InsertVertexAtDistance position.
 
@@ -677,6 +766,29 @@ first returns false, i.e. there is no position stream):
   `u = dot(p, U.xyz)/scale.x + U.w`, `v = dot(p, V.xyz)/scale.y + V.w`
   (the record's U/V/scale, fitted with scale (1,1)). This is the face texture formula without
   the texture-size division, i.e. in UV space.
+- **The fit [D]** (0x180d22680 → 0x180d212e0; Ghidra 0x180d22690, 0x180d212f0, 0x180d1de50,
+  0x180d21a10):
+  1. Corner choice: the loop corner k with the largest
+     `(1 − |cos∠(prev−cur, next−cur)|)·|prev−cur|²·|next−cur|²` (strictly greater wins, so ties
+     keep the earlier corner; faces under 3 corners get a zero record). The triangle is
+     (cur, prev, next) with its UVs.
+  2. Gradients (0x180d1de50): `e1 = prev−cur`, `e2 = next−cur`, UV deltas (du1,dv1), (du2,dv2).
+     It fails (returns false, nothing written) when both UV deltas have squared length < 1e-6.
+     `det = du1·dv2 − du2·dv1`, set to **+1e-6** when `|det| < 1e-6`; `T = (e1·dv2 − e2·dv1)/det`,
+     `B = (e2·du1 − e1·du2)/det`; the matrix with columns T, B, T×B is inverted (0x180c00210) and
+     its first two rows are the u and v gradients gU, gV.
+  3. Record: `U.xyz = gU/|gU|`, `scale.x = 1/|gU|` (the texture size is (1,1) here), the same for
+     V; `U.w = frac(frac(u0) − frac(dot(p0, gU)))` wrapped into [0, 1), likewise V.w. So the
+     write-back gives `u = dot(p, gU) + U.w`: **the face's UVs come back shifted by whole tiles so
+     that the offset lies in [0, 1)**. The offset is computed as `w = frac(u0) − frac(dot(p0, gU))`
+     (frac = x − trunc x), `w −= trunc(w)`, `+1` when negative, `−size` when ≥ size (size 1 here).
+  4. **A failed fit [D]** writes nothing (0x180d212f0 returns false before touching the outputs), so
+     the record stays as 0x180d143a0 zero-filled it (all 0x50 bytes) and still goes into the face map.
+     The write-back 0x180d1bbb0 only writes a face whose record has `scale.x ≠ 0`, `scale.y ≠ 0` and
+     finite U, V and scale components; the zero record fails that, so the face keeps its corner UVs,
+     and so does every piece cut from it (0x180d1b050 hands the pieces the same record). Corner choice
+     ties: 0x180d22690 keeps the earlier corner only while `score <= best` (best starts at −1), so a
+     NaN score takes over.
 - 0x180d1b040 runs in a loop until it returns false. It inserts faces that are not yet in the
   map (0x180d0abb0) with the record of a neighbour across the given edges, so the new strip
   faces inherit the projection of the face they were cut from.
@@ -708,9 +820,25 @@ GetFacesConnectedToEdge). Between consecutive ring sectors i and i+1 the patch c
   The patch corners at a vertex where several bevelled edges meet are therefore the
   segment-projected midpoints of adjacent strips.
 
+**Phase 3 handle details [D]** (Ghidra 0x180d0e7bb…0x180d0e9d1): in the walk, the rotation target
+`next(twin(g))` (0x180cc70b0) and `IntoV(g, C.last)` (0x180cbd9b0) are both taken **before** the
+IVAD split of g, so the split does not disturb the rotation. Port: `lib/mesh/bevel-edges-cut.ts`
+(Phase 3), `bevel-inset.ts` (Phase 2 and inset placement), `face-uv-fit.ts` (the fit),
+`edit-mesh.ts` (SplitEdge / SplitFace / MergeVertices on the face-loop mesh).
+
 **Phase 3 walk [D]:** the exact walk after the first corner, including its stop condition
 (`g == S` only), is step 8 of Phase 3 above. It replaces the earlier outline, whose "stops at
-a half-edge that is not selected and has no partner" was wrong.
+a half-edge that is not selected and has no partner" was wrong. Hammer has no step budget. The
+port (`bevel-edges-cut.ts`) keeps only a guard of `4 × (half-edges with a face) + 64` steps per walk,
+recomputed as the mesh grows: on manifold input every outer step moves to the next outline half-edge
+and every inner step to the next half-edge out of v, so a walk visits each half-edge at most twice and
+there are at most twice as many half-edges as faced ones. The guard therefore cannot trigger on
+valid input; it only keeps non-manifold input (on which Hammer would loop forever) from hanging the
+editor.
+
+**Port notes [D]:** MergeVertices' new survivor handle is not modelled: PolyMesh has no vertex free
+list, so the port keeps `keep`'s index (same position and data). Vertex numbering after a bevel is
+therefore the port's (originals keep their indices, new vertices are appended).
 
 ### 4.11 ExtrudeEdges [D] (CHammerPolyMesh 0x1808ce0b0)
 
@@ -727,7 +855,399 @@ a half-edge that is not selected and has no partner" was wrong.
 
 The middle edge is pulled out of the surface, leaving a ridge with sides `width` wide. The
 edge tool's drag extrude (SetupForExtrude) calls it with dist 0 and moves the vertices
-afterwards.
+afterwards. Build 20261112 (Ghidra) address: 0x1808ce0c0; it calls BevelEdges 0x180d0d800 with
+`mode 0, segments 1, width, shape 0` and outFaces at stack +0x48 [D].
+
+**CMapMesh::ExtrudeEdges [D]** (0x1809b02f0, build 20261112) `(mesh, edges, dist, width,
+outEdges, outFaces2, outFaces, out8)`:
+1. For each input edge in order, `IsEdgeOpen` (0x180cce330). At the **first edge that is not
+   open** it runs op "ExtrudeEdges": CHammerPolyMesh::ExtrudeEdges(edges, dist, width,
+   outFaces or a local), and on success, only when `dist ≠ 0`, the world-align texture init
+   0x1808ddfd0(faces, 3, …, align 1, flags 0xf). Then **outEdges and outFaces2 both receive a
+   copy of the input edge list** (memcpy of `n·16` bytes from `edges`), out8 = 0, and it returns.
+2. If **every** edge is open, it calls CMapMesh::ExtendEdges (0x1809afe50 →
+   CHammerPolyMesh::ExtendEdges 0x1808cd430) instead. That op (core 0x180cacd70) adds a face on
+   each open edge and returns the new outer edges (outEdges) and the old edges (outFaces2); with
+   dist 0 the new vertices stay on the old ones (§4.11b).
+
+**SetupForExtrude, edge tool [D]** (vf69 0x18036c060):
+1. `width = gridSize·0.25`; gridSize is 1 when the tool has no view (`this[0x1e] == 0`) or the
+   view's +0x138 is −0x10.
+2. GetSelectedEdgesByMesh; selection-set vf 0xb8 runs before the loop: it is the clear [D].
+   CPolyEdgeSelectionSet's and CPolyVertexSelectionSet's slot 0xb8 are both 0x1800bc190
+   (CSelectionSet::RemoveAll, folded): pre-change notify (vf 0x220), per selected element vf 0x300
+   and an undo/delta record when recording (+0xb0), count (+8) = 0, both hash maps emptied, bounds
+   recomputed (vf 0x2e8, dirty flag +0x89 when they moved by more than 0.01), post-change notify
+   (vf 0x228).
+3. Per mesh, inside op "SetupForExtrude": CMapMesh::ExtrudeEdges(mesh, edges, 0, width,
+   &outEdges, &outFaces2, tool+0x9c[i], tool+0x9f[i]); `SelectEdges(mesh, outEdges, 2)`;
+   0x180918aa0(selection, mesh, outFaces2, outEdges).
+4. So on the extrude path the selection afterwards is **the input edges**, which keep their
+   handles and vertices and now sit in the middle of the strips; the gizmo moves them.
+
+Port: `web/src/lib/mesh/extrude-edges.ts` (`extrudeEdges` = CHammerPolyMesh::ExtrudeEdges, the dist
+path included (§4.11f); `extrudeEdgesExtends` reports the all-open case; `extrudeEdgesForDrag(m, edges, grid)` is
+SetupForExtrude's per-mesh call with the routing and width = grid·0.25).
+
+### 4.11a ExtrudeVertices / ExtrudeVertex [D] (CMapMesh 0x1809b0640, CHammerPolyMesh 0x1808cee30; build 20261112)
+
+The addresses in this section are build 20261112. In 20261124 the two entry points are 0x10 lower
+(0x1809b0630, 0x1808cee20); the helpers were not re-checked in that build.
+
+The vertex tool's drag extrude, `CToolPolyVertexSelection::SetupForExtrude` (vf69 0x180396040),
+uses `grid = GetGridSize()`, or 1.0 when the tool has no grid view. In order [D]: it sizes
+tool+0x98 / tool+0x9b to the mesh count, saves the selection set's pivot (vf 0x238 returns &set+0xd0, a
+Vec3), clears the hover component (tool vf 0x1e0, ClearHoverComponent), **clears the selection**
+(set vf 0xb8 = CSelectionSet::RemoveAll 0x1800bc190, §4.11). Then, for each mesh, it marks the mesh
+for undo and calls `ExtrudeVertices(mesh, selVerts, 0, grid, &out, &outSrc, &tool+0x9c[i])`. It selects
+`out` (0x1809119d0 mode 2) and remaps the stored drag list, replacing `outSrc[k]` with `out[k]`
+(0x180910bb0(set, mesh, outSrc, out); it never sees the fourth output). After the loop it restores the
+pivot (set vf 0x240). The drag then moves `out`.
+
+`ExtrudeVertices(verts, …, grid, out, outSrc, extra)`:
+1. Classify each vertex by its edges (0x180323770 mode 2: every edge round the vertex) and count
+   them with `IsEdgeOpen` (0x180cce330). A vertex with **exactly 2** open edges goes to an extend
+   list. Any other count (0 inside a closed surface, a non-manifold count) goes to an extrude list.
+2. Extend list, inside op "ExtendVertices" (0x180cae4c0 → topology 0x180cad6a0):
+   1. For each vertex v, `L(v)` is its one faceless incoming half-edge `a→v` (0x1808b19a0 lists
+      the incoming half-edges). If v has no such half-edge, or more than one, v is dropped.
+   2. Pairing: for each i in list order, take the first j ≠ i whose v_j is the tail of `L(v_i)`.
+      Push the edge of `L(v_i)` and mark i and j used. This collects every open edge whose two
+      ends are both in the list.
+   3. When edges were collected, call the ExtendEdges core 0x180cab610(edges, 0, 0, out, outSrc):
+      - Take each edge's faceless half-edge. Group them into boundary chains: from the first
+        remaining one, walk `GetPreviousHalfEdge` back while the previous one is in the set (and
+        is not the start), then follow `next` forward.
+      - For each chain half-edge p→q, in order: q' = AddVertex(copy of q), or the chain's first
+        p' when q is the chain's first p (a closed loop). On the first half-edge only, p' =
+        AddVertex(copy of p), created **after** q'. Every copy is pushed to `out`, and its
+        source to `outSrc`.
+      - `AddFace([p, q, q', p'])` (0x180c8e7c0). The new face's corners at p and q are copied from
+        the face across p→q (listener vf 0x38). Corners and face data otherwise as §4.11b.
+   4. For each vertex left unused: `a = tail(L)`, `b = head(next(L))` (the open half-edge out of
+      v), and `w = AddVertex(copy of v)` (0x180c92610). Then `AddFace([a, v, b, w], 4, 0, 0)`, with no
+      face template and no corner copy by 0x180cad6a0. Push w to `out` and v to `outSrc`. The data
+      [D] follows from AddFace (topology table): the face row is the stream defaults (the wrapper
+      0x180cae4c0 is only an op scope and nothing copies a material index, so the face has material
+      index 0). a→v and v→b already exist as free half-edges, so AddFace reuses them and gives each its
+      twin's corner: the corner at v becomes the corner at a of the face across a–v, and the corner
+      at b becomes the corner at v of the face across v–b. b→w and w→a are new: the corners at w and
+      at a are the stream defaults.
+3. Extrude list, inside op "ExtrudeVertices": `ExtrudeVertex(v, dist 0, grid)` per vertex, in list
+   order. That runs `BevelVertex(v, removeVertex 0, grid)` (0x180c99830, op "BevelVertex"):
+   1. `ns = GetVerticesConnectedToVertex(v)` (0x1808b2140; `head(h)`, then `h = next(twin(h))`).
+      `f_i = face(FindHalfEdge(v→n_i))` is taken before any change. That face holds n_{i−1}→v→n_i.
+   2. For each i, `len = |n_i − v|` (0x180ca9830 on the position stream). If len ≤ 1e‑6, or
+      `t = min(grid/len, 1)` is 1, then `s_i = n_i`. Otherwise
+      `s_i = SplitEdge(n_i, v, 1 − t)` (0x180c916a0, §4.17), which puts s_i `grid` from v.
+   3. For each i, with `prev = i−1` (wrapping, so the first i pairs with the last), call
+      `AddEdgeToFace(f_i, s_i, s_prev)` (0x180c8d5e0). That is
+      `SplitFace(IntoV(f_i, s_i), IntoV(f_i, s_prev))` (0x180c8ce70). The split is refused when
+      f_i is invalid (an open side), when s_i = s_prev, or when an edge s_i–s_prev already exists
+      (a triangle with both edges shorter than grid).
+   4. SplitFace(hA→A, hB→B) allocates h0 = A→B and h1 = B→A. **The old face keeps h0's side,
+      [B, …, A]**, here the corner triangle [s_prev, v, s_i]. The other side, [A, …, B], becomes
+      the remainder [s_i, n_i, …, n_{i−1}, s_prev]. That is a new face (0x180c91fa0, which takes
+      the old face as its source). Corners [D]: h0 (into s_prev) copies hB's corner and h1 (into
+      s_i) copies hA's (OnEdgeAdded with sources hB, hA; topology table), so both pieces keep the
+      split face's corner values at s_i and s_prev; the new face copies all face data from the old.
+   5. With dist = 0, ExtrudeVertex does not move v. With a non-zero dist it would move v along the
+      normalised sum of the face normals round v.
+   Each extruded vertex itself is appended to `out` and to `outSrc`. Dragging it raises a pyramid.
+4. `out` = extend copies (chains first, then the lone vertices), then the extruded vertices.
+   `extra` [D] = 0x180cb8610(mesh, out, n, extra, 0) → 0x180cb7dd0(topology, …):
+   **GetFacesConnectedToVertices**. Per vertex, 0x180323100 walks the half-edges h out of it from its
+   outgoing half-edge (`h = next(twin(h))`) and collects `face(h)` when it is valid and differs from
+   `face(twin(h))` (only the outgoing half-edge's face when that finds none); the faces go through a
+   set (0x20-byte nodes in insertion order), so the list is every face round `out`, unique, in
+   first-seen order. SetupForExtrude only stores it (tool+0x9c[i]); 0x180910bb0 does not use it. The
+   tool's **FinishExtrude** (vf70 0x1803964c0) passes it per mesh to CMapMesh 0x1809b4a60 →
+   0x1808ddfd0(faces, channel 3, node bounds (mesh vf 0xa0), identity 0x181dcecd0, align 1, flags
+   0xf): the texture init that world-aligns every face touching the moved vertices once the drag
+   ends. vf71 0x180396530 clears the per-mesh lists.
+
+Corner and face data [D]: chain quads as §4.11b; lone quads as step 2.4; SplitFace pieces as step
+3.4. Still open: which outgoing half-edge a vertex stores (AddVertex, SplitEdge and the vmap order
+set it; not modelled), which sets the order of the neighbours and so of the new vertices.
+Port: `web/src/lib/mesh/extrude-vertices.ts` (on `edit-mesh.ts`, the chain quads through
+`extend-edges.ts` extendCore, the one shared core). It returns `faces` (the fourth output) for the
+caller's FinishExtrude texture init.
+
+### 4.11b ExtendEdges [D] (CMapMesh 0x1809afe50, CHammerPolyMesh 0x1808cd430; build 20261112)
+
+The route CMapMesh::ExtrudeEdges takes when every selected edge is open (§4.11). In 20261124 the two
+entry points are 0x10 lower (0x1809afe40, 0x1808cd420).
+
+**Call chain.** CMapMesh::ExtendEdges(mesh, edges, dist, outEdges, outFaces, out7, out8) opens op
+"ExtendEdges" and calls CHammerPolyMesh::ExtendEdges (0x1808cd430), which calls the CPolygonMesh
+wrapper 0x180cacd70(edges, n, &newEdges, &oldEdges). That runs the topology core
+**0x180cab610(edges, n, newEdges, oldEdges, 0, 0)**, the same core ExtendVertices calls with the
+last two (vertex) outputs instead (§4.11a).
+
+**Core 0x180cab610 [D]:**
+1. Per input edge: its half-edge if that has no face, else its twin if that has no face; an edge
+   with faces on both sides adds nothing.
+2. Chains: start at the first remaining half-edge; walk `GetPreviousHalfEdge` (0x180cbd530) back
+   while the previous one is in the set and is not the start; then collect forward along `next`
+   while the half-edge is in the set and is not the chain's first again.
+3. Per chain half-edge p→q, in order: `q' = first p'` when q is the chain's first p (a closed loop),
+   else `q' = AddVertex(copy of q)` (0x180c92610); on the first half-edge only,
+   `p' = AddVertex(copy of p)`, created after q' (later half-edges reuse the previous q' as p').
+   `AddFace([p, q, q', p'], 4, no template)` (0x180c8e7c0). The new face's corners at p and at q
+   are copied from the corners of the face across p→q (0x180cafdd0 pairs, listener vf 0x38 with
+   dst = the new face's corner, src = the old one; disassembly 0x180cac71f…0x180cac7ed).
+   Outputs: newEdges += canonical half of `FindHalfEdge(q'→p')` (0x180cba260), oldEdges += the
+   canonical half of p→q. The half-edge leaves the set (overwrite with the last entry, count − 1),
+   and the outer loop restarts while the set is not empty.
+4. **Hand-off and removal [D]** (read in full, Ghidra 0x180cab610…0x180cacd6b, no truncation): the
+   chain is collected into a scratch list first (the forward walk only tests membership); its
+   half-edges stay in the set and leave it one by one as they are processed, each by a linear search
+   of the set and swap-with-last. The carried p' (initially invalid) is set to q' at the end of every
+   step, so a later half-edge makes no p' copy and its face is `[p, q, q', previous q']`; "first p"
+   and "first p'" are reset per chain. After the chain, if the set is not empty the next chain starts
+   at the new set[0], which the swaps have reordered.
+5. **Corners of q' and p' [D]**: not copied by the core. q→q' and q'→p' are new half-edges (fresh
+   corner rows, stream defaults); p'→p of a later step is the free twin of the previous face's p→p',
+   which AddFace reuses and fills with its twin's corner before the core overwrites it with the old
+   corner at p. The closing step of a loop is the exception: q→q' (q' = first p') is the free twin of
+   the first face's p'→p, so the closing face's corner at q' is the first face's corner at p (copied
+   by AddFace, not overwritten). **Face data [D]**: the face stream defaults (topology table, "Stream
+   defaults"); CHammerPolyMesh::ExtendEdges then copies only the material index.
+
+**Wrapper 0x180cacd70 [D]:** per output pair, the new face (0x180cb40f0 between the two edges)
+gets the old face's corner subdivision byte (0x180d08150), and the old edge's edge-data row
+(0x180cc1230 index into the edge stream) is copied to **every edge of the new face**. Both lists are
+returned.
+
+**CHammerPolyMesh::ExtendEdges [D]**, per pair i (new edge, old edge):
+1. new face = the face of the new edge; old face = the face across the old edge (the side that is
+   not the new face). With the old edge oriented along the new face (p→q):
+   `o = cross(n_old, normalize(q − p))` (n_old = old face normal, 0x180cc2c40), which points out of
+   the old face within its plane.
+2. Each new vertex x' with its reference x (p' with p, q' with q; the new edge's vertices are
+   swapped when needed to match): `x' = x' − o·dot(x' − x, o) + o·dist`. Shared copies are
+   processed once per pair, in order.
+3. The new face copies **materialindex** (+0x2fbc) from the old face. No other face data is
+   copied; AddFace had no template.
+4. 0x180d04e90(old edge, new face): returns at once unless the new face's corner subdivision byte
+   is set (it then fixes subdivision data on quads); not ported.
+5. outEdges = newEdges, outFaces = oldEdges.
+
+**SetupForExtrude** (§4.11) passes dist 0 and selects outEdges: **the new outer edges q'–p'**, one
+per input edge, in chain order. The gizmo then drags them out of the zero-width faces.
+
+CMapMesh::ExtendEdges [D]: CHammerPolyMesh::ExtendEdges(mesh, edges, dist, outEdges, outOldEdges,
+newFaces, oldFaces); only when `dist ≠ 0` it then wraps the new faces' textures from the old ones,
+0x1809bad30(mesh, oldFaces, channel 3, newFaces, 1). With dist 0 (SetupForExtrude) the new faces keep
+the zero texture parameters until the edge tool's FinishExtrude (vf70 0x18036c530) deals with them.
+Port: `web/src/lib/mesh/extend-edges.ts` (on `edit-mesh.ts`): `extendCore` is the one core, used by
+`extendEdges` and by `extrude-vertices.ts`.
+
+### 4.11c Wrap face textures [D] (CMapMesh 0x1809bad30; build 20261112)
+
+`0x1809bad30(mesh, refFaces, channel, faces, flags)`; ExtendEdges (dist ≠ 0) and the edge tool's FinishExtrude
+0x18036c530 call it as `(…, oldFaces, 3, newFaces, 1)`. It does nothing unless the two lists have the same length.
+Port: `lib/mesh/wrap-face-textures.ts` `wrapFaceTextures(m, origin, refFaces, faces, texSize)`, `lib/mesh/wrap-face-uvs.ts`.
+
+1. **CHammerPolyMesh::WrapFaceTextureParameters 0x1808ebe10** (op "WrapFaceTextureParameters"; arguments refFaces,
+   channel, faces, node frame from mesh vf 0xa0) [D]. Per channel (3 = every present channel, 0x180ccae10),
+   GetMaterialTextureSizes 0x1808c6200, per pair (r, f) in order:
+   - a. Read r's U, V and scale. If r and f share an edge (0x180cb0410 → 0x180cb0150: the first half-edge of r, from
+     its first, whose twin's face is f), and the channel, positions, material index and texcoords exist, **refit r's
+     parameters from r's own corner UVs**:
+     - 0x180ccb3f0(edge, r) gives r's half-edge a→b (0x180ccb7f0: tail, head).
+     - Walk h = next(a→b) (0x180cc73e0) until h is the half-edge into a. The candidate is the head c of each h, scored
+       0x180d21a10(a, b, c) = `(1 − |cos∠(a−b, c−b)|)·|a−b|²·|c−b|²` (the second argument is the corner). Strictly
+       greater wins, starting from 0.
+     - If there is a c, fit 0x180d212f0(tri (a, b, c), their UVs, texSize[materialIndex(r)]) into U, V, scale. With
+       size (W, H): `U = gU/|gU|`, `scale.x = 1/(|gU|·W)`, `U.w = frac(frac(u_a) − frac(dot(a, U)·|gU|))` wrapped
+       into [0,1), times W, minus W when ≥ W. Likewise V. A failed fit (0x180d1de50) keeps the stored values.
+     - Only f is written; r keeps its stored parameters.
+   - b. **Planes** 0x1808d9530(face, edge, frame) for r and for f:
+     - s→e is the shared edge in that face's direction (0x180ccb3f0); positions are frame-transformed (0x180ccb060).
+     - C is the face vertex farthest from the line s–e (0x180bf6520: `t = (d·p − d·s)/|d|²`, 0 when |d|² < 1e-5;
+       returns the distance). Strictly greater wins, starting from 0; with none, C = s.
+     - `n = normalize(normalize(e−s) × normalize(C−s))` (normalized again by 0x18009f970), `d = n·s`.
+     - Without a shared edge: 0x1808daa00 (the closest edge pair with |cos| ≥ 0.95, then 0x1808d9530 on those edges);
+       if that fails, the face planes 0x180cc2c40. Not ported: the port uses the face planes.
+   - c. **0x180ae5020(planeR, planeF, &U, &V, &scale, debug = null):**
+     - `axis = normalize(nR × nF)`.
+     - The hinge point x solves `nR·x = dR`, `nF·x = dF`, `axis·x = 0` (0x180c010b0, three-plane intersection). It
+       fails when `|det| < 1.1920929e-07`, which leaves U, V and scale unchanged (U.w comes back as `(su·U.w)/su`).
+     - Otherwise both normals are made perpendicular to the axis and normalized; `cos = clamp(dot, −1, 1)`,
+       `angle = acos(cos)·57.295776`, and **`angle = 180 − angle` when cos < 0** (0x180ae5537).
+     - U and V turn by that angle about the axis: 0x180c01380, right-handed (rows `x²k+c, xyk−zs, xzk+ys`, …).
+     - `U.w' = ((U·x + su·U.w)/su − U'·x/su)·su / su`, likewise V, so x keeps its texel coordinate. Scale is kept. A
+       zero scale gives NaN offsets.
+   - d. Write f's U, V and scale. At the end the faces are marked dirty (0x180cc7ec0 → 0x180ccfa80).
+2. **flags & 1** [D], in this order:
+   - **0x1808c1e90(faces, channel, frame, GetDefaultTextureScale 0x18097c320):** per channel, every corner of the faces
+     gets `u = (dot(p, U.xyz)/su + U.w)/W`, `v = (dot(p, V.xyz)/sv + V.w)/H`. p is the frame-transformed position. A
+     scale component that is 0 or not finite takes the default. W and H come from GetMaterialTextureSizes, raised to
+     1 when ≤ 1. A non-finite u or v writes (0, 0).
+   - **0x1808c7d50(faces):** subdivision UVs (0x1808c7020 per corner).
+   - **Per channel**, on its texcoord stream:
+     - per pair: **FUN_1808eb3f0(shared edge, anchor = r)**;
+     - then over 0x180cb40a0(faces) → 0x180cb3e30, the edges **both of whose sides are in `faces`** (count 2 in
+       0x180cb8da0). For each: the two vertices (0x180ccb3d0) and the two faces (GetFacesConnectedToEdge 0x180cc3bd0:
+       `face(h)`, `face(twin)`). If the two faces' corner UVs at the first vertex satisfy `|Δ|² < 5.9604645e-08`, or
+       failing that at the second vertex, call FUN_1808eb3f0(edge, no anchor).
+3. **FUN_1808eb3f0(edge, anchor, stream)** [D]:
+   - A, B = the faces of the canonical half and its twin; when anchor = B they swap, so the anchor is A.
+   - aX/aY, bX/bY = corners via 0x180cb5ba0 → 0x180cafdd0(face, v).
+   - `d = mid(aX,aY) − mid(bX,bY)`, each component `(int)(x ± 0.5)`; all of B's corners move by d (0x1808b9dc0).
+   - Anchored: `bX = aX`, `bY = aY`, and only B is flagged 0x10. Unanchored: as AverageEdgeUVs
+     (COLLISION_SUBDIV_UV.md §3.4).
+
+Helpers named in this pass: 0x180cb0410 / 0x180cb0150 edge shared by two faces; 0x180ccb3f0 half-edge of an edge in a
+given face → (tail, head); 0x180ccb7f0 (tail, head) of a half-edge; 0x180ccb3d0 vertices of an edge; 0x180cb5ba0 corner
+of a face at a vertex; 0x180cc1130 corner (face-vertex) row (+0x44), −1 when invalid; 0x180cc11b0 vertex-data row;
+0x180ccb060 world position of a vertex; 0x180bf6520 point-to-line distance; 0x180c010b0 three-plane intersection;
+0x180c01380 rotation matrix about an axis, in degrees; 0x18009f970 normalize in place; 0x180cb3e30 edges with count 2
+over a face list; 0x18097c320 returns settings +0x150, the default texture scale; 0x18097c300 returns `C / that` (the
+fallback texture size).
+
+No shared edge (no refit then): 0x1808daa00(meshR, r, frame, meshF, f, frame, &edgeR, &edgeF) [D] takes every
+half-edge of r (loop order, 0x1800bf220) against every half-edge of f, world endpoints by 0x1808d8de0; a pair whose
+unit directions have |dot| >= 0.95 gets the lines' closest points from 0x180bf6800, whose outputs are used even when it
+reports the parallel case (|den| < 1e-6: s = midpoint of [c, c + (d1·d2)/|d1|²] clamped to [0, 1], c = (q0−p0)·d1/|d1|²,
+the second point the projection of the first); the smallest squared distance between them wins (strictly less, from
+FLT_MAX), and both planes come from 0x1808d9530 with each face's edge of the pair. No pair → face planes (0x180cc2c40).
+Port: `closestOnLines`, `parallelPair` in wrap-face-textures.ts.
+
+Port notes [I]: the edge-pass A is the lower face index
+(PolyMesh keeps no half-edge indices); a pair without a shared edge is skipped in the weld (Hammer would read corner
+row −1); the vertex order for 0x180cc3290 ties is taken from the first half-edge's head; a singular fit frame counts as
+a failed fit; texSize is the port's material texture size (the real GetMaterialTextureSizes divides by the default
+scale; the material's vf 0xb0 was not traced); Hammer runs each stage over all channels before the next, the port runs
+per channel (the channels are independent).
+
+### 4.11d ExtrudeAlongEdges [D] (Alt+X; handler 0x180374260, core 0x180373eb0; build 20261112)
+
+**Handler** (CToolPolyEdgeSelection, needs the active document's mesh context):
+1. Loops = 0x180914900 over the edge selection (tool+0x4b0) [D]: GetSelectedEdgesByMesh 0x180917a70 (meshes in order
+   of first appearance in the selection, edges in selection order), then per mesh 0x180cb0da0 → 0x180cb04b0 groups the
+   edges into connected sets: a pending list starts as the selection, each set takes pending[0] (swap-remove), then
+   for every edge in the set, the edges round its tail and then its head vertex (0x180323770) still pending are
+   appended and swap-removed. Each set becomes a 0x58-byte loop record {mesh, ordered half-edges (ClassifyEdgeChain
+   0x180c9c830), type +0x50, node frame (0x1808f3790)}.
+2. Fewer than 2 loops → status bar (0x18089c2e0, level 3) "Must have two edge loops selected. First loop is the path,
+   second is the profile." Any loop of type ≠ 2 (open) / 3 (closed) → "All connected edges must form list or loop".
+   Any loop after the first with an edge that is not open (0x1809146d0: IsEdgeOpen on every edge) → "The profile edge
+   loop(s) must only contain open edges." No undo entry on failure.
+3. UndoRecordStateWithDesc "Extrude Along Edges". A NEW CMapMesh is created (mapnodefactory, the document's type id
+   doc+0x80+0x58), its streams initialised (0x1808b5eb0), SetSmoothingAngle(node+0x3bb0, 1) (0x180cdc9c0).
+4. Core 0x180373eb0(new mesh, loops[0] = path, loops[1..], count − 1, mode = tool+0x4a8, &faces).
+5. Texture init: CMapMesh 0x1809b4a60(faces, channel 3, align 1, flags 0xf) → 0x1808ddfd0
+   InitializeFaceTextureParameters (node frame, identity): world alignment on every channel (§6).
+6. 0x1808794d0 adds the node to the world; undo records its creation (0x18086e270). The edge selection is cleared (set
+   vf 0xb8 RemoveAll); nothing new is selected.
+7. If tool+0x4ac ("Delete Profile Object") is set: each distinct mesh of loops[1..] is deleted (0x180880d80 →
+   0x18088efb0(doc, node, 3)), the path's mesh too when it holds a profile.
+
+UI (CQToolEdgeSelectionUI 0x18027c2c0, synced by 0x18027e790): group "Extrude Along Edges", radios "Absolute"
+(tool+0x4a8 = 0, tooltip "Extrudes the profile shape along the path from the current location of the profile shape.")
+and "Object Local" (= 1, "…using the local space of the object, such that the origin of the object will be placed on
+the path."), checkbox "Delete Profile Object" (tool+0x4ac). Both start at 0 (CreateTools 0x18033852b).
+
+**Chain order** [D] (0x180c9b450, points 0x180916c40): each edge's first half is its faceless half when it is open
+(0x180cc44a0 otherwise keeps the canonical half). Closed (3): walked from the first edge's first half, points start at
+its tail. Open (2): the walk turns at both ends; output starts at the last turn-around that is not on the first edge,
+so the chain runs in the first half's direction, but towards the first edge when that edge's tail is a chain end. One
+edge: [tail, head] of the canonical half (0x180ccb7f0). Points: open → edges + 1, closed → one per edge. Path points
+are world (node frame, vf 0xa0); Absolute profile points world, Object Local profile points object-local (identity).
+
+**Path frames** 0x180371340 [D]: up₀ = +z. Per point i: t = outgoing segment direction (last point of an open path:
+incoming; closed: towards point 0) (0x180371000).
+- i = 0: up = normalize(up − t·(up·t)) (|·| < FLT_EPSILON → perpendicular 0x180bfcec0); bisector b = t, or
+  normalize(normalize(p0 − p[N−1]) + t) when closed.
+- i > 0: s = normalize(p[i] − p[i−1]); b = normalize(s + t); c = clamp(t·s); if |c| ≤ 0.999, up is rotated by the
+  quaternion about normalize(s × t) by acos(c) (0x180c042c0) and renormalised.
+- Miter frame A[i] = columns (b, normalize(up × b), normalize(b × that), p[i]); tangent frame B[i] = (t, s′ =
+  normalize(up × t), normalize(t × s′), p[i]).
+
+**Profile placement**:
+- Absolute 0x180371ff0: Newell plane (0x180bfb320: n /(|n|+FLT_EPSILON), d = −n·centroid). c = centroid projected on
+  the plane. For each path segment k (a = p[k], b = p[k+1 mod N]): da, db = signed distances; u = −da/(db − da) if
+  |da − db| ≥ 0.001, else 0 if |da| ≤ 0.001, else skip; the crossing nearest c (distance measured at clamp(u, 0, 1))
+  wins: frame = B[k] with origin a + (b − a)·u (unclamped), flip = n·normalize(b − a) < 0. No crossing: identity frame
+  at c, no flip. local = frameᵀ·(p − origin).
+- Object Local 0x180372b20: Newell n, dominant axis (ties to the later axis); canonical sign x: n.x ≥ 0, y: n.y ≥ 0,
+  z: n.z ≤ 0 (flip = it was negated); r = (0,1,0) for x else (−1,0,0); b1 = normalize(n × r), b2 = normalize(b1 × n);
+  local = (p·n, p·b2, p·b1), no translation.
+
+**Sweep** 0x1803733f0 (per profile, N ≥ 2 and K ≥ 2 points): N rings of K vertices (AddVertices 0x180c91f20 per ring,
+all rings first); vertex (i, j) = q = B[i]·local[j], moved along t_i onto the plane through p[i] with normal
+normalize(A[i].x): q − t·((q − p[i])·n̂)/(t·n̂), or q when |t·n̂| < FLT_EPSILON. Faces: for k < (N closed ? N : N − 1),
+for j < (K closed ? K : K − 1): AddFace (0x180c8f8b0 → 0x180c8e7c0, no template: face data defaults, default corners)
+[R[a][j], R[a][j+1 mod K], R[b][j+1 mod K], R[b][j]], a = k, b = k+1 mod N, swapped when flip; a refused face is
+skipped. Faces collect per profile edge j; the core gives strip j the material of the face on profile edge j
+(0x180916ad0: 0x180cc28d0 face, 0x1808d9490 material → AssignMaterialToFaces 0x1808bb5a0) and appends the strips, in
+order, to the output list.
+
+Port: `web/src/lib/mesh/extrude-along-edges.ts` (+ `extrude-along-frames.ts`, `edge-chain-loops.ts`). [I] there: the
+order of edges round a vertex in grouping and the canonical half of an interior edge are modelled by meshEdges
+order/direction. Object Local reads the object-local positions: the display vertices with the node's angles and
+scales undone (`fromDisplay`, the inverse of the loader's `toDisplay`; the loader keeps both on the mesh node). The new
+node is placed at the world origin, as Hammer does (no transform on it).
+
+Command port: `features/mesh/edge-extrude-commands.ts` (`extrudeAlongOptions` holds Profile Origin and Delete
+Profile Object; errors go to the session log, the browser's status-bar prompt). The new node's smoothing
+angle: the handler hands the node's +0x3bb0 (0x1809b3c00) to the polygon mesh (0x180cdc9c0); a new node has
+the CMapMeshBase constructor's 40.0 (0x1808ff430 writes it), which is the port's default when a mesh has no
+`smoothingAngle` [D].
+
+### 4.11e FinishExtrude: the end of a Shift-drag extrude [D] (build 20261112)
+
+The mesh tools' slot 70 runs when the extrude drag ends, on what SetupForExtrude (slot 69) kept per
+mesh; slot 71 clears those lists. Every branch ends in the world-align texture init **0x1809b4a60(mesh,
+faces, channel 3, align 1, flags 0xf)**: the node frame (mesh vf 0xa0), then 0x1808ddfd0, which builds
+`CInitializeUsingComputeTextureAxes {vtbl 0x18176a148, alignMode, flags, matrix = arg (identity
+0x181dcecd0)}` on the stack and calls InitializeFaceTextureParameters 0x1808de040 (§6). With flags 0xf:
+world axes from the tables, offsets 0 (flag 4, and the flag-2 offset from the identity's zero
+translation), default scale (flag 8), on every present channel; these are Align World's parameters.
+
+- **Face tool** vf70 0x1803814b0, lists tool+0x568 (the side faces: CMapMesh::ExtrudeFaces' fifth argument,
+  which CHammerPolyMesh::ExtrudeFaces 0x1808ce7e0 fills with BevelFaces' new faces; the same list it
+  world-aligns itself when dist ≠ 0) and tool+0x580 (per side face the edge 0x180cbca00 found against the
+  cap): it removes entries whose face handle is no longer valid (both lists, from the back), runs
+  0x180cbca00 + 0x180d04e90 per pair (the subdivision fix: returns at once unless the face's corner
+  subdivision byte is set), then **world-aligns the side faces**.
+- **Vertex tool** vf70 0x1803964c0: **world-aligns tool+0x9c[i]**, ExtrudeVertices' fourth output (the
+  faces round the returned vertices, §4.11a).
+- **Edge tool** vf70 0x18036c530, lists tool+0x9c (CMapMesh::ExtrudeEdges' seventh argument) and tool+0x9f
+  (eighth). On the ExtendEdges route those are ExtendEdges' newFaces and oldFaces (0x1809b02f0 forwards
+  them, §4.11b), so the counts match: per pair 0x180cb0410 (shared edge) / 0x180cbca00 / 0x180d04e90, then
+  **0x1809bad30(mesh, oldFaces, 3, newFaces, 1)** (§4.11c): the new faces' textures wrapped from the faces
+  they were extended from. On the extrude route tool+0x9c holds BevelEdges' mode-0 outFaces (the faces of
+  the strip half-edges, 0x180d026c0) and tool+0x9f is empty, so the counts differ and the strip faces are
+  **world-aligned**.
+
+Port: `features/viewport/comp-extrude.ts` (`extrudeForDrag` keeps the lists and returns `finish`, which
+`CompGizmo.tsx` calls on mouse up in the drag's undo chain), `lib/mesh/texture-init.ts`
+(`worldAlignFaces`), `lib/mesh/wrap-face-textures.ts`. 0x180d04e90 (subdivision faces only) is not ported.
+
+### 4.11f ToolEdgeSelection/Extrude (X) [D] (handler 0x18036e2b0; build 20261112)
+
+1. Returns when the edge selection is empty: selection-set vf 0xd8 is IsEmpty (0x1800ba420:
+   `count (+8) == 0`).
+2. `g = GetGridSize()`, 1 when the tool has no view (`this[0x1e] == 0` or its +0x138 is −0x10).
+3. UndoRecordStateWithDesc "Extrude edges"; GetSelectedEdgesByMesh; per mesh CUndoManager_MarkElement and
+   **CMapMesh::ExtrudeEdges2 0x1809b1020(mesh, edges, dist g, width g·0.25, outFaces null)**: op
+   "ExtrudeEdges" → CHammerPolyMesh::ExtrudeEdges 0x1808ce0c0 directly (no IsEdgeOpen routing, so open
+   edges are bevelled too), then for dist ≠ 0 the texture init 0x1808ddfd0(outFaces, 3, node frame,
+   identity, 1, 0xf) on BevelEdges' mode-0 outFaces.
+4. Tool vf 0x178 (refresh). The selection is not changed: the input edges keep their handles through the
+   bevel (§4.11), so they stay selected, now pulled out by g.
+
+**CHammerPolyMesh::ExtrudeEdges dist path [D]** (0x1808ce0c0): after BevelEdges, `GetVerticesOfEdges(edges)`;
+for every vertex first (all normals before any move): the edges round it (0x180323770) that are in the input
+list, each adding the normals (0x180cc2c40) of its faces on both sides (GetFacesConnectedToEdge, an invalid
+side skipped); normalized (`|n| < 1e-17` → 0); then each vertex moves `+= n·dist` in the position stream.
+
+Port: `lib/mesh/extrude-edges.ts` (`extrudeEdges(m, edges, width, dist)` returns `faces`; the strip
+half-edge list comes from `bevel-edges-cut.ts`), `features/mesh/edge-extrude-commands.ts` (registered from
+`mesh-commands.ts`); the port re-keys the selected edges to their new edge indices.
 
 ### 4.12 CHalfEdgeMesh::BevelFaces topology order [D] (0x180c96ed0)
 
@@ -1276,7 +1796,7 @@ elsewhere in this file).
    - `FindHalfEdge(b→A)` (= n1) ← lerp(`FindHalfEdge(A→a)` (= t), `pt`, u).
 6. `v = A`.
 
-A half-edge's corner is the corner at its **head** vertex [I]. That is the only reading under
+A half-edge's corner is the corner at its **head** vertex [D] (0x180cafdd0 returns the half-edge of a face whose head is the vertex; ExtendEdges' corner copies go through it, §4.11b). It is also the only reading under
 which these lerps are P-to-Q interpolations.
 
 **Core `CHalfEdgeMesh::SplitEdge(h, &A)`** (0x180c91080), with h = P→Q and t = twin(h) = Q→P:
@@ -1336,6 +1856,224 @@ which these lerps are P-to-Q interpolations.
 - Allocation order: half-edge n0, half-edge n1, corner row n0, corner row n1, edge row, then
   vertex A and its vertex-data row. Handles come from the stores' FIFO free lists; data rows
   are appended to the dense ends.
+
+### 4.18 CToolFaceBevel, the Face Bevel tool [D] (toolfacebevel.cpp; build 20261112 addresses)
+
+Tool 21, context ToolFaceBevel, vtable 0x181e36598. The parameter element (CToolFaceBevelState,
+vtable 0x181e367a8, undo-marked as tool+0x128) holds:
+
+| field | meaning |
+|---|---|
+| +0x138 | extrude |
+| +0x13c | grid: the grid size at activation, or 1.0 with no document; the grid-change signal (0x18032b6e0) updates it and redraws the panel |
+| +0x140 | inset |
+| +0x144 | Each Face; kept across activations |
+
+The records are at +0x188, with the count at +0x180. The selected faces by mesh are at +0x148/+0x160.
+The panel (CQToolFaceBevelUI) is at +0x178.
+
+**Entering.** ToolFaceSelection/FaceBevelTool (Ctrl+F, and the face panel's "Bevel Faces") runs
+0x18038b590:
+1. it calls vf 0xd0 on the previous remembered tool;
+2. it remembers the current tool and mode (manager +0x68 / +0x6c);
+3. it calls `SetActiveTool(21, mode, 0, 0)`.
+
+SetActiveTool 0x18033a210 then runs these slots:
+- **vf12 CanActivate (0x18032aa30).** It vetoes with "Bevel: No faces selected, one or more faces
+  must be selected to bevel." (0x18089c2e0, level 4) when the face selection is empty (set vf 0xd8).
+- **vf22 PreActivate (0x18032ac20)**, unless forced. It records undo "Activate Bevel Tool" with
+  the tool manager (+0x50) marked, clears the face lists, sets `extrude = inset = 0`, and sets
+  `grid = GetGridSize()`.
+- **vf21 Activate (0x18032aac0).** It calls 0x18032bda0, refreshes the panel, calls selection-set
+  vf 0xb8, and connects the grid-change and snapping-change signals. 0x18032bda0 runs
+  `GetSelectedFacesByMesh`, then builds one 0x6ad0-byte record per mesh (0x18032c500), then runs
+  the preview (0x18032c1a0 with 0).
+
+**Records (0x18032c500).** Each record holds:
+- `[0]` the mesh, hidden while the tool runs (vf 0x608(0));
+- `+0x18` a snapshot of its polymesh;
+- `[1]` a clone of the mesh with the unselected faces removed ("RemoveUnmodifiedFaces"), snapshotted
+  at +0x3558;
+- `[2]` a clone of the mesh with the selected faces removed ("RemoveModifiedFaces");
+- `+0x6a98` the face list;
+- `+0x6ab0` the caps;
+- `+0x6ac8` the length of the selected faces' bounds size (64 until it is set; no reader found).
+
+**Update (0x18032c1a0(tool, commit)).** For each record:
+1. Restore the polymesh: the preview clone `[1]` from +0x3558, or, when committing, the real mesh
+   from +0x18 (undo-marked).
+2. Run `UpdateBevelParameters` (0x18032cdd0, op "UpdateBevelParameters"). It does nothing when
+   extrude and inset are both 0. Otherwise it runs `ExtrudeFaces(faces, extrude, inset, caps, sides)`
+   once, or, with Each Face, once per face in list order with the caps and sides collected. The caps
+   are stored at +0x6ab0.
+3. If extrude ≠ 0 or inset ≠ 0, run `InitializeFaceTextureParameters(sides, channel 3, frame,
+   align 1, flags 0xf)` (0x1808ddfd0, world alignment on every channel).
+
+**Bindings** (handlers from tools/re/out/b_old.json; slot 0x40 = phase 0, 0xc0 = phase 2 drag-move,
+0x180 = phase 5, 0x1c0 = phase 6):
+
+| command | key | handler | effect |
+|---|---|---|---|
+| AdjustExtrude / AdjustInset | F / V | press 0x18032b880 (arg 1 / 2), drag 0x18032b730, end 0x1802d01a0; capture_flags 1, small_drag 1 | the mouse slider below |
+| ToggleEachFace | X | 0x18032bc40 | flip +0x144, set the checkbox (signals blocked), update; no undo record |
+| Finish | Enter, NumEnter, LMouse | 0x1802cf2e0 (shared with ToolBevel/Bridge/Thicken) | `SetActiveTool(previous tool, previous mode, 0, 1)` |
+| Apply | Space | 0x1802cf2e0 | same as Finish |
+| Cancel | Esc | 0x18032bc00 | free the records (0x18032c0c0), then the same SetActiveTool |
+| ToggleSnapping | Ctrl (TOGGLE_SNAPPING_KEY) | 0x18032b710 on press and on end | redraw the panel |
+
+**Mouse slider.** `R = panel+0x60 (16) × grid` (+0x13c).
+- **Press (0x18032b880).**
+  1. It takes the first view whose vf 0x18 returns true.
+  2. It records undo "Adjust Extrude" / "Adjust Inset" with +0x128 marked.
+  3. `t = (R + value) / 2R`.
+  4. It reads `x` from the view's cursor (vf 0x50) and `W` from the view's +0x3c (vf 0x30): the view's
+     width [D] (0x181422410 returns +0x3c / +0x40 as width / height; the 2D pan 0x180171330 bounds the
+     screen with them).
+  5. `span = clamp(W/2, 100, 400)`.
+  6. If `span ≤ W`: `min = x - t·span`, `max = x + (1-t)·span`.
+     - If `min < 16`, then `min = 16` and `max = span`.
+     - Else, if `max > W - 16`, then `max = W - 16` and `min = max - span`.
+  7. If `span > W`: the span is centred on `W/2`.
+  8. The cursor moves to `round(min + t·(max-min))` (QCursor::setPos) when that is at least 1 px away.
+- **Drag-move (0x18032b730).**
+  1. `t = clamp((x - min)/(max - min), 0, 1)`.
+  2. `value = lerp(-R, R, t)` (0x18032b670), snapped while vf54 says so.
+  3. On a change it updates the preview.
+  4. It redraws the panel.
+- **The first move.** Phase 1 has no callback.
+- **End (0x1802d01a0).** It clears the drag state (+0x198..+0x1b0).
+
+**Snapping.**
+- **vf54 (0x1802cf940).** Snapping is on when the document has snapping on and grid snapping on
+  (settings flags & 2). Holding ToggleSnapping (modifier 0, 0x1813069d0) flips it.
+- **Snap (0x18032b580)**, with `g = GetGridSize()` (1 with no document):
+  - `|v| ≥ g`: `g·round(|v|/g)`;
+  - otherwise: `2^round(log2|v|)`;
+  - the sign is kept, and V_roundf rounds halves away from zero.
+
+**Deactivate (vf24 0x18032ad80, not forced).**
+1. Undo "Drop Bevel Tool".
+2. If records exist, commit (0x18032c1a0 with 1).
+3. Show the meshes again (vf 0x608(1)).
+4. Clear the face selection (vf 0xb8) and select each record's caps (0x180922b70, mode 2).
+5. Clear the face lists.
+
+vf23 (0x18032afd0) disconnects the signals and frees the records.
+
+**Panel: CQToolFaceBevelUI.**
+- **Construction.** vf9 0x18032a900 creates a QGroupBox "Bevel" with `+0x30` = the tool and
+  `+0x60` = 16. The build function is 0x180281840. vf14 (0x1802cf870) puts it in a QVBoxLayout.
+- **Rows.** There is one "Extrude:" row and one "Inset:" row. Each has:
+  - a right-aligned label;
+  - a horizontal slider with stretch 1, range `-8..8` (`±(+0x60)/2`) and tick interval 1;
+  - a 60 px QLineEdit starting at "0";
+  - a 24 px spacer.
+- **Slider.**
+  - `valueChanged` runs OnExtrudeChangedBySlider 0x1802829f0 (inset 0x180282fa0). It sets
+    `value = step × grid`, snapped while snapping is on, then updates and redraws. It records no
+    undo.
+  - `sliderPressed` (OnExtrude/InsetStartSliderDrag, moc 0x1800849c0) records undo
+    "Adjust extrude" / "Adjust inset".
+- **Line edit** (0x1802826d0 extrude, 0x180282c80 inset; the second argument is "finished").
+  - `textEdited`: undo "Set extrude" / "Set inset", then the value is set from `toFloat`.
+  - `editingFinished`: the same, but the value is snapped first while snapping is on, and the
+    panel is redrawn.
+- **Each Face checkbox.** It comes after 8 px of spacing, has NoFocus, and is followed by 8 px of
+  spacing. `toggled` (OnToggleEachFace) records undo "Toggle Each Face", sets +0x144 and updates.
+- **Hotkey table.** A CQHotkeyTable (180 px, Key column 140) with these rows:
+
+  | command | modifier | description |
+  |---|---|---|
+  | AdjustExtrude | "Mouse Drag" | "Adjust extrude dist" |
+  | AdjustInset | "Mouse Drag" | "Adjust inset dist" |
+  | Finish | none | "Apply and close tool" |
+  | Cancel | none | "Cancel" |
+  | ToggleSnapping | none | "Toggle snapping" |
+
+- **Redraw (0x1802822e0).**
+  - slider = `trunc(value / grid)`;
+  - ticks below (TickPosition 2) while snapping is on, none otherwise;
+  - text = `QString::number(value, 'f', p)`, signed. With snapping on, `p` is 4 when |v| ≤ 0.125,
+    3 when |v| < 0.5, 2 when |v| < 1, otherwise 1. With snapping off, `p` is 4 when |v| < 1,
+    otherwise 1.
+
+**Port.**
+- Files:
+  - `web/src/lib/mesh/offset-faces.ts` (§4.1a);
+  - `web/src/lib/mesh/face-bevel.ts` (ExtrudeFaces with dist and inset, UpdateBevelParameters);
+  - `web/src/features/face-bevel/` (the slider and snap math in `bevel-slider.ts`, the lifecycle in
+    `face-bevel-tool.ts`, the commands in `face-bevel-commands.ts`, the panel in
+    `components/FaceBevelToolPanel.tsx`).
+- **Preview.** Kept outside the document (`useFaceBevel.preview`: node id → the node as the bevel would
+  leave it), drawn by the views in place of the real node, as Hammer shows the clone and hides the real
+  mesh; the document changes only at Drop. The caps keep the selected faces' indices, so the face
+  selection stays as it is (Hammer's clear + select caps leaves the same set).
+- **Undo records.** Undo entries can carry state outside the document (`UndoAux`, the counterpart of
+  CUndoManager_MarkElement on an IUndoable that is not a map node). "Activate Bevel Tool" and "Drop Bevel
+  Tool" snapshot the tool manager's state (active tool, the tool to return to) and the parameter block;
+  "Adjust Extrude" / "Adjust Inset", the panel's "Adjust extrude" / "Adjust inset", "Toggle Each Face" and
+  "Set extrude" / "Set inset" (merged by their keys) snapshot the parameter block; the X key records
+  nothing. Undo and redo restore the tool with force, so the switch runs neither PreActivate's record and
+  reset nor Deactivate's record and apply (CToolManagerUndoableState). Cancel leaves "Activate…" and
+  "Drop…" and applies nothing.
+- **Cursor.** The browser cannot move the cursor, so the press starts a virtual cursor where Hammer
+  would put it, and the mouse movement moves it. F and V are keys, so the feature feeds the bind
+  manager the moves made with no button down while one of them is active.
+
+### 4.19 Edge smoothing modes and corner normals [D] (build 20261124, read from hammer_20261124.dll)
+
+**Commands.** ToolEdgeSelection SetNormalsDefault (K), SetNormalsHard (H), SetNormalsSoft (J) share one
+handler, CToolPolyEdgeSelection 0x18036f1b0, bound with the mode (0 / 1 / 2; same address in 20261112).
+- An empty edge selection (set vf 0xd8) does nothing.
+- Undo record (0x18086e4f0): "Set edge normals default" / "Set edge normals hard" / "Set edge normals soft".
+- GetSelectedEdgesByMesh 0x180917a50. For each mesh: MarkElement(mesh+0xc8, 1), then
+  CMapMesh::AssignSmoothingModeToEdges 0x1809a86b0 (`add rcx, 0x498; jmp 0x1808bb750`).
+- No tool refresh (vf 0x178) and no selection change follow.
+- In edge mode H is this command, not HammerEditorSession/QuickHideSelection: the tool's bind target comes
+  first.
+
+**CHammerPolyMesh::AssignSmoothingModeToEdges 0x1808bb750** (op "AssignSmoothingModeToEdges").
+- Each listed edge's data row (0x180cc1220; an edge with no row is skipped) changes in the edge flag stream
+  (polymesh+0x1fa8 attr, data at +0x9c8):
+  - mode 2: `flags = flags & ~1 | 2`;
+  - mode 1: `flags = flags & ~2 | 1`;
+  - mode 0: `flags &= ~3`.
+- The edges' vertices (0x180cbe490) get the operation change flag 8 (0x180ccf9d0). EndOperation's vf10
+  (0x1808e2c20) then recomputes the corner normals of the faces round them (0x1808c8e10 → 0x1808c8be0 →
+  0x180ca27e0, below).
+
+**IsEdgeSmooth 0x180cce420** (edge, flag stream or null):
+- invalid edge, or open (0x180cce320: either half has no face, record +0x30) → false;
+- flags bit 0 → false; bit 1 → true;
+- with c = the smoothing cosine (polymesh+0x3470): `c > 0.99999` → false, `c < 1e-5` → true;
+- otherwise `dot(n0, n1) > c + 1e-5`, n0 and n1 being the face normals (0x180ca2540) of the edge's two
+  faces (GetFacesConnectedToEdge 0x180cc3bc0).
+
+**Corner normal 0x180ca27e0** (corner half-edge h0, the face's half-edge whose head is the corner vertex v):
+1. Walk the half-edges into v: `h = opposite(next(h))` (record +0x20 next, +0x10 opposite), starting at h0
+   and ending when h is h0 again. Each step tests the edge of the new h with IsEdgeSmooth.
+   - `end` takes each new h until the first non-smooth edge is met (if none, it ends as h0).
+   - `start` takes every h whose edge is not smooth (if none, it stays h0).
+2. From `start`, while h is not `end` (a do-while), the face of h, when it has one, adds its normal
+   (0x180ca2540 = ComputePolygonNewellPlane 0x180bfb310: Newell normal / (|N| + FLT_EPSILON)). Then
+   `h = opposite(next(h))`.
+3. Normalise the sum: a length within 1e-17..1e17 is scaled by 1/len, zero stays zero, other lengths take
+   the safe path 0x180bfcde0.
+
+So the corner sums the unit normals of the faces between the last and the first non-smooth edge round v,
+the sector that holds the corner's face. When every edge is smooth it sums the whole ring. The faces are
+not weighted.
+
+**Check against Hammer's files.** The rule was run on every mesh of the Valve maps in content/csgo/maps and
+compared with each corner's stored faceVertexData "normal:0":
+- train_zoo: 2231 meshes, 1673 of them with edge flags; 7 of 248 391 corners differ;
+- cache_zoo: 34 of 66 289 corners differ;
+- template_defuse: 0 of 448 differ.
+The corners that differ hold stale or zero normals in the file (faces moved after Hammer last recomputed
+them), not cases where the rule is wrong.
+
+Port: `lib/mesh/edge-smoothing.ts`, `lib/mesh/corner-normals.ts`, `lib/vmap/edge-flags.ts` (read / write),
+`features/mesh/edge-normals.ts`. The views light with these normals and the writer stores them.
 
 ## 5. Primitive creation (block tool) [D]
 
@@ -1476,7 +2214,8 @@ v = (dot(p, V.xyz) / sv + V.w) / texHeight
 - **Generators [D]** (RTTI: the `IPolyMeshTextureAlgorithmAxes` / `…UV` interfaces, one slot
   each):
   - CInitializeUsingComputeTextureAxes (vtable 0x18176a148, vf0 0x1808c8560);
-  - CShiftTexturesByWorldDistanceAlgorithm (0x1817b3130);
+  - CShiftTexturesByWorldDistanceAlgorithm (0x1817b3130; 0x1817b3120 in 20261112, slot 0x180a68fb0, see
+    "Nudge Texture" below);
   - CTextureProjectOpPlane (0x1817b3100) and CTextureProjectOpCylinder (0x1817b3110);
   - CRemapCylinderAroundZ (0x1817b3120).
 - **Default init wrapper** 0x1808ddfc0(mesh, faces, channel, bounds, matrix, alignMode, flags)
@@ -1557,6 +2296,31 @@ JustifyRight=5, JustifyFit=6. Modes 7 and 8 are fit-U and fit-V.
 parameters through per-face functors (scale set/multiply, shift set / add `value/scale`, rotate U and V about
 normalize(V × U) via RotateTextureParameters 0x180ae4ad0) and SetFaceTextureParameters 0x1808e6c50, which
 writes face attrs 15/17/19 + channel and no UV. Full table: UI.md "CQTextureParametersWidget".
+
+**Nudge Texture [D]** (build 20261112). ToolFaceSelection/NudgeTextureRight / Left / Up / Down (Mouse5, Mouse4,
+Shift+Mouse5, Shift+Mouse4) are one handler 0x1803856b0(tool, dir), dir 0 Right, 1 Left, 2 Up, 3 Down (the setter
+0x18038c300 passes the bound argument):
+1. `g = GetGridSize()`, or 1 when the tool has no active map document (doc+0x138 holder null);
+2. `UndoRecordStateWithDesc("Nudge Texture %s %d", name[dir], (int)g)`: one record per press, made even when no
+   face is selected (there is no beep / empty-set check);
+3. shift `Right (-g, 0)`, `Left (+g, 0)`, `Up (0, +g)`, `Down (0, -g)`;
+4. 0x180a6ce50(doc, faceSelection, shift) builds `CShiftTexturesByWorldDistanceAlgorithm{vtbl 0x1817b3120, Vec2
+   shift @+8}` on the stack, takes `CPolyFaceSelectionSet::GetSelectedFacesByMesh` and, per mesh,
+   `CUndoManager_MarkElement(mesh+200)` then 0x1809b4ae0(mesh, faces, uvSet = 0x180847870 (settings +0x74), &alg,
+   …). That gets the node frame (mesh vf 0xa0) and calls InitializeFaceTextureParameters (0x1808de040 in 20261112)
+   with the generator;
+5. 0x180287290(tool+0x4d8, …) refreshes the face tool widget.
+
+The generator's only slot 0x180a68fb0 is `offsets.x += shift.x / scale.x; offsets.y += shift.y / scale.y`, with
+`offsets = (U.w, V.w)` and `scale` the face's raw stored values (InitializeFaceTextureParameters passes them
+untransformed; only U.xyz / V.xyz go through the frame, and the generator does not touch them). No zero-scale
+default is applied. Per the channel list rule (uvSet 3 = every present channel), each channel shifts its own
+parameters, unlike the widget's DoShift, which reads one channel. A shift of g therefore moves the texture by g
+world units along U / V. The faces are then marked dirty with the channel flag (0x180cc7ec0 → 0x180ccfa80).
+Port: `lib/mesh/texture-params.ts` (`nudgeTextureShift`, `shiftTexByWorldDistance`),
+`features/face-texture/face-texture-nudge.ts`; the port recomputes the faces' corner UVs from the new parameters
+as for SetFaceTextureParameters. The viewport keeps the browser's back / forward off Mouse4 / Mouse5 (mouseup
+preventDefault).
 
 **Other parameter ops [S].** All are CHammerPolyMesh ops, with channel 0/1/3:
 - RotateFaceTextureParmeters 0x1808e58d0 (RotateTexture90CW/CCW);

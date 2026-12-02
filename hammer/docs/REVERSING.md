@@ -248,3 +248,12 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   `scales` in their own axes, 0x180b1d720 / 0x180b1d9c0 / 0x180bffc30). Status bar readouts 0x1801f41b0 / 4320 / 4490:
   colour names and plain text. The scale constructors clear +0x238, so only translate / rotate take a leading '-'.
   Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **Edge smoothing modes and corner normals (2026-12-02).** MESH.md §4.19: ToolEdgeSelection SetNormalsDefault /
+  Hard / Soft (K / H / J) = CToolPolyEdgeSelection 0x18036f1b0 with mode 0 / 1 / 2 (undo "Set edge normals …",
+  per mesh MarkElement + CMapMesh::AssignSmoothingModeToEdges 0x1809a86b0 → CHammerPolyMesh 0x1808bb750: flags
+  hard `&~2|1`, soft `&~1|2`, default `&~3`, vertex change flag 8). Corner normals 0x180ca27e0 (the sector between
+  the last and first non-smooth edge round the vertex, unit Newell face normals summed and normalised) and
+  IsEdgeSmooth 0x180cce420 (open → hard; flag bits; else dot > cos + 1e-5 with cos at polymesh+0x3470, 0.99999 /
+  1e-5 extremes). Checked against Hammer's stored normal:0 on Valve's zoo maps: 7 of 248 391 corners differ on
+  train_zoo, 34 of 66 289 on cache_zoo, all stale or zero normals in the file. hammer.dll 20261124 (PE
+  disassembly; ReVa was serving the runtime-DLL project).

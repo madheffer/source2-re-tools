@@ -1753,6 +1753,18 @@
    "note": "[I] faces -> vertices -> 0x1808c8be0 (per corner normal via 0x180ca27e0)"
   },
   {
+   "addr": "0x180ca27e0",
+   "name": "CPolygonMesh::ComputeCornerNormal",
+   "kind": "f",
+   "note": "disassembled (20261124): walk half-edges into v by opposite(next(h)); sector from last to first non-smooth edge (0x180cce420); sum unit face normals (0x180ca2540); normalise. MESH.md 4.19"
+  },
+  {
+   "addr": "0x180cce420",
+   "name": "CPolygonMesh::IsEdgeSmooth",
+   "kind": "f",
+   "note": "disassembled (20261124): open -> false; flags bit0 -> false, bit1 -> true; cos>0.99999 false, cos<1e-5 true; else dot(n0,n1) > cos+1e-5 (cos = polymesh+0x3470). MESH.md 4.19"
+  },
+  {
    "addr": "0x180ccfa70",
    "name": "CPolygonMesh::MarkFacesChanged",
    "kind": "f",
