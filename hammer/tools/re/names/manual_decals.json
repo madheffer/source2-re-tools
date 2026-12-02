@@ -1,24 +1,136 @@
 {
  "functions": [
-  { "addr": "0x1807f0300", "name": "COverlayHelper::vf70", "kind": "f", "note": "local bounds (env_decal): x [-w*cu, w-w*cu], y [-h*cv, h-h*cv], z [-d/2, d/2]; keys width/height/depth default 0, centeru/centerv 0.5; not a CMapGameDataNode -> CBaseOrthoVolumeHelper::vf70 (docs/re/DECALS.md)" },
-  { "addr": "0x1807f1420", "name": "COverlayHelper::vf2", "kind": "f", "note": "render pass 5: CreateProjectedDecal; then the box (vf70 bounds through the entity transform, two quads + 4 edges) colour 0xff00ff00 in render mode 3 when (selected && view kind != 3) || pick pass" },
-  { "addr": "0x1807f12a0", "name": "COverlayHelper::vf15", "kind": "f", "note": "key changed: material/texture -> MaterialFindOrBlockingLoad; width == -1 -> width/height = material world mapping size (SetKeyValue %f); centeru/centerv mark dirty" },
-  { "addr": "0x1807f13f0", "name": "COverlayHelper::vf10", "kind": "f", "note": "destroys every decal it made, then CBaseHelper::vf10" },
-  { "addr": "0x1807f0570", "name": "COverlayHelper::CreateProjectedDecal", "kind": "f", "note": "reads material, width/height/depth (64 when missing), RenderOrder, sequence, centeru/v, rendercolor '%f %f %f'/255; 3x4 transform = entity X*w, Y*h, (XxY)*d, centre w(0.5-cu), h(0.5-cv), 0; g_pMeshSystem vf 0x80, kept per scene world at helper+0xb0" },
-  { "addr": "0x1807f0ff0", "name": "COverlayHelper::DestroyDecalsOfWorld", "kind": "f", "note": "g_pMeshSystem vf 0x88 on each decal of one scene world" },
-  { "addr": "0x1807f0da0", "name": "COverlayHelper::DestroyAllDecals", "kind": "f", "note": "g_pMeshSystem vf 0x88 on every decal, clears the per-world map" },
-  { "addr": "0x1807f0170", "name": "ProjectedDecalDesc_Init", "kind": "f", "note": "decal description defaults: identity 3x4, colour 1, fade distances FLT_MAX, material, sequence index from g_pMeshSystem vf 0x140" },
-  { "addr": "0x180180170", "name": "CMapViewDropTarget::CreateDragObjects", "kind": "f", "note": "per dragged asset: vmat -> CreateStaticOverlayFromMaterial; vmdl -> prop entity (prop_static with the setting), vpcf -> info_particle_system (effect_name), vsmart -> smart prop" },
-  { "addr": "0x1801813c0", "name": "CMapViewDropTarget::CreateStaticOverlayFromMaterial", "kind": "f", "note": "overlay material only (Material_IsOverlay): trace point+normal (else DropPointOnWorkPlane), grid snap, angles = MatrixAngles(Rot(Z',90) * AngleMatrix(VectorAngles(n)-VectorAngles(up))), CMapStaticOverlay quad (+-w/2, +-h/2, 16) of the material's world size" },
-  { "addr": "0x1801817b0", "name": "CMapViewDropTarget::DropPointOnWorkPlane", "kind": "f", "note": "no surface under the cursor: the work plane (3D) / camera-facing plane (2D) under the cursor and its normal" },
-  { "addr": "0x1809eb0d0", "name": "Material_IsDecal", "kind": "f", "note": "int attribute 0x39d2c674 ('decal') == 1" },
-  { "addr": "0x1809eb130", "name": "Material_IsOverlay", "kind": "f", "note": "int attribute 0xbae2eddf ('overlay') == 1" },
-  { "addr": "0x1809eaf20", "name": "Material_GetWorldMappingWidth", "kind": "f", "note": "material vf 0xb0 (world mapping width), else texture width (vf 0xa8) * GetDefaultTextureScale; at least the fallback size (0x18097c300) and 1" },
-  { "addr": "0x1809eadf0", "name": "Material_GetWorldMappingHeight", "kind": "f", "note": "as Material_GetWorldMappingWidth for the height" },
-  { "addr": "0x180902090", "name": "CreateStaticOverlayNode", "kind": "f", "note": "CMapStaticOverlay through the element factory, file/line for the allocation" },
-  { "addr": "0x180902140", "name": "CMapStaticOverlay_CreateQuad", "kind": "f", "note": "'CreateFaceLocalFromPoints': one face (-w/2,-h/2,16)..(w/2,h/2,16), texcoords (0,1)(1,1)(1,0)(0,0), the material assigned" },
-  { "addr": "0x1808fbc30", "name": "__CDmElementFactory_VCMapStaticOverlay__::vf0", "kind": "f", "note": "CMapStaticOverlay defaults: projectionFar (+0x3c40) 128, mode 0, backFacingAngle 90, renderOrder 0, material adjust 0.5/0.5/1/0.5/0.5/1/0.75" },
-  { "addr": "0x180bfb7e0", "name": "VectorAngles", "kind": "f", "note": "mathlib: yaw atan2(y,x), pitch atan2(-z, |xy|), both in [0,360); x=y=0 -> pitch 270 (z>0) / 90" },
-  { "addr": "0x180c01370", "name": "MatrixBuildRotationAboutAxis", "kind": "f", "note": "4x4 rotation by degrees about a unit axis (Rodrigues)" }
+  {
+   "addr": "0x1807f0300",
+   "name": "COverlayHelper::vf70",
+   "kind": "f",
+   "note": "local bounds (env_decal): x [-w*cu, w-w*cu], y [-h*cv, h-h*cv], z [-d/2, d/2]; keys width/height/depth default 0, centeru/centerv 0.5; not a CMapGameDataNode -> CBaseOrthoVolumeHelper::vf70 (docs/re/DECALS.md)"
+  },
+  {
+   "addr": "0x1807f1420",
+   "name": "COverlayHelper::vf2",
+   "kind": "f",
+   "note": "render pass 5: CreateProjectedDecal; then the box (vf70 bounds through the entity transform, two quads + 4 edges) colour 0xff00ff00 in render mode 3 when (selected && view kind != 3) || pick pass"
+  },
+  {
+   "addr": "0x1807f12a0",
+   "name": "COverlayHelper::vf15",
+   "kind": "f",
+   "note": "key changed: material/texture -> MaterialFindOrBlockingLoad; width == -1 -> width/height = material world mapping size (SetKeyValue %f); centeru/centerv mark dirty"
+  },
+  {
+   "addr": "0x1807f13f0",
+   "name": "COverlayHelper::vf10",
+   "kind": "f",
+   "note": "destroys every decal it made, then CBaseHelper::vf10"
+  },
+  {
+   "addr": "0x1807f0570",
+   "name": "COverlayHelper::CreateProjectedDecal",
+   "kind": "f",
+   "note": "reads material, width/height/depth (64 when missing), RenderOrder, sequence, centeru/v, rendercolor '%f %f %f'/255; 3x4 transform = entity X*w, Y*h, (XxY)*d, centre w(0.5-cu), h(0.5-cv), 0; g_pMeshSystem vf 0x80, kept per scene world at helper+0xb0"
+  },
+  {
+   "addr": "0x1807f0ff0",
+   "name": "COverlayHelper::DestroyDecalsOfWorld",
+   "kind": "f",
+   "note": "g_pMeshSystem vf 0x88 on each decal of one scene world"
+  },
+  {
+   "addr": "0x1807f0da0",
+   "name": "COverlayHelper::DestroyAllDecals",
+   "kind": "f",
+   "note": "g_pMeshSystem vf 0x88 on every decal, clears the per-world map"
+  },
+  {
+   "addr": "0x1807f0170",
+   "name": "ProjectedDecalDesc_Init",
+   "kind": "f",
+   "note": "decal description defaults: identity 3x4, colour 1, fade distances FLT_MAX, material, sequence index from g_pMeshSystem vf 0x140"
+  },
+  {
+   "addr": "0x180180170",
+   "name": "CMapViewDropTarget::CreateDragObjects",
+   "kind": "f",
+   "note": "per dragged asset: vmat -> CreateStaticOverlayFromMaterial; vmdl -> prop entity (prop_static with the setting), vpcf -> info_particle_system (effect_name), vsmart -> smart prop"
+  },
+  {
+   "addr": "0x1801813c0",
+   "name": "CMapViewDropTarget::CreateStaticOverlayFromMaterial",
+   "kind": "f",
+   "note": "overlay material only (Material_IsOverlay): trace point+normal (else DropPointOnWorkPlane), grid snap, angles = MatrixAngles(Rot(Z',90) * AngleMatrix(VectorAngles(n)-VectorAngles(up))), CMapStaticOverlay quad (+-w/2, +-h/2, 16) of the material's world size"
+  },
+  {
+   "addr": "0x1801817b0",
+   "name": "CMapViewDropTarget::DropPointOnWorkPlane",
+   "kind": "f",
+   "note": "no surface under the cursor: the work plane (3D) / camera-facing plane (2D) under the cursor and its normal"
+  },
+  {
+   "addr": "0x1809eb0d0",
+   "name": "Material_IsDecal",
+   "kind": "f",
+   "note": "int attribute 0x39d2c674 ('decal') == 1"
+  },
+  {
+   "addr": "0x1809eb130",
+   "name": "Material_IsOverlay",
+   "kind": "f",
+   "note": "int attribute 0xbae2eddf ('overlay') == 1"
+  },
+  {
+   "addr": "0x1809eaf20",
+   "name": "Material_GetWorldMappingWidth",
+   "kind": "f",
+   "note": "material vf 0xb0 (world mapping width), else texture width (vf 0xa8) * GetDefaultTextureScale; at least the fallback size (0x18097c300) and 1"
+  },
+  {
+   "addr": "0x1809eadf0",
+   "name": "Material_GetWorldMappingHeight",
+   "kind": "f",
+   "note": "as Material_GetWorldMappingWidth for the height"
+  },
+  {
+   "addr": "0x180902090",
+   "name": "CreateStaticOverlayNode",
+   "kind": "f",
+   "note": "CMapStaticOverlay through the element factory, file/line for the allocation"
+  },
+  {
+   "addr": "0x180902140",
+   "name": "CMapStaticOverlay_CreateQuad",
+   "kind": "f",
+   "note": "'CreateFaceLocalFromPoints': one face (-w/2,-h/2,16)..(w/2,h/2,16), texcoords (0,1)(1,1)(1,0)(0,0), the material assigned"
+  },
+  {
+   "addr": "0x1808fbc30",
+   "name": "__CDmElementFactory_VCMapStaticOverlay__::vf0",
+   "kind": "f",
+   "note": "CMapStaticOverlay defaults: projectionFar (+0x3c40) 128, mode 0, backFacingAngle 90, renderOrder 0, material adjust 0.5/0.5/1/0.5/0.5/1/0.75"
+  },
+  {
+   "addr": "0x180bfb7e0",
+   "name": "VectorAngles",
+   "kind": "f",
+   "note": "mathlib: yaw atan2(y,x), pitch atan2(-z, |xy|), both in [0,360); x=y=0 -> pitch 270 (z>0) / 90"
+  },
+  {
+   "addr": "0x180c01370",
+   "name": "MatrixBuildRotationAboutAxis",
+   "kind": "f",
+   "note": "4x4 rotation by degrees about a unit axis (Rodrigues)"
+  },
+  {
+   "addr": "0x1801773f0",
+   "name": "CMapView::SetVisModeAttributes",
+   "kind": "f",
+   "note": "view attributes per draw mode: mode 0 renderdecals/rendersky = 0; modes 1/2 (and unlit-map lit modes) ToolsVisMode 1 + 0xff90c40e (1,1,1,1) unless worklight +0xc5; mode 8 ToolsVisMode 0x3c FLAT_OVERLAY_COLOR; renderdecals 1 otherwise; 0xc15ca90d = (+0xbc != 0)"
+  },
+  {
+   "addr": "0x1801ede70",
+   "name": "CQHammerPaneContainer::ToggleWireframeOverlay",
+   "kind": "f",
+   "note": "map view +0xbc = (+0xbc + 1) % 3"
+  }
  ]
 }

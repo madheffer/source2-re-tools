@@ -318,3 +318,12 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   surface frame, quad at local z 16, CMapStaticOverlay factory defaults projectionFar 128), the material drop's
   refusal of decal / overlay materials (0x1809eb0d0 / 0x1809eb130). Ghidra (ReVa :8081) on hammer.dll 20261112 and
   client.dll 20261124; shader data through thumbsrv.
+- **Decals in Wireframe and Fullbright (2026-12-02).** `docs/re/DECALS.md` §5: CMapView 0x1801773f0 writes
+  `renderdecals` (0xa2fc1ab8) = 0 in draw mode 0 (3d Wire) and 1 otherwise; draw modes 1 / 2 set ToolsVisMode 1
+  (worklight off) like an unlit map; SetupRenderLayers clears GlobalLight (0x4351aa6e) / GlobalLightOverride
+  (0x667006ab) and sets the pipeline-variant string 0xe3bf15cd ("FullBright" / "HighContrast"; pet.dll uses
+  "HeroViewer"; no CS2 DLL reads it). ToggleWireframeOverlay 0x1801ede70 cycles view +0xbc 0..2; non-zero adds the
+  ToolsWireframe layers Opaque / Translucent / Decal / Reflective ("wireframecolor", "shadervar_wireframedepthenable");
+  the decal layer draws CProjectedDecalSceneObjectDesc's unit-box mesh (scenesystem 0x180076980, indices
+  0x18066f4d0) with csgo_tools_wireframe (wireframe fill, cull back, no depth, instance colour). Ghidra on hammer.dll
+  20261112 and scenesystem.dll 20261124.

@@ -71,8 +71,8 @@ The engine draws the decal box; the pixel program reads the scene depth under th
   the program's. Draw state: no depth write, LessEqual with polygon offset toward the camera, the blend above
   (decal-material.ts); Mod2X and Liquid scale the display-encoded colour by `factor^(1/2.2)` [I]. PerView 0x138/0x13c
   are filled `2, −1` (three's z) and 0x150 `1 / viewport` [I from use]; Csgo 0x248 = 1 [D].
-- Drawn in every shaded 3D mode through the view's programs (CsgoForward, Tools Visualization; ToolsVisMode 1 in an
-  unlit map and in "3d Fullbright" [I]); not in wireframe [O: the "Wireframe Decal" layer]. The box: DecalBox.tsx.
+- Drawn wherever the engine's `renderdecals` is on, through the view's programs (§5); the box: DecalBox.tsx; the
+  wireframe overlay's decal layer: DecalWireframes.tsx.
 - Not done [O]: the stencil test (no surface in the editor writes bit 2); `sequence` (no CS2 decal material uses
   sheets); `projectonworld / characters / water` (game only).
 
@@ -90,3 +90,35 @@ The engine draws the decal box; the pixel program reads the scene depth under th
   (0x180902140, "CreateFaceLocalFromPoints") at `(∓w/2, ∓h/2, 16)` local, texcoords (0,1)(1,1)(1,0)(0,0), w × h the
   material's world mapping size; undo "Drag and Drop Object" (0x18017faa0).
 - Browser: overlay-drop.ts / overlay-drop-view.ts; the model / particle / smart prop drops are not ported yet [O].
+
+## 5. Which views draw decals, Fullbright, the wireframe overlay [D]
+
+hammer.dll 20261112 (Ghidra): CMapView::SetupRenderLayers (20261124 0x180173d60) and the view attribute writer
+0x1801773f0, called from it for every view.
+
+- **renderdecals** (view attribute 0xa2fc1ab8 = murmur2("renderdecals")): 0x1801773f0 writes **0 in draw mode 0**
+  (3d Wire, and the 2D views' Wireframe shading) together with renderopaque-style flags (rendersky 0x987b4595,
+  rendertranslucent 0xf820ab6c from a convar), **1 in every other mode**. So no projected decal is drawn in 3d Wire.
+- **Fullbright** (draw mode 1, and the 2D views' Fullbright shading, which run the same world pipeline): 0x1801773f0
+  sets view attribute 0xff90c40e = (1,1,1,1) and **ToolsVisMode (0xc6767b23) = 1** when the worklight is off (view
+  +0xc5), with the SSAO radius / power scales — the program's TOOLS_VIS_MODE_FULLBRIGHT, as for an unlit map. High
+  Contrast (mode 2) takes the same path. SetupRenderLayers also clears GlobalLight (0x4351aa6e) and
+  GlobalLightOverride (0x667006ab) for modes < 3 and 5, and sets the string attribute 0xe3bf15cd to "FullBright" /
+  "HighContrast": a render-pipeline variant name (pet.dll sets "HeroViewer" there); no CS2 DLL reads it (no constant
+  or string anywhere in client / scenesystem / materialsystem2 / engine2), so the CSGO pipeline draws no variant.
+- **Wireframe overlay**: `ToggleWireframeOverlay` (PaneContainer, F8; 0x1801ede70) cycles view +0xbc 0 → 1 → 2. In
+  every draw mode but 0, a non-zero +0xbc adds four ToolsWireframe layers (attribute "wireframecolor" 0xd8f8986e,
+  "shadervar_wireframedepthenable" 0xe75c960c): Wireframe Opaque (white, depth test = (+0xbc == 1)), Wireframe
+  Translucent (white, no depth test), **Wireframe Decal** (white, no depth test; object filter bits +0x92 0x8000,
+  +0x93 0x10000) and Wireframe Reflective ((0,1,0,1)). 0x1801773f0 also sets 0xc15ca90d = (+0xbc != 0).
+- The decal layer draws each decal's engine mesh with its material's ToolsWireframe mode, csgo_tools_wireframe.vfx:
+  FillMode wireframe, CullMode back, DepthEnable = shadervar_wireframedepthenable, no depth write, no blend; colour
+  = shadervar_wireframeoverridecolor if set, else the instance colour (rendercolor). The mesh is
+  CProjectedDecalSceneObjectDesc's (scenesystem 20261124 OnAddedToSceneSystem 0x180076980): the unit box's 8 corners
+  and 36 uint16 indices at 0x18066f4d0, wound outward, so the camera-facing faces show with their diagonals.
+- Browser: Scene.tsx gives Fullbright views the ToolsVisMode 1 attributes (models and meshes take their CS2
+  programs there too, 2D Fullbright included); DecalHelper draws the decal unless the view is a wire view;
+  `wireOverlay` on the view state, `features/viewport/commands/wire-overlay-commands.ts` (PaneContainer added to the
+  viewport's bind chain [I: after the camera]); DecalWireframes.tsx + decal-wire.ts draw the decal layer (instanced,
+  barycentric edges ≈ the rasterizer's one-pixel lines [I]). Not ported [O]: the overlay's Opaque / Translucent /
+  Reflective layers; the wireframe program's stencil test (ref 1, NotEqual).
