@@ -487,6 +487,25 @@ new corner the head corner's record, `defaultCorner` has level 0, and `toPolyMes
 - `connect-edges.ts`, `extrude-vertices.ts`, clip, quad slice, combine: corner copies only;
 - `mesh-flip.ts`: records stay on their corner, blocks copied untransposed.
 
+**Faces with mixed corner levels [D, 2026-12-03].** A face AddFace builds over *free* half-edges takes, per reused
+half-edge, its twin's corner row: CPolygonMesh listener vf7 0x180ce1220 → 0x180ca6590(corner store +0xb20, dst, src),
+which copies the five streams, the level byte at store+0x1018 (= polymesh+0x1b38, through 0x180cdad50, blocks
+resampled) and the subdivision streams. Nothing resets it: 0x180d08150 and 0x180cdad50 have no caller in
+ClipFacesByPlane 0x180c9db20 / CreateFaceInEdgeLoop 0x180c8fbf0 or ExtendVertices 0x180cad6a0 (callers listed above
+and: BevelFaces, 0x180ca6410, 0x1815dec30, 0x180c9cf70, 0x180cd64d0). So Hammer itself makes mixed-level faces:
+- **clip caps** (Clipping Tool with caps): each cap corner holds the level of the face across that cut edge (a box
+  clipped through faces at levels 1, 2, 0, 5 gives the cap [5, 0, 2, 1]); on an open sheet the cap over its outer
+  boundary loop too;
+- **a lone vertex extend** (ExtrudeVertices on a vertex with two open edges): AddFace([a, v, b, w]) gives corner v
+  the level of the face across a–v, corner b that of the face across v–b, and the corners at w level 0.
+Bake takes faces by face level (0x180d03b60, corner 1), so a mixed face whose corner 1 is 0 is not baked. The patch
+code then reads such a face through each corner's own level: a coarser neighbour's border line is shorter than the
+patch, and Hammer reads past its end (undefined memory, as in the bake, §2.8). The port reads 0 there (`subdivision-normals.ts`
+patchNormalGrid seams; it used to throw on `undefined`, which broke drawing a clipped subdivided mesh with caps).
+Every other op keeps faces uniform. `lib/mesh/subdivision-uniform.test.ts` checks every op over every face, edge and
+vertex of a mixed-level box and a 3 × 3 grid, a seeded 300-op chain and cache_zoo, and the two cases above against the
+copy rule, a finite surface, bake and save.
+
 `subdivision-carry.ts` (loop matching, "reshaped faces get 0") is gone.
 
 The Display group's "Subdivision Wireframe" (formerly open here) is settled in §2.11.
@@ -625,7 +644,7 @@ Port: `lib/mesh/subdivision-quad-fix.ts` (`quadFix` on a host over an EditMesh o
 `extend-edges.ts` runs it per pair after the move; the wrapper's level writes now happen on the EditMesh first
 (`editFaceLevel`), and `newFaces` / `oldFaces` are output face indices. `features/viewport/comp-extrude.ts` keeps the
 side faces' base edges at SetupForExtrude and runs both FinishExtrude steps before the texture step. `toFrame`
-(`subdivision-frame.ts`) uses 0x180bfa9b0's single scale. BridgeEdges is not ported, so its call has no browser path.
+(`subdivision-frame.ts`) uses 0x180bfa9b0's single scale. BridgeEdges is ported with the Bridge tool (MESH.md §4.21, `lib/mesh/bridge-edges.ts`).
 Not modelled: a corner block smaller than the face's level (Hammer writes past its end; the port skips those samples).
 Tests: `lib/mesh/subdivision-quad-fix.test.ts`.
 

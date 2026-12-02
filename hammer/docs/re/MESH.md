@@ -309,7 +309,7 @@ or UI).
 | Bevel | 0x18036e920 | BevelEdges 0x1809aa270 | CPolygonMesh::BevelEdges 0x180d0d7f0 (§4.10) | D |
 | BevelTool | 0x18036edb0 | → CToolBevel (UpdateBevelParameters 0x1802d1690 → 0x180d0d7f0) | | D |
 | Bridge | 0x18036cbe0 | BridgeEdges 0x1809aad60 / BridgeEdgeLists 0x1809aa8e0 | CHammerPolyMesh::BridgeEdges 0x1808bd650 | S/D |
-| BridgeTool | 0x18036cfb0 | → CToolBridge (UpdateBridgeParameters 0x1802dd8e0) | BridgeEdgesInterpolated 0x1808bd830 | S |
+| BridgeTool | 0x18036cfb0 | → CToolBridge (UpdateBridgeParameters 0x1802dd8e0, §4.21) | BridgeEdgesInterpolated 0x1808bd830 (§4.21) | D |
 | Merge | 0x18036d040 | MergeEdges 0x1809b5570 / MergeOpenEdges 0x1809b5b50 | | S |
 | Connect / ConnectSmooth | 0x18036dcc0 | ConnectEdges 0x1809acba0 | CPolygonMesh::ConnectEdges 0x180ca4380 (§4.13) | D |
 | Smooth | 0x18036dff0 | SmoothEdges 0x1809b8d40 | | I |
@@ -2205,8 +2205,11 @@ not weighted.
   boundary loop of its own ("the first open half-edge out of v"), which at a vertex with two open sides could
   cross to the wrong fan and sum another fan's faces. Regression test: `corner-normals.test.ts` "a vertex
   with two open sides".
-- Open [port]: `cornerNormals` gives face corners only; open half-edges' rows keep the value they carry
-  (he-rows.ts) instead of taking 0x180ca27f0's walk when a vertex of theirs is recomputed.
+- Open half-edges' rows [port]: face corners are read live (`cornerNormals`); the rows of open half-edges into the
+  vertices of the faces vf10 recomputes (flags & 0xd: an operation's added/changed faces, a move's faces (4),
+  AssignSmoothingModeToEdges' faces (8)) are written with 0x180ca27f0's walk on the table (`normalWalker`) by
+  `lib/mesh/open-row-normals.ts`, called from `op-face-flags.ts` endOperation, `subdivision-refresh.ts`
+  refreshAfterMove and `edge-smoothing.ts`. Test: `open-rows.test.ts` "vf10 writes the walked normal…".
 
 **Check against Hammer's files.** The rule was run on every mesh of the Valve maps in content/csgo/maps and
 compared with each corner's stored faceVertexData "normal:0":
@@ -2898,3 +2901,145 @@ Canonical halves and ring orders come from the half-edge table (§2 "Half-edge s
 (GetFullEdge 0x1800c50a0) and the faces round a vertex in GetFacesConnectedToVertex 0x180323100 order (the shared faces
 of 0x180cb8620 are m_i's in that order). Port notes [I]: the polygon point test and IsFaceShapeValid use ear clipping
 in place of meshutils' triangulator (same covered region / same failure on degenerate loops).
+
+### 4.21 CToolBridge, the interpolated Bridge tool [D] (toolbridge.cpp; build 20261112 addresses, read 2026-12-03)
+
+**Entry.** ToolEdgeSelection/BridgeTool and ToolFaceSelection/BridgeTool (Alt+B; the context menus' Bridge Edges /
+Bridge Faces) 0x18036cfb0: the remembered tool's vf 0xd0, the current tool and mode kept to return to,
+SetActiveTool(19). CreateTools 0x180337900 builds the tool with its parameter element at tool+0x128 (CToolBridgeState
+0x181e330c8): twist +0x138 = 0, steps +0x13c = 16, control points +0x140 / +0x14c = 0, mapping +0x158 = 0, repeats
++0x15c / +0x160 = 1.0. Bind target 0x1802d7770 (no capture flags on AdjustParameters): AdjustParameters LMouse
+(press 0x1802da5f0, drag 0x1802da870, end 0x1802da9a0), IncreaseNumSteps F / DecreaseNumSteps V (0x1802da9c0 /
+0x1802daa90, bound argument 1), Finish Enter / NumEnter and Apply Space (0x1802cf2e0), Cancel Esc (0x1802dab60),
+FreeDrag Shift (modifier 0) and LockPoints Ctrl (modifier 1), both press / release → 0x1802dabf0 (the point drag when
+state 3).
+
+**CanActivate** vf12 0x1802d9000 (status level 4): the active component set (FUN_18089dc40) by mesh. None → "Bridge:
+No edges or faces selected."; > 2 meshes → "Bridge: Selection must be from no more than two meshes.". Edges: two
+meshes each one chain of 0x180cbb560 ("Bridge: Each of the two meshes must have a single connected set of open edges
+selected."), one mesh exactly two ("Bridge: There must be exactly two connected sets of open edges selected"). Faces:
+two meshes each one island (FindFaceIslands 0x180cb5390 → 0x180cb4bc0, "…single connected set of faces selected."),
+one mesh exactly two ("Bridge: There must be exactly two connected sets of faces selected."), each island's
+FindBoundaryEdgesOfFaces. The two groups must be the same size ("Bridge: Both groups must have the same number of
+edges.").
+
+**PreActivate** vf22 0x1802d9a70: "Activate Bridge Tool" (tool manager marked), the kept selection cleared, twist = 0.
+**Activate** vf21 0x1802d99a0 → 0x1802dac00: a 0x6ae0-byte state (tool+0x1c8) with two CHammerPolyMesh copies (+0x10,
++0x3550), the working node handle +0x6a90, the preview node +0x6a94, lists A +0x6a98, B +0x6ab0, out edges +0x6ac8.
+- edges (0x1802dca20, 1 or 2 meshes): state[0] = the first mesh, the working node = CreateCopy (0x18085f930) of it;
+  two meshes: the second (state[1]) merged in (CMapMesh::MergeMesh 0x1809a18b0, vf 0x808) and its edges remapped.
+- faces (0x1802dc3c0): as above (vf 0x808 with face remap), then the faces' boundary edges (0x180cae930) and the
+  faces with no open edge (0x180caebb0) deleted from the working node (CMapMesh::DeleteFaces 0x1809af800:
+  RemoveFace(f, 1) in order).
+- 0x1802dcf00(edges): 0x180cbb560 must give exactly two chains of equal size; 0x180ca7f70(chain 0, chain 1) gives A,
+  B. Then the originals are hidden (vf193(0)), the working mesh copied to +0x10; for the display, a second copy (the
+  preview node) loses the faces round the bridge's vertices ("RemoveModifiedFaces", 0x180cb8610 faces of vertices)
+  and the working node keeps only those ("RemoveUnmodifiedFaces", copied to +0x3550). Each update restores the
+  working node from +0x3550; the commit runs on the original from +0x10, so the split is display only.
+- frames: per side the centre 0x1802ddbc0 (closed: the mean of the edge midpoints ((head + tail)·0.5 summed, ·1/n);
+  open: (q2 + q1 + p1 + p2)·0.25 of edges n/2 and (n−1)/2), the normal 0x1802ddf80 (closed: 0x1808c6380's plane
+  normal; open: the unit 0x1808c6840 of edge n/2, rotated by the node matrix), and 0x1808c3750(own centre, other
+  centre, normal) → normal +0x1e4 / +0x21c, tangent +0x1f0 / +0x228, side plane +0x200 / +0x238, valid +0x1fc / +0x234.
+- with a fresh selection, the control points 0x1802db230: each centre + its normal (negated if the other centre lies
+  ≤ −0.01 behind it) · (|cA − cB| / 1.4142135) · ((1.4142135 − 1)·4/3). Then one update.
+
+**Update** 0x1802db840 → UpdateBridgeParameters 0x1802dd8e0(state, block, twist, commit): L = |cA − cB|; nothing when
+L ≤ 0. Block = {steps, wA_n, wA_t, wB_n, wB_t, repeatU, repeatV, mapping} with w = (control − centre)/L · normal /
+tangent of its side. B rotated: t < 0 → n − (−t mod n); B'[i] = B[(t + i) mod n]. Op "UpdateBridgeParameters" →
+CHammerPolyMesh::BridgeEdgesInterpolated 0x1808bd840(A, B', block, out). Commit: the original instead of the working
+node, the second mesh deleted (0x180880d70).
+
+**BridgeEdgesInterpolated** (op "BridgeEdgesInterpolated"; false when |A| ≠ |B|):
+1. Plan 0x1808bdc70: per pair a 0x138-byte record: A, its faceless half (0x180ccb3f0 with no face) tail a1 / head a2,
+   its face FA (0x180cc29e0: face(h), else face(twin)), halves into a1 / a2 in FA (0x180cafdd0); the same for B. Rows of
+   steps + 1: v1 +0xf8, v2 +0x110, edges +0x128 (row 0 = A, row steps = B). A side classified closed (0x180c9b450 = 3)
+   uses the loop centre / plane normal (0x1808c6380) for every record, else the record's edge midpoint
+   ((P[a2] + P[a1])·0.5) and edge normal 0x1808c6840 (face normal × unit(P[v1] − P[v2]) of the edge's half in its face).
+   (N, T) = 0x1808c3750(own, other, normal): N negated when the other centre lies ≤ −0.01 behind; with |N·d| ≤ 0.999,
+   side = unit(d × N), T = unit(side × N) (pointing away from the other side), plane (unit side, side·own). tanA =
+   TA·wA_t + NA·wA_n, tanB = TB·wB_t + NB·wB_n. Rails (0x180313770: a·t³ + b·t² + c·t + P0, steps + 1 samples,
+   t += 1/steps): c1 = Bézier(P[a1], P[a1] + tanA·L1, P[b1] + tanB·L1, P[b1]), L1 = |P[a1] − P[b1]|; c2 likewise from
+   a2 to b2.
+2. BuildSegments 0x1808d68e0: steps − 1 times CPolygonMesh::ExtendEdges 0x180cacd70 (core 0x180cab610) on the
+   records' current edges; each new face gets the old face's subdivision level (0x180d08150), its face source and the
+   old edge's edge row on all its edges — no face data (the face stream defaults: material index 0). Each record's edge
+   becomes its new edge; row k = that edge's faceless half (tail, head). Then per record, op "BridgeEdges"
+   (the inlined CHammerPolyMesh::BridgeEdges 0x1808bd660): F = the first valid of GetFacesConnectedToEdge(current);
+   CPolygonMesh::BridgeEdges 0x180c9a140(current, B); the new face's material index := F's (SetFaceMaterialIndex).
+3. 0x1808bb320: per record, rows 0 … steps − 1: P[v1[k]] = c1[k], then P[v2[k]] = c2[k] (shared vertices take the
+   later record's value).
+4. mapping 0 → Automatic 0x1808d6ea0, else 0x1808d7df0 (U Axis 1 / V Axis 2), on every texture channel (0x180ccae10).
+5. Per record the faces of its row edges (0x180cb62c0 → 0x180cb7150: first-met order, h's face then its twin's) get
+   face flag 0x10 (0x180ccfa80). Out: rows 1 … steps − 1, record by record.
+
+**CPolygonMesh::BridgeEdges** 0x180c9a140 (op "BridgeEdges"): faceless halves hA = a1→a2, hB = b1→b2 (0x180cc74c0);
+no shared vertex → AddFace [a1, a2, b1, b2]. Otherwise (or refused): the shared vertex s of the edges as given
+(0x180ccb7f0 tail / head) → AddFace [other A, s, other B], refused → the reverse. A new face: level = max(level of
+the face across A, across B) (0x180cc7750 + 0x180d03b60), SetFaceSubdivisionLevel, > 0 → quad fix 0x180d04e90(A, B);
+with an edge stream (+0x258a), A's edge row on every edge of the face; SetFaceSource(op, face, the face across A).
+AddFace takes a reused faceless half's corner row from its twin.
+
+**Automatic** 0x1808d6ea0, per channel: S0 = 0x1808c0120 = (Σ rail polyline lengths / 2n)·(Σ |uv(FA,a2) − uv(FA,a1)| /
+|P[a1] − P[a2]| / n). Per record: P1, P2 = a1, a2 and P3 = head(next(into(FA, a1))); u1, u2, u3 their FA UVs;
+d = unit(dv, −du) of u2 − u1 (zero when zero); s = d·(u3 − u1); with nF·((P3 − P1) × (P2 − P1)) ≤ 0 keep d when s > 0,
+else keep d when s < 0; otherwise (s ≠ 0) negate. Both ends start with d; then for i in order, an end shared with
+record i − 1 / i + 1 (a1 == a2 of the previous, a2 == a1 of the next) whose directions agree (dot > 0.5) takes their
+unit sum on both. On record 0, S is fixed: target u1 + d·S; each coordinate moved to the next value (from zero away)
+with the fractional part |x − (int)x| of B's UV at b1; S = |(snapped − u1)/d| along d's larger component (y when
+|dx| ≤ |dy|), + 1 when < 0.1. Row k (t = k/steps): u1 + d1·S·t at v1[k], u2 + d2·S·t at v2[k], in both faces of edge k;
+the last face (0x180cb40f0 of edges steps − 1 and steps) gets t = 1 at row steps.
+
+**U / V Axis** 0x1808d7df0, per channel, record i (u0 = i/n, u1 = (i + 1)/n): the first face (shared by edges 0 and 1)
+row 0: U (0, repV·u0) / (0, repV·u1), V (repU·u0, 0) / (repU·u1, 0); rows 1 … steps − 1 (t = k/steps), both faces:
+U (repU·t, repV·u0) / (repU·t, repV·u1), V (repU·u0, repV·t) / (repU·u1, repV·t); the last face row steps: U (repU,
+repV·u0) / (repU, repV·u1), V (repU·u0, repV) / (repU·u1, repV).
+
+**Chains** 0x180cbb560: faceless halves (edges with exactly one open side); from P[0] walk next until re-entering P
+after a gap (or back at P[0]); collect along next while in P, swap-removing. 0x180c9b450: first half = twin when the
+twin has no face, else canonical; set (first, twin); successor 0x180caeff0 = the first set half round head(h) from
+next(h) (c → next(twin(c))); per start: steps until back; first start with > 2 steps: n without the start's twin → 3,
+2n → 2 (4 with a broken reverse step), else 1. 0x180ca7f70(A, B, n): one chain of n each ("Must have exactly two
+islands of selected edges" / "Could not build two edge islands containing all of the selected edges"), kinds 2 or 3
+("Selected edge set must form a line or loop, the selection cannot contain branching edges"); B's halves reversed; not
+both open → for k < n the closed side rotated by k (B unless only A is closed), worst pair metric 0x180ca1be0 minimal
+(first kept): 1 − n1·n2 of the meshutils triangulation (0x180d25020, Newell normal) of [tail A, head A, tail B, head B]
+(0x180d220d0 unit (b − a) × (c − a)), 2 when it is not two triangles. Outputs: canonical halves.
+
+**Faces path helpers.** FindFaceIslands 0x180cb4bc0: pending copy, each island from pending[0] (swap-removed), faces
+across each half-edge appended and swap-removed. FindBoundaryEdgesOfFaces 0x180cae930 → 0x180cb8da0: canonical edges
+face by face from the first half-edge, kept in a tree whose nodes stay in insertion order, with use counts; the edges
+not met twice. 0x180caebb0: the faces none of whose half-edges has an open twin.
+
+**Control points.** Press 0x1802da5f0: a point within ±4 px (handle 0 first) → "Adjust control point", state 3; else
+"Adjust number of steps", state 2, press x and steps kept. Drag 0x1802da870: state 2 → steps = (int)((x − x0) /
+hammer_bridge_drag_pixels_per_step (16, ConVar 0x18677adf8)) + steps0 clamped 1 … 128; state 3 → 0x1802dbb70: the
+cursor's view segment against the plane through the point with the unit camera forward (|a − b| ≥ 0.001: t ∈ [0, 1]
+else no move; parallel: on-plane start only); without FreeDrag or a valid frame the hit goes onto the line centre →
+centre + normal (0x180bf5cd0: t = (d·P − d·A)/|d|², 0 below 1e-5) and back to the centre when behind it; FreeDrag:
+projected into the side plane; LockPoints: (a, b) = offsets along that side's normal / tangent put on both sides
+(0x1802dbac0). Either modifier latches for the drag. Then the update (also when the point did not move). End
+0x1802da9a0: state and latches 0. Steps commands: "Increase steps" / "Decrease steps", 1 << (log2(steps) ± 1)
+(argument 1; ± 2 without), clamped 1 … 128. Cursor (vf51 0x1802da330): Qt::ClosedHandCursor while a point is held,
+Qt::OpenHandCursor within 4 px of one.
+
+**Drop** vf24 0x1802d9bd0: "Drop Bridge Tool" (tool manager and parameter element marked), 0x1802db660: the update
+with commit, the original shown, the faces of the out edges (0x180cb62c0) into the face set and the out edges into the
+edge set (SelectEdges 0x180919910 mode 1: RemoveAll when not empty, then add), twist = 0. Cancel 0x1802dab60: the state
+freed (originals shown, copies deleted), SetActiveTool(previous, its mode, 0, 1); nothing reaches the original.
+
+**Panel** CQToolBridgeUI (vf9 0x1802d8e80, build 0x18026df20, redraw 0x18026ea50, slots 0x1800821d0): group
+"Interpolated Bridge"; "Steps:" slider 1 … 128 (slot 0 slide, 1 edit "Set bridge steps", 2 press "Adjust bridge
+steps"), "-" / "+" running Decrease / IncreaseNumSteps; "Twist:" spin −100 … 100 (slot 3 "Set bridge twist"); group
+"Texture Mapping": Automatic / U Axis / V Axis (slot 4 "Set bridge uv mode"), "Repeats U:" / "Repeats V:" 0.015625 …
+100 step 0.0625, 3 decimals, enabled unless Automatic (slot 5 "Change bridge uvs"). Every slot records first and
+updates only on a change. **Render** vf2 0x1802da1a0 → 0x1802d9de0: the control points (4 px, 0xffffff80), layer 0xc
+width 2 centre → point lines, white centre → normal·s, valid frame: red tangent, green side normal, s = ½ of
+hammer_gizmo_axis_length px at the centre (0x1806b79f0).
+
+Port: `lib/mesh/bridge-chains.ts`, `bridge-plan.ts`, `bridge-edges.ts`, `bridge-uvs.ts`, `bridge-faces.ts`,
+`bridge-math.ts`; `features/bridge/`. Not ported: the two-mesh case (CMapMesh::MergeMesh 0x1809a18b0 →
+CHammerPolyMesh::MergeMesh 0x1808e0750 → 0x180c93c60 is not in the browser; the tool holds nothing then) and the
+direct Bridge command (B, 0x18036cbe0 → 0x180b19370). The preview runs the op on the whole working mesh (the modified /
+unmodified split is display only). A mesh holding face parameters but no corner UVs gets them written out first
+(Hammer always keeps corner UVs). Float arithmetic is done in doubles, in Hammer's operation order, as elsewhere in the
+port; render layer 0xc is drawn without the depth test [I].

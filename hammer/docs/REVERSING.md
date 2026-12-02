@@ -438,3 +438,12 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   moved by 0x180155fe0), growth at cap*3 < count*4+4 (0x180834a70: min 32, power of two, re-placed from the last
   slot), remove 0x180c88500, walk 0x180cc6b10 in slot order; FindFacesConnectedToVertices 0x180cb7dd0 first-met
   order. Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **CToolBridge, the interpolated Bridge tool (2026-12-03).** `docs/re/MESH.md` §4.21: Alt+B / Bridge Edges / Bridge
+  Faces → tool 19; CanActivate's messages; Activate's working copy, face deletion (0x180caebb0 closed faces), chain
+  grouping 0x180cbb560, classifier 0x180c9b450, pairing 0x180ca7f70 with the quad metric 0x180ca1be0; side frames
+  0x1802ddbc0 / 0x1802ddf80 / 0x1808c3750 and the control points 0x1802db230; UpdateBridgeParameters 0x1802dd8e0 →
+  BridgeEdgesInterpolated 0x1808bd840: plan 0x1808bdc70 (Bézier rails 0x180313770), BuildSegments 0x1808d68e0
+  (ExtendEdges 0x180cacd70 rows, CPolygonMesh::BridgeEdges 0x180c9a140), positions 0x1808bb320, Automatic UVs
+  0x1808d6ea0 / 0x1808c0120 and U / V Axis 0x1808d7df0; the control-point drag 0x1802dbb70, steps drag
+  (hammer_bridge_drag_pixels_per_step 16), panel slots 0x1800821d0, render 0x1802d9de0, drop selection (SelectEdges
+  mode 1 = replace). Ghidra (ReVa :8081) on hammer.dll 20261112.
