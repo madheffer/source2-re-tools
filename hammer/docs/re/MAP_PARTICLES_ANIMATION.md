@@ -624,6 +624,23 @@ multi / cmd sequence descs. So VRF's list minus the clips is the engine's list i
 with ModelAnim.Info: chicken 21 sequences (its body-shape poses and `ref`; none moves the chicken), ctm_fbi 2
 (`eye_test`, `tools_preview`), inferno_ceiling_fan 6 (`ref idle idle2 @ref_0 @idle_1 @idle2_2`).
 
+### 16.4a How a sequence is applied, and the chicken's shape poses [D]
+
+The sequence's vf 0x18 (add to pose, args pose, cycle, weight) decides replace vs add:
+- plain `CModelDocAnimResourceSeq` (vtable 0x1807221e8) 0x180083080: weight 1 → pose vf 0x48(anim) samples the animation
+  straight into the pose, **replacing** it; another weight → sample into a temporary pose (0x180476fd0) and blend with
+  pose vf 0x8;
+- `CModelDocAnimResourceSeqDelta` (0x180721fe8) 0x180083150: sample into a temporary pose and **add** it (pose vf 0x10).
+The two classes differ only there (and vf 0x38 / 0x1f8). The Delta class is chosen only when the animation has
+`m_bDelta && !m_bImplicitSeqIgnoreDelta` (0x180075f80 / 0x1800781a0).
+
+chicken_animset's 20 body-shape poses (`chicken_hips_max` … `chicken_waddle_min`, one frame, CCompressedStaticFloat,
+every bone's rotation and movement bit set) store identity rotations, zero translations and a scale on a few bones
+(`chicken_neck_max`: neck_0 1.63, neck_1 0.66, neck_2 1.19, head 0.78): offsets from the reference meant for adding, but
+`m_bDelta` is false. So Hammer plays them with the plain class and replaces the pose: every bone collapses onto its
+parent's origin. The browser draws the same collapsed chicken (headless Edge, 2026-12-02) and `ref` draws it intact, so
+the decode matches; nothing to change.
+
 ### 16.5 Port
 
 | what | where |
