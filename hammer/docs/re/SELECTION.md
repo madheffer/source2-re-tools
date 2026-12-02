@@ -938,6 +938,76 @@ quick-hide sets, one per set type** (type = set vf 0x250, compared by its first 
 - [I] in the port: a quick-hidden object hides its subtree; Ctrl+H with an open instance also keeps the
   instance's target; select-all / invert skip quick-hidden objects and components.
 
+### 8.5 Selection sets [D] (build 20261112; handler addresses are the same in 20261124)
+
+Port: `web/src/features/selection-sets/`, file format `web/src/lib/vmap/selection-sets.ts` and
+`face-flags.ts`. The set manager is the document's +0x250 (its first field is the map root; 0x180a2xxxx).
+
+**File.** CMapRootElement `rootSelectionSet` is a CMapSelectionSet with no name and no data; its `children` are
+the sets. CMapSelectionSet (attrs 0x180ad2960) has `children`, `selectionSetName`, `selectionSetData` (null until
+something is added). Data elements: CObjectSelectionSetDataElement "objectSelectionSetData" `selectedObjects`
+(element refs, vf10 0x180932c10); CFace/CEdge/CVertexSelectionSetDataElement "face/edge/vertexSelectionSetData"
+`faces` / `edges` / `vertices` (int_array of mesh handles) parallel to `meshes` (CMapMesh refs), one row per
+component (CFaceSelectionSetDataElement vf10 0x18091b610, writer 0x180912230). Shipped maps (toolscene_lighting_*,
+the zoos) only have object sets. The current build writes no `setType`.
+
+**Hiding** never touches `force_hidden`. 0x180a25a20(mgr, set, show) runs over the set and its sub-sets
+(0x180a24210, sub-sets first) and calls each CSelectionSet's vf77 (0x268) with (world, flags = show·2+1, show, …):
+- CObjectSelectionSet 0x180937e50 → 0x180891470 → per object 0x180b76510 on the world's CVisibilityMgr
+  (saved as `visbility` `nodes` + `hiddenFlags`): hide ORs flag 1 into the object's row (a row is added on first
+  use, 0x180b75e50); show clears flags 3 on the object and every ancestor up to the world.
+- CPolyFaceSelectionSet 0x180923780: `CMapMesh::SetFaceFlags(mesh, face, 2, !show)` (faceData "flags:0" bit 1).
+- Vertex and edge sets cannot hide: vf 0x260 is false (0x18009db60); objects and faces return true.
+- With show false, the active selection's vf 0xa0 then drops what is now hidden.
+- CMapDoc::IsNodeVisible 0x180891cd0: parent visible, and Show All (doc +0xa5f) or the CVisibilityMgr test
+  0x180b76080 (row flags & 0xb & ~disabled == 0); then quick hide (0x1808a01b0).
+
+**Commands** (undo text in quotes; UndoRecordStateWithDesc on the doc):
+- HammerEditorSession/CreateSelectionSet (Ctrl+R, 0x18013eb60) and SelectionSetEditor/NewSelectionSet
+  (0x1802492b0) both open 0x18024a620(mgr, mainwindow, fromEditor). Dialog 0x180244fa0 "Create selection set":
+  "Name: " as an editable combo of every set's name (session) or a line edit (editor), preset with
+  0x180a23c10(mgr, "SelectionSet") and selected; check boxes "Remove from other sets" / "Hide set" (statics
+  0x1824c97e5 / e6, remembered); &Ok / &Cancel. On Ok: "Create Selection Set"; from the editor a name in use
+  becomes 0x180a23c10(mgr, name); 0x180a23710 finds the named set or appends an empty one at the root; Remove →
+  0x180a220c0(mgr, 3); 0x180a22370(mgr, set, 2, 0) adds the selection; Hide → 0x180a25a20(set, 0).
+- 0x180a23c10 unique name: base + "%i", the lowest index in [0, set count) that no name sscanf's to, else count.
+- 0x180ad3990 add/remove: a set without data clones the selection's type on its first add (remove does nothing),
+  then ModifyItems (vf 0xf8).
+- AddSelectionToSet / RemoveSelectionFromSet (0x180248e80, arg 1 / 0) on the tree's selected sets: "Add to
+  selection set" (0x180a22370 mode 2, this set) / "Remove from selection set" (mode 3, with sub-sets). Adding to
+  a hideable set none of whose items is visible hides it again afterwards.
+- DeleteSelectionSet (Del, 0x180248a10): "Delete selection set"; 0x180a230b0 shows each set (sub-sets first) and
+  removes it. DeleteEmptySets (0x180249510 → 0x180a22e40): "Delete Empty Sets", every set with no sub-sets and no
+  items (0x180ad4f00), in post-order. RemoveSelectionFromAll (0x1802492d0): 0x180a220c0(mgr, 3), no record.
+- SelectHidden (0x180249430): "Select Hidden", 0x180249580: for the tree's object sets 0x180a25520(set, op 1 then
+  2, filter 2). DeleteHidden (0x180249490): "Delete Hidden", the same, then the doc's delete (0x180880df0).
+- 0x180a25520(mgr, set, op, filter): switch the selection mode to the set's type if needed (0x1808a3620); op 1
+  replace, 2 add, 3 remove, 4 toggle; filter 1 visible only (vf 0xa0), 2 hidden only (vf 0xa8); op 1/2 also show
+  the set (vf77 (world, 3, 1)).
+- ToggleShowAll (0x1802492f0 → 0x180890ee0): doc +0xa5f, views redraw (+0x678); not undoable, not saved.
+  ToggleNumericDisplay (0x180249330): the counts columns. RenameSelectionSet (F2, 0x180249270): editItem; the
+  commit is "Rename selection set" (0x18007d6ed).
+- Tree (CQSelectionSetTreeWidget, refill 0x18024bda0, press vf84 0x18024c3e0): column 0 name, 1 selection icon
+  (select_none / select_all / select_partial; a press is "Select set" with op 1, Shift add 2, Ctrl remove 3, both
+  4), 2 type icon, 3 visibility icon (vis_none / vis_all / vis_partial, `_locked` while Show All; a press is
+  "Toggle selection set visibility": show when no item is visible, else hide; ignored while Show All), 4-6 the
+  item, selected and visible counts (0x180ad3ab0 over the set and its sub-sets). Tool bar (0x180247210): Show All,
+  New selection set, Remove selected from all sets, Show Count Display ("Display item counts for each set").
+
+**Quick hide ↔ sets** (for the Hide/unhide work):
+- SelectionSetFromQuickHide (Shift+R, 0x18013ecf0 → CMapDoc 0x18088e180): "Create selection set from quick
+  hide"; for each quick-hide set: clone (vf 0x28), take its items (vf 0xf8 mode 1), keep those in the edited map
+  (vf 0x278), find-or-create the set named "Quick Hidden %s" with the type's name (vf 0x258: "Objects", "Mesh
+  Faces", "Mesh Edges", "Mesh Vertices") via 0x180a23710, add (0x180ad3990 mode 2), hide it (0x180a25a20(set,
+  0)); then every quick-hide set is cleared (0x1808a37c0).
+- HideUnselected (Ctrl+Shift+R, 0x18013ec10): "Hide unselected"; 0x180a22d60(mgr, 0) inverts the active
+  selection (vf 0x118), makes a set "SelectionSet<n>" (0x180a23c10) of it at the root (0x180a22bb0), inverts back,
+  then hides that set (0x180a25a20(set, 0)).
+
+[I] in the port: a set of another type than the selection's ignores an add; the tree's nested sets are always
+expanded; drag reparent / merge / copy ("Reparent selection sets", "Merge selection set", "Copy selection set")
+are not ported; set-hidden objects drop out of picking, snapping and select-all as quick-hidden ones do.
+
 ## 9. Not settled
 
 1. **Command order on LMouse release.** For a box to apply, BoxSelect's end (or MoveSelected's)

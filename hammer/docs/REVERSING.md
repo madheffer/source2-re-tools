@@ -236,6 +236,15 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   component passes of Ctrl+H; quick hide never writes force_hidden (sole writer 0x18086bc00). TOOLBAR.md §3: the
   world flag +0x2e15 that forces tools materials hidden is set only by CMapTileObject::vf6, not by prefabs.
   hammer.dll 20261124 (PE disassembly; ReVa was serving the runtime-DLL project).
+- **Selection sets (2026-12-02).** SELECTION.md §8.5: the set manager (doc +0x250, 0x180a2xxxx), the file format
+  (`rootSelectionSet` CMapSelectionSet tree; CObject/CFace/CEdge/CVertexSelectionSetDataElement with
+  `selectedObjects` or handle arrays parallel to `meshes`), hiding through the world CVisibilityMgr `hiddenFlags`
+  (0x180b76510: hide ORs 1, show clears 3 up the parent chain) and face flag 2 (CMapMesh::SetFaceFlags), Show All
+  (doc +0xa5f) in IsNodeVisible 0x180891cd0, the Create selection set dialog 0x180244fa0, unique names 0x180a23c10,
+  every SelectionSetEditor handler and its undo text, the tree's columns and icons (0x18024bda0 / vf84 0x18024c3e0),
+  and the two quick-hide bridges: SelectionSetFromQuickHide (Shift+R, 0x18088e180, "Quick Hidden %s" sets) and
+  HideUnselected (Ctrl+Shift+R, 0x18013ec10: invert, new set, invert back, hide). Ghidra (ReVa :8081) on hammer.dll
+  20261112.
 - **Rotation snapping and the scale gizmo (2026-12-02).** SELECTION.md §8.1 / §8.1b: rotation snapping is snapper
   vf2 0x18035bc20 = the selection tool's vf54 0x1800ce470 (SnappingEnabled +0x68 XOR its ToggleSnapping modifier,
   Ctrl) and RotationSnappingEnabled +0x6b, GridSnappingEnabled not involved; snapper vf3 0x18035bcb0 is the minimum
