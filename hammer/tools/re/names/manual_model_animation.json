@@ -1,0 +1,65 @@
+{
+ "_doc": "Model animation / AnimGraph2 pass 2026-12-02 (docs/re/MAP_PARTICLES_ANIMATION.md \u00a716). hammer.dll 20261112 addresses.",
+ "functions": [
+  {
+   "addr": "0x18142d250",
+   "name": "CBaseToolsModelInstance::CreateNmGraphInstance",
+   "kind": "f",
+   "note": "only writer of a non-null +0x298 (AnimationSystem vf 0x1a0); default graph = first m_animGraph2Refs entry with empty identifier; sole caller CMapNavLink::SetModelPreview"
+  },
+  {
+   "addr": "0x18142d3e0",
+   "name": "CBaseToolsModelInstance::DestroyNmGraphInstance",
+   "kind": "f",
+   "note": "AnimationSystem vf 0x1a8, clears +0x298"
+  },
+  {
+   "addr": "0x18142d420",
+   "name": "CBaseToolsModelInstance::GetNmGraphPose",
+   "kind": "f",
+   "note": "graph final pose (+0x108 -> +0x47d8) mapped NM skeleton -> model bones, parent-multiplied"
+  },
+  {
+   "addr": "0x18143b770",
+   "name": "CBaseToolsModelInstance::BuildBones",
+   "kind": "f",
+   "note": "copies the +0x298 graph pose when set"
+  },
+  {
+   "addr": "0x18142c770",
+   "name": "CBaseToolsModelInstance::SetAnimGraph1",
+   "kind": "f",
+   "note": "type-0x54 key; loads resource type vanmgrph (legacy AnimGraph1); 'Animgraph Model base mismatch'"
+  },
+  {
+   "addr": "0x18142cea0",
+   "name": "CBaseToolsModelInstance::SetAnimGraph1Param",
+   "kind": "f",
+   "note": "type-0x53 key"
+  },
+  {
+   "addr": "0x1807ebe50",
+   "name": "CModelHelper::PlaysAnimGraph",
+   "kind": "f",
+   "note": "model+0x350 vf 0x18 (legacy AnimGraph1 from anim_graph_resource) && use_animgraph"
+  },
+  {
+   "addr": "0x1810aa750",
+   "name": "CModel::GetAnimGraph1",
+   "kind": "f",
+   "note": "model+0x350 (sequence container) vf 0x18"
+  },
+  {
+   "addr": "0x1810ac1f0",
+   "name": "CModel::LookupSequence",
+   "kind": "f",
+   "note": "container vf 0x50 name hash (MurmurHash2 seed 0x3501a674), stricmp"
+  },
+  {
+   "addr": "0x181435dd0",
+   "name": "CBaseToolsModelInstance::SetModel",
+   "kind": "f",
+   "note": "creates the CAnimationHelper controller (AnimationSystemUtils_001 vf0) at +0x2b0"
+  }
+ ]
+}

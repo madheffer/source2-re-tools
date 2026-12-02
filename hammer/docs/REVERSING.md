@@ -327,3 +327,13 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   the decal layer draws CProjectedDecalSceneObjectDesc's unit-box mesh (scenesystem 0x180076980, indices
   0x18066f4d0) with csgo_tools_wireframe (wireframe fill, cull back, no depth, instance colour). Ghidra on hammer.dll
   20261112 and scenesystem.dll 20261124.
+- **AnimGraph2 on placed models (2026-12-02).** `docs/re/MAP_PARTICLES_ANIMATION.md` §16, names in
+  `tools/re/names/manual_model_animation.json`. The animlib runtime is linked into hammer.dll, animationsystem.dll and
+  client.dll; Hammer creates an AnimGraph2 instance on a model (+0x298, AnimationSystem_001 vf 0x1a0) only in
+  0x18142d250, called only by CMapNavLink::SetModelPreview (FGD `navlinkclass`, absent from CS2), so CS2 Hammer never
+  evaluates a placed model's graph. The +0x2b0 controller is animationsystem's CAnimationHelper (sequences / legacy
+  AnimGraph1). `use_animgraph` (0x1807ebe50) tests the legacy graph from the model keyvalue `anim_graph_resource`
+  (meshsystem 0x18001bcf0 / 0x180039900): no base CS2 model has one. The sequence container (CAnimContainer_Imp vf0
+  0x180070d30): S1 sequences, then every animation not named by a sequence (so `@` animations are sequences), never
+  `.vnmclip` clips; sequence vf 0x70 (skipped by the default sequence 0x1810a9e20) is delta, not hidden. Ghidra
+  (ReVa :8081) on hammer.dll 20261112 (cross-checked 20261124), animationsystem.dll and meshsystem.dll 20261124.

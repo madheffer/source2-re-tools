@@ -114,9 +114,14 @@ now `false`.
   (0x181439910) to `previewAnimation(entity)` (0x1807e3eb0);
 - **`defaultanim`**: unless 0x1807ebe50, set the animation to the value;
 - **`use_animgraph`**: if not 0x1807ebe50 → the preview animation, else "" (the graph plays).
-- type-0x53 / 0x54 variables go to the instance's anim graph parameters (0x18142cea0 / 0x18142c770): not ported.
+- type-0x53 (`animgraph_enum`) / 0x54 (`animgraph`) variables go to the instance's **legacy AnimGraph1** parameters /
+  graph (0x18142cea0 / 0x18142c770, resource type `vanmgrph`): no CS2 class has such a variable and CS2 ships no
+  vanmgrph, so there is nothing to port (§16).
 
-`0x1807ebe50` [D]: the model has an anim graph (0x1810aa750) and the entity's `use_animgraph` is true.
+`0x1807ebe50` [D]: the model has an anim graph (0x1810aa750) and the entity's `use_animgraph` is true. The graph is the
+legacy **AnimGraph1** the sequence container holds (model+0x350 vf 0x18), set from the model keyvalue
+`anim_graph_resource`, never the model's AnimGraph2 (§16); no base CS2 model has that keyvalue, so in CS2 the test is
+always false and `use_animgraph` never stops a sequence.
 
 `0x1807e3eb0` previewAnimation [D]: over the class's variables with `is_preview_animation`, the non-empty value
 with the highest `preview_animation_priority` (`iBest < prio`, start -1; a missing priority reads 0 [I]).
@@ -138,7 +143,7 @@ every other model `flags |= (UseFirstAnimationAsDefault + 1) * 0x400`. `UseFirst
 gameinfo Hammer key read by `HammerGameSettings_LoadFromGameInfo` 0x18097cb80 into +0x9e1 (default 0); CS2's
 gameinfo does not set it → **0x400: a game model whose preview animation names nothing plays nothing**.
 
-Default sequence 0x1810a9e20 [D, partly]: skipping sequences whose vf 0x70 is set (hidden [I]): the one named
+Default sequence 0x1810a9e20 [D, partly]: skipping sequences whose vf 0x70 is set (**delta**, §16.4; was taken as hidden): the one named
 like a global string (DAT_18265bb58+0x58, taken as empty [I]); else the first with activity
 `ACT_NEUTRAL_REF_POSE` or named `tools_preview`; else the first with `ACT_IDLE`; else the last whose name
 equals a string the decompile lost (taken as "idle" [I]); else the first whose name contains "idle"; else 0
@@ -163,13 +168,14 @@ cycle rule was not traced]. Frames are interpolated (lerp / nlerp) [I].
 `tools/thumbsrv/ModelAnim.cs`, route in `Program.cs`, proxied by `web/vite.config.ts` (`^/modelanim`):
 - `?path=m.vmdl` → bones (bind pose, parent-relative: VRF `Skeleton.Bones`), sequences (VRF
   `Model.GetAllAnimations` with an IFileLoader over thumbsrv's VPK reader: name, activities, looping, hidden,
-  delta, fps, frames), `animGraph` (any model data key containing "animgraph" that is not empty [I]), and per
+  delta, fps, frames), `animGraph` (the legacy `anim_graph_resource` keyvalue, §16.3), and per
   /model buffer (same order as ModelExport) the blend indices remapped to skeleton bones
   (`Model.GetRemapTable(meshIndex)`, `VBIB.GetBlendIndicesArray`) and weights.
 - `?path=m.vmdl&seq=N` → fps, frames, cycleFrames, looping and per frame per bone pos/rot/scale
   (`AnimationFrameCache.GetFrame`).
 VRF lists the sequences' animation descs too (names starting with `@`); the browser does not treat them as
-sequences [I]. nmclip models (e.g. the chicken) list their clips, and report an anim graph.
+sequences [I] (superseded: §16.4, they are sequences). nmclip models (e.g. the chicken) listed their clips, and
+reported an anim graph (both wrong, fixed in §16).
 
 **The running thumbsrv must be rebuilt and restarted** for the endpoint to exist (`dotnet build` in
 tools/thumbsrv, then restart it). Until then /modelanim 404s and models keep their bind pose as before. The
@@ -321,9 +327,8 @@ mesh node, built by 0x1807f5910 / vf26), else the `snapshot_file` vsnap (+0x2f0)
 
 ### 4.7 Anim graphs
 
-Hammer runs them: with `use_animgraph` on a model that has a graph, vf15 sets the sequence to "" and the
-instance's controller (+0x2b0) is the graph, advanced by the same clock (0x18142def0 → controller vf 0x88) [D].
-A graph-driven model animates in Hammer and stays still here: a parity gap, out of scope.
+Superseded by §16: the controller at +0x2b0 drives the legacy AnimGraph1 (`vanmgrph`), not AnimGraph2, and Hammer runs a
+placed model's AnimGraph2 only for nav-link previews.
 
 ## 6. Snapshots
 
@@ -420,18 +425,7 @@ pre-simulation. Without the constraint the rope falls under gravity, so drawing 
 
 ## 9. Anim graphs: assessment
 
-- Hammer runs them (§4.7), and prop_dynamic's `use_animgraph` defaults to **1** (FGD), so every prop_dynamic whose model
-  has a graph animates through it in Hammer.
-- Base CS2 has 140 vnmgraph resources (asset index); all but two are characters, weapons, grenades and UI models; the
-  map-prop ones are `chicken.vnmgraph` and `egg_pristine_world.vnmgraph`. Map props in base CS2 maps use legacy
-  sequences (handled, §2).
-- ValveResourceFormat reads the graph definitions (`ResourceTypes.AnimGraph`, `IO.NmGraphExtract`, which decompiles
-  them to editor form) and decodes the clips (`ModelAnimation2.AnimationClip`, served by GET /modelanim as sequences);
-  it has no graph runtime.
-- A minimal evaluator for the map case would need: the graph's control parameters at their defaults, the root state
-  machine's default state (and transition conditions, which at defaults never fire), clip nodes (sample the clip,
-  looping), and the blend / selector nodes those states use; the node set of chicken / egg graphs was not enumerated.
-  With two map-prop graphs in base CS2 this was not ported; documented as a gap.
+Superseded by §16 (the earlier reading that Hammer runs every prop_dynamic's graph was wrong).
 
 ## 11. path_particle_rope_clientside (ported)
 
@@ -513,7 +507,8 @@ pinned and sags between them.
   0x1807f5910 and CMapMesh::FillParticleSnapshot, and C_INIT_InitSkinnedPositionFromCPSnapshot (19 base systems),
   C_OP_LightningSnapshotGenerator (9), C_OP_MovementSkinnedPositionFromCPSnapshot (6), C_OP_SnapshotSkinToBones (3),
   C_OP_SnapshotRigidSkinToBones (2) were not reversed).
-- **Anim graphs, node types** (ValveResourceFormat dump of the compiled graphs):
+- **Anim graphs, node types** (ValveResourceFormat dump of the compiled graphs; §16 has the full census and why Hammer
+  never evaluates them on placed models):
   - chicken.vnmgraph: CNmClipNode 390, CNmIDComparisonNode 113, CNmStateNode 98, CNmTransitionNode 90,
     CNmParameterizedClipSelectorNode 40, CNmStateMachineNode 33, CNmStateCompletedConditionNode 12, CNmNotNode 11,
     CNmParameterizedSelectorNode 10, CNmIDToFloatNode 9, CNmAndNode 9, CNmControlParameterBoolNode 4,
@@ -534,7 +529,7 @@ pinned and sags between them.
   paths, the glow's texture override and the env_sun type, render variants (several slots), renderer orientation
   modes that read a point's axes, the Path tool's AdjustRadiusScale / class combo / point dragging.
 - Entity CP targets resolve to the first entity with that targetname, case-blind [I: 0x18092b9e0 not read].
-- Model animation: anim graphs (§13: node list), pose parameters, the anim graph parameter keys (type 0x53/0x54), and
+- Model animation: pose parameters, the open sequence-container items of §16.6, and
   the CS2 programs' extra streams (`addStreams`, tangents), which are not skinned.
 - thumbsrv must be rebuilt and restarted to serve /modelanim (with activity `weights`) and /vsnap.
 
@@ -556,3 +551,96 @@ pinned and sags between them.
   entity's position-along-its-path keyvalue (one key, or a start / end pair kept inside 0..1, 0x18019a7d0, undo
   "Adjust Path Position"). **No class in CS2's game data uses `path_position`**, so there is nothing to drag in
   CS2 content: exact parity. Path nodes and their tangent handles move with the normal gizmo.
+
+## 16. AnimGraph2 in Hammer (2026-12-02)
+
+Question: how does Hammer run a placed model's AnimGraph2 (`.vnmgraph`, the CNm* "animlib" runtime), so the browser can
+do the same? Answer from the binaries: **it doesn't** for anything CS2 can place. Builds: hammer.dll 20261112 (Ghidra
+`/hammer.dll`) cross-checked against 20261124 (`tools/re/binaries`, `out/update_20261124/map_hammer.json`),
+animationsystem.dll 20261124 and meshsystem.dll 20261124 (both imported into the Ghidra project this pass).
+
+### 16.1 Where the runtime lives [D]
+
+- The whole animlib (CNmGraphInstance, ~110 `CNm*Node::CDefinition` classes, the pose tasks, `animgraph_instance.cpp`)
+  is linked into hammer.dll, animationsystem.dll and client.dll alike (151 / 154 / 165 CNm RTTI names). The graph
+  instances Hammer makes come from `AnimationSystem_001` (`DAT_182737bb8`) vf 0x1a0 and are destroyed with vf 0x1a8;
+  Hammer then calls the animlib code linked into hammer.dll on them directly (0x18049ec70, 0x18049d420, 0x1814321f0).
+- The model instance's animation controller (+0x2b0) is **not** a graph: it is animationsystem's `CAnimationHelper`
+  (vtable 0x180723128, created by `AnimationSystemUtils_001` `DAT_182737bc0` vf0 in 0x181435dd0). Its update
+  (vf 0x88 0x18006f3f0) plays sequence layers or a legacy AnimGraph1 (`CAnimationGraphInstance`, +0x150 via vf 0xc0);
+  it has no AnimGraph2 path.
+
+### 16.2 The only AnimGraph2 instance on a model [D]
+
+- `CBaseToolsModelInstance` +0x298 holds an AnimGraph2 instance. The only writer of a non-null value is 0x18142d250
+  (20261124: 0x18142d240): with no graph given it takes the model's first `m_animGraph2Refs` entry whose
+  `m_sIdentifier` is empty (0x1810abb00 count, 0x1810aa6f0 identifier, 0x1810aa710 graph), fills the create-params
+  (graph, -1, debug name) and calls vf 0x1a0. Every other store to +0x298 clears it (constructor 0x18142b2e0, vf5,
+  0x181435dd0, 0x181436050, 0x181436f20, 0x181437170, all after vf 0x1a8).
+- Its pose reaches the bones in 0x18143b770 → 0x18142d420: the graph's final pose (instance+0x108 → +0x47d8),
+  mapped NM-skeleton → model bones (0x1810aa140; unmapped bones take the bind pose, 0x1810aaa10), parent-multiplied.
+- 0x18142d250 has **one caller in both builds**: `CMapNavLink::SetModelPreview` 0x180191510 (scripts/navlinks.vdata
+  `m_vecAnimgraphVars`, `m_sAnimGraphNavlinkType`, `e_navlink_type`, `v_navlink_target`, external graph
+  `m_sExternalGraphName`, debug name "NavLinkAnimPreviewHelper"). A `CMapNavLink` is made for an FGD class carrying the
+  `navlinkclass` metadata (hammer string table 0x1821b9888); **no CS2 FGD class has it** (fgd.json metadata keys), so
+  CS2 Hammer never creates an AnimGraph2 instance on a map object.
+
+### 16.3 What `use_animgraph` really tests [D]
+
+- 0x1807ebe50 → 0x1810aa750 → model+0x350 vf 0x18. Model+0x350 is the sequence container (animationsystem
+  `CAnimContainer_Imp`, vtable 0x180722c70, made by `CAnimationSystem` vf 0x58 0x180070ad0 in meshsystem 0x18001bcf0).
+  Its graph handle is set by container vf 0x20 from the model keyvalue **`anim_graph_resource`** (top-level member of
+  the model's keyvalues, meshsystem 0x180039900) when that resource loads: a legacy AnimGraph1.
+- The type-0x54 key path (0x18142c770) loads resource type `vanmgrph` (0x687072676d6e6176), i.e. AnimGraph1 too, and
+  logs "Animgraph Model base mismatch" when the graph belongs to another model.
+- Census of base CS2 (14056 models, csgo + core VPKs): **no model has `anim_graph_resource`**, and the VPKs hold no
+  vanmgrph. So in CS2 Hammer `use_animgraph` never blocks a sequence: a prop_dynamic plays its StartingAnim /
+  IdleAnim / defaultanim whatever `use_animgraph` says.
+- The browser had `animGraph` = "the model names any anim graph", true for every model with `m_animGraph2Refs`
+  (chickens, egg, 80 agents), which made such prop_dynamics play nothing. Fixed: thumbsrv `LegacyAnimGraph`.
+
+### 16.4 The sequence container (what Hammer can play) [D]
+
+animationsystem `CAnimContainer_Imp` vf0 0x180070d30(container, model, groups, n), called by meshsystem 0x18001bcf0
+with the model's anim groups:
+1. each group and, depth-first, its `m_includedGroupArray` (0x180071470);
+2. model flag 0x400000 → a leading `CBindPoseSequence` named "bindPose" (vtable 0x180722ee8);
+3. per group the S1 sequence descs (0x180075f80, 0x120-byte records): a name already in the table is skipped; a desc
+   whose `m_keyValues` has `bind_pose` becomes a `CBindPoseSequence` with its name; else with model flag 0x800000 or
+   `m_bModelDoc`, the same-named animation backs it (`CModelDocAnimResourceSeq` / `…Delta` / `…WorldSpace`); else a
+   `CSeqResourceS1Sequence`;
+4. every animation not already named by a sequence becomes a sequence (0x1800781a0; a different sequence of the same
+   name logs "sequence/animation name collision"). So the `@`-prefixed animations **are** sequences;
+5. `reorder_sequences` (0x180078780) and the activity / pose-parameter tables.
+AnimGraph2 clips (`.vnmclip`) are never added. ValveResourceFormat's `Model.GetAllAnimations` appends them (87 for a
+chicken, 2190 for an agent), so thumbsrv listed graph clips as sequences; fixed (`ModelSequences.cs`).
+
+Sequence vf 0x70 (the default sequence 0x1810a9e20 skips it) is **delta**, not hidden: `CAnimResourceSequence` family
+0x180082890 = constructor 0x180082550's bit = animation `m_bDelta && !m_bImplicitSeqIgnoreDelta`;
+`CSeqResourceS1Sequence` 0x18007e940 = desc `m_bLegacyDelta`; `CBindPoseSequence` 0x180067030 = false.
+
+Census (base CS2 csgo VPK, 14001 models): flag 0x800000 on all, 0x400000 on none, no external `m_refAnimGroups`, no
+multi / cmd sequence descs. So VRF's list minus the clips is the engine's list in order for every CS2 model. Checked
+with ModelAnim.Info: chicken 21 sequences (its body-shape poses and `ref`; none moves the chicken), ctm_fbi 2
+(`eye_test`, `tools_preview`), inferno_ceiling_fan 6 (`ref idle idle2 @ref_0 @idle_1 @idle2_2`).
+
+### 16.5 Port
+
+| what | where |
+|---|---|
+| sequence list without AnimGraph2 clips; per-sequence `delta` (vf 0x70) and `bindPose`; bind-pose frames | `tools/thumbsrv/ModelSequences.cs`, `ModelAnim.cs` |
+| `animGraph` = legacy `anim_graph_resource` that loads | `ModelSequences.cs` `LegacyAnimGraph` |
+| `@` animations are sequences; default sequence skips delta | `web/src/features/model-animation/sequence-choice.ts` (+ test) |
+| `bindPose` field | `web/src/lib/vmdl/model-anim.ts` |
+
+No AnimGraph2 evaluator is ported: no CS2 path in Hammer evaluates one on a placed model, so drawing graph poses would
+be behaviour Hammer does not have. thumbsrv must be rebuilt and restarted for the new list and flags.
+
+### 16.6 Open
+
+- The order of groups meshsystem passes when a model has both own and include-model groups was not traced to the
+  model loader (CS2 models have no external groups, and VRF's order matches every model checked).
+- `reorder_sequences` (0x180078780) and multi / cmd sequence descs are not ported: no CS2 model uses them (census).
+- AnimGraph2 census for reference (base CS2, 232 graphs, 57 node types; the two CS-specific nodes `CNmAimCSNode` and
+  `CNmSnapWeaponNode` exist only in client.dll): graphs are referenced only by the chicken models, egg_pristine and the
+  80 agent models (`worldmodel`, `uimodel`, `hudmodel` identifiers).
