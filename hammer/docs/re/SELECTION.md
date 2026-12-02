@@ -879,8 +879,9 @@ origin; world space the work plane and the set's pivot). Columns X, Y, Z:
   edge's direction (half-edge order); every edge open and closing a border loop (0x1808c6380, 0x180c9c830 = 3)
   → origin the loop's centre, n its plane fit (0x180bfb320), else origin the first edge's midpoint and n that
   face's normal; tiny n / d → the node matrix's Z / X; X = n × d, Y = n × X, Z = n; n × d tiny → the node matrix.
-- Vertices, 0x1808c4eb0: the edges between selected vertices (0x180cb3e20) as above; none → the first vertex's
-  first edge, origin at the vertex.
+- Vertices, 0x1808c4eb0: the edges between selected vertices (0x180cb3e20 → 0x180cb9a40: per selected vertex in
+  order, its ring edges (GetEdgesConnectedToVertex, lower-handle halves), each once in first-met order, kept when both
+  ends are selected) as above; none → the first vertex's first edge, origin at the vertex.
 
 **CBoxScaleGizmoHelper** (vtable 0x1816db720, gizmo type 4, the Select mode's gizmo):
 - Handles (0x1806c63f0, records {id, opposite, 0, point} at +0x268 over the vf49 box, in the frame): 3 / 4 / 5
@@ -921,12 +922,11 @@ of the loop normal.
 Which edge and which face [D]: the vertex fallback takes the vertex record's stored outgoing half-edge (+0x00,
 0x180cc3ce0) and turns it into its edge, the lower index of the pair (0x1800c50a0 compares against the twin at
 +0x10); GetFacesConnectedToEdge 0x180cc3bc0 returns (face(that half), face(twin)), so an edge's faces are tried
-canonical half first. Both choices come from the half-edge numbering, which a loaded map takes from the file
-(vertexEdgeIndices, edgeOppositeIndices): the port keeps them as PolyMesh `vertOut` / `edgeCanon`
-(`lib/mesh/half-edge-order.ts`, read by `lib/vmap/half-edge-order.ts`, written back by `polygon-mesh-writer.ts`).
-All 15 meshes of the base template_defuse.vmap differ from the order the writer would invent, and load → save keeps
-them exactly. FlipAllFaces (0x180cbfb50) swaps the vertex of each pair's halves and points every vertex at its
-half-edge's twin: a vertex keeps its neighbour and each canonical half reverses on the same face (`mesh-flip.ts`).
+canonical half first. Both choices come from the mesh's half-edge table (`PolyMesh.he`, MESH.md §2 "Half-edge state"): read from the vmap's
+arrays (`lib/vmap/half-edge-order.ts`), kept by every topology op with Hammer's handle allocation (`lib/mesh/
+half-edge-*.ts`, `edit-mesh-table.ts`), written back by `polygon-mesh-writer.ts`, and queried through
+`lib/mesh/half-edge-order.ts`. FlipAllFaces (0x180cbfb50) swaps the heads of each pair's halves and points every vertex
+at its half-edge's twin: a vertex keeps its neighbour and each canonical half reverses on the same face.
 After a topology op the port has no Hammer numbering (MESH.md §3.4: the allocator order is not modelled); a choice
 that no longer names an edge falls back to the writer's order (first outgoing corner in face order, canonical half in
 the first face). A face's texture axis is its stored one, else what InitializeFaceTextureParameters writes (world
@@ -1184,6 +1184,33 @@ the zoos) only have object sets. The current build writes no `setType`.
 
 [I] in the port: a set of another type than the selection's ignores an add (also when merging); the drop marker
 is the browser's; set-hidden objects drop out of picking, snapping and select-all as quick-hidden ones do.
+
+### 8.6 The selection's bounds (status bar ' %dw %dl %dh @(...)') [D] (build 20261112, addresses 20261124)
+
+- CQHammerStatusBar 0x1801f4f30: the active selection set's vf 0x158; when the box is valid, size =
+  (int)(|max - min| + 0.5) per axis and centre %.0f. CObjectSelectionSet vf 0x158 = 0x1800ccbb0, the cached world
+  box +0x60, refreshed by vf44 / vf93 0x1809338a0: per selected node the bounds update 0x18085eb10, then the union
+  of each node's **+0x134** (0x180865680).
+- **Node bounds 0x18085eb10**: +0x11c/+0x134/+0x14c/+0x164 cleared; vf188 (local; meshes their vertices), vf189;
+  each visible child that is no instance target adds +0x11c, and +0x134 when its vf 0x2e0 is true; each helper
+  (entity +0x180 / +0x188) gets vf61(+0x11c culling, +0x134 selection, +0x14c local, +0x164); an empty +0x134 becomes
+  the origin point (0x18086d9f0). CMapEntity's vf188 / vf189 are `ret` (vtable 0x18175bd00), so an entity's box is
+  its helpers'.
+- **Helpers** (CMapEntity::CreateHelpers 0x1808991d0): an explicit FGD `size(...)` first adds a CAlignedBoxHelper
+  of that box (0x180899130); `required_parent_class` adds an error_indicator; in editor mode 3, when no helper's
+  vf 0x160 is true and vf 0x888 [I: point entity], the default +-8 CAlignedBoxHelper (0x1807d1a00).
+- **vf61 by class** (every C*Helper vtable scanned, slots 0x160 / 0x1e8): writers of +0x134 are the model family
+  0x1807ef900 (origin + its world box +0xd8 unless `nobounds`), CBaseOrthoVolumeHelper 0x180b681f0 (overlay,
+  lodhint: vf70 through the entity transform, zero-thick axes +-0.5), CIconHelper / CErrorIndicatorHelper 0x1807d84e0
+  (the origin point), CAlignedBoxHelper 0x1807d23d0 (origin + mins..maxs), and the rarely used orientedwidthheight,
+  sweptplayerhull, proxy selection, tile shape [O]. Spheres, lights (a +-4096 culling box only), capsules, lines,
+  axes ... write only +0x11c or nothing. vf 0x160 is false for CEditBoxHelper (box_*), spheres, capsules, light cones,
+  lines, axes, points, text, frustums, cubemaps, doors, water, external maps, bake / tonemap / fog-controller
+  helpers and a few more; true for the rest (models, icons, overlays, lights, particles ...).
+- So an iconsprite entity shows `0w 0l 0h`, an entity without helpers 16x16x16, a model its posed box, env_decal
+  its decal box.
+- Port: `web/src/features/helpers/helper-bounds.ts`, `selection-bounds.ts`, `hooks/use-selection-bounds.ts`;
+  StatusBar.tsx. [O] other node classes keep their own box (their vf188 not ported); CLODHintHelper's vf70.
 
 ## 9. Not settled
 

@@ -479,14 +479,19 @@ The other readers listed in TOOLBAR.md C §3 were not re-read; the port assumes 
 `CToolPolyEdgeSelection::Cmd_WeldUVs` 0x18036f4a0: undo "Weld Edge UVs", then per mesh with selected edges
 `AverageEdgeUVs(mesh, edges, uvSet)` 0x1808bb9f0, on the channel list of §3.2. Per edge (FUN_1808eb3f0,
 anchor face invalid):
-- A and B are the edge's two faces (GetFacesConnectedToEdge); aX/aY and bX/bY are their corners at the
+- A and B are the edge's two faces (GetFacesConnectedToEdge 0x180cc3bd0: A the face of the edge's canonical,
+  lower-handle half, B its twin's; an anchor equal to B swaps them); aX/aY and bX/bY are their corners at the
   edge's ends.
 - `d = mid(aX,aY) − mid(bX,bY)`, each component rounded half away from zero (`(int)(x ± 0.5)`).
 - Every corner of face B moves by d (FUN_1808b9dc0 lists B's own corners; the island is not followed).
 - Then `aX = bX = (aX+bX)/2` and `aY = bY = (aY+bY)/2`; both faces are flagged 0x10.
 
-Port: `lib/mesh/average-edge-uvs.ts`, `features/uv-sets/weld-uv-commands.ts` (ToolEdgeSelection/WeldUVs).
-Which side is A is [I] (the face holding the edge's first direction).
+- An open edge has no B: FUN_1808eb3f0 runs on, and the invalid face's corner rows resolve to index −1 (0x180cb5ba0 →
+  0x180cc1130 returns 0xffffffff), so Hammer reads and writes outside the UV stream; the port leaves such an edge
+  alone.
+
+Port: `lib/mesh/average-edge-uvs.ts` (A / B from the mesh's half-edge table, `lib/mesh/half-edge-order.ts`),
+`features/uv-sets/weld-uv-commands.ts` (ToolEdgeSelection/WeldUVs).
 
 **Vertex variant [D].** `CToolPolyVertexSelection::Cmd_WeldUVs` 0x180395d70 calls `AverageVertexUVs`
 0x1808bc610(mesh, vertices, uvSet, anchor = invalid) per mesh. Per vertex:
@@ -495,8 +500,9 @@ Which side is A is [I] (the face holding the edge's first direction).
 - every corner at the vertex then takes the anchor corner's UV, or without an anchor the mean;
 - the faces are flagged 0x10.
 
-Port: `lib/mesh/average-vertex-uvs.ts` (face order round the vertex taken as face index order [I]) and the
-ToolVertexSelection command in `features/uv-sets/weld-uv-commands.ts`.
+Port: `lib/mesh/average-vertex-uvs.ts` (the faces in GetFacesConnectedToVertex order: the ring from the vertex's
+outgoing half-edge, from the mesh's half-edge table) and the ToolVertexSelection command in
+`features/uv-sets/weld-uv-commands.ts`.
 
 **Open:**
 - **Where Hammer shows UV2.** The render-mesh build writes texcoord1 into the vertex buffer as the

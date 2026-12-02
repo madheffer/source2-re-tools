@@ -2261,6 +2261,156 @@
    "name": "CPolygonMeshFaceVertexStore::CopyRow",
    "kind": "f",
    "note": "[I] name; streams, level (0x180cdad50) and subdivision blocks (20261112 0x180ca6410)"
+  },
+  {
+   "addr": "0x180c8c470",
+   "name": "CHalfEdgeMesh::AllocFace",
+   "kind": "f",
+   "note": "store alloc: record appended at the dense end, handle = free-list head (+0x30) or a new table entry (vertex and half-edge stores alike); MESH.md §2 Half-edge state (20261112 0x180c8c480)"
+  },
+  {
+   "addr": "0x180cc0780",
+   "name": "CHalfEdgeMesh::FreeFace",
+   "kind": "f",
+   "note": "listener vf 0x28, then swap-delete (last record into the slot), handle appended at the free tail (+0x34), serial bumped (20261112 0x180cc0790)"
+  },
+  {
+   "addr": "0x180cd7310",
+   "name": "CHalfEdgeMesh::FreeHalfEdgeRecord",
+   "kind": "f",
+   "note": "half-edge store free (swap-delete, FIFO tail) (20261112 0x180cd7320)"
+  },
+  {
+   "addr": "0x180cc0980",
+   "name": "CHalfEdgeMesh::FreeHalfEdgePair",
+   "kind": "f",
+   "note": "listener vf 0x18 on the full edge, then frees h, then its twin (20261112 0x180cc0990)"
+  },
+  {
+   "addr": "0x180c95e60",
+   "name": "CHalfEdgeMesh::AttachEdgesToFace",
+   "kind": "f",
+   "note": "splices open twins into the vertex fans, sets missing outgoing half-edges, first = last edge (20261112 0x180c95e70)"
+  },
+  {
+   "addr": "0x180cbc750",
+   "name": "CHalfEdgeMesh::FindOpenOppositeEdgeInVertexLoop",
+   "kind": "f",
+   "note": "first open twin round the vertex (20261112 0x180cbc760)"
+  },
+  {
+   "addr": "0x180cbcd90",
+   "name": "CHalfEdgeMesh::FindOppositeEdgeWithNextEdgeInVertexLoop",
+   "kind": "f",
+   "note": "the twin round the vertex whose next is the given half-edge (20261112 0x180cbcda0)"
+  },
+  {
+   "addr": "0x180cd7ce0",
+   "name": "CHalfEdgeMesh::RemoveHalfEdgePair",
+   "kind": "f",
+   "note": "non-loose edge with faces: removes both faces; else detaches both halves and frees the pair (20261112 0x180cd7cf0)"
+  },
+  {
+   "addr": "0x180ca8b00",
+   "name": "CHalfEdgeMesh::DetachEdgeFromVertex",
+   "kind": "f",
+   "note": "relinks the fan round the origin; out(origin) = twin.next; last edge clears out (vertex freed when asked) (20261112 0x180ca8b10)"
+  },
+  {
+   "addr": "0x180ccf250",
+   "name": "CHalfEdgeMesh::IsLooseEdge",
+   "kind": "f",
+   "note": "a half whose next is its twin (20261112 0x180ccf260)"
+  },
+  {
+   "addr": "0x180cd9600",
+   "name": "CHalfEdgeMesh::ReplaceFaceEdges",
+   "kind": "f",
+   "note": "in/out pair of a face → edge A→B (new pair unless it exists), re-attached as the face's first (20261112 0x180cd9610)"
+  },
+  {
+   "addr": "0x180ca9050",
+   "name": "CHalfEdgeMesh::RemoveEdge",
+   "kind": "f",
+   "note": "DissolveEdge core: twin's face joins h's, first = next(h), pair removed, twin's face freed (20261112 0x180ca9060)"
+  },
+  {
+   "addr": "0x180c9e440",
+   "name": "CHalfEdgeMesh::CollapseEdge",
+   "kind": "f",
+   "note": "link test, new vertex, redirect A then B, pair out of its loops, A/B freed, pair freed, two-sided loops merged (20261112 0x180c9e450)"
+  },
+  {
+   "addr": "0x180cbfb40",
+   "name": "CHalfEdgeMesh::FlipAllFaces",
+   "kind": "f",
+   "note": "out = twin(out) per vertex, heads swapped per edge, every loop reversed; faces keep their first (20261112 0x180cbfb50)"
+  },
+  {
+   "addr": "0x180cd5580",
+   "name": "CHalfEdgeMesh::SetFromDmeArrays",
+   "kind": "f",
+   "note": "vmap load: element i = handle i = dense i, records copied, free lists empty (20261112 0x180cd5590)"
+  },
+  {
+   "addr": "0x180cd5d10",
+   "name": "CPolygonMesh::SetFromDmeArrays",
+   "kind": "f",
+   "note": "wrapper: packs edgeData/edgeVertexData rows, calls 0x180cd5590 (20261112 0x180cd5d20)"
+  },
+  {
+   "addr": "0x180ce3540",
+   "name": "CHalfEdgeMesh::GetDmeArrays",
+   "kind": "f",
+   "note": "vmap save: every store in dense order, handle references as dense indices (20261112 0x180ce3550)"
+  },
+  {
+   "addr": "0x180ce3ac0",
+   "name": "CPolygonMesh::GetDmeArrays",
+   "kind": "f",
+   "note": "wrapper of 0x180ce3550 (20261112 0x180ce3ad0)"
+  },
+  {
+   "addr": "0x1815e1240",
+   "name": "CDmePolygonMesh::CopyToPolygonMesh",
+   "kind": "f",
+   "note": "topology (0x180cd5d20), data arrays, materials (20261112 0x1815e1250)"
+  },
+  {
+   "addr": "0x1815e0a50",
+   "name": "CDmePolygonMesh::CopyFromPolygonMesh",
+   "kind": "f",
+   "note": "arrays cleared and refilled from 0x180ce3ad0, data arrays, materials (20261112 0x1815e0a60)"
+  },
+  {
+   "addr": "0x180cd8210",
+   "name": "CHalfEdgeMesh::RemoveInvalidComponents",
+   "kind": "f",
+   "note": "PostLoadFromFile: faces failing 0x180c9b270, edges failing 0x180c9ab70 removed (20261112 0x180cd8220)"
+  },
+  {
+   "addr": "0x180cd88c0",
+   "name": "CPolygonMesh::RemoveIsolatedVertices",
+   "kind": "f",
+   "note": "PostLoadFromFile: handle order, RemoveVertex(v, 1) for every vertex with no edge (20261112 0x180cd88d0)"
+  },
+  {
+   "addr": "0x180cb9a30",
+   "name": "CHalfEdgeMesh::FindEdgesConnectingVertices",
+   "kind": "f",
+   "note": "per listed vertex its ring edges, each once in first-met order, with the count of listed ends (20261112 0x180cb9a40)"
+  },
+  {
+   "addr": "0x1800c50a0",
+   "name": "CHalfEdgeMesh::GetFullEdge",
+   "kind": "f",
+   "note": "the lower handle of h and its twin (20261112 0x1800c50a0)"
+  },
+  {
+   "addr": "0x180cc1120",
+   "name": "CHalfEdgeMesh::GetFaceVertexIndex",
+   "kind": "f",
+   "note": "record +0x44 corner row; 0xffffffff for an invalid half-edge (20261112 0x180cc1130)"
   }
  ]
 }

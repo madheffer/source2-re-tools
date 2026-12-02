@@ -194,6 +194,65 @@ FlipAllFaces 0x180cc03a0, BevelFaces 0x180c98190):
   marks the DmeMesh → CPolygonMesh path; `CMapMesh::ConstructFromDmeMesh` 0x1809acce0 is the
   node side.
 
+### Half-edge state [D] (build 20261112; port `lib/mesh/half-edge-mesh.ts`, `he-store.ts`, `half-edge-remove.ts`, `half-edge-split.ts`)
+
+The port keeps CHalfEdgeMesh's state on every PolyMesh (`PolyMesh.he`): the three stores (dense handles, handle →
+dense, FIFO free list) and the records by handle (head, twin, next, face; per vertex the outgoing half-edge; per face
+the first half-edge). PolyMesh vertex / face index i is the element at dense position i. Facepunch's s&box
+`HalfEdgeMesh.cs` (engine/Sandbox.Engine/Scene/Components/Mesh/HalfEdgeMesh) is a C# port of the same Valve code and
+was the map for reading the decompile; where it differs from hammer.dll (its container has no free list; it frees a
+pair twin first) hammer.dll wins.
+
+- **Store** (0x180c8c480 alloc, 0x180cc0790 face free, 0x180cd7320 half-edge free): alloc appends the record at the
+  dense end and takes the free list's head (+0x30) or a new table entry; free swaps the last record into the freed
+  slot and appends the handle at the tail (+0x34; the table entry's low 22 bits link the list, the serial is bumped
+  +0x400000). Loops "for each" in dense order (GetAllElements 0x1802ca760) or in handle order (0x180d02ed0,
+  0x180cd88d0 walk the table skipping free entries).
+- **Load** (CDmePolygonMesh → CPolygonMesh 0x1815e1250 → 0x180cd5d20 → 0x180cd5590): array index i = handle i = dense
+  i, free lists empty, records copied as stored. PostLoadFromFile 0x1809a2aa0 then runs RemoveInvalidComponents
+  (0x180cd8220: faces failing 0x180c9b270 removed, then edges failing 0x180c9ab70) and RemoveIsolatedVertices
+  (0x180cd88d0: RemoveVertex(v, 1) on every vertex with no edge, handle order). Valid files have nothing to remove
+  (every base-CS2 vmap checked has no −1 entry and its twins at 2k / 2k+1).
+- **Save** (CMapMesh vf125 0x1809a2f20 → 0x1815e0a60 → 0x180ce3ad0 → 0x180ce3550): every store written in dense
+  order, every handle reference as the referenced element's dense index. So a loaded mesh saved without topology
+  changes writes its arrays unchanged (tested on template_defuse and every mesh of ancient_zoo).
+- **AddEdge** 0x180c92190: h0 then h1, twins, next = twin, no face. **AddFace** 0x180c8e7c0(v0..vn-1): half-edge i is
+  v_i→v_{i+1}, the existing one when it is free (one with a face refuses), else checks (a vertex with edges needs an open
+  fan, two open fans need the next edge to exist; adjacent existing edges must be linked) and AddEdge; then the face
+  (0x180c8c480) and AttachEdgesToFace 0x180c95e70: per edge, an open twin is spliced into its vertex's open fan
+  (0x180cbcda0 FindOppositeEdgeWithNextEdgeInVertexLoop, else 0x180cbc760 FindOpenOppositeEdgeInVertexLoop), a vertex
+  without an outgoing half-edge takes the next edge, and the face's first half-edge is the LAST (v_{n-1}→v_0): the
+  face reads [v_{n-1}, v_0, …].
+- **RemoveFace** 0x180cd7550(f, bRemoveFreeVerts): the loop from the first; each half-edge loses the face and a pair
+  left with no face goes (RemoveHalfEdgePair on the twin); the face is freed. **RemoveHalfEdgePair** 0x180cd7cf0: a
+  non-loose edge (0x180ccf260) with faces removes both faces; else a loose edge's face steps its first past it, both
+  halves are detached (0x180ca8b10, h then twin) and the pair freed **h first, then the twin** (0x180cc0990).
+  **DetachEdgeFromVertex** 0x180ca8b10: with other edges round the origin, the half-edge before h round it is relinked,
+  out(origin) = twin(h).next, twin(h).next = h; the last edge leaves the origin with none (freed when asked).
+- **RemoveVertex** 0x180cd8f60(v, bRemoveFreeVerts): (incoming, outgoing) pairs per face in ring order; triangles go;
+  each other face has its pair replaced by one edge A→B (0x180cd9610 ReplaceFaceEdges: a new pair unless A→B exists,
+  the face re-attached with the new edge last, so it is the face's first; loose edges then removed); the vertex freed.
+- **DissolveEdge** = CHalfEdgeMesh::RemoveEdge 0x180ca9060(h): faces differ on both sides; twin's face's half-edges
+  join h's face, whose first becomes next(h); the pair goes (free vertices removed), loose edges in the face go, the
+  twin's face is freed.
+- **SplitEdge** 0x180c91080 (§4.17), **SplitFace** 0x180c8ce70 (topology table above).
+- **CollapseEdge** core 0x180c9e450, called by 0x180c9f8e0 with the edge's lower half: the link test round A; a new
+  vertex (AddVertex) takes every half-edge into A, then into B (its outgoing half-edge the last one circled); the
+  faces of the pair start at the halves' next; A and B freed; the pair freed (h first); each former triangle is a
+  two-sided loop whose face goes and whose edges merge into a new pair (MergeOverlappingEdges: AddEdge, the four old
+  halves freed p, p', q, q'); loose edges then removed.
+- **Ring walks**: GetNextHalfEdgeAroundVertex 0x180cc70b0 = next(twin(h)) from the vertex's outgoing half-edge.
+  GetFacesConnectedToVertex 0x180323100 (h's face unless open or equal to its twin's; none → out(v)'s face),
+  GetVerticesConnectedToVertex 0x1808b2140 (head(h)), GetEdgesConnectedToVertex 0x180323770(v, type: 2 every edge,
+  0 open, 1 closed; each as GetFullEdge 0x1800c50a0 = the lower handle of the pair), GetFacesConnectedToEdge
+  0x180cc3bd0 (face(full), face(twin(full))), FindEdgesConnectingVertices 0x180cb9a40 (per listed vertex its ring
+  edges, each once in first-met order, with a count of listed ends; 0x180cb3e20 is its CPolygonMesh wrapper).
+- **Port**: every EditMesh primitive (lib/mesh/edit-mesh.ts) runs its CHalfEdgeMesh primitive on the table
+  (edit-mesh-table.ts) and the face loops are rotated to the table's face starts; ops built without EditMesh run the
+  primitives directly (extrude-faces.ts BevelFaces, extrude-along-edges.ts, mesh-flip.ts). EditMesh.toPolyMesh lists
+  vertices and faces in dense order (edit-mesh-output.ts). A mesh without a table that fits (made in the browser from
+  a vertex / face list) gets the one AddVertices + AddFace per face in order makes (`half-edge-order.ts` topology).
+
 ## 3. Operation catalogue (command → handler → op)
 
 Handler addresses are the bound functions from `docs/data/bindings.json` (`Class::Cmd_*`).
@@ -297,7 +356,8 @@ over the selection, or once per face with "Each Face" (§4.18).
 
 **Arguments [D]** (build 20261112, 0x1808ce7e0): `ExtrudeFaces(mesh, faces, dist, inset, outNew,
 outSides, outCaps)`. `outNew` (sized to the face count) receives BevelFaces' new faces, which are the
-caps: they keep the input handles and are what OffsetFacesAlongNormal moves. `outSides` receives the
+caps: new faces (AddFace, §4.12; the originals are removed, so a cap usually lands in its original's dense slot by the
+swap-delete) and what OffsetFacesAlongNormal moves. `outSides` receives the
 side faces, which copy material and flags. `outCaps` is optional and is resolved through
 0x180cb0410 / 0x180cbca00.
 
@@ -371,7 +431,12 @@ d = −n·centroid (the same plane routine §4.11d's Absolute placement uses).
 - With a null list, all faces are collected (0x180d03910).
 - For every half-edge, the face-vertex data index of `next` (+0x44 of the next record) is
   saved and written back onto the half-edge. Corner data therefore stays on the same corner
-  after reversal. Then the loops are reversed (0x180d031b0).
+  after reversal. Then 0x180d031c0 (20261112) notifies the faces.
+- **Topology [D]** (0x180cbfb50, called first, on polymesh+8): every vertex (dense order) takes its outgoing
+  half-edge's twin; each edge's two halves swap heads (one half per edge); every loop, faced or open, is reversed
+  (next(h) = the old previous half-edge, visited in dense half-edge order). Faces keep their first half-edge, so a
+  face [v0, v1, …, vn-1] reads [v1, v0, vn-1, …, v2] afterwards. Port: `lib/mesh/mesh-flip.ts`,
+  `half-edge-split.ts` flipAll.
 
 ### 4.4 CollapseEdges [D] (0x180ca04b0)
 
@@ -967,9 +1032,8 @@ pivot (set vf 0x240). The drag then moves `out`.
    ends. vf71 0x180396530 clears the per-mesh lists.
 
 Corner and face data [D]: chain quads as §4.11b; lone quads as step 2.4; SplitFace pieces as step
-3.4. Still open: which outgoing half-edge a vertex stores after AddVertex / SplitEdge (not modelled; a loaded
-mesh keeps the vmap's, PolyMesh.vertOut, and FlipAllFaces keeps each vertex's neighbour: SELECTION.md §8.1d),
-which sets the order of the neighbours and so of the new vertices.
+3.4. The neighbours are GetVerticesConnectedToVertex's ring from the vertex's stored outgoing half-edge, which
+the half-edge table keeps through every op (§2 "Half-edge state"; SplitEdge sets out(Q) = n1, §4.17).
 Port: `web/src/lib/mesh/extrude-vertices.ts` (on `edit-mesh.ts`, the chain quads through
 `extend-edges.ts` extendCore, the one shared core). It returns `faces` (the fourth output) for the
 caller's FinishExtrude texture init.
@@ -1117,9 +1181,10 @@ the second point the projection of the first); the smallest squared distance bet
 FLT_MAX), and both planes come from 0x1808d9530 with each face's edge of the pair. No pair → face planes (0x180cc2c40).
 Port: `closestOnLines`, `parallelPair` in wrap-face-textures.ts.
 
-Port notes [I]: the edge-pass A is the lower face index
-(PolyMesh keeps no half-edge indices); a pair without a shared edge is skipped in the weld (Hammer would read corner
-row −1); the vertex order for 0x180cc3290 ties is taken from the first half-edge's head; a singular fit frame counts as
+The edge-pass A is the face of the edge's canonical (lower-handle) half and B its twin's (GetFacesConnectedToEdge,
+from the half-edge table); a pair without a shared edge is skipped in the weld: Hammer passes the invalid edge on and
+its corner lookups resolve to row −1 (0x180cb5ba0 → 0x180cc1130 returns 0xffffffff), reading and writing outside the
+UV stream [D]. Port notes [I]: the vertex order for 0x180cc3290 ties is taken from the first half-edge's head; a singular fit frame counts as
 a failed fit; texSize is the port's material texture size (the real GetMaterialTextureSizes divides by the default
 scale; the material's vf 0xb0 was not traced); Hammer runs each stage over all channels before the next, the port runs
 per channel (the channels are independent).
@@ -1187,9 +1252,10 @@ skipped. Faces collect per profile edge j; the core gives strip j the material o
 (0x180916ad0: 0x180cc28d0 face, 0x1808d9490 material → AssignMaterialToFaces 0x1808bb5a0) and appends the strips, in
 order, to the output list.
 
-Port: `web/src/lib/mesh/extrude-along-edges.ts` (+ `extrude-along-frames.ts`, `edge-chain-loops.ts`). [I] there: the
-order of edges round a vertex in grouping and the canonical half of an interior edge are modelled by meshEdges
-order/direction. Object Local reads the object-local positions: the display vertices with the node's angles and
+Port: `web/src/lib/mesh/extrude-along-edges.ts` (+ `extrude-along-frames.ts`, `edge-chain-loops.ts`). The edges round
+a vertex in grouping are GetEdgesConnectedToVertex's ring order and an edge's first half its canonical (lower-handle)
+half, both from the half-edge table; the new mesh is built AddVertices + AddFace per strip face on a fresh table (each
+face reads from its last vertex). Object Local reads the object-local positions: the display vertices with the node's angles and
 scales undone (`fromDisplay`, the inverse of the loader's `toDisplay`; the loader keeps both on the mesh node). The new
 node is placed at the world origin, as Hammer does (no transform on it).
 
@@ -2745,6 +2811,7 @@ boundary weld 0x180d12500: nearest neighbour under 0.0001² merged at 0.5 inside
 `bevel-profile-faces.ts`, `bevel-profile-segments.ts`, `quad-slice.ts`, `mesh-merge.ts`, `face-uvs-from-neighbors.ts`;
 `features/edge-bevel/`.
 
-Port notes [I]: the canonical half of an edge is its direction in the lowest-index face using it; vertex-ring orders
-(faces round a vertex) are taken in face-index order; the polygon point test and IsFaceShapeValid use ear clipping in
-place of meshutils' triangulator (same covered region / same failure on degenerate loops).
+Canonical halves and ring orders come from the half-edge table (§2 "Half-edge state"): the edge's lower-handle half
+(GetFullEdge 0x1800c50a0) and the faces round a vertex in GetFacesConnectedToVertex 0x180323100 order (the shared faces
+of 0x180cb8620 are m_i's in that order). Port notes [I]: the polygon point test and IsFaceShapeValid use ear clipping
+in place of meshutils' triangulator (same covered region / same failure on degenerate loops).

@@ -391,3 +391,14 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   0x180d02ed0; the ops that write levels (BevelFaces sides ← cap, BevelEdges strips ← 0, BridgeEdges, DissolveEdge,
   ExtendEdges' wrapper, the bake core 0x180cf5100). Open: 0x180d04e90, the bake core, the per-op & 5 flag map,
   the Subdivision Wireframe consumer. Ghidra (ReVa :8081) and capstone on hammer.dll 20261112.
+- **Half-edge state and handle bookkeeping (2026-12-02).** `docs/re/MESH.md` §2 "Half-edge state": CHalfEdgeMesh's
+  stores (alloc 0x180c8c480: dense append + FIFO free-list head; free 0x180cc0790 / 0x180cd7320: swap-delete, handle to
+  the free tail), vmap load 0x1815e1250 → 0x180cd5d20 → 0x180cd5590 (index = handle = dense, empty free lists; then
+  RemoveInvalidComponents 0x180cd8220, RemoveIsolatedVertices 0x180cd88d0) and save 0x1815e0a60 → 0x180ce3ad0 →
+  0x180ce3550 (dense order, references as dense indices); AddEdge 0x180c92190, AddFace 0x180c8e7c0 + AttachEdgesToFace
+  0x180c95e70 (first half-edge = the last one), RemoveFace 0x180cd7550, RemoveHalfEdgePair 0x180cd7cf0 (pair freed h
+  first, 0x180cc0990), DetachEdgeFromVertex 0x180ca8b10, RemoveVertex 0x180cd8f60 / ReplaceFaceEdges 0x180cd9610,
+  RemoveEdge (dissolve) 0x180ca9060, CollapseEdge core 0x180c9e450 (called on the lower half), FlipAllFaces topology
+  0x180cbfb50; ring walks 0x180323100 / 0x180323770 / 0x1808b2140 / 0x180cc3bd0 / 0x180cb9a40 / 0x180cb8620;
+  FUN_1808eb3f0 (weld) on an open edge reads face-vertex row −1 (0x180cc1130). Facepunch's s&box HalfEdgeMesh.cs used
+  as a reading map (it differs on the container and the pair free order). Ghidra (ReVa :8081) on hammer.dll 20261112.
