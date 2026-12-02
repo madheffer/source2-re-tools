@@ -807,7 +807,9 @@ Port: `web/src/features/viewport/scale-drag.ts` (maths, readout), `scale-apply.t
 `scale-typed.ts`, `components/ScaleGizmo.tsx`. The rotate and scale gizmos take a target (`gizmo-target.ts`:
 one object, or mesh components with the work plane axes) built by `hooks/use-gizmo-target.ts`. Undo "Scale
 selection" for objects. Entity `scales` load into the node props and save back (lib/vmap). [I]: the
-pick is tested on screen against the shapes the pick pass draws (the axis strip width read as a diameter).
+pick tests the pick pass's own shapes on screen, in its draw order: axes 3, 4, 5 (line, cube, strip), the uniform
+cube, then planes 6, 7, 8, drawn without depth so the last drawn under the cursor wins (the strip width read as a
+diameter).
 
 
 ### 8.1c Several objects, groups, local space, transform lock [D] (build 20261112)
@@ -832,20 +834,33 @@ pick is tested on screen against the shapes the pick pass draws (the axis strip 
   scale works in each node's frame about its own origin (meshes bake diag(s) into their local vertices with no
   translation, entities multiply their scales and restore the origin).
 - **Capabilities.** The object tool sets the gizmo per manipulation mode only when CObjectSelectionSet vf26
-  0x180933820 passes: no selected node is **transformLocked** (+0x367, FUN_180865570) and each node's vf144
-  (0x180852b00, default 0xf; terrain, proxy instances, physics pins and instances drop bits) has the mode's
-  bits: Select 0xc (box gizmo, type 4), Translate 1 (type 0), Rotate 2 (type 2), Scale 4 (type 3), Pivot →
-  type 1 (0x1803a9d80).
+  0x180933820 passes: no selected node is **transformLocked** (+0x367, FUN_180865570) and each node's vf144 has
+  the mode's bits: Select 0xc (box gizmo, type 4), Translate 1 (type 0), Rotate 2 (type 2), Scale 4 (type 3),
+  Pivot → type 1 (0x1803a9d80). vf144 by class (RTTI on 20261112):
+  - CMapNode 0x180852b00 (meshes, entities, groups, paths, cables, cordons, nav links, overlays …): 0xf; minus 1
+    when `origin` and 2 when `angles` is bound to an instance variable (the binding map +0x3d0 =
+    variableTargetKeys / variableNames, resolved in the owning instance by FUN_180a8ef40); then AND each helper's
+    vf51 (0x198);
+  - CMapInstance / CMapPrefab / CMapPhysicsPin 0x18093e600: & 3; CMapProxyInstance 0x180070e00: 0; CMapDeformer
+    0x1809db900: CMapTransform's, & 3 unless +0x4b1;
+  - CMapTransform 0x180a1fc30 (CMapSmartProp, CMapWorkplaneMarker): with one object vf 0x498 == 0 → & ~0xc, == 1 →
+    & ~8 (smart prop 0x18009db90: 1; workplane marker 0x180a1afe0: +0x4a0).
+  Helper vf51 (FGD helper → class through the HelperRegistry_Register table 0x18080c820): CBaseHelper 0x18009db70
+  0xf; 0x1800c60b0 → **3** for light, omnilight, barnlight, rectlight, particle, particle_rope,
+  helper_particle_glow, area_footprint, externalHelper, gameItemModel / gameUnitModel, projectileemitter /
+  projectilebarrage, orientedwidthheight(fixed), rectangle, bakeresource and wirebox (CAlignedBoxHelper);
+  CAxisRotatorHelper 0x1800a28b0 → 7; CEditBoxHelper (box_*) 0x180102aa0 → 3 unless +0xb4 (0 from the constructor
+  0x180101280). So lights, particles and box-helper entities take no scale or box gizmo.
 - **GizmoManipulator** (b_old.json descriptor 3): AbortDrag (Esc) has the same callback as Drag's release
   (0x18011ea90): it ends the drag and keeps it. SetBoxManipulateAboutCenter (K) / ...ApplyUniformScaling (J) /
   AlternateManipulation (Alt) / ToggleSnapping (Ctrl) pass their held state to CGizmo (0x1806b6e50 → helper vf16,
   0x1806b6e70 → vf17, 0x1806b6e30 → +0x16 and helper vf37, 0x1806b7080 → +0x17).
 
 Port: `gizmo-target.ts` (objectsTarget: any count, children, flag 8), `rotate-apply.ts` rotateNodeLocal,
-`scale-apply.ts` scaleNodeLocal, `gizmo-frame.ts` objectsFrame, `components/Scene.tsx` (transformLocked),
-`commands/gizmo-commands.ts` (AbortDrag, K, J), lib/vmap/load.ts (transformLocked). [I]: the vf144 bits of
-instances, terrain and pins are not modelled (every node allows 0xf); the translate gizmo's handles are
-still drei's (it moves every selected object and their children).
+`scale-apply.ts` scaleNodeLocal, `gizmo-frame.ts` objectsFrame, `transform-caps.ts` (vf144, helpers, lock),
+`components/Scene.tsx`, `commands/gizmo-commands.ts` (AbortDrag, K, J), lib/vmap/load.ts (transformLocked,
+variable bindings). [I]: a binding counts when it names a variable (the instance lookup is not modelled); a
+workplane marker's +0x4a0 is taken as 0; a CEditBoxHelper's +0xb4 as 0.
 
 ### 8.1d The component frame and the box gizmo [D] (build 20261112)
 
@@ -887,10 +902,34 @@ origin; world space the work plane and the set's pivot). Columns X, Y, Z:
 - Typed (vf34 0x1806bb4c0): "%f" for a face handle (edges / corners "%f%c%f"), relative to the last scale
   +0x254, through 0x1806bbbb0 (minimum and snapping apply), one complete transform; '-' refused.
 
+Component frame details: the edge direction is the chosen face's half-edge of the first edge (0x180ccb3f0
+picks the half-edge in that face; 0x180ccb7f0 returns the twin's vertex, then its own), d = from − to against
+the face's winding; the border loop is walked along the open side (0x180cc73e0) and fitted by Newell's normal
+and centroid (0x180bfb320); an island's fallback face is its seed, the first selected face.
+
 Port: `comp-frame.ts`, `hooks/use-gizmo-target.ts` (local component frame and pivot), `box-drag.ts`,
-`box-typed.ts`, `components/BoxGizmo.tsx` (objects and components, Select mode). [I]: an edge's vertex order
-(its direction sign), the face order in an island, the border loop's plane fit (Newell's normal), a vertex's
-first edge, and a face without texture axes (the default mapping) in the component frame.
+`box-typed.ts`, `components/BoxGizmo.tsx` (objects and components, Select mode). [I]: half-edges store their
+target vertex (the usual convention, which fixes the signs of d and of the loop normal), a vertex's first edge,
+and a face without texture axes (the default mapping).
+
+### 8.1e The translate gizmo's handles [D] (build 20261112)
+
+CTranslateGizmoHelper (vtable 0x1816db8e8; the drag is §8) renders through CTranslateGizmoRenderData (0x1816db6c0,
+vf24 0x1806c0020 → 0x1806ba530) with the colour table entries 0 / 1 / 2, hot 3, centre 16, pivot line 15 and the
+ConVars axis length, line thickness, axis scale and 4.0 (centre point size):
+- axis 3 / 4 / 5 (0x1806bad10): a line from the pivot to L and a cone from L to 1.25·L of radius 0.1·L, 8 sides;
+  its pick strip runs from the centre size to 1.25·L, 2·1.5·0.1·L wide;
+- centre 0 (0x1806ba270): shown with +0x4e4 = helper +0x279 (1 from the constructor 0x1806be010, never written
+  again), drawn as a 4 px screen point while +0x4e5 = helper +0x27a is 0 (the constructor's 0);
+- plane 6 / 7 / 8 (0x1806bab50 → 0x181416b10): the square of its axes from 0.5·L to 0.75·L, in its normal's colour;
+- an axis within 0.999 of the view hides with its planes; while dragging only the dragged handle and the centre;
+- the pick pass draws axes 3, 4, 5, the centre, planes 6, 7, 8: the last drawn under the cursor wins.
+Per tick (vf44 0x1806bf3e0): +0x250 = D, +0x25c = D normalised; EventGizmoLengthChanged_t (0x1806bde80 →
+0x1801f41b0): the mask's colour names, " Length: ", |D| (%lg). Typed (vf34 0x1806be150, while +0x25c is not zero,
+vf42 0x1806be980): "%f", a leading '-' accepted; the move is value · +0x25c − +0x250, one complete transform.
+
+Port: `translate-drag.ts`, `translate-typed.ts`, `components/TranslateGizmo.tsx` (objects and components; the
+drei handles are gone), with the snapping of gizmo-snap.ts / plane-snap.ts / vertex-snap.ts.
 
 ### 8.2 Shift with a gizmo: clone, stamp, extrude [D] (build 20261112)
 

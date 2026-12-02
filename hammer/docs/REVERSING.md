@@ -337,3 +337,10 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   0x180070d30): S1 sequences, then every animation not named by a sequence (so `@` animations are sequences), never
   `.vnmclip` clips; sequence vf 0x70 (skipped by the default sequence 0x1810a9e20) is delta, not hidden. Ghidra
   (ReVa :8081) on hammer.dll 20261112 (cross-checked 20261124), animationsystem.dll and meshsystem.dll 20261124.
+- **Rotate / scale, third pass (2026-12-02).** SELECTION.md §8.1c–§8.1e: node vf144 by class via RTTI (CMapNode 0x180852b00
+  0xf minus instance-variable bindings and AND helper vf51; instances / prefabs / physics pins 0x18093e600 & 3; proxy
+  instance 0; CMapTransform 0x180a1fc30 for smart props / workplane markers), helper vf51 values through the
+  HelperRegistry_Register table 0x18080c820 (3 for light / particle / box-type helpers, 7 axisrotator), the pick-pass draw
+  order of every gizmo, the component frame's half-edge direction (0x180ccb3f0 / 0x180ccb7f0) and border-loop fit
+  (0x180bfb320), and CTranslateGizmoRenderData (0x1806ba530: arrows, plane squares, the 4 px centre; typed length vf34
+  0x1806be150). Ghidra (ReVa :8081) and RTTI on hammer.dll 20261112.
