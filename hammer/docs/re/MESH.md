@@ -967,8 +967,9 @@ pivot (set vf 0x240). The drag then moves `out`.
    ends. vf71 0x180396530 clears the per-mesh lists.
 
 Corner and face data [D]: chain quads as §4.11b; lone quads as step 2.4; SplitFace pieces as step
-3.4. Still open: which outgoing half-edge a vertex stores (AddVertex, SplitEdge and the vmap order
-set it; not modelled), which sets the order of the neighbours and so of the new vertices.
+3.4. Still open: which outgoing half-edge a vertex stores after AddVertex / SplitEdge (not modelled; a loaded
+mesh keeps the vmap's, PolyMesh.vertOut, and FlipAllFaces keeps each vertex's neighbour: SELECTION.md §8.1d),
+which sets the order of the neighbours and so of the new vertices.
 Port: `web/src/lib/mesh/extrude-vertices.ts` (on `edit-mesh.ts`, the chain quads through
 `extend-edges.ts` extendCore, the one shared core). It returns `faces` (the fourth output) for the
 caller's FinishExtrude texture init.
@@ -1318,7 +1319,7 @@ Its only caller is the clipper's mode 2.
   4. If faces remain: 0x1809b5fb0, the cap faces get the material arg
      (AssignMaterialToFaces), and world-align texture init (flags 0xe).
   5. **Back:** the same with the plane negated, `(-n, -d)`.
-- **mode 1**: 0x1802e1350, and the rest of the tool (plane, picking, snapping, apply, render): docs/re/CLIPPER.md.
+- **mode 1**: 0x1802e1350 (not read).
 - **mode 2**: 0x1802e1540 → CutEdgeByPlane on a new mesh.
 
 **ClipFacesByPlane** (op "ClipFacesByPlane"):
@@ -2697,3 +2698,51 @@ widget, and where:
   - The work plane is the identity (no work plane in the port), so Align World offsets and the cylinder axis use
     world space.
   - After the Scale dialog Hammer does not refresh the spin boxes; the port's spin boxes show the new values.
+
+### 4.20 Combine Faces, Connect Edges and the edge Bevel tool [D] (build 20261112, read 2026-12-02)
+
+**Combine Faces** (ToolFaceSelection/Combine, Backspace, 0x180382e10): more than one selected face; undo "Combine Faces";
+per mesh CMapMesh::CombineFaces 0x1809ab690(faces, preserveMaterials, preserveUVs, skipSubdivided), the face panel's
+"Combine Faces" checkboxes (globals 0x1824c96ed/ee/ef in BSS, so off; ToggleCombineFaces* 0x180084bc0 cases 9-11);
+then set vf19 (drop invalid): the surviving faces stay selected.
+- faces (skipSubdivided: level 0 only, 0x180d03b60); one group; Preserve Materials splits by material (0x1809b3f30);
+  Preserve UVs splits into channel-0 UV islands (0x1809b4750 → 0x180d288b0, breadth first, wrap test without tangents).
+- per group: edges of the faces with counts (0x180cb8da0, first-seen order); from the last down, an edge on fewer than 2
+  faces is swap-removed; with Preserve UVs, per channel, an edge whose UVs differ (0x180d28120: each face's pair
+  shifted by whole tiles, |Δ|² ≤ 1e-6, tangent w equal) or whose faces' texture scales differ by more than 0.001 too.
+- CHammerPolyMesh::DissolveEdges 0x1808cbcf0(edges, coplanar 1, removeVertexCondition 1) (§4.5): DissolveEdge
+  0x180ca9610 → RemoveEdge 0x180ca9060 (the face of h survives, its loop restarts at head(h); subdivision levels
+  max-or-0, 0x180d08150); RemoveVertex 0x180cd8f60 (each face A→v→B gets A→B carrying v→B's row as its first
+  half-edge; triangles go); RemoveColinearVertex 0x1808e4100; CollapseZeroLengthEdges 0x1808e3b20 (0.001, t 0.5).
+- Tangents (faceVertexData tangent:0) are corner data Hammer carries and never recomputes; base CS2 vmaps hold
+  w = 1, −1 and 0. PolyMesh.tangents carries them.
+Port: `lib/mesh/combine-faces.ts`, `dissolve-edges.ts`, `edit-mesh-full.ts`; `features/mesh/topology-commands.ts`,
+`combine-panel.ts`.
+
+**Connect** (ToolEdgeSelection/Connect, V, 0x18036dcc0): undo "Connect edges", ClearHoverComponent, RemoveAll, per
+mesh CMapMesh::ConnectEdges 0x1809acbb0 → CPolygonMesh::ConnectEdges 0x180ca4390 (§4.13), SelectEdges(new, 2).
+ConnectVertices 0x180ca4880: per pair, the first shared face (0x180cb8620) the cut check 0x180cce8d0 allows is split
+by AddEdgeToFace 0x180c8d5e0, which is SplitFace(IntoV(a), IntoV(b)) unless a vertex ends a spur inside the face
+(0x180ccf5e0). The cut check: sides crossing the a–b line strictly inside (0.01) refuse; then the 1/3 or 2/3 point must
+be in the polygon (0x180d23980: bounds widened by a process-lifetime static 0.01·extent of the first polygon tested,
+then point-in-triangle 0x180d22c20 with −1e-7 and on-edge 1e-14). Split rules for edge data: SplitEdge copies the row to
+both halves; SplitFace's new edge ends with the row of the edge entering a. Port: `lib/mesh/connect-edges.ts`,
+`polygon-contains.ts`.
+
+**CToolBevel** (tool 20, ToolBevel; ToolEdgeSelection/BevelTool F 0x18036edb0): parameter block tool+0x128
+{width +0x138 (0 → grid at PreActivate), shape +0x13c (1), steps +0x140 (1), smooth normals +0x144}; CanActivate
+0x1802cec00 (closed edges, filter 2); Activate clears the edge selection; UpdateBevelParameters 0x1802d1690 =
+BevelEdges(mode 2, max(1, 2·steps), width, shape), AssignSmoothingModeToEdges(inner, smooth ? 2 : 0),
+ComputeUVsForFacesFromNeighbors 0x1808c8860 (rounds of 0x1808d3910: best neighbour by max(unit cross) + 100·dot;
+then WrapFaceTextureParameters, §4.11c step 1); Drop selects the new faces and inner+outer edges. Keys C/F/V adjust
+steps/width/shape (press 0x1802cfd80, drag 0x1802cfb30), panel CQToolBevelUI 0x18026bc10 / redraw 0x18026c7f0 / slots
+0x180081ac0. BevelEdges Phase 5 (mode ≠ 0) is the Valve routine s&box ships as BevelEdgesRemoveOriginalEdges +
+CreateSegmentedBevelFaces (0x180d101c0, 0x180d14f10), with two UV channels per vertex record, CS2's shape curve
+(§4.10 step 3), cleanup 0x180d13170 (0x180d132f0 merge 0.01 + IsFaceShapeValid 0x180cce610, then the CS2-only
+boundary weld 0x180d12500: nearest neighbour under 0.0001² merged at 0.5 inside, else 1). Port: `lib/mesh/bevel-edges.ts`,
+`bevel-profile-faces.ts`, `bevel-profile-segments.ts`, `quad-slice.ts`, `mesh-merge.ts`, `face-uvs-from-neighbors.ts`;
+`features/edge-bevel/`.
+
+Port notes [I]: the canonical half of an edge is its direction in the lowest-index face using it; vertex-ring orders
+(faces round a vertex) are taken in face-index order; the polygon point test and IsFaceShapeValid use ear clipping in
+place of meshutils' triangulator (same covered region / same failure on degenerate loops).

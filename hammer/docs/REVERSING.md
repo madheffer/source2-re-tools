@@ -349,6 +349,12 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   factory 0x180a95710 clears +0x498 / +0x4a0 (its vf 0x498 getter 0x180a1afe0 → 0, so one marker translates only);
   CEditBoxHelper +0xb4 is the box_* helper block's `allow_scale` (KeyValues GetBool, default false; vf51 3 → 0xf); a
   half-edge's +0x00 is its head vertex (MESH.md §2), fixing the component frame's edge direction sign.
+- **Component frame half-edge choices (2026-12-02).** SELECTION.md §8.1d, MESH.md §3.4: the vertex frame's edge is the
+  vertex record's stored outgoing half-edge (+0x00, 0x180cc3ce0) turned into its edge, the lower index of the pair
+  (0x1800c50a0); GetFacesConnectedToEdge 0x180cc3bc0 gives (face(canonical half), face(twin)). FlipAllFaces (0x180cbfb50)
+  swaps each pair's vertices and points every vertex at its twin: the neighbour stays, the canonical half reverses on the
+  same face. Base template_defuse.vmap: all 15 meshes' file order differs from a naive writer's. Face texture default:
+  InitializeFaceTextureParameters world alignment through the node frame, stored mesh-local.
 - **Clipping Tool (2026-12-02).** `docs/re/CLIPPER.md`: CToolClipper / CBaseToolPlane (vtables 0x181e33548 /
   0x181de1dd8, CreateTools defaults: handle radius 6, keep Front, caps off), the bindings (DoClip 0x1802e30f0(0) stays
   for the next cut, FinishClip (1) returns to the selection tool), SetActiveTool's OnReselected for the tool key
