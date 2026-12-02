@@ -859,8 +859,12 @@ diameter).
 Port: `gizmo-target.ts` (objectsTarget: any count, children, flag 8), `rotate-apply.ts` rotateNodeLocal,
 `scale-apply.ts` scaleNodeLocal, `gizmo-frame.ts` objectsFrame, `transform-caps.ts` (vf144, helpers, lock),
 `components/Scene.tsx`, `commands/gizmo-commands.ts` (AbortDrag, K, J), lib/vmap/load.ts (transformLocked,
-variable bindings). [I]: a binding counts when it names a variable (the instance lookup is not modelled); a
-workplane marker's +0x4a0 is taken as 0; a CEditBoxHelper's +0xb4 as 0.
+variable bindings). Resolved: a binding counts only when it names a variable of the map's CMapVariableSet
+(root `mapVariables.variableNames`, found by FUN_180a8ef40 through CMapWorld vf160); a workplane marker's
++0x4a0 is 0 (its factory 0x180a95710 clears +0x498 and +0x4a0; the only writer, 0x180a1b280, needs +0x498 of
+1 or 2), so one selected marker allows translate only; a CEditBoxHelper's +0xb4 is the helper block's
+`allow_scale` (HelperFactory_box_*: KeyValues GetBool "allow_scale", default false), which lifts its vf51 from
+3 to 0xf.
 
 ### 8.1d The component frame and the box gizmo [D] (build 20261112)
 
@@ -908,9 +912,10 @@ the face's winding; the border loop is walked along the open side (0x180cc73e0) 
 and centroid (0x180bfb320); an island's fallback face is its seed, the first selected face.
 
 Port: `comp-frame.ts`, `hooks/use-gizmo-target.ts` (local component frame and pivot), `box-drag.ts`,
-`box-typed.ts`, `components/BoxGizmo.tsx` (objects and components, Select mode). [I]: half-edges store their
-target vertex (the usual convention, which fixes the signs of d and of the loop normal), a vertex's first edge,
-and a face without texture axes (the default mapping).
+`box-typed.ts`, `components/BoxGizmo.tsx` (objects and components, Select mode). A half-edge's +0x00 is its
+head (target) vertex [D] (MESH.md §2: AddEdge 0x180c92180, GetHalfEdgeVertex 0x180cc27c0, 0x180cafdd0), so
+0x180ccb7f0's (twin's vertex, own vertex) is (from, to) along the face's winding, which fixes the signs of d and
+of the loop normal. [I]: a vertex's first edge, and a face without texture axes (the default mapping).
 
 ### 8.1e The translate gizmo's handles [D] (build 20261112)
 
@@ -967,6 +972,21 @@ Shift has three meanings, by binding (`hammer_key_bindings.txt`) and the command
   The gizmo then moves the caps. **The result is the same mesh with new faces, not a new object.** Edge
   tool: vf69 0x18036c060 → ExtrudeEdges (MESH.md §4.11).
 
+- **When the extrude runs** [D] (re-read 2026-12-02): not at the press. The begin 0x1800b24d0 only arms
+  tool+0x14e. Every tick, listener vf1 0x1800b3480 ORs 0x80 into the tick's flags (+0x108) when modifier 2
+  (Shift) is held **at that tick**. The update 0x1800b2630 skips ticks whose transform is the identity
+  (translation < 0.001, unit scale) while +0x14e is set. On the first other tick it runs SetupForExtrude
+  (vf69, slot 0x228) if that tick has 0x80, sets +0x14f (FinishExtrude at the end), re-snapshots the set
+  and clears +0x14e. So the extrude is made by the first tick that moves, with Shift down then, for every
+  gizmo type: translate, rotate (the **extrude rotation**: Shift + the rotate ring around a placed pivot
+  turns the new strip about the pivot, one strip per drag), scale and the Select box. The undo text
+  ("Extrude %s" or "Transform %s") is still chosen at the press. In manipulation mode 4 the update hands
+  the drag's matrix to set vf60 (pivot only) instead of vf61.
+- **The pivot through an extrude** [D]: edge SetupForExtrude 0x18036c060 reads the set's pivot (vf 0x238),
+  clears the hover, RemoveAll, extrudes and SelectEdges per mesh, then SetPivot (vf 0x240) with the saved
+  value (the vertex tool does the same). The selection change in between would otherwise reset it.
+  Repeated Shift + rotate drags therefore keep turning about the same point.
+- **Drag end** (listener vf2 0x1800b3640): in manipulation mode 0 (Select box) the set's ResetPivot (vf73).
 - **Vertex tool:** vf69 0x180396040 → CMapMesh::ExtrudeVertices (0x1809b0640) with the grid size
   (MESH.md §4.11a). **Edge tool:** vf69 0x18036c060 → CMapMesh::ExtrudeEdges (0x1809b02f0), width
   grid × 0.25, which takes ExtendEdges instead when every selected edge is open (MESH.md §4.11, §4.11b).
@@ -980,7 +1000,7 @@ Port: `features/viewport/gizmo-shift.ts` (clone, stamp, lock flag), `stamp-undo.
 `components/Gizmo.tsx` and `RotateGizmo.tsx` (CloneSelection on the first tick),
 `commands/gizmo-commands.ts` (StampClone, LockedManipulation, typed values), `comp-extrude.ts` +
 `components/CompGizmo.tsx` with `lib/mesh/extrude-faces.ts`, `extrude-vertices.ts`, `extrude-edges.ts`,
-`extend-edges.ts`. Undo: Hammer records the drag once at its start and the stamp's copies separately;
+`extend-edges.ts`; the first-tick rule in `gizmo-target.ts` compTarget and `CompGizmo.tsx`. Undo: Hammer records the drag once at its start and the stamp's copies separately;
 with whole-document snapshots the stamp opens its own group, the rest of the drag merges into it, and at
 the end of the drag that group's snapshot takes everything as the drag left it minus the copies, so
 undoing the stamp removes only the copies and a second undo reverts the drag.

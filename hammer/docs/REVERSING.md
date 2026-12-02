@@ -344,6 +344,11 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   order of every gizmo, the component frame's half-edge direction (0x180ccb3f0 / 0x180ccb7f0) and border-loop fit
   (0x180bfb320), and CTranslateGizmoRenderData (0x1806ba530: arrows, plane squares, the 4 px centre; typed length vf34
   0x1806be150). Ghidra (ReVa :8081) and RTTI on hammer.dll 20261112.
+- **Rotate / scale capabilities, fourth pass (2026-12-02).** SELECTION.md §8.1c–§8.1d: an instance-variable binding
+  counts only for a variable of the map's CMapVariableSet (FUN_180a8ef40 via CMapWorld vf160); the workplane marker's
+  factory 0x180a95710 clears +0x498 / +0x4a0 (its vf 0x498 getter 0x180a1afe0 → 0, so one marker translates only);
+  CEditBoxHelper +0xb4 is the box_* helper block's `allow_scale` (KeyValues GetBool, default false; vf51 3 → 0xf); a
+  half-edge's +0x00 is its head vertex (MESH.md §2), fixing the component frame's edge direction sign.
 - **Clipping Tool (2026-12-02).** `docs/re/CLIPPER.md`: CToolClipper / CBaseToolPlane (vtables 0x181e33548 /
   0x181de1dd8, CreateTools defaults: handle radius 6, keep Front, caps off), the bindings (DoClip 0x1802e30f0(0) stays
   for the next cut, FinishClip (1) returns to the selection tool), SetActiveTool's OnReselected for the tool key
