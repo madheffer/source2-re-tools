@@ -3084,7 +3084,11 @@ without the depth test [I].
 
 **Edges** ToolEdgeSelection/Bridge 0x18036cbe0: fewer than two selected edges → "Must select at least two edges to
 bridge"; a selected edge not open (0x180925660) → "All selected edges must be open in order to bridge edges" (status
-level 3, no undo). Undo "Bridge Edges" (the selection manager), then 0x180b19370 → GetSelectedEdgesByMesh →
+level 3, no undo). UndoRecordStateWithDesc 0x18086e500(history, CSelection (doc+0x130), "Bridge Edges", no merge
+descriptor): BeginGroupIfIdle 0x18152b070 → OpenGroup 0x18152b0c0, which merges with the previous group only when a
+descriptor is passed (it compares the descriptions then), so this always opens a new group and clears redo; the group
+records the selection sets (CSelection::Clone), and 0x180b18a70 marks the mesh into it. A failed bridge therefore still
+leaves an undo step "Bridge Edges", whose undo gives back the edge selection the failure cleared. Then 0x180b19370 → GetSelectedEdgesByMesh →
 0x180b18a70(doc, mode 0 bridge / 1 merge, meshes, edges by mesh, &out, errors):
 - more than two meshes → "All selected edges must belong to at most two different meshes";
 - two meshes: the second merged into a copy of the first (0x180b1af90; failure → "Selected edges are from two
@@ -3102,12 +3106,14 @@ level 3, no undo). Undo "Bridge Edges" (the selection manager), then 0x180b19370
 A message → "Could Not Bridge Edges: %s". Then the edge set: vf 0x220, IsEmpty (vf 0xd8) false → RemoveAll (vf
 0xb8), the out edges added (0x1803766b0 mode 2), the pivot refreshed.
 
-**Faces** ToolFaceSelection/Bridge 0x180381c40: undo "Bridge Faces", 0x180b19460: GetSelectedFacesByMesh, one or two
+**Faces** ToolFaceSelection/Bridge 0x180381c40: undo "Bridge Faces" on CSelection the same way (a step even on
+failure, when it changes nothing visible), 0x180b19460: GetSelectedFacesByMesh, one or two
 meshes; per mesh a backup copy, FindBoundaryEdgesOfFaces of its faces, the faces with no open edge (0x180caebb0)
 deleted (DeleteFaces); 0x180b18a70(mode 0, the boundary edges, no out, no messages). Failure → every mesh restored
 from its backup and "Bridge: The selection must contain exactly two sets of connected faces with an equal number of
 boundry edges." (level 4); success → the face set emptied (vf 0xb8).
 
 Port: `lib/mesh/bridge-command.ts`, `features/bridge/bridge-plain-commands.ts`; `wrapFaceTextures(…, flags)` gained
-the flags argument. Not ported: the two-mesh merge (0x180b1af90 / CMapMesh::MergeMesh); the browser says so in the
-"Could Not Bridge Edges" line. A failed command records no undo step (Hammer's is empty).
+the flags argument; `features/bridge/bridge-plain.ts` records the step with `recordSelectionState` (selection sets and
+pivots) and puts the mesh edit on the same chain. Not ported: the two-mesh merge (0x180b1af90 / CMapMesh::MergeMesh);
+the browser says so in the "Could Not Bridge Edges" line.

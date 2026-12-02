@@ -453,3 +453,7 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   ToolFaceSelection/Bridge 0x180381c40 → 0x180b19460 (backup, boundary edges, closed-face delete, restore on failure).
   §4.21: the float order of 0x180bfb320, 0x180cc3290's face point order, 0x180d21700 / 0x180bf6790 / 0x180bf5f00 and the
   1.01 mulss in 0x180d25020's quad split. Ghidra (ReVa :8081) on hammer.dll 20261112.
+- **Bridge's undo step (2026-12-03).** `docs/re/MESH.md` §4.22: UndoRecordStateWithDesc 0x18086e500 →
+  BeginGroupIfIdle 0x18152b070 → OpenGroup 0x18152b0c0 merges only when a merge descriptor is passed, so B (passing
+  none) always opens a new group on CSelection; a failed bridge leaves a step whose undo restores the cleared edge
+  selection. Ghidra (ReVa :8081) on hammer.dll 20261112.
