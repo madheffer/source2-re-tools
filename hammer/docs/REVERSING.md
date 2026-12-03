@@ -583,3 +583,17 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
     in the status bar: the mesh (579w 4l 169h) plus the default ±8 box, as CreateHelpers (vf 0x888 true) makes it.
   - Headless Edge with thumbsrv up: env_player_visibility's sprite draws at g_flUniformPointSize 16 with no origin
     box and picks at centre / inside the edge, not outside.
+- 2026-12-04 Model thumbnail lighting (docs/re/THUMBNAIL_LIGHTING.md, ASSETBROWSER.md §4.2):
+  - Probe volume: env_light_probe_volume_47 (40x40x240 BC6H, faces +x +y +z -x -y -z along z, linear, "None"
+    algorithm at scenesystem 0x18019cd40); colour x brightness from client.dll 0x18021a1d0 / defaults 0x18022d980;
+    PerViewLightProbeVolumeConstantBuffer_t record layout from SPIR-V; record writer (+0x130..) not found [I].
+  - PerViewLightingConstantBufferGpu_t offsets for the probe combo: cluster headers 0x130/0x140/0x150, tile 0x160,
+    slices 0x170, _m15.y mip scale 0x184, envmap records 0x190 (0x90), probe boxes 0x4990 (0x60), sun 0x7990/0x79a0.
+  - AddEnvironmentMapsForView lambda (vtable 0x1805fdb90, _Do_call 0x1801c9f70): CEnvMapSceneObject fields copied
+    into view +0xe3e8 via 0x1801c78e0; GPU record writer not followed [O].
+  - VTEX_EXTRA_DATA_CUBEMAP_RADIANCE_SH layout in vtex_c (array header, 27 floats); _m7 from it [I: no SH constants
+    in scenesystem / worldrenderer; Rec.709 luma users 0x18008ce05 (light colour normalisation), 0x18015e650,
+    0x1801a9ebd, 0x1801b02dc (not examined)].
+  - csgo_vertexlitgeneric quality-0: fallback-cubemap reflection, block layout (_m9 = 0x180).
+  - Browser: three 0.187 uploads only mip 0 of DataArrayTexture (cube arrays black above lod 0); worker draws need
+    own shadow-atlas / cookie textures. Results: sign 227 vs Hammer 234, tokens (167,143,89) vs (159,145,107).
