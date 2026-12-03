@@ -579,3 +579,5 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   - Headless Edge: far Z 3000 from env_gradient_fog farz through its gradient_fog global group, back to 25000 at
     -1; status bar bounds of post_processing_volume 30932 = its mesh only (' 22w 22l 16h @(1025 -353 8)');
     Pick Workplane From Surface near a face corner → origin that corner, X to the next loop vertex, Y = n × X.
+  - Headless Edge: a world mesh tied to a new trigger_multiple (Tie to Entity) shows ' 587w 16l 177h @(3329 -1375 81)'
+    in the status bar: the mesh (579w 4l 169h) plus the default ±8 box, as CreateHelpers (vf 0x888 true) makes it.
