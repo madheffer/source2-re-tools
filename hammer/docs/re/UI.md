@@ -327,7 +327,7 @@ All dock widgets are created in `SetupUi` and parented to the main window. Each 
 | +0x558 | Cordons | CordonEditorDockWidget | CQCordonEditorDockWidget / CQCordonEditor | inline |
 | +0x598 | Object Properties | HammerObjectPropertyDockWidget | CQHammerObjectPropertyDockWidget | `0x1801d7f70` |
 | +0x5a0 | Undo History | HammerUndoHistoryyDockWidget (sic) | CQHammerUndoHistoryDockWidget | `0x1801f6680` |
-| +0x5a8 | Command History | CommandHistoryDockWidget | CQCommandHistoryDockWidget / CQCommandHistoryWidget | `0x1801cc700` |
+| +0x5a8 | Command History | CommandHistoryDockWidget | CQCommandHistoryDockWidget / CQCommandHistoryWidget | `0x1801cc700` (ported: COMMAND_HISTORY.md) |
 | +0x5b0 | Active Material | HammerActiveMaterialDockWidget | CQHammerActiveMaterialDockWidget | `0x1801bd110` |
 | +0x5b8 | Perf Stats | HammerPerfDockWidget | CQHammerPerfDockWidget | `0x1801efcf0` |
 | +0x5c0 | Outliner | HammerMapOutlineDockWidget | CQOutlinerDockWidget | inline |
@@ -1032,7 +1032,7 @@ Confirmed [D]. The widget is persistent at tool+0x170 (`CToolEntity::Init` `0x18
 
 A new widget is built for each panel: vf14 `0x1802e3cf0` calls the ctor `0x18026ebb0` and stores the result at tool+0x1a0; vf15 clears it [D]. In order:
 
-1. **`CQHotkeyTable`** (height 200, Key column 120), one row per command:
+1. **`CQHotkeyTable`** (`setFixedHeight(200)`, so blank space below the rows; Key column 120; rows 20 px, row header hidden, alternating rows; re-checked in 20261124 `0x18026ebb0` / `0x18133dcb0` [D]), one row per command:
    - Finish Clip (FinishClip);
    - Apply Clip (DoClip);
    - Cancel Clip (CancelClip);
@@ -1043,7 +1043,7 @@ A new widget is built for each panel: vf14 `0x1802e3cf0` calls the ctor `0x18026
 
    All seven are bound in CS2, so the keys read [Enter] [Space] [Esc] [Shift+X] [Ctrl+Shift+X] [G] [F]. That each key is the first binding in file order is inferred [I].
 2. **QGroupBox "Keep Mode".** Three exclusive, checkable QToolButtons:
-   - icons `game:tools/images/hammer/clipper_keep_{front,back,both}.png`;
+   - icons `game:tools/images/hammer/clipper_keep_{front,back,both}.png` (14×14), no `setIconSize`, so Qt's 16 px small-icon size. The port draws them as vectors (`KeepModeIcon.tsx`, same design) [extension];
    - tooltips "Keep Front", "Keep Back", "Keep Both" (names at `0x181e22560`);
    - checked from tool+0x178 (default 0 = Front); `toggled(bool)` -> `UpdateClipModeFromUI()` (undo "Set Clip Mode").
 3. **QCheckBox "Cap new surfaces"** (NoFocus), bound to tool+0x180 (default false) through `SetCreateCaps(bool)` (undo "Toggle create caps").
@@ -1058,6 +1058,8 @@ A new widget is built for each panel: vf14 `0x1802e3cf0` calls the ctor `0x18026
 | 2 | CPolyEdgeSelectionSet |
 
 So the controls are disabled for edge clips and until something is selected [D].
+
+The rest of the tool (plane, picking, snapping, preview, apply, render) and the port: CLIPPER.md.
 
 ### Path Tool (CToolPath, CQToolPathUI)
 
@@ -1295,96 +1297,42 @@ Polygon (`CToolPolygon`, vtable `0x181e3d468`), Mirror (`CToolMirror`, `0x181e38
 (`CToolLocator`, `0x181e370f8`) keep the CBaseTool nullsub in slots 14 and 15. Their Tool Properties page is an
 empty widget [D].
 
-## 6. Hammer Options dialog [D]
+## Viewport text [D]
 
-Addresses are hammer.dll **20261112** (the Ghidra project). `g_HammerSettings` fields are given as offsets from
-`0x1824c9470` (the loader's `param_1`).
+Build 20261112. Every screen-pass text of the map views (tool labels, dimensions, measurements: FUN_181418ca0 and
+FUN_181415d70 → a CTextSceneObject) is drawn with the view's font, which CMapViewMgr::RenderView (0x180184810)
+makes through FontManager_001 vf 0xb8 whenever nViewportFontSize (DAT_1824c9494; Options "Font size for text in
+2d and 3d viewports", key `ViewportFontSize`, default 14) changed since the last paint:
+- name "HammerViewportFont%i", face **Courier New**, tall = the size clamped to 8 … 64;
+- weight from the unclamped size: 400 below 16, 500 below 24, 550 (0x226) below 32, else 600;
+- flags 0x200.
+FontManager_001 and TextLayout_001 live in materialsystem2.dll. Its CWin32Font::Create (0x180054c00, game build of
+2026-12) reads the flags as Source's FONTFLAG_*: bit 0 italic, 1 underline, 2 strikeout, 3 symbol charset, 4
+antialias (+0x3b), 6 rotary, 7 drop shadow, 8 additive, 9 outline (+0x34). It calls CreateFontA(tall, 0, 0, 0,
+weight, italic, underline, strikeout, charset, 0, 0, quality = 3 + antialias, 0, face): without 0x10 the glyphs are
+NONANTIALIASED_QUALITY (aliased), and tall goes in positive, so it is the cell height (ascent + descent) in the
+view's own pixels. Nothing scales it with the view size or the display scale: a resize changes only where the
+text is. Layout (TextLayout_001 vf15 0x1800603d0): without a screen rect (descriptor +8 = 0) the alignment fields
+are not read; ScreenText.tsx has the placement.
 
-**Entry point.** Tools > `&Options...` (`ShowOptions()`, CQHammerMainWnd slot `0x1801d56e0`, reached through
-`qt_static_metacall 0x180078c50`). No bind command. The slot keeps one `QSharedPointer<CQHammerOptions>`
-(main window +0x580/+0x588): if none is alive it builds a new dialog (0x1c0 bytes, ctor `0x1801e3fd0`),
-then `show()` + `raise()`. Modeless. The ctor sets `WA_DeleteOnClose` (attribute 0x37), so every opening
-after a close builds a new dialog and copies the settings in again.
+Glyphs (CWin32Font, materialsystem2 0x180054c00 / 0x180055b00 / 0x180055150; the same code as Source's vgui
+CWin32Font): GetCharABCWidthsW then a −= outline, b += 2 · outline, c −= outline; the font's height is tmHeight +
+2 · outline. Aliased, GetCharRGBA moves to (−a, 0) (text align TA_UPDATECP), ExtTextOutW's the one character white
+on black into the DIB, copies its texels [outline, b − outline) × [outline, height − outline) into the b × height
+texture with alpha from luminance (0.34 r + 0.55 g + 0.11 b; a tab blank), then ApplyOutlineToTexture makes every
+empty texel with a glyph texel among its 8 neighbours opaque black. GDI (measured on Windows 11): weights 400 … 550
+get Courier New's regular face, 600 the bold one (courbd); tmHeight snaps to the font's hinted sizes (9 … 11 → 8,
+13 → 12, 64 → 63, …); advances are whole pixels (7 at 14).
 
-**Layout (ctor `0x1801e3fd0`).** Title "Hammer Options". A `QListWidget` at +0x30, `setFixedWidth(120)`,
-filled from the page table at `0x18227b4e0` (7 entries of 0x2c bytes: 0x28-byte name + game mask at +0x28).
-An entry is added only when `FUN_18097d790(gameSettings, mask)` is true; every mask is 1, which that
-function always accepts, so CS2 lists all seven: **General, Textures, View 2D, View 3D, Tools,
-Import / Export, Key Bindings**. Each item stores its page index as user data (role 0x100).
-Buttons: `&Ok` (+0x40, `setDefault(true)`), `&Cancel` (+0x48), `&Apply` (+0x38). Button row: stretch,
-Apply, 20 px spacing, Ok, Cancel. The page list and the current page share an HBox (+0x50), and the HBox and
-button row stack in a VBox. Then copy-in `0x1801e5690`, page build `0x1801e4680`, select page 0 `0x1801e5590`.
+Port: `tools/re/viewport_font.py` runs that GDI path for tall 8 … 64 and characters 32 … 126 and writes
+`web/src/data/viewport-font/courier-new-<tall>.json` (each glyph's adjusted a, b, c and texture bits; regenerate on
+Windows). `features/viewport/gdi-font.ts` adds the outline per glyph and lays the quads out at pen + a, advancing a +
+b + c, later quads covering earlier ones; `viewport-font-data.ts` loads a size's file when first needed;
+`components/ScreenText.tsx` shows the texels a device pixel each, at device-pixel positions, the line top half the
+font's height above the point. A character outside 32 … 126 draws as '?' [I: GDI would draw it]. The quad at pen +
+a and the opaque-over-earlier compositing follow Source's vgui surface [I: TextLayout_001's glyph loop not read].
 
-**Slots (`0x1800799b0`).** 1 → page 6 (Key Bindings), 2 Apply → write-back `0x1801e4e50`, 3 Cancel → `reject()`
-(vf 0x188), 4 Ok → write-back then `accept()` (vf 0x180), 5 `currentRowChanged(int)` → item's page index →
-`0x1801e5590` (swaps the page widget in the HBox and syncs the list row).
-
-**Pages (`0x1801e4680`).** Pages 0-5 are property editors (`g_pPropertyEditorSystem` vf 0x58, flags 0xf) over
-introspected structs that are members of the dialog: General `GeneralOptionsEditableData_t` (+0xd8, wrapped in
-`CQHammerGeneralOptions`), Textures `TexturesOptionsEditableData_t` (+0x110), View 2D `View2DOptionsEditableData_t`
-(+0x138), View 3D `View3DOptionsEditableData_t` (+0x148), Tools `ToolsOptionsEditableData_t` (+0x1a0), Import / Export
-`ImportExportOptionsEditableData_t` (+0x1ac). Page 6 (Key Bindings) is a separate widget (`0x181326f20`, 0x88 bytes).
-
-### General page: `GeneralOptionsEditableData_t` (0x38 bytes)
-
-Attributes registered by `0x1803d6f90` in this order (the editor's row order). Each is a
-`CConcreteToolAttrDirectMember<GeneralOptionsEditableData_t>` built with (name, offset) and given a description
-string (attr +0x38), which is the row's label. The attribute ctors in `0x1803f28f0..0x1803f7340` only set name,
-struct name, `Attribute.<struct>.<name>` and offset. Type ids (vtable slot 5): bool 0, int 1, float 3, string
-`0x1800f4f90`. **No attribute sets a minimum, maximum or step**: the table has nothing besides labels.
-
-| # | member | off | type | label | settings | loader key (section) | default |
-|---|---|---|---|---|---|---|---|
-| 1 | iUndoLevels | 0x00 | int | Maximum number of undo levels | +0x04 | Undo Levels 2 | 100 |
-| 2 | bSaveChangesOnBuildMap | 0x04 | bool | Save changes when building map | +0x16 | Save changes when building the map | 0 |
-| 3 | bRenderFullyUnlitAsFullbright | 0x05 | bool | Render unlit maps as fullbright | +0x17 | Render unlit maps as fullbright | 1 |
-| 4 | bShowSelectionModeChangeNotificationIcons | 0x06 | bool | Show selection mode notification icons | +0x18 | (same as member) | 0 |
-| 5 | bShowToolChangeNotificationIcons | 0x07 | bool | Show tool notification icons | +0x19 | (same as member) | 0 |
-| 6 | bPauseGameOnActivate | 0x08 | bool | Pause the game when hammer is activated | +0x1a | PauseGameOnActivate | 0 |
-| 7 | SolidEntity | 0x10 | string | Default solid entity to create when using tie to entity | +0x50 | SolidEntity | "" |
-| 8 | PointEntity | 0x18 | string | Default point entity to select in the entity tool | +0x58 | PointEntity | "" |
-| 9 | PathEntity | 0x20 | string | Default path entity to select in the path tool | +0x60 | PathEntity | "" |
-| 10 | bReportMapCompileCrashes | 0x28 | bool | Report crashes during map compile | +0x366 | BuildMapReportCrashes (BuildMap) | 1 |
-| 11 | bViewFocusStealing | 0x29 | bool | Steal focus on mouse hover | +0x1d | bViewFocusStealing | 1 |
-| 12 | bMoveSelectedEnabled | 0x2a | bool | Allow drag move of selected objects | +0x1e | bMoveSelectedEnabled | 0 |
-| 13 | bPreviewMotionExtraction | 0x2b | bool | Apply extracted motion when previewing animations | +0x1f | Preview MotionExtraction | 1 |
-| 14 | nViewportFontSize | 0x2c | int | Font size for text in 2d and 3d viewports | +0x24 | ViewportFontSize | 14 |
-| 15 | flVertexSnapRadius | 0x30 | float | Radius to use when snapping to vertex | +0x28 | VertexSnapRadius | 8.0 |
-| 16 | m_bForceStaticPropsForModelDrags | 0x34 | bool | Force model drag-and-drop to create prop_static | +0x2c | ForceStaticPropsForModelDrags | 0 |
-
-All keys are in the loader's (`0x180848e30`) "General" section except row 10. **Key mismatch:** the saver
-(`0x18084c2a0`, entry `0x18084c2c6`) writes row 2 as "Save changes when building map" (hash 0xa8991f67), while the
-loader reads "Save changes when building the map" (hash 0xac8f35e6). So row 2 never comes back from the
-settings file and starts off every session. The port does the same.
-
-**Copy-in (`0x1801e5690`)** copies each field straight across, except rows 7-9. Those go through the getters
-`0x180847840 / 0x180847820 / 0x180847800`, which return the setting, or the game's default class when the
-setting is empty. The default classes are game settings (`g_HammerSettings+0x3b8`) +0x35c / +0x258 / +0x460,
-filled by `HammerGameSettings_LoadFromGameInfo 0x18097cb80` from gameinfo's Hammer block: `DefaultSolidEntity`
-and `DefaultPointEntity` (fallback ""), `DefaultPathEntity` (fallback "path_generic"). Base CS2's
-`csgo/gameinfo.gi` sets trigger_multiple and info_player_start and leaves out DefaultPathEntity, so the result
-is **trigger_multiple / info_player_start / path_generic**.
-
-**Write-back (`0x1801e4e50`)** copies each field back. Rows 7-9 go through the setters `0x18084b5c0 / 0x18084b4f0 /
-0x18084b420`: a class equal to the game default (`V_stricmp_fast`) is stored as "", and a change notifies
-`0x180885d40`. After all pages are written, every open session is refreshed and `0x180848220(…, 0x1b)` is broadcast
-(plus `…, 4` when two Textures-page fields changed). The General page has no clamps. The only clamp in the
-write-back is View 2D +0x188 → `[0.003960784, 1]`. The settings reach disk only when the saver runs (app exit,
-`0x180125d40`).
-
-**Port** (`web/src/config/general-options.ts`, `web/src/features/options/`, `web/src/stores/editor/options-slice.ts`):
-- Tools > Options... opens the dialog through the menu's `qt_slot` "ShowOptions()".
-- The page list, the button row and the General page follow the table above. Rows 1-14 and 16 live in the store's
-  `generalOptions`. Row 15 edits the snap slice's `vertexSnapRadius`, which the vertex snapper reads.
-- Every field is saved through `utils/saved-settings.ts` when Apply / Ok runs (Hammer saves at exit). Values load
-  under the loader keys and save under the saver keys.
-- Extensions: the row styling (no CS2 screenshot compared yet), the "Not ported yet." text on pages 1-6, and
-  number fields with step 1. Nothing in the browser reads rows 1-14 and 16 yet (undo depth stays
-  `UNDO_DEPTH` 100, for example).
-
-## Hammer Options: all pages and Key Bindings [D]
-
-(Second pass, master branch port; the General page details above are the first pass's.)
+## Hammer Options [D]
 
 Build 20261112. `CQHammerOptions` (ctor `0x1801e3fd0`, vtable `0x181e0ec00`), opened by Tools > `&Options...`
 (slot `ShowOptions()`, `0x1801d56e0`): one instance (a QPointer at main window +0x580/+0x588), built only when

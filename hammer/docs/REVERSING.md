@@ -524,3 +524,15 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   - CMapMesh vf26 0x1809a28e0 branches. AddCommand's five call sites.
   - Unported hookups listed (§8).
   - Ghidra (ReVa :8081) on hammer.dll 20261112; addresses mapped to 20261124 in §9.
+- 2026-12-03 Command History pane (docs/re/COMMAND_HISTORY.md):
+  - CQCommandHistoryDockWidget 0x1801cc700, build 0x1801b3a50, refresh 0x1801b3fe0, slots (qt_metacall 0x180076850):
+    repeat once / multiple in one undo group "Repeat commands" with no vf3 (not repeatable) test, delete 0x18014a7b0,
+    clear 0x18014a610, selection-changed enables; selected rows 0x1801b4250; context menu vf31 0x1801b4500;
+    EventCommandHistoryChanged_t 0x1801552e0 and the session re-subscribe 0x1801b3f60 / 0x1801b3800; session +0x100
+    only ever 0 (byte scan). Undo helpers FUN_18086e570 / 0x18152b630 / 0x18152b5e0 (depth 8, outermost opens).
+  - toolframework2: app font 0x18052a700 (8.25 pt unless the switch hashed 0xf57528b6, name not found), palette
+    0x18052c5b0 / 0x18052c240 (qtabbedstyle_colors.vsc), CQSource2Style 0x1805a68c0 / 0x1805a6de0, QT_QPA_PLATFORM
+    "windows:nowmpointer". tools/re/qt_font.py reads GDI's MS Shell Dlg 2 11 px metrics.
+  - Everything Qt draws or decides read from qtbase v5.15.2 (spin box, tool bar layout and extension, item view
+    selection / keys / scrolling, item delegate, focus rect, generatedIconPixmap).
+  - Ghidra (ReVa :8081) on hammer.dll 20261112; three helpers moved −0x10 in 20261124 (§10).

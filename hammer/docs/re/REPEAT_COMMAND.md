@@ -12,7 +12,9 @@ Port:
 - `lib/keybind/bind-manager.ts` (the listener list, `hasCallback`) and `features/commands/bind.ts` (`bindTargetId`);
 - `scripts/gen-data.mjs`, which writes each descriptor command's callback `phases` into `src/data/hammer.json`.
 
-Tests: `edit/command-history.test.ts`, `lib/keybind/bind-manager.test.ts`.
+- `features/command-history/` (the pane, COMMAND_HISTORY.md).
+
+Tests: `edit/command-history.test.ts`, `edit/command-history-ops.test.ts`, `lib/keybind/bind-manager.test.ts`.
 
 ## 1. The history [D]
 
@@ -23,7 +25,8 @@ Tests: `edit/command-history.test.ts`, `lib/keybind/bind-manager.test.ts`.
 2. The new command is appended.
 3. If session +0xb0 is set and +0x100 < 1, FUN_1801552e0 dispatches an event to session +0xb8 and to (+0xb0)+8.
    These are the session's event targets (APP.md: the same dispatch as FireActiveToolChange 0x18033a800).
-   [N] Which listener consumes this event type was not traced. The Command History pane (§8.1) is the candidate.
+   The Command History pane subscribes to it (0x1801b3800, EventCommandHistoryChanged_t) and refills
+   (COMMAND_HISTORY.md §1); the browser counts it in `cmdHistoryRev`.
 
 `IHammerCommand` vtable:
 
@@ -303,19 +306,13 @@ command has no target in hammer.dll, so the listener records nothing for it.
 
 ## 8. Not ported: what can hook up later
 
-### 8.1 Command History pane
+### 8.1 Command History pane: ported
 
-CQCommandHistoryWidget / CQCommandListWidget, context menu vf31 0x1801b4500 with:
-- Clear All;
-- Repeat Commands Once / Repeat Commands %1 Times;
-- Delete Selected Commands.
-
-When it is ported:
-- list `cmdHistory`, using `commandName` per entry;
-- run entries through the same `execute` path that `repeatCommand` uses;
-- subscribe to AddCommand's event (§1 step 3). `addCommand` is the single place to notify from.
-
-[N] Whether "Repeat Commands" tests vf3 was not reversed. Read vf31's handlers first.
+Ported 1:1 in `web/src/features/command-history/`; reversed in COMMAND_HISTORY.md. It lists `cmdHistory` by
+`commandName`, refreshes on AddCommand's event (`cmdHistoryRev`), and repeats the selected rows in one undo group
+"Repeat commands" through the same `execute` path as `repeatCommand`, **without** the vf3 test (slots 0 / 1 run
+vf1 of every selected entry). Delete Selected Commands 0x18014a7b0 and Clear All 0x18014a610 fire the same event.
+What the pane shows grows with §8.2–8.9.
 
 ### 8.2 Local per-component application and helper type 5
 
@@ -403,7 +400,8 @@ Same address in both builds: 0x18014a700, 0x180148c80, 0x18014aa60, 0x18012ce90,
 0x180138ec0, 0x1800b0fa0, 0x180396fe0, 0x1803a7190, 0x1803a7430, 0x1803a7cb0, 0x1800b3260, 0x1800b3640,
 0x1803a7f90, 0x1801d0d30, 0x180138f70, 0x180139c00, 0x1801382a0, 0x18011c9c0, 0x1800cefd0, 0x1800b2630,
 0x1800b24d0, 0x1800cd4f0, 0x1800cd600, 0x18039b470, 0x180137350, 0x1800a5ec0, 0x18039b670, 0x18039b9c0,
-0x18039b840, 0x1803a9d80, 0x18039bb00, 0x1803aa330, 0x1801b4500.
+0x18039b840, 0x1803a9d80, 0x18039bb00, 0x1803aa330, 0x1801b4500, 0x18014a7b0, 0x18014a610, 0x1801552e0 (the pane's
+own: COMMAND_HISTORY.md §10).
 
 Moved:
 
