@@ -581,3 +581,5 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
     Pick Workplane From Surface near a face corner → origin that corner, X to the next loop vertex, Y = n × X.
   - Headless Edge: a world mesh tied to a new trigger_multiple (Tie to Entity) shows ' 587w 16l 177h @(3329 -1375 81)'
     in the status bar: the mesh (579w 4l 169h) plus the default ±8 box, as CreateHelpers (vf 0x888 true) makes it.
+  - Headless Edge with thumbsrv up: env_player_visibility's sprite draws at g_flUniformPointSize 16 with no origin
+    box and picks at centre / inside the edge, not outside.
