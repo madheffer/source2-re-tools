@@ -552,3 +552,11 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
     appends in file order), 0x1813436e0 chord text; no row when unbound; "[%s+%s]" suffix; key colour (225,145,60).
   - Unwrap Finish 0x1803315d0 remaps from the UV minimum on every path (FUN_180d37f00), so the Quads W constant
     cancels.
+- 2026-12-04 (later) Follow-ups found while checking the ten in headless Edge:
+  - CMapEntity::CreateHelpers 0x1808991d0 (20261124 bytes): the default ±8 box guard is `!anyVf160 &&
+    [vf 0x4f8() + 0x680] == 3 && vf 0x888()`; CMapEntity vtable 0x18175bd00 slot 273 = 0x180089680 `mov al, 1`, so
+    solid entities get the box as well. +0x680 there is the helper-creation mode, not the class type
+    (class type = [+0x550] + 0xc, CMapEntity::vf219 0x1808989a0).
+  - CQHotkeyTable ctor 0x18133dcc0: NoFocus, NoSelection, no signal connected, so rows are not clickable;
+    CQToolWorkplaneUI 0x1802b39b0: setFixedHeight 0x104, key column 0x5a, inside vf14 0x1803c9c70's
+    "Workplane Tool" QGroupBox.

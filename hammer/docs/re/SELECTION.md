@@ -1243,7 +1243,15 @@ is the browser's; set-hidden objects drop out of picking, snapping and select-al
   its helpers'.
 - **Helpers** (CMapEntity::CreateHelpers 0x1808991d0): an explicit FGD `size(...)` first adds a CAlignedBoxHelper
   of that box (0x180899130); `required_parent_class` adds an error_indicator; in editor mode 3, when no helper's
-  vf 0x160 is true and vf 0x888 [I: point entity], the default +-8 CAlignedBoxHelper (0x1807d1a00).
+  vf 0x160 is true and vf 0x888, the default +-8 CAlignedBoxHelper (0x1807d1a00). [D, 20261124] vf 0x888 is CMapEntity
+  vtable 0x18175bd00 slot 273 = 0x180089680 `mov al, 1; ret`, true for every entity, solid ones included. The
+  "mode 3" in the guard is `[vf 0x4f8() + 0x680]`, the helper-creation mode `HelperRegistry_Create` gets; it is not
+  the class type (the class type is `[+0x550] + 0xc`, 5 = SolidClass, CMapEntity::vf219). So a trigger with
+  meshes gets the box too, and its children's boxes are added to it. The origin-point fallback for an empty
+  +0x134 comes after the children are added. Port: `helpersBox` / `entityBounds` in helper-bounds.ts.
+  [O] The viewport still draws a 16-unit pick box for every entity without a model (NodeObject), even when a
+  vf 0x160-true helper (postprocessing, particle …) means Hammer creates no default box. A click on such an
+  entity's origin hits that box first (seen on cache_zoo post_processing_volume 30932 in Meshes mode).
 - **vf61 by class** (every C*Helper vtable scanned, slots 0x160 / 0x1e8): writers of +0x134 are the model family
   0x1807ef900 (origin + its world box +0xd8 unless `nobounds`), CBaseOrthoVolumeHelper 0x180b681f0 (overlay,
   lodhint: vf70 through the entity transform, zero-thick axes +-0.5), CIconHelper / CErrorIndicatorHelper 0x1807d84e0

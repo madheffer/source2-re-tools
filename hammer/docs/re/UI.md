@@ -645,6 +645,15 @@ Two patterns occur:
 So the rows a user sees depend on the keybinding file. The JSON's `key` fields come from the shipped
 `hammer_key_bindings.txt`.
 
+The constructor connects no signal and NoSelection is set, so **clicking a row does nothing** (the Work Plane
+table once ran its command on click; that was ours and is gone). Port: one component,
+`web/src/components/ui/HotkeyTable.tsx`, used by the generic `ToolPanel`, Clipper, Path, Work Plane (fixed height
+0x104 = 260, key column 0x5a = 90; `CQToolWorkplaneUI` 0x1802b39b0 inside vf14's "Workplane Tool" `QGroupBox`)
+and the fallback `CommandTable`. Each caller gives the key text (`[%s]` / `[%s+modifier]` from the first
+binding, or null for no row), the fixed height and the key width. Checked in headless Edge on 2026-12-04: key
+cells (225,145,60) in the app font, 20 px rows, heights 180 / 260 / 200 and key columns 140 / 90 / 120. The
+earlier Path, Work Plane and fallback tables used the accent colour, a 10.5 px mono font and a hardcoded key.
+
 **Buttons** are `QToolButton` + `CQBindableCommandAction` (textMode 2, §0). Their visibility never follows the
 command. Only `setEnabled` calls in each UI's update function change them.
 
