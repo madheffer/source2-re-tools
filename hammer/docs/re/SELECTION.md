@@ -695,6 +695,14 @@ vf52 0x1806bf6c0 is the surface-drop variant (snaps to the trace hit, flag +0x10
 Port: `web/src/features/viewport/gizmo-snap.ts` (`constrainedSnap`), used by `Gizmo.tsx` and
 `CompGizmo.tsx`; the per-tick write replaces only the selected nodes (`editNodes`, docs/PERFORMANCE.md).
 
+**Gizmo pixels are device pixels (2026-12-04) [D, 20261124].** hammer_gizmo_axis_length (80) and the line
+thickness are in the view's own pixels: 0x1806b9760 steps them on the viewport the view keeps at +0x3c / +0x40
+(2D: +0x78 / +0x7c times the zoom +0x44), and CQToolSceneWidget vf45 / vf51 (→ 0x181422e20) sets that viewport from
+the widget size times QPaintDevice::devicePixelRatioF (0x181332dc0); cursor positions reach the tools scaled the
+same way. So on a high-DPI screen the gizmos are 1 / devicePixelRatio as large in logical pixels. Port:
+`gizmo-screen.ts` `hammerPx()` scales `unitsPerPx` and every gizmo hit radius / line width (translate, rotate,
+scale, box, edit-box handles); `cssUnitsPerPx` stays for comparing with pointer distances.
+
 ### 8.1 The rotate gizmo [D] (build 20261112)
 
 **CRotateGizmoHelper** (vtable 0x1816dbc50, 52 slots; ctor 0x1806c22e0, one of the five helpers CGizmo
@@ -1254,8 +1262,14 @@ is the browser's; set-hidden objects drop out of picking, snapping and select-al
   picks no origin box for it; its meshes pick it. Checked in headless Edge on cache_zoo: post_processing_volume
   30932 (the only such class there) picks mesh 30933 at its origin in Meshes mode and the entity in Objects
   mode. Cost: one Set over the nodes per document change, like `unlitMap`.
-  [O] Point entities still draw the browser's 16-unit box whatever their helpers, because several vf 0x160-true
-  helpers are not drawn yet and the box is their only pick shape. The box is also not the `size()` box.
+  Point entities follow it as well: `noOriginBox` holds when CreateHelpers makes no CAlignedBoxHelper and each
+  vf 0x160-true helper is one the browser draws and picks (icon sprites, the model family). A drawn box is the
+  CAlignedBoxHelper itself: the FGD `size(...)` box (offset, never rotated) or the default ±8. Icon sprites pick
+  as CIconHelper's hit test does (HELPERS_LIGHTS.md §2.1). Checked in headless Edge on cache_zoo: 479 of the 483
+  point entities have no box. env_player_visibility 30935 picks at its sprite centre and just inside the edge,
+  and misses just outside. The four that keep the box are env_sky, light_environment, env_cubemap_fog and
+  env_gradient_fog (CSkyboxHelper, CLightHelper, CCubemapFogHelper, CGradientFogHelper are not drawn yet) [O].
+  Cost: per pick, one square test per sprite (no per-frame work).
 - **vf61 by class** (every C*Helper vtable scanned, slots 0x160 / 0x1e8): writers of +0x134 are the model family
   0x1807ef900 (origin + its world box +0xd8 unless `nobounds`), CBaseOrthoVolumeHelper 0x180b681f0 (overlay,
   lodhint: vf70 through the entity transform, zero-thick axes +-0.5), CIconHelper / CErrorIndicatorHelper 0x1807d84e0

@@ -570,3 +570,12 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
     8 CQHotkeyTable widget (colour, font, 20 px, fixed heights / key widths, no row click): Edge, 3 tables.
     9 default ±8 box for solid entities in bounds (vf 0x888): tests. 10 solid-entity origin box: test + Edge.
     Evidence only (code already matched): smoothingAngle 40, GameDefaultFarZ -1, Unwrap Quads W constant.
+- 2026-12-04 (last) Origin boxes and icon picking; UI checks against Valve data:
+  - CIconHelper hit test 0x1807d8290 → 0x1807d74e0 (camera-facing square of side g_flUniformPointSize, helper
+    +0xb4; SetMaterialByName fallback 1.0 for a missing / <= 0 value). Point entities draw no origin box when
+    CreateHelpers makes none and their vf 0x160-true helpers are drawn (icons, models); a drawn box is the size() box.
+  - Texture sizes vs Hammer's own texcoords in cache_zoo.vmap: 2778 of 2798 face axes on WorldMapping materials
+    give the same texture width (texW = Δdot(p, U) / su / Δu); the other 20 are hand-unwrapped faces.
+  - Headless Edge: far Z 3000 from env_gradient_fog farz through its gradient_fog global group, back to 25000 at
+    -1; status bar bounds of post_processing_volume 30932 = its mesh only (' 22w 22l 16h @(1025 -353 8)');
+    Pick Workplane From Surface near a face corner → origin that corner, X to the next loop vertex, Y = n × X.

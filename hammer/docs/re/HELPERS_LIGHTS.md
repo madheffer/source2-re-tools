@@ -76,6 +76,12 @@ Shared: `FUN_18081fd60(helper)` = the entity; `FUN_18081fe90(helper)` = the enti
   editor icon is `tools_sprite.vfx` with `F_WORLD_SPACE_SIZE 1` and `g_flUniformPointSize` (light_omni 12,
   env_soundscape / ambient_generic 16, light_environment 22). SetMaterialByName's float 0x48a19b9 (+0xb4) is
   that value.
+- **Picking [D] (20261124).** CIconHelper's IHitTestable (sub-object +8, vtable 0x18174ec20) vf0 0x1807d8290: skipped
+  unless +0x9c; a ray / sphere test (0x180bfdfd0, radius 2·size) and then 0x1807d74e0, the camera-facing square
+  centre ± right·size/2 ± up·size/2 (camera +0x1d8 / +0x1e8, 0.5 at 0x181e51b7c) traced as two triangles
+  (0x180c38270); the hit's normal is the camera's back vector. size = helper +0xb4: SetMaterialByName 0x1807d7e40
+  reads g_flUniformPointSize (0x48a19b9), else 0, and a size <= 0 becomes 1.0. Port: `spriteRayHit`
+  (icon-sprites.ts), IconSprites' raycast (one proxy mesh per sprite carrying the nodeId).
 - **Selection sprite [D].** DAT_1824c58a0 is set by the static initialiser 0x180051f20 to
   `materials/editor/iconhelper_border.vmat` (tools_sprite, translucent, point size 18), drawn first, with the
   same tint.
@@ -118,8 +124,7 @@ blue 16-unit axes. Colour: helper +0xb8 if +0xbe, else **the colour table's +0x7
   table's +0x34 (DAT_1824c95c4, selection-add green 0xff40ff40) when +0xc4 && !+0xc0, else the helper's +0xfc;
   selected: a line from the entity to it. Port: a 10-unit cross, yellow (half intensity unselected).
 - CSweptPlayerHullHelper: the 32 × 32 × 72 hull (ENTITIES.md). Port: box.
-- CEditBoxHelper vf2 0x180104a10: +0xac 0 = world-aligned, 1 = the entity's rotation; the rest (FUN_180104630,
-  handles) not read. Port: min/max keyvalue box, entity colour / selection colour [I].
+- CEditBoxHelper (box_*): §2.9.
 - **CFrustumHelper** (frustum / wirefrustum; factory 0x1807d5de0, vf15 0x1807d64e0, CFrustumHelperBase::vf2
   0x1807d66e0) [D]: keyvalue names from the args (defaults `_fov`, `_NearPlane`, `_FarPlane`, `_color`, arg 5
   `aspectRatio`), values 90 / 10 / 10000 / 0x80808080 / 1; a `VerticalFOV` first arg converts by the aspect.
@@ -201,6 +206,85 @@ with flag 0x200000 set unless the view is in a special state. vf77/vf78 draw onl
 draws the luminaire (omni sphere radius size_params.x, barn / rect rectangle) and, when selected, the influence
 volume (`map-lights/light-shapes.ts`).
 
+### 2.9 CEditBoxHelper (box_world_aligned / box_oriented / centered_box_* / size_box_*) [D]
+- **Factory** HelperFactory_box_oriented 0x180100c70 → constructor 0x180101280 (+0x10c hot face −1, +0x114 /
+  +0x115 0). Mode +0xa8: 0 for box_*, KV3 `box_min` / `box_max` key names (default args 0 / 1, else "Box helper %s
+  reqires a min and max key"); 1 for centered_box_*, 2 for size_box_*, KV3 `box_size` (default arg 0, else
+  "Extents helper %s requires a size key"). +0xac 1 for *_oriented. Block flags: auto_center +0xb0 (default arg 2
+  == "AutoCenter"), constrain_to_origin +0xb1 (1), draw_unselected_box +0xb2 (1), only_visible_highlight_enabled
+  +0xb3, allow_scale +0xb4, is_light_probe_volume +0xb5, toggle_faces_with_selection_overlay +0xb6,
+  always_draw_handles +0xb7, enable_handle_min_x … max_z +0xb8..+0xbd (1), edge_fades +0xd8 / single_edge_fade
+  +0xe0.
+- **Box** (vf15 0x180105240 reads the keys into +0xe8 / +0xf4 or +0x100; FUN_180101760 lays it out): mode 0
+  min..max, mode 1 ±size/2, mode 2 0..size, in the entity frame (FUN_180101930: origin + angles when oriented,
+  the origin only otherwise). Handle k = lerp(min, max, table 0x181deddc0): the centres of faces −x −y −z +x +y +z;
+  normals table 0x181dedd20, turned by the entity (FUN_180101a10). CanScale (vf53) is `return 1`.
+- **vf2** 0x180104a10. Colour: the node's render colour FUN_1808655a0 (ENTITIES.md §9: selected → SelectionWireframe
+  (80,200,255), settings +0x15c; not selectable → (100,100,100); else (220,220,220) or the outermost group's colour).
+  - Unselected: with Show Helpers (settings +0x37) and draw_unselected_box, the wire box (FUN_181412b60) in mode 3.
+  - Selected, the pick pass: the solid box in mode 0x1f with the entity's pick id.
+  - Selected, otherwise:
+    - Faces, unless is_light_probe_volume with Show LPV Sample Grid (+0x43) on, or toggle_faces_with_selection_overlay
+      with the selection overlay (+0xe8) off. Fades (FUN_180101690): the edge_fades vector key, or the
+      single_edge_fade float key on all axes while that is zero. No fade: the six faces (FUN_181418eb0) in mode 0x14 at
+      alpha 8, then mode 0x16 at alpha 0x20. A fade: FUN_180102ac0 in mode 0x16. With gameinfo
+      WorldRenderer/LPVEdgeBlending off (CS2's gameinfo.gi: "0") the outer box is the box and the inner one the box
+      shrunk by min(fade, half size) per axis (on: the box grown by the fade, and the box). Each outer face gets the
+      inner rectangle at alpha 0x20 (FUN_181417290), then ⌈max fade / 24⌉ bands from the inner rectangle to the outer
+      one (FUN_18141b3b0), alpha round(32 − 28 t).
+    - The outline (FUN_181412b60): mode 5, line width 2.0, alpha 0xff; then mode 7, alpha 0x40.
+    - The handles while +0x114; the dimension label (below).
+  - Render-mode flags (table 0x181a3e230): 3 = 0x01, 5 = 0x21, 7 = 0x13, 0xb = 0x00, 0xc = 0x10, 0x13 = 0x02,
+    0x14 = 0x12, 0x16 = 0x22, 0x1f = 0x10. ToolRender_PipelineForFlags 0x181440ce0: bit 0 the wire material, bit 1
+    the translucent one (materials/tools/wireframe_vertex_color(_translucent), fill_vertex_color,
+    vertex_color_translucent: all tools_wireframe.vfx, g_DepthBiasAmount 0.005), the other bits tools_wireframe
+    combos (BLOCK_TOOL.md §5.1: 0x10 D_NO_ZTEST, 0x20 D_DEPTH_BIAS, 8 D_NO_CULLING, 0x40 D_SNAP_TO_SCREEN_PIXELS,
+    0x80 PatternType, 0x100 D_THICK_LINES, 4 D_SHADED), and a layer: 4 opaque, 6 translucent, 8 / 9 with 0x10.
+  - Render states [D] (tools_wireframe's compiled states, `thumbsrv --shader-src tools_wireframe <dir> --states`):
+    D_NO_ZTEST turns the depth test off; S_TRANSLUCENT turns depth writes off; the opaque materials test and write
+    depth (LessEqual). D_DEPTH_BIAS is the vertex program's z −= mix(g_DepthBiasAmount, 1e-6, saturate(z / w)) · w.
+    Fill materials cull back faces (F_NO_CULLING off); wire ones cull none. So: 3 opaque wire; 5 opaque wire with
+    depth bias; 7 translucent wire over everything; 0x14 translucent fill over everything; 0x16 translucent fill,
+    depth tested, with depth bias; 0x1f opaque fill over everything (it still writes depth).
+- **Handles shown** (vf32 0x180102a50): +0x114 = always_draw_handles || mode == 0, called by FUN_1803aa500 with the
+  session's manipulation mode, for selected entities only: Select mode shows them.
+- **Handles** (FUN_180104f50 → FUN_18081f810), per enabled face: hidden in an ortho view when |normal · view| >
+  0.75; s = the world size of 32 px (FUN_1806b79f0); shaft cylinder p + n·0.01s → p + n·0.5s (radius 0.1s, 8
+  sides), cone p + n·0.5s → p + n·s (radius 0.25s); pick: cylinder p → p + n·s, radius 0.5s, mode 0x1f, sub-id k.
+  Colour: hot (k == +0x10c) 0xff00ffff, else table 0x181dedd68 (x red, y green, z blue). Perspective: mode 0xb, then
+  mode 0x13 at alpha 0x80 (behind geometry); ortho: mode 0xc.
+- **CEditBoxManipulator** (vtable 0x181dee338, "BoxManipulator": Drag LMouse, ToggleSnapping Ctrl,
+  ToggleEditEdgeFades Shift). Hover vf13 0x180106a90: not dragging, the pick sub-id → helper +0x10c. Begin
+  FUN_180106070: undo "Modify Box Size", the world face centre, helper FUN_180101b20 (+0x115 = 1, keeps origin
+  +0x118, angles +0x124, min +0x130, max +0x13c; snap helper on, mask 9). Tick FUN_180106250: the cursor ray against
+  the line (start, start + n), nothing when the ray parameter is < 0; with snapping (session XOR Ctrl) t rounded to
+  the grid, then the vertex snap (FUN_18090baf0) replaces the point when it snaps; otherwise FUN_1808af460 on a
+  CSnapContext (FUN_180147ed0: grid size, the work plane): in work-plane space, from the raw point along the axis
+  (± g_flConfigMaxCoord), RayNextGridCrossing (0x1808aedb0: the first plane floor(p/g)·g or that + g crossed at
+  t in (0, 1]) towards each end, the nearer of the two back in world space, (0, 0, 0) when there is none; the tick
+  keeps it when it is nearer the raw point than the grid-rounded one. Then FUN_180101df0. End FUN_180106150:
+  +0x115 = 0.
+- **ToggleEditEdgeFades** (Shift): press (stage 0) and release (stage 6) both run FUN_180106ae0: mode = the chord
+  held, set as +0x110 when it changed and either is off or edge_fades (+0xd8) is set; then helper vf 0x200(1).
+- **Apply** FUN_180101df0 (+0x110 == 0): the point into the begin frame; k < 3: min[k] = min(p[k], max[k]), else
+  max[k−3] = max(p[k−3], min[k−3]). Modes 1 / 2: box_size = max − min when changed, origin = world centre (1) or
+  world min (2). Mode 0: origin = the start origin, or the world centre with auto_center; min / max re-expressed at
+  the new origin; constrain_to_origin keeps min ≤ 0 ≤ max; each changed key written; the origin set when changed.
+  +0x110 == 1, the edge-fade edit: axis a = k % 3 (table 0x181dee298) of the fades the drag began with (+0x148,
+  read as above by FUN_180101b20) becomes p[a] − min[a] (min face) or max[a] − p[a] (max face) of the current box,
+  clamped to 0 … half its size on a, written to the edge_fades key (FUN_18086b9c0); the box is untouched.
+- **Label** FUN_180104630, while +0x115: axis a = +0x10c % 3, a line between face centres a and a + 3, white alpha
+  0x40, mode 7; in the screen pass its length in white at the midpoint, "%i" within 0.01 of an integer, else "%.2f",
+  nothing under 0.0625.
+- Port: `features/box-helper/` (`edit-box.ts`, `box-fades.ts`, `grid-crossing.ts`, pure and tested; `box-snap.ts`;
+  `components/EditBoxBody.tsx` the selected box, `EditBoxHandles.tsx`, `EditBoxLayer.tsx`); helper-shapes.ts draws
+  the unselected box. `features/viewport/tool-depth-bias.ts` is D_DEPTH_BIAS (modes 5 and 0x16). The pick pass's
+  solid box is an undrawn pick-layer box, front faces only, that the view's object pick takes before any
+  depth-tested hit (`userData.pickOver`: mode 0x1f has no depth test and draws in a later layer than the world);
+  surface traces ignore it. [I] the handles' picking is their screen projection (nearest wins); a no-depth-test pick
+  drawn after the box (none known) would beat it in Hammer; the outermost group's colour is cached with the
+  entity's helper lines.
+
 ## 3. Force all lights on (+0x40)
 
 - Rules (TOOLBAR.md D §1, [D]): CS2 lights `on = enabled || Force`; direct 1 for directlight 1, 0 for 0, else
@@ -217,6 +301,10 @@ volume (`map-lights/light-shapes.ts`).
   toolbar flip with its status text (no per-session refresh in `Cmd_ToggleForceLightsOn`).
 
 ## 4. Map lights in the lit render modes
+
+> Superseded 2026-12-02: the lit views now draw through the materials' CsgoForward programs with the engine
+> buffers filled as scenesystem fills them (docs/re/LIGHTS.md). The three.js approximation below is history; §4.1's
+> barn F is corrected there (it carries D).
 
 Hammer renders lights through scenesystem (clustered / deferred, shadow maps, baked lighting, auto exposure);
 none of that is in hammer.dll's helper code beyond the parameters above. The port is a forward three.js
@@ -321,7 +409,6 @@ With these, the FGD defaults agree for omni2 (1000 lm = 80 cd = 9816 nit = EV 0)
   view-mode trigger (+0x88 == 9) is not ported (no GPU modes in the browser).
 
 ## 7. Not ported / not settled
-- Light rendering is an approximation (§4): no shadows, cookies, area shapes, baked / bounce lighting, fog,
-  light styles, metered auto exposure; the barn falloff's max(d², D) clamp near the apex.
+- Light rendering: see docs/re/LIGHTS.md (the forward programs; shadows, cookies and fog as listed there).
 - area_footprint (unused by CS2), nav-link lines (no CMapNavLink nodes), path lines until CMapPath nodes exist
   (builder ready, §2.8; the particles agent hooks it up).
