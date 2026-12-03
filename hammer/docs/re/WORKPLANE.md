@@ -59,6 +59,9 @@ while the work plane tool is active the selection tint is off. Port: `models/com
 - Entity: the entity axis most aligned with the hit normal picks the reference (F→L, L→U, U→F),
   Y = n×ref, X = Y×n, origin = hit point [D]; ties go forward, left, up [I].
 - CMapLocator: node origin and F/L of its angles [D].
+- The branches go by IsA in the order CMapMesh, CMapEntity, CMapLocator (subclasses included: CMapPath, CMapCable,
+  CMapNavLink, CMapChoreoAnchor are entities; CMapInstance / CMapPrefab and CMapSmartProp are not) [D];
+  `config/map-node-classes.ts`.
 - Otherwise FallbackPick 0x1803c9fa0 [D]: view ray segment against (2D) the plane through the current
   origin with normal = camera forward, or (3D) the current plane; |f0−f1| < 0.001 is parallel (start
   point if |f0| < 0.001); t in [0,1]; the hit is snapped with a CSnapContext on the current plane; axes
@@ -180,6 +183,67 @@ toolbar button from saving and loading its state.
   (candidate, occlusion through the new `ViewCtl.blocked`), `components/PivotHud.tsx` (the rings), `pivot-store.ts` (object pivot in the first selected
   node's frame, component pivot as an offset from the components' centre; dropped on a new selection [I]).
   Gizmo.tsx, RotateGizmo.tsx and CompGizmo.tsx sit on it.
+
+## 7a. Component set pivot, pivot mode and the pivot commands [D] (build 20261112, 2026-12-02)
+- **Storage.** CSelectionSet<T> +0xd0 (Vec3); vf 0x238 0x1800bd090 returns it, SetPivot vf 0x240
+  0x1800bd0a0 stores it if it changed and flags +0x8a (pivot-changed notify 0x1808a0500).
+- **Re-derived on every selection change.** SelectItems 0x1800be360 (and 0x1800be510): when the set's +0x88
+  flag is set, pivot = vf47 0x18090fe40 = the centre of the selected components' world bounds (vf 0x2e8 →
+  vf 0x168 bounds, 0x18086d750 = (min + max) / 2). It is the bounds centre, not the vertex average.
+  ResetPivot vf73 0x1800bd110 = SetPivot(vf47()).
+- **Carried by transforms.** Set vf58 (vertex 0x18090d780, face 0x18091c490, edge 0x180914560) applies M to
+  the components, then, unless the flags have 0x50, vf60 0x1800bcfd0 = SetPivot(M · pivot). A rotation or
+  scale about the pivot leaves it in place; a translation moves it with the drag.
+- **Extrude** saves and restores it (SELECTION.md §8.2). **Drag end** in Select mode resets it.
+- **Callers of ResetPivot** (vcall scan of slot 0x248): the listener's drag end (mode 0),
+  CMeshSelectionGizmoCommand vf1 (typed values, mode 0), ClearPivot, and edge/face set vf64 (topology
+  operations).
+- **Pivot mode** (manipulation mode 4, HammerEditorSession/ManipulationModePivot, Ins). The mesh tool gives
+  CGizmo type 1 = CPivotTranslateGizmoHelper (vtable 0x1816dbdf8, ctor 0x1806c4260: a CTranslateGizmoHelper
+  plus a box-snap helper at +0x280, 0x1806c9320 with mode 5). The listener's press records "Move pivot
+  position" (CToolSelection: "Move pivot", 0x1803a7190). The update sends the matrix to set vf60, so only
+  the pivot moves. The tick vf44 0x1806bf3e0 calls vf52 when +0x268 is set or the handle (+0x1f4) is 0, else
+  vf53. Only the drag-from-a-point entry 0x1806c04b0 sets +0x268 (handle 0); gizmo handles always reach vf53.
+  Pivot vf53 0x1806c4850: D = the drag-plane hit (0x1806b8e80) − grab (+0x240). With snapping, pivot + D
+  goes through the tool's snapper unconstrained (grid; a vertex in reach replaces it), D = snapped − pivot,
+  then the handle's constraint (0x1806be430). So it behaves as the translate gizmo's vf53, centre-handle
+  plane included.
+- **The +0x280 helper** (0x1806c9370 → 0x1806c9b20) [D], reachable only from vf52 and only while +0x290 is
+  set. Nothing but the ctor writes +0x290 (0), so in this build it never runs. What it would do: the
+  selection's box (world, or local corners through the frame), the cursor segment against its 12 triangles
+  (faces table 0x1821ba520, front faces only, 0x180c38280), the nearest hit (kind 1). Then the closest
+  points between the cursor segment and each face edge (0x180bf6800); within 20 units² it snaps to the edge
+  (kind 2), then to an end corner (3), then to the edge midpoint (4); without an edge it snaps to the face
+  centre within 20 units² (4). vf52 without it: the snapper's vertex, else the trace hit, else a grid snap.
+- **Undo** [D]: UndoRecordStateWithDesc(CSelection, CMapDocSession +0x130). CSelection::Clone 0x1808a38c0 →
+  CSelectionStateBackup (0x18089fdd0): per mode, the set's vf66 data (CVertexSelectionData etc.: the items
+  and the pivot at +0x28) plus the quick-hide sets. CopyFrom 0x1808a2a50 → set vf67 0x180910d00:
+  SelectItems(items, replace), then SetPivot(saved). Records: the mesh tools' gizmo press ("Transform %s" /
+  "Extrude %s" / "Move pivot position", %s = GetComponentTypeName vf72: Vertices 0x18038eda0, Edges
+  0x1803673d0, Faces 0x180377af0), ClearPivot, CenterPivotInView, SetPivotToWorldOrigin. PlacePivot (the TAB
+  picker) records nothing.
+- **EndPivotManipulation** (tool context, Ins, required bind flag 1 = mode 4, CBaseMeshSelectionTool::
+  GetBindFlags 0x1800b2390: 1 mode 4, 2 lasso) 0x1800b5a70: mode = tool+0x25c, or 0 when it is −1. Only the
+  ctor 0x1800b1620 writes +0x25c (−1); a full scan of the mesh tool code found no other writer. So Ins
+  returns to **Select** mode.
+- **ClearPivot** (Home) 0x1800b5870: undo "Clear Pivot", ResetPivot. **SetPivotToWorldOrigin** (Ctrl+End)
+  0x1800b59e0: nothing in mode 0, else undo "Set Pivot To Origin", SetPivot(0, 0, 0). **CenterPivotInView**
+  (Ctrl+Home) 0x1800b58d0 → 0x1801711c0: the active view, f = forward, out = eye + f · |(−f)·eye − (−f)·pivot|
+  (the view's centre ray at the pivot's depth).
+- **ManipulationMode* keys** [D]: press 0x180138050, held (0.2 s) 0x180138170, release 0x1801382a0, state at
+  session +0x1e8, using the tool manager's slot +0x68/+0x6c (PushSelectionToolForMode 0x18033a510; the TAB
+  picker's CmdCb4 0x180138410 uses the same slot). Press: with mode −1, the same mode, or a filled slot →
+  SetActiveTool(selection tool, mode, 0, 1), else Push. Held: a selection tool 0..3 active with a filled
+  slot → state 2. Release: state 2 → SetActiveTool(slot, 0, 1), else empty the slot. SetActiveTool with the
+  same id changes only the mode and never empties the slot (0x18033a210), so after a held key on the same
+  tool the slot stays filled until the next tap's release. Each phase returns early while an asset drag
+  hovers the active view (CMapViewDropTarget +0xe8). Browsers send no key events during drag-and-drop, so
+  that check is not needed here.
+- Port: `pivot-store.ts` (compCentre, compPivot, setCompPivot, resetCompPivot), `pivot-commands.ts`,
+  `selection-undo.ts`, `components/PivotGizmo.tsx`, `viewport/gizmo-target.ts` compTarget,
+  `viewport/components/CompGizmo.tsx`, `commands/bind.ts` bindFlags, `commands/manip-mode-keys.ts`, the slot
+  in `stores/editor/tool-slice.ts` (manipPrev, pushManip, pushTool, popManip). Tests: `pivot-store.test.ts`,
+  `selection-undo.test.ts`, `commands/manip-mode-keys.test.ts`.
 
 ## 8. Not ported / not settled
 1. Which primitive 0x181419bd0 id 1 is (the reorientCamera glyph): drawn as a sphere [I].

@@ -497,3 +497,14 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   UpdateTool 0x18026dc40; CQStatusWidget 0x181308730 / 0x181308910 with its style table 0x1821ff040. MESH.md §5
   corrections: the overlay path translates by (0, 0, 16) (not a scale), the sphere's band angle accumulates, polyMake's
   float order, the quad's plane choice. Ghidra (ReVa :8081) on hammer.dll 20261112.
+- 2026-12-03 Block Tool inferred details closed (docs/re/BLOCK_TOOL.md §2, §5.1, §5.2; WORKPLANE.md §3.2): the
+  render-mode pipeline table 0x181440eb0 keys named by hashing tools_wireframe's names with MakeStringToken
+  0x18009d960 (lower-case MurmurHash2, seed 0x31415926): flag 0x80 = attribute PatternType; the tools_wireframe pixel
+  program (core shaders_vulkan, zstd with materialsystem2.dll's dictionary, SPIR-V via spirv-cross) discards where
+  the pixel distance to the segment's first point (vertex 0x181415c40's third vec3) mod 2p > p, p = 16 (type 1) or 3
+  (type 2). Tool text: FUN_18143f7a0 → CTextSceneObject → TextLayout_001 (materialsystem2 CTextLayout vf15 / vf18):
+  the 3 / 3 alignment fields are read only with a screen rect; text is left-aligned and vertically centred on its
+  point. CPolyVertexSelectionSet / CPolyEdgeSelectionSet::vf7 (0x180911f60 / 0x180919e80) match the face set (clear,
+  add all; edge collector 0x180913570). DmFileId: 0x1805c9750 = SetFileId (depth 3), id = root +0x58 (0x180885d20).
+  FrameFromHit IsA order mesh / entity / locator, else 0 with the block tool's axes uninitialised. Ghidra (ReVa :8081)
+  on hammer.dll 20261112; materialsystem2 20261124 disassembled with disasm.py.

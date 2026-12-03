@@ -67,7 +67,11 @@ The tool key is HammerEditorSession/ToolBlock, Shift+B.
     - Hit with align: FrameFromHit 0x1803ca930 gives the axes; the plane goes through the raw hit; while snapping, the
       hit is snapped on that plane.
     - No hit: the work plane, the segment against it, snapped.
-  - FrameFromHit on a node type it does not handle leaves the axes unset [I: the port uses the work plane's axes].
+  - FrameFromHit 0x1803ca930 tests the hit node's IsA in the order CMapMesh, CMapEntity, CMapLocator (class families
+    in `config/map-node-classes.ts`); any other node (smart prop, instance, prefab, …) returns 0 with the axes
+    unwritten. Unlike PickWorkPlaneFromSurface (which seeds X = (1,0,0), Y = (0,1,0) first), 0x1802d3870 passes its
+    axis locals (local_f8 / local_118) uninitialised, so Hammer has no defined axes there [D]; the port keeps the work
+    plane's (the only value it can give).
 - **Snap 0x1802d5df0**: while vf54 0x1800ce470 (SnappingEnabled XOR the ToggleSnapping modifier) is true,
   SnapPointToGrid on the current work plane.
 - **Drag 0x1802d4720**: while dragging, the segment on the drag plane (eps 0.001), snapped, becomes the current
@@ -88,11 +92,17 @@ The tool key is HammerEditorSession/ToolBlock, Shift+B.
     vf18, status.
   - With undo it records "New Object".
   - GenerateGeometry_Create builds the node. It is added to the world (0x1808794d0) and named (0x1808821c0).
-  - The DmFileId (0x1805c9750) is set [I: not modelled; the browser document has no Dm file ids].
+  - The DmFileId: 0x1805c9750(node, 0x180885d20(doc), 3) [D]. 0x180885d20 returns the document root's file id (doc
+    +0x80 → +0x58); 0x1805c9750 is CDmElement SetFileId, whose depth 3 path moves only this element's handle from its
+    old file's element set (g_pDataModel 0x1805c1890) to the new one's (0x1805ba650) and stores the id at +0x58.
+    The browser document is one file: its nodes are the .vmap's own elements (prefab targets stay path references)
+    and save writes them all there, so adding the node to the document is the same step.
   - Selection (0x180890cb0(doc, node, 1, 1) → 0x1808a2f10): the current selection set's vf7 in replace mode.
     - The object set selects the node.
-    - CPolyFaceSelectionSet::vf7 0x180923280 selects every face.
-    - [I: the edge and vertex sets are read as doing the same for every edge / vertex.]
+    - The poly sets' vf7 (faces 0x180923280, edges 0x180919e80, vertices 0x180911f60) [D]: for mode 1 vf 0xb8 clears
+      the set and the mode becomes 2 (add); per CMapMesh, every face; every full edge once (FUN_180913570: for each
+      half-edge whose opposite has the lower index, that opposite, then SelectEdges); every vertex (FUN_1802ca760,
+      handle order).
   - Then: SetWorkPlane(+0x1cc), reset, preview deleted, gizmo off, status bar, and status "Drag out a rectangle to
     create the geometry." (level 0).
 - **Finish / Apply 0x1802d6930(done)**: create(1). With done:
@@ -180,14 +190,50 @@ Snap provider (tool+0x168, vtable 0x181e329c0):
    - Each axis (0x1814122e0) runs from that corner to the corner with that coordinate on the other side.
      - Line: width 2.0, render mode 4. Colours 0xff8c8cff / 0xff8cff8c / 0xffff8c8c.
      - Label in pass 4 at the midpoint, in the frustum only (0x181415d70): "%i" of (int)(len + 0.5) when within 0.01
-       of it, else "%.2f", nothing under 0.01. [I: text alignment fields 3 / 3 read as centred.]
+       of it, else "%.2f", nothing under 0.01. Laid out as §5.2.
 3. Pass 5, colour = settings +0x1a4 (table +0x84: yellow with WhiteOnBlack, else blue):
    - The box as a wire box (0x181412b60) in the to-world matrix, render mode 4.
    - While dragging, the rectangle s → (s.x, c.y) → c → (c.x, s.y) at s.z: four lines (0x181417670) under render
-     state 0xc, render mode 10. Mode 10's flags are 0x91: mode 4's 0x11 plus 0x80. [I: the 0x80 pipeline variant
-     is not identified; drawn as mode 4.]
+     state 0xc, render mode 10. Mode 10's flags are 0x91: mode 4's 0x11 plus 0x80, the line pattern (§5.1).
 4. Pass 4, while dragging (0x1802d51e0): per axis 0 and 1 with |c − s| > 0.1, `"w:%g"` / `"l:%g"` of it in white.
-   The text's top left is at s with that coordinate moved to the midpoint, when that point is in front of the camera.
+   The text's left edge is at s with that coordinate moved to the midpoint, vertically centred there (§5.2), when that
+   point is in front of the camera.
+
+### 5.1 Render-mode flags and the line pattern [D]
+
+The render mode table 0x181a3e230 gives each mode a flag set; FUN_181440ce0 turns it into an index into the pipeline
+table DAT_182738ac0 (0x3a0 bytes an entry; flag 2 translucent, 1 wire material, 4 the alternate table). The table is
+built once by 0x181440eb0 (vertex layout "ColoredVertexLayout") on materials/tools/wireframe_vertex_color.vmat
+(shader tools_wireframe). Each loop level sets one attribute, by MurmurHash2 token (seed 0x31415926, lower case;
+0x18009d960) of the tools_wireframe names:
+
+| flag | entry stride | attribute (token) |
+|---|---|---|
+| 0x100 | 1 | D_THICK_LINES (0x01e92082) |
+| 0x80 | 2 | PatternType (0x5f24b748), float4 = 1.0 or 0.0 |
+| 0x40 | 4 | D_SNAP_TO_SCREEN_PIXELS (0x0f870c38) |
+| 0x20 | 8 | D_DEPTH_BIAS (0xba10277b) |
+| 0x10 | 16 | D_NO_ZTEST (0xdc45dbb1) |
+| 8 | 32 | D_NO_CULLING (0x8d5cc9cc) |
+| — | 64 | D_SHADED (0x575dfe74) |
+
+A line vertex (0x181415c40, 56 bytes) is position, normal (0,0,1), its segment's first point, a tangent and the
+colour. The tools_wireframe pixel program (core shaders_vulkan, zstd with materialsystem2's dictionary, SPIR-V):
+alpha test, then with g_flPatternType 1 → p = 16, 2 → p = 3, else solid, d = the distance in pixels between the
+fragment and the first point (NDC over PerViewConstantBuffer_t +0x150, one pixel's NDC size, which the vertex program
+also uses to snap to pixel centres), discard when d − 2p·trunc(d / 2p) > p. So mode 10 draws 16 px dashes and 16 px
+gaps, each line starting with a dash at its own first point, through everything. Port:
+`features/viewport/pattern-line-material.ts`, `components/PatternLines.tsx` (CSS pixels).
+
+### 5.2 Tool text layout [D]
+
+FUN_181418ca0 (text at a pixel) and FUN_181415d70 (a dimension number) fill the same descriptor for FUN_18143f7a0,
+the only text path (a CTextSceneObject; CTextListSceneObjectDescriptor vf1 0x18143c7d0 draws it through
+TextLayout_001 = materialsystem2 CTextLayout): +0 position, +8 = 0, +0xc = 3, +0x10 = 3, +0x14 the font, +0x1c
+colour, +0x28 = 0, +0x30 = 1.0. Layout vf15 (20261124 0x1800603d0) reads +0xc / +0x10 only with a screen rect and
++8 == 1; the descriptor draw passes none, so they do nothing. The line code (0x180060830) starts the line at x +
+justification (+0x28: 0 left, 1 −width/2, 2 −width) and y − 0.5 × font height × scale; the bounds (vf18) agree. So
+tool text is left-aligned at its point and vertically centred on it. Port: `features/viewport/components/ScreenText.tsx`.
 
 **vf51 0x1802d5f80**, cursor:
 - 2D views: gizmo vf30 → the helper's vf28 0x1806b7f90 compares the view forward exactly with the frame's +X / +Y /

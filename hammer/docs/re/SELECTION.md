@@ -617,6 +617,32 @@ Colours are uint32 with byte 0 = R, byte 1 = G, byte 2 = B; `0x180847520` forces
 - **Lasso / box outline** (`CLasso::Draw` 0x1814269f0): drawn in the screen pass (ctx+0x40 == 4) as
   a closed polyline. The render mode is 9 for a box and 3 otherwise.
 
+### 6.1 Edge measurements (edge tool, CToolPolyEdgeSelection::vf2 0x18036b230) [D] (build 20261112)
+
+- **Hovered edge length** (FUN_1800b8d60), with EdgeSelectionPreviewEdgeLength (settings+0x25c, default on): the
+  edge is cut to the near plane (FUN_1814213b0), projected and cut to the view (Liang–Barsky, FUN_181421250).
+  The offset o = (dy, −dx), normalised, is flipped so that it points up on a flat edge (|ox| ≤ |oy|) or right on a
+  steep one. The text "%.2f" in white goes at mid + 18·o − (10, 0).
+- **Angle of two selected edges** (0x18036ba10 → FUN_1800b9c50), with ShowSelectedEdgesAngles (settings+0x25f,
+  default on), when exactly two edges are selected and both are on one mesh. The edges need a shared vertex, are
+  not colinear (|dot| < cos 0.1°) and border a common face; of the common faces, the smaller angle wins. Per
+  corner: u points to the next vertex and w to the previous one, angle = acos(u·w), and 360 − angle when
+  normal·(u×w) < 0. The radius is min(edge lengths)/2, then capped each frame at the world size of 70 px at the
+  vertex (FUN_1814219b0). Past 180° the sweep is −angle and the radius is halved. Drawn in white at alpha 0x80,
+  2 px, in render mode 7 (translucent, through geometry): an arc of max(8, ⌊angle/10⌋) segments, a tick across
+  it from 0.9r to 1.1r, and "%0.2f" at 1.2r.
+- **Edge index numbers** (FUN_1800b7da0 / 0x1800b8360) are drawn only under the debug ConVar
+  `hammer_edge_debug_info`, which defaults to 0. Hammer doesn't show them in normal use, so they are not ported.
+- **Display Selection Bounds** ("/"): the selection bounds renderable of §8.7.
+- The box helper's dimension line (CEditBoxHelper FUN_180104630, called from its vf2 0x180104a10): only while one
+  of the helper's faces is dragged (+0x115 set, +0x10c the face 0..5). A line between the face's centre and the
+  opposite one (FUN_180101760, k and k + 3), white at alpha 0x40, mode 7. Its length in white at the midpoint,
+  "%i" (DAT_181ddf47c) near an integer, else "%.2f"; nothing under 0.0625. CEditBoxHelper is built only by the FGD
+  helper factories `box_*` (HelperFactory_box_oriented → 0x180101280). Ported with the box helper's face drag:
+  HELPERS_LIGHTS.md §2.9, `features/box-helper/`.
+
+Port: `edge-measure.ts` (pure, tested), `screen-project.ts`, `components/EdgeMeasure.tsx`, used from MeshNode.
+
 ## 7. Settings that change selection [D] (loader 0x180848e20)
 
 | key | settings off | default | effect |
@@ -927,9 +953,9 @@ arrays (`lib/vmap/half-edge-order.ts`), kept by every topology op with Hammer's 
 half-edge-*.ts`, `edit-mesh-table.ts`), written back by `polygon-mesh-writer.ts`, and queried through
 `lib/mesh/half-edge-order.ts`. FlipAllFaces (0x180cbfb50) swaps the heads of each pair's halves and points every vertex
 at its half-edge's twin: a vertex keeps its neighbour and each canonical half reverses on the same face.
-After a topology op the port has no Hammer numbering (MESH.md §3.4: the allocator order is not modelled); a choice
-that no longer names an edge falls back to the writer's order (first outgoing corner in face order, canonical half in
-the first face). A face's texture axis is its stored one, else what InitializeFaceTextureParameters writes (world
+Every topology op keeps the table with Hammer's allocation, so the choices hold after edits too; edge component indices
+are Hammer's edge numbering and an edge is handed to ops as its full edge (MESH.md §2 "Element numbering after
+edits"). Only a mesh whose faces no table can hold (non-manifold input) falls back to the face walk. A face's texture axis is its stored one, else what InitializeFaceTextureParameters writes (world
 alignment through the node frame, stored mesh-local; MESH.md §6); the old fallback skipped the inverse frame.
 
 ### 8.1e The translate gizmo's handles [D] (build 20261112)
@@ -947,6 +973,17 @@ ConVars axis length, line thickness, axis scale and 4.0 (centre point size):
 Per tick (vf44 0x1806bf3e0): +0x250 = D, +0x25c = D normalised; EventGizmoLengthChanged_t (0x1806bde80 →
 0x1801f41b0): the mask's colour names, " Length: ", |D| (%lg). Typed (vf34 0x1806be150, while +0x25c is not zero,
 vf42 0x1806be980): "%f", a leading '-' accepted; the move is value · +0x25c − +0x250, one complete transform.
+
+Drawing details (build 20261112):
+- The planes are solid quads in render mode 0xb. The render-mode table at 0x181a3e230 gives it flags 0, so
+  they are opaque, not translucent. While a handle is dragged in a perspective view they draw as outlines.
+- The cone's base cap is a disc shaded by FUN_18141e270, dot(n, normalize(1, 2, 3))·0.35 + 0.65 (the
+  open cone itself is unshaded).
+- While snapping moves the gizmo away from the cursor's raw position, a ghost copy of the handles is drawn at the
+  raw position in grey 0x808080 at alpha 0x80.
+- With ShowTranslationDistance (settings+0x260, default on; it feeds +0x4e6, not +0x4e5), a line in the pivot
+  line colour (15, 006ec8) runs from the drag's start to the gizmo, labelled with its length "%.2f" at the
+  midpoint.
 
 Port: `translate-drag.ts`, `translate-typed.ts`, `components/TranslateGizmo.tsx` (objects and components; the
 drei handles are gone), with the snapping of gizmo-snap.ts / plane-snap.ts / vertex-snap.ts.
@@ -1211,6 +1248,44 @@ is the browser's; set-hidden objects drop out of picking, snapping and select-al
   its decal box.
 - Port: `web/src/features/helpers/helper-bounds.ts`, `selection-bounds.ts`, `hooks/use-selection-bounds.ts`;
   StatusBar.tsx. [O] other node classes keep their own box (their vf188 not ported); CLODHintHelper's vf70.
+
+### 8.7 The selection bounds: box and dimensions (CSelectionBoundsRenderable) [D] (build 20261112)
+
+Every selection tool embeds a **CSelectionBoundsRenderable** (vtable 0x181e2ed78, constructor 0x1802b9d60): the
+object tool's at +0x128, the mesh tools' at +0x260 (CBaseMeshSelectionTool constructor 0x1800b1620). A view
+registration (FUN_181420470, the object at +0x248 / +0x380) hands it to every view while it is enabled
+(FUN_1814209a0). That happens on activation (vf21), on deactivation (vf23, off) and whenever the answer may change.
+The tool's vf59 (slot 0x1d8) gives the answer:
+- objects, CBaseSelectionTool::vf59 0x1800cf260 (CToolSelection uses it): ShowSelectionBounds (settings+0x25d),
+  and with one object selected, that object's CanScale (node vf137 0x180852790: false when a helper's vf53 is true;
+  CEditBoxHelper's is `return 1`, 0x180089680);
+- faces, CToolPolyFaceSelection slot 0x1d8 0x180380350: ShowSelectionBounds && ShowSelectionDimensions;
+- vertices / edges, 0x1803673c0: tool+0x48c, 0 from the constructor. ToggleShowBounds ('/', 0x180395240 /
+  0x180370f80) flips it. The same callback is bound to CmdCb4 (held 0.2 s) and CmdCb6 (release), so a tap flips
+  it once and a hold shows the bounds until release. The toggle also checks the panel's "Display Selection
+  Bounds [Tap or hold '/' key to toggle]" box (tool+0x4b8 → +400).
+The mask at +0x18: the object tool's 2, | 1 with ShowSelectionDimensions (vf21 0x1800cd4f0, into +0x140); the
+mesh tools' 7 (vf21 0x1800b1d60, toggles 0x1800b5e20, into +0x278).
+
+Render (vf2 0x1802b9e50; nothing when the set is empty, nor in a view looking through the one selected node):
+- The box is the set's box in the manipulator's frame (+8 → +0xda8, matrix +0xdcc; set vf 0x168 there, or the
+  world box vf 0x158 when the frame is world), cached until the box or frame changes, and grown by +0x104 / +0x110
+  (0 from the constructor; no writer found [I]).
+- Bit 2: the box's 12 edges through the frame (FUN_181412b60) in the Selection colour, not in the screen pass,
+  render mode 4. Bit 4 makes it mode 10, which is mode 4's flags plus 0x80, unidentified [I].
+- Bit 1, FUN_1814125e0: in an orthographic view (camera +0x68 == −1), the min corner and the two axes across
+  the view direction, taken into the frame (ties to the later axis). Otherwise the nearest of the 8 corners
+  (x·4 + y·2 + z) whose point is in the frustum (FUN_180bf9d60; none → 0), and all three axes. Per axis,
+  FUN_1814122e0 draws a line from the corner to the box's other side on that axis, mode 4 at 2.0 px
+  (0x40000000), colours 0xff8c8cff / 0xff8cff8c / 0xffff8c8c = (255,140,140) / (140,255,140) / (140,140,255).
+  In the screen pass, FUN_181415d70 puts its number at the midpoint in the same colour (left edge there, vertically centred:
+  BLOCK_TOOL.md §5.2), when the
+  midpoint is in the frustum. Under 0.01 there is no number; within 0.01 of an integer it is "%i" (DAT_181ddf47c,
+  (int)(len + 0.5)); otherwise "%.2f".
+
+Port: `features/selection-bounds/` (`show-bounds.ts` when and the mask, `bounds-dims.ts` corners / axes / text,
+tested, `components/SelectionBounds.tsx`, `components/SelectionBoundsLayer.tsx` mounted in every view by Scene,
+`selection-bounds-commands.ts` ToggleShowBounds), the panel checkbox through ToolPanel.
 
 ## 9. Not settled
 
