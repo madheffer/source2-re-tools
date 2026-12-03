@@ -54,10 +54,12 @@ while the work plane tool is active the selection tint is off. Port: `models/com
   bytes per entry, vertex handle at +0); the one **nearest the hit point** (hit+0x18) is the origin;
   FUN_180cc73e0 returns the half-edge's `next` (+0x20); **X = normalize(pos(next) − origin)**,
   **Y = normalize(hitNormal × X)** (hit+0x24), so Z = the hit normal. (A fallback to the node origin and
-  angles exists for an empty list, but its result is overwritten.) The browser's face vertex order is
-  taken as the half-edge loop order [I].
+  angles exists for an empty list, but its result is overwritten.) The scan keeps the first of equally near
+  half-edges (strict `<` from FLT_MAX) in FUN_1803344d0's order, which starts at the face's first half-edge;
+  a PolyMesh loop starts at that half-edge's tail, so the port scans face[1] … face[0] [D] (2026-12-04).
 - Entity: the entity axis most aligned with the hit normal picks the reference (F→L, L→U, U→F),
-  Y = n×ref, X = Y×n, origin = hit point [D]; ties go forward, left, up [I].
+  Y = n×ref, X = Y×n, origin = hit point [D]; ties go to the later axis: `|F·n| <= |L·n|` takes L, then
+  `max <= |U·n|` takes U, so up beats left beats forward [D] (0x1803ca930 re-read 2026-12-04).
 - CMapLocator: node origin and F/L of its angles [D].
 - The branches go by IsA in the order CMapMesh, CMapEntity, CMapLocator (subclasses included: CMapPath, CMapCable,
   CMapNavLink, CMapChoreoAnchor are entities; CMapInstance / CMapPrefab and CMapSmartProp are not) [D];
@@ -246,7 +248,9 @@ toolbar button from saving and loading its state.
   `selection-undo.test.ts`, `commands/manip-mode-keys.test.ts`.
 
 ## 8. Not ported / not settled
-1. Which primitive 0x181419bd0 id 1 is (the reorientCamera glyph): drawn as a sphere [I].
+1. ~~Which primitive 0x181419bd0 id 1 is~~ settled 2026-12-04: entry 1 of the render context's model table
+   (+0x2b8, indexed by 0x181446b00), filled from 0x18006d2e0's list: 0 models/editor/axis_helper_thick.vmdl,
+   **1 models/editor/camera.vmdl** (CMapSavedCamera vf2 0x180a62050 draws the same entry) [D].
 2. Entity box corners use the browser's helper box, not model bounds.
 3. The instance bar itself (path buttons) is not in the browser; the Local Workplane button sits in the
    session frame's bar while an instance is open (§6).
@@ -268,13 +272,14 @@ toolbar button from saving and loading its state.
   the marker (0x1814219b0), 1, 8), ×1.25
   when active; slab (−8,−8,−2)..(8,8,2) and post (−2,−2,−2)..(2,2,8); axis beams 0x180a96180 (1.125..8, ±1,
   X red, Y green, Z blue), again at alpha 0.15 see-through when active, tool-shown or selected; a glyph when
-  reorientCamera (0x181419bd0 primitive id 1, half scale, at z = 8); when active two filled squares
+  reorientCamera (0x181419bd0 primitive id 1 = models/editor/camera.vmdl with the default render params, half
+  scale, at z = 8); when active two filled squares
   (−8,−8)..(8,8) (0xc040c040 / 0x4040c040); the square outline at z = 0; a grid on the marker plane (grid
   descriptor: extents ±8, spacing 2, the marker's axes and origin, Grid0 colour (settings +0x128) at alpha
   0xc0).
 - Port: `marker.ts`; `components/WorkplaneMarkerNode.tsx` (drawn from `viewport/components/NodeObject.tsx`:
-  all of the above; the scale is set per frame on an inner group that keeps its own matrix; [I] the
-  primitive is drawn as a radius-4 sphere, and the outline and grid on the slab top so they show); `lib/vmap/load.ts` / `save.ts` (element
+  all of the above; the scale is set per frame on an inner group that keeps its own matrix; the camera
+  glyph in `MarkerCameraGlyph.tsx`; [I] the outline and grid on the slab top so they show); `lib/vmap/load.ts` / `save.ts` (element
   CMapWorkplaneMarker: CMapNode base + `reorientCamera` + transform block [I: attribute order]); the active
   marker per session in `work-plane-store.ts`; the double-click in `instances/instance-commands.ts`.
   Test: `marker-io.test.ts`.

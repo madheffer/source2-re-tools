@@ -536,3 +536,19 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   - Everything Qt draws or decides read from qtbase v5.15.2 (spin box, tool bar layout and extension, item view
     selection / keys / scrolling, item delegate, focus rect, generatedIconPixmap).
   - Ghidra (ReVa :8081) on hammer.dll 20261112; three helpers moved −0x10 in 20261124 (§10).
+- 2026-12-04 Ten [I] items closed (editor first), Ghidra (ReVa :8081) on hammer.dll 20261112 unless noted:
+  - Workplane marker glyph: primitive 0x181419bd0 id 1 = render-context model table (+0x2b8, 0x181446b00) entry 1,
+    filled by 0x18006d2e0 (0 axis_helper_thick.vmdl, 1 camera.vmdl); CMapSavedCamera vf2 0x180a62050 draws it too.
+  - FrameFromHit 0x1803ca930 entity ties go to the later axis (U > L > F); mesh branch 0x1803ca550 keeps the
+    first equally near half-edge head from FUN_1803344d0's order (from the face's first half-edge).
+  - selectionRoot / vf94 captures; CMapDeformer +0x4b0 = IMapEditScope (+0x498) state, set by vf5 0x1809dbc60,
+    cleared at 0x1809dbd41 (20261124 bytes).
+  - CMapMeshBase ctor 0x1808ff430 writes smoothingAngle 40.0f at +0x3bb0.
+  - GetMaterialTextureSizes 0x1808c6200: world mapping size (FUN_1809eaf30 / FUN_1809eae00) / DefaultTextureScale;
+    FUN_18097c300 = 128 / scale; CMaterial2 vf 0xb0 / 0xa8 (materialsystem2 0x18000b700 / 0x18000b660).
+  - GameDefaultFarZ: GetInt default -1 → +0x9e4 (getter 0x18097c340); base CS2 gameinfo.gi has none.
+  - "FindEntityByClass" 0x1808862e0 searches FGD global() groups (LoadFGDFile 0x1806ad470, gamedata +0xa8/+0xb0).
+  - CQHotkeyTable add-row 0x18133de60 → 0x18130ea60 first bind record in +0x38 list (ParseBindingsKV3 0x18130ff50
+    appends in file order), 0x1813436e0 chord text; no row when unbound; "[%s+%s]" suffix; key colour (225,145,60).
+  - Unwrap Finish 0x1803315d0 remaps from the UV minimum on every path (FUN_180d37f00), so the Quads W constant
+    cancels.

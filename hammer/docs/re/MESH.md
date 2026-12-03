@@ -1268,8 +1268,11 @@ The edge-pass A is the face of the edge's canonical (lower-handle) half and B it
 from the half-edge table); a pair without a shared edge is skipped in the weld: Hammer passes the invalid edge on and
 its corner lookups resolve to row −1 (0x180cb5ba0 → 0x180cc1130 returns 0xffffffff), reading and writing outside the
 UV stream [D]. Port notes [I]: the vertex order for 0x180cc3290 ties is taken from the first half-edge's head; a singular fit frame counts as
-a failed fit; texSize is the port's material texture size (the real GetMaterialTextureSizes divides by the default
-scale; the material's vf 0xb0 was not traced); Hammer runs each stage over all channels before the next, the port runs
+a failed fit; texSize is GetMaterialTextureSizes as ported in `viewport/material-texture.ts` textureSize (settled
+2026-12-04: per side the world mapping size / DefaultTextureScale; the world size is the material's
+WorldMappingWidth / Height (CMaterial2 vf 0xb0, materialsystem2 0x18000b700), else trunc(scale · the colour
+texture's size, vf 0xa8 0x18000b660 with the default int(128 / scale)), below 1 max(1, int(128 / scale));
+an empty material slot gives max(1, int(128 / scale)) undivided, 1024 in CS2); Hammer runs each stage over all channels before the next, the port runs
 per channel (the channels are independent).
 
 ### 4.11d ExtrudeAlongEdges [D] (Alt+X; handler 0x180374260, core 0x180373eb0; build 20261112)
@@ -1913,8 +1916,8 @@ bounds, and re-solve conformally when enough of it snapped.
    | c3 | (colPos[i+1], W − rowPos[j]) |
 
    The V flip subtracts from **W**, the column total, not H. That is how it is compiled (the
-   same in disassembly). A port must keep W. The constant should cancel in Finish's remap of
-   the UV bounds [I]; the remap itself was not re-read here.
+   same in disassembly). A port must keep W. The constant cancels in Finish's remap of the UV
+   bounds (§9 item 3) [D].
 
 **Align [D]** (0x180d30200(n, uvs, pinA, pinB, axis); only when axis ≠ 0 and both pins are
 valid). With `d = uv[B] - uv[A]`, `L = |d|`, `c = d.x/L`, `s = d.y/L`, and A moved to the
@@ -1925,8 +1928,10 @@ origin:
 **Finish (0x1803315d0).**
 - With pins valid, align by axis.
 - In UseExisting with +0x178 = 1, rotate 90° with 0x180d3a160: `(u,v) → (−v, u)`.
-- Then remap the UV bounds to offset +0x158/+0x15c and size +0x184, using the material's
-  texture size (0x1809eaf20 / 0x1809eadf0), or keep 1:1 in UseExisting.
+- Then remap the UV bounds [D, re-read 2026-12-04]. `+0x17c == 1, +0x180 == 0`: `(u − min)/w + off`
+  with the material's world mapping size (FUN_1809eaf30 / FUN_1809eae00) and offset +0x158/+0x15c;
+  `+0x17c == 1` otherwise: the bounds (0x180d320a0) fitted to size +0x184 at the offset; any other +0x17c:
+  FUN_180d37f00(bounds → rect, mode, aspect). Then FUN_180d36690 with the flip flags +0x170 / +0x171.
 
 ### 4.17 SplitEdge: handle reuse and allocation order [D] (CHalfEdgeMesh 0x180c91080, CPolygonMesh 0x180c91690)
 
@@ -2791,8 +2796,9 @@ selection mode, +0x4c0…+0x500 extrude pair vectors (edge tool).
    reaches it, so it was not read.
 2. **Tie order of `V_qsort`.** It only matters with more than 4 boundary-corner candidates of
    exactly equal score, after the 10° margin test has passed.
-3. **The Quads V-flip constant.** Whether W (not H) survives the Finish bounds remap: the
-   offset should cancel [I] (0x1803315d0 was not re-read).
+3. ~~The Quads V-flip constant~~ settled 2026-12-04: every Finish path (0x1803315d0) remaps from the UVs'
+   own minimum (`+0x17c == 1`: `(u − min)/tex + off` or the fit to +0x184; otherwise FUN_180d37f00, an
+   affine fit from the bounds), so the constant cancels up to float rounding; a port keeps W [D].
 
 Everything else on the original §9 list is settled at the level the doc states.
 

@@ -1222,6 +1222,11 @@ the zoos) only have object sets. The current build writes no `setType`.
   tree's ItemExpanded / ItemCollapsed slots (connected in 0x180247210) add / remove it. Sets start collapsed, and
   the state is not saved in the map.
 
+Port (2026-12-04): object-mode click and box / lasso go through `viewport/selection-root.ts` (the vf94 table of
+§2.3 and §R2.7: Meshes keeps point entities, Groups takes the top-most unreferenced group). The CMapDeformer
+capture byte +0x4b0 is its IMapEditScope (+0x498) state: vf5 0x1809dbc60 sets it, the next slot (0x1809dbd41)
+clears it (20261124), so a deformer stops capturing while its edit scope is open [D].
+
 [I] in the port: a set of another type than the selection's ignores an add (also when merging); the drop marker
 is the browser's; set-hidden objects drop out of picking, snapping and select-all as quick-hidden ones do.
 

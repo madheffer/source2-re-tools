@@ -1041,7 +1041,7 @@ A new widget is built for each panel: vf14 `0x1802e3cf0` calls the ctor `0x18026
    - Rotate Plane CW (RotatePlaneCW);
    - Rotate Plane CCW (RotatePlaneCCW).
 
-   All seven are bound in CS2, so the keys read [Enter] [Space] [Esc] [Shift+X] [Ctrl+Shift+X] [G] [F]. That each key is the first binding in file order is inferred [I].
+   All seven are bound in CS2, so the keys read [Enter] [Space] [Esc] [Shift+X] [Ctrl+Shift+X] [G] [F]. Each key is the first binding in file order [D, 2026-12-04]: the add-row 0x18133de60 asks 0x18130ea60, which returns the first record of the bind manager's +0x38 list matching the context and command hashes; ParseBindingsKV3 0x18130ff50 appends one record per `m_Bindings` entry in file order and nothing re-sorts it; 0x1813436e0 joins the chord's keys with `+`. A command with no binding gets no row. Text `[%s]`, or `[%s+%s]` with the row's suffix (ToolPath's "Adjust radius": `[MMouse+Mouse Drag]`), foreground (225,145,60).
 2. **QGroupBox "Keep Mode".** Three exclusive, checkable QToolButtons:
    - icons `game:tools/images/hammer/clipper_keep_{front,back,both}.png` (14×14), no `setIconSize`, so Qt's 16 px small-icon size. The port draws them as vectors (`KeepModeIcon.tsx`, same design) [extension];
    - tooltips "Keep Front", "Keep Back", "Keep Both" (names at `0x181e22560`);

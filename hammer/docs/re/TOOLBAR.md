@@ -1133,8 +1133,9 @@ traced [gap].
 
   The sixth row is appended when the game settings' `+0x9e4` (getter 0x18097c340, game settings =
   `g_HammerSettings+0x3b8`; loaded from gameinfo as **"GameDefaultFarZ"** by
-  `HammerGameSettings_LoadFromGameInfo`) is greater than the last entry (25000) [D; key name from the
-  string's only referencing function, I for the exact field].
+  `HammerGameSettings_LoadFromGameInfo`: `GetInt("GameDefaultFarZ", -1)` → +0x9e4; 0x18097c340 is
+  `mov eax, [rcx+0x9e4]`) is greater than the last entry (25000) [D, 2026-12-04]. Base CS2's gameinfo.gi
+  has no GameDefaultFarZ, so the field is -1 and CS2 shows five rows.
 - `Cmd_CycleViewDistance` 0x180123910 [D]: `v = first table entry > current; if none v = table[0]`;
   `SetBackPlane(v)`.
 - `Cmd_ViewDistanceNext` (0x180123dd0..) / `Cmd_ViewDistancePrev` [D]: only when
@@ -1260,8 +1261,6 @@ presets, UpdateCommandLine 0x1800dc450, Build 0x1800dda10 …). Not re-traced he
   The popup slot `UpdateToneMapSettings` / `TimerReadAutoTonemapValue` bodies (CQHammerGlobalTonemapSetting
   metacall) were not decompiled. The meaning of TonemapSetting_t value 2 (override scale vs f-stop) and of
   CToneMappingHelper vf8 / vf0x30 is inferred.
-- The `GameDefaultFarZ` field mapping (+0x9e4 of the game settings) is inferred from the string's only
-  referencing function.
 - How each mesh op handles UV set 3 ("All"). The value is passed through to the mesh library.
 - Note: in this build 0x18080c900 returns `node+0x370` (the visibility state). ADDRESSES.md calls it
   `CMapNode::GetParent`, which looks wrong (identical-code folding).

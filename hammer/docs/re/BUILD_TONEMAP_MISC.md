@@ -373,8 +373,11 @@ range, and only in render modes 5 (Direct +), 7, 8, or a lit map.
   **no reader** in 20261112 (no xref; the view bar's tables are elsewhere): no toolbar or menu exposes
   it, only the command. CMapView 0x18016dcc0 [D]: far = BackPlane; with the option,
   FindEntityByClass 0x1808862e0(world, "gradient_fog"), else "fog", whose `farz` (GetFloat default -1)
-  is > -1 → far = farz. FindEntityByClass matches the FGD class name case-blind (g_pGameData list),
-  then looks the entities up; CS2's FGD has neither class [I], so it has no effect in CS2. FOV =
+  is > -1 → far = farz. 0x1808862e0 matches the name (V_stricmp) against the game data's **global
+  groups** (+0xa8 / +0xb0; LoadFGDFile 0x1806ad470 adds one per `global( name )`, with its class list at
+  +0x108 / +0x110), then returns the first CMapEntity whose GD class (+0x550) is in the group [D,
+  2026-12-04]. CS2's core/base.fgd has `global( fog )` on env_fog_controller and no gradient_fog group, so in
+  CS2 the option uses env_fog_controller's `farz`. FOV =
   clamp(settings +0xc8, 5, 170) when the view's own is 0.
   Ported: TOGGLE_SETTINGS row (config/hammer-settings.ts), command in view-distance-commands.ts,
   `features/viewport/view-far-plane.ts` (memoized per document), ViewController uses it. Test:
