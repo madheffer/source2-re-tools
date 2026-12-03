@@ -560,3 +560,13 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   - CQHotkeyTable ctor 0x18133dcc0: NoFocus, NoSelection, no signal connected, so rows are not clickable;
     CQToolWorkplaneUI 0x1802b39b0: setFixedHeight 0x104, key column 0x5a, inside vf14 0x1803c9c70's
     "Workplane Tool" QGroupBox.
+  - Solid-entity origin box (viewport): createsAlignedBox = size() or no vf 0x160-true helper; boxless solid
+    entities draw/pick no origin box (cache_zoo post_processing_volume 30932: Meshes → mesh 30933 at its origin).
+  - Verification record for the ten (headless Edge = cache_zoo on an own dev server via tools/edge/edge-slot.mjs):
+    1 marker camera glyph: screenshot with / without reorientCamera. 2 FrameFromHit ties: surface-pick tests.
+    3 selectionRoot (click + region): 4 tests + Edge picks (Objects → entity, Meshes → mesh, Groups → group).
+    4 viewport texture sizes (128/scale, world mapping): tests. 5 vmap writer UV fallback 1024: vmap test.
+    6 far Z through FGD global() groups: tests. 7 hotkey key text (first binding, [%s+%s], no row): Edge rows.
+    8 CQHotkeyTable widget (colour, font, 20 px, fixed heights / key widths, no row click): Edge, 3 tables.
+    9 default ±8 box for solid entities in bounds (vf 0x888): tests. 10 solid-entity origin box: test + Edge.
+    Evidence only (code already matched): smoothingAngle 40, GameDefaultFarZ -1, Unwrap Quads W constant.

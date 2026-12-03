@@ -1249,9 +1249,13 @@ is the browser's; set-hidden objects drop out of picking, snapping and select-al
   the class type (the class type is `[+0x550] + 0xc`, 5 = SolidClass, CMapEntity::vf219). So a trigger with
   meshes gets the box too, and its children's boxes are added to it. The origin-point fallback for an empty
   +0x134 comes after the children are added. Port: `helpersBox` / `entityBounds` in helper-bounds.ts.
-  [O] The viewport still draws a 16-unit pick box for every entity without a model (NodeObject), even when a
-  vf 0x160-true helper (postprocessing, particle …) means Hammer creates no default box. A click on such an
-  entity's origin hits that box first (seen on cache_zoo post_processing_volume 30932 in Meshes mode).
+  The viewport follows the same rule for solid entities: `createsAlignedBox` (helper-bounds.ts) is false for a
+  class with no `size` and a vf 0x160-true helper. Scene then marks the entity `boxless`, and NodeObject draws and
+  picks no origin box for it; its meshes pick it. Checked in headless Edge on cache_zoo: post_processing_volume
+  30932 (the only such class there) picks mesh 30933 at its origin in Meshes mode and the entity in Objects
+  mode. Cost: one Set over the nodes per document change, like `unlitMap`.
+  [O] Point entities still draw the browser's 16-unit box whatever their helpers, because several vf 0x160-true
+  helpers are not drawn yet and the box is their only pick shape. The box is also not the `size()` box.
 - **vf61 by class** (every C*Helper vtable scanned, slots 0x160 / 0x1e8): writers of +0x134 are the model family
   0x1807ef900 (origin + its world box +0xd8 unless `nobounds`), CBaseOrthoVolumeHelper 0x180b681f0 (overlay,
   lodhint: vf70 through the entity transform, zero-thick axes +-0.5), CIconHelper / CErrorIndicatorHelper 0x1807d84e0
