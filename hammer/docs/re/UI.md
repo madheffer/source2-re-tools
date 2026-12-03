@@ -154,11 +154,15 @@ menu order):
   passes it to `CMapDoc::SetUndoDisabled` `0x180891bd0`, which calls `CUndoHistory::SetEnabled(flag)` on
   the root's and every prefab's histories (disabling destroys the stored groups).
 - Repeat Command: the session's Command History (+0x170 count / +0x178 items, 100 deep,
-  `0x18014a700`) is walked from newest to oldest **without stopping**, so the text
-  `Repeat command: %s` names the oldest repeatable entry; `RepeatCommand` `0x180148c80` runs the newest
-  one (session +0x168 set meanwhile). Entries are `CHammerBindableCommand` (recorded by the session's
-  IBindableCommandListener `0x18014aa60` when the descriptor entry flags +0x2c have bit 0; bit 1 = not
-  repeatable) and `CPasteSpecialCommand` (repeatable).
+  `0x18014a700`) is walked from newest to oldest, and the walk **stops** at the first repeatable entry
+  (vf3 false). The text is `Repeat command: %s` with that entry's name, enabled; with none it is
+  "Repeat Command", disabled. So the label names the command `RepeatCommand` `0x180148c80` runs (session
+  +0x168 set meanwhile). This corrects an earlier note here that said the label named the oldest entry.
+  - Entries are of five kinds: `CHammerBindableCommand`, `CPasteSpecialCommand`,
+    `CHammerSelectionModeCommand` and the two gizmo commands.
+  - Bound commands are recorded by the session's IBindableCommandListener `0x18014aa60` when the
+    descriptor entry flags +0x2c have bit 0; bit 1 means not repeatable.
+  - Full write-up: [REPEAT_COMMAND.md](REPEAT_COMMAND.md).
 - Cut, Copy, Delete Selected: a session, a non-empty selection and `0x1808a00f0`.
 - Paste, Paste Special...: the clipboard is not empty (`0x1809f2520`).
 - Move Props to World: `0x18013a120` finds at least one convertible prop.

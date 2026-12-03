@@ -508,3 +508,19 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   add all; edge collector 0x180913570). DmFileId: 0x1805c9750 = SetFileId (depth 3), id = root +0x58 (0x180885d20).
   FrameFromHit IsA order mesh / entity / locator, else 0 with the block tool's axes uninitialised. Ghidra (ReVa :8081)
   on hammer.dll 20261112; materialsystem2 20261124 disassembled with disasm.py.
+- 2026-12-03 Repeat Command, Shift+G (docs/re/REPEAT_COMMAND.md):
+  - The Command History and its five IHammerCommand kinds: AddCommand 0x18014a700 (100 deep), RepeatCommand
+    0x180148c80, and the bound-command listener 0x18014aa60. The listener records at phases 0 / 5 with
+    descriptor flags bit 0 and runs off InvokeCommand 0x18130d840's callback test.
+  - Bind-target id replay: 0x18130f800 / 0x18130f890. A tool command replays only while its tool is active.
+  - UpdateEditMenu 0x1801d0d30 names the NEWEST repeatable entry (corrects UI.md).
+  - Paste Special 0x180139c00, and the selection-mode handler 0x180138f70 with conversion kinds and
+    CmdCb6(session, 0).
+  - The 0x110-byte gizmo transform record: fields and flags, helper vf46 flags, the texture-lock mask
+    0x18011c9c0.
+  - CToolSelection / CBaseMeshSelectionTool listener vf2 (0x1803a7cb0 / 0x1800b3640), the typed-value merge
+    0x1803a7f90, and both gizmo commands' Execute (0x180396fe0 needs CToolSelection's set +0xf8: vf21 0x1800cd4f0 /
+    vf23 0x18039b470; 0x1800b0fa0 runs on the tool's own set +0x230).
+  - CMapMesh vf26 0x1809a28e0 branches. AddCommand's five call sites.
+  - Unported hookups listed (§8).
+  - Ghidra (ReVa :8081) on hammer.dll 20261112; addresses mapped to 20261124 in §9.

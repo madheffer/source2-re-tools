@@ -535,9 +535,12 @@ handler is 0x180138f70. It reads the held session modifiers to get the **convert
 - otherwise **Shift** = `SelectionConnected` → 2 "Convert selection connected";
 - none → 0 "Change selection mode".
 
-Precedence is Alt > Ctrl > Shift. The handler leaves manipulation mode, calls
-`CSelection::SetSelectionMode(mode, kind)` (0x1808a3610), then posts a `CHammerSelectionModeCommand`
-with that label.
+Precedence is Alt > Ctrl > Shift. The handler:
+1. Calls `CmdCb6_ManipulationModeSelection_etc(session, 0)` (0x1801382a0 in 20261112), the ManipulationMode*
+   keys' release, which ends a held temporary manipulation mode.
+2. Calls `CSelection::SetSelectionMode(mode, kind)` (0x1808a3610).
+3. Adds a `CHammerSelectionModeCommand` with that label to the Command History. It is never repeatable
+   (REPEAT_COMMAND.md §3.3).
 
 `SetSelectionMode`, when the mode changes:
 1. `newSet->ConvertFrom(oldSet, kind)` (vf29).

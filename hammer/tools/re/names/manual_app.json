@@ -1949,6 +1949,168 @@
    "name": "ToolRender_BuildPipelineTable",
    "kind": "f",
    "note": "builds DAT_182738ac0 once on wireframe_vertex_color.vmat: per flag bit a tools_wireframe attribute (D_SHADED, D_NO_CULLING, D_NO_ZTEST, D_DEPTH_BIAS, D_SNAP_TO_SCREEN_PIXELS, PatternType, D_THICK_LINES) (hammer.dll 20261112; docs/re/BLOCK_TOOL.md §5).1"
+  },
+  {
+   "addr": "0x18014a700",
+   "name": "CHammerEditorSession::AddCommand",
+   "kind": "f",
+   "note": "Command History +0x170/+0x178: at 100 the oldest is destroyed and removed, then append; event to session +0xb8 / (+0xb0)+8 unless +0x100 > 0 (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x180148c80",
+   "name": "CHammerEditorSession::RepeatCommand",
+   "kind": "f",
+   "note": "HammerEditorSession/RepeatCommand (Shift+G): newest entry with vf3 false, vf1 with session +0x168 = 1 (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x18014aa60",
+   "name": "CHammerEditorSession::OnBindableCommand",
+   "kind": "f",
+   "note": "IBindableCommandListener vf0 (session +0x70): records a CHammerBindableCommand when +0x168 == 0, phase 0 or 5 and descriptor flags bit 0 (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x18012ce90",
+   "name": "CHammerBindableCommand::Execute",
+   "kind": "f",
+   "note": "vf1: invoke by target id (0x18130f7f0) with MurmurHash2(name, 0x31415926) (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x18012cf00",
+   "name": "CHammerBindableCommand::IsNotRepeatable",
+   "kind": "f",
+   "note": "vf3: (flags >> 1) & 1 (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x1801399d0",
+   "name": "CPasteSpecialCommand::Execute",
+   "kind": "f",
+   "note": "vf1: CMapDoc::PasteSpecial with the kept dialog settings (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x180138ec0",
+   "name": "CHammerSelectionModeCommand::Execute",
+   "kind": "f",
+   "note": "vf1: CmdCb6_ManipulationModeSelection_etc(session, 0), then SetSelectionMode(mode, conversion) (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x1800b0fa0",
+   "name": "CMeshSelectionGizmoCommand::Execute",
+   "kind": "f",
+   "note": "vf1: UndoRecordStateWithDesc, pivot (vf 0x238 or the vf 0x170 frame with flag 8), the record again on tool +0x230 (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x180396fe0",
+   "name": "CObjectSelectionGizmoCommand::Execute",
+   "kind": "f",
+   "note": "vf1: UndoRecordStateWithDesc; with tool +0xf8: pivot, clone (flags 1), begin/apply/end of the record (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x1803a7cb0",
+   "name": "CToolSelection::GizmoListener_End",
+   "kind": "f",
+   "note": "listener vf2 (tool+0x370): end, then CObjectSelectionGizmoCommand unless manip mode 4 or merged (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x1800b3640",
+   "name": "CBaseMeshSelectionTool::GizmoListener_End",
+   "kind": "f",
+   "note": "listener vf2: flag 8 off for the box, final update, flag 8 local / 0x80 extruded, CMeshSelectionGizmoCommand unless manip mode 4 or merged (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x1803a7f90",
+   "name": "GizmoCommand_MergeTypedRecord",
+   "kind": "f",
+   "note": "record flag 0x200 and newest entry vf4 non-null: translation +=, scale *=, angle +=, M = Concat(typed, entry) (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x18130f7f0",
+   "name": "CQInputBindManager::InvokeCommandOnTargetId",
+   "kind": "f",
+   "note": "first live target (mgr +0x68/+0x70) whose vf8 == id, then 0x18130f880 (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x18130f880",
+   "name": "CQInputBindManager::InvokeTargetCommandPhases",
+   "kind": "f",
+   "note": "command by hash in the target descriptor; InvokeCommand for phases 0, 5, 6 (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x1801d0d30",
+   "name": "CQHammerMainWnd::UpdateEditMenu",
+   "kind": "f",
+   "note": "Repeat item: walk newest to oldest, stop at the first vf3 false, \"Repeat command: %s\"; else \"Repeat Command\" disabled (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x180138f70",
+   "name": "CHammerEditorSession::Cmd_SelectionModeGroups_etc",
+   "kind": "f",
+   "note": "mode 6 game-feature gate, conversion kind from modifier tags 0/2/1, CmdCb6(session,0), SetSelectionMode, CHammerSelectionModeCommand (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x180139c00",
+   "name": "CHammerEditorSession::Cmd_PasteSpecial",
+   "kind": "f",
+   "note": "dialog; on OK CPasteSpecialCommand: Execute, then AddCommand (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x1806be930",
+   "name": "CTranslateGizmoHelper::GetRecordFlags",
+   "kind": "f",
+   "note": "vf46: base | 8 local (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x1806c2b30",
+   "name": "CRotateGizmoHelper::GetRecordFlags",
+   "kind": "f",
+   "note": "vf46: base | 0x40 | 8 local (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x1806c1610",
+   "name": "CScaleGizmoHelper::GetRecordFlags",
+   "kind": "f",
+   "note": "vf46: base | 0x30 uniform handle / 0x10 | 8 local and several objects (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x1806bcd10",
+   "name": "CBoxGizmoHelper::GetRecordFlags",
+   "kind": "f",
+   "note": "vf46: base | 0x18 local and several objects, else 0x10 (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x18152aac0",
+   "name": "CUndoHistory::GetNewestDescription",
+   "kind": "f",
+   "note": "+0x24 text of the newest group, \"\" when none (gizmo command names) (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x181df4120",
+   "name": "CHammerBindableCommand::vftable",
+   "kind": "l",
+   "note": "IHammerCommand: dtor, Execute, GetName, IsNotRepeatable, AsGizmoCommand (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x181df8080",
+   "name": "CPasteSpecialCommand::vftable",
+   "kind": "l",
+   "note": "IHammerCommand (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x181df80b0",
+   "name": "CHammerSelectionModeCommand::vftable",
+   "kind": "l",
+   "note": "IHammerCommand; vf3 returns 1 (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x181ddf5b0",
+   "name": "CMeshSelectionGizmoCommand::vftable",
+   "kind": "l",
+   "note": "IHammerCommand + vf5 GetRecord (this+0x10) (20261124; docs/re/REPEAT_COMMAND.md)"
+  },
+  {
+   "addr": "0x181e3f500",
+   "name": "CObjectSelectionGizmoCommand::vftable",
+   "kind": "l",
+   "note": "IHammerCommand + vf5 GetRecord (this+0x10) (20261124; docs/re/REPEAT_COMMAND.md)"
   }
  ]
 }
