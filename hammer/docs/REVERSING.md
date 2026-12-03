@@ -607,3 +607,16 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
     vf 0x160 true: no default ±8 box.
   - Headless Edge, cache_zoo: env_cubemap_fog 30938 / env_gradient_fog 30939 have no box. They pick at the sprite
     plane (200.0 from 200 units) and inside its edge, and miss 40 units off.
+- 2026-12-04 CLightHelper / light_environment (docs/re/HELPERS_LIGHTS.md §2.11, SELECTION.md noOriginBox). ReVa
+  was down: reversed from hammer_20261124.dll with tools/re rtti_vtable.py / hdis.py --end:
+  - Vtables 0x18174f990 (main) / 0x18174fbd0 (IHitTestable, +8, all CBaseHelper). Own slots vf2 0x1807dde50,
+    0x18 0x1807db1a0 (sky lookup), 0x78 0x1807ddaf0, 0x1d8 0x1807dc860, 0x1e8 0x1807deb10, 0x230 0x1807deaf0.
+  - Description 0x1807dcab0 type: omni / capsule 1, spot 3, directional / light_environment 2, ortho 4.
+  - vf2 pass 1 (0x1807de180): 0x1807dacd0 makes a CLightSceneObjectContainer per path (0x180a344e0, vtable
+    0x1817a6e58, scene light +0x68) and adds it to the context list (0x18140eb80 → ctx+0x78 → 0x1814470c0,
+    list +0xa0); light attributes written by token. Other passes (0x1807dde60): "Truncation Error / Ideal Range"
+    text, only for types 1 / 3, selected, setting *(0x1824c58f8)+0x58.
+  - Hit test 0x180820cf0 → 0x181420b90 → 0x1814478a0 calls vf0 of each list entry; the container's vf0 is
+    0x180070df0 (`ret 0`), so CLightHelper never hits. vf 0x160 true: no default ±8 box.
+  - Headless Edge, cache_zoo (thumbsrv up): light_environment 30937 draws its editor model and sprites, no box,
+    picks at its origin (200.0 from 200 units), misses 40 units off.

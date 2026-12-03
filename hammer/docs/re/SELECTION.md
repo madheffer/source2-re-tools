@@ -1267,7 +1267,9 @@ is the browser's; set-hidden objects drop out of picking, snapping and select-al
   CAlignedBoxHelper itself: the FGD `size(...)` box (offset, never rotated) or the default ±8. Icon sprites pick
   as CIconHelper's hit test does (HELPERS_LIGHTS.md §2.1). Checked in headless Edge on cache_zoo: 479 of the 483
   point entities have no box. env_player_visibility 30935 picks at its sprite centre and just inside the edge,
-  and misses just outside. The one that keeps the box is light_environment (CLightHelper is not drawn yet) [O].
+  and misses just outside. light_environment has no box either [D]: CLightHelper draws only its scene light and
+  picks nothing (its one hit-test entry, a CLightSceneObjectContainer, has an empty vf0), so it picks through its
+  editormodel and iconsprites (HELPERS_LIGHTS.md §2.11). Checked on cache_zoo: 30937 picks at its origin.
   env_sky has no box since CSkyboxHelper is drawn (it picks nothing; env_sky picks through its iconsprite,
   SKYBOX.md §1). env_cubemap_fog and env_gradient_fog have no box [D]: CCubemapFogHelper and CGradientFogHelper
   are CBaseHelper with an empty vf2 and a hit test that never hits. They only set the fog render attributes.

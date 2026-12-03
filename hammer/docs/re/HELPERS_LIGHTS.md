@@ -305,6 +305,32 @@ volume (`map-lights/light-shapes.ts`).
   inside its edge pick the entity at the origin plane (200.0 from 200 units, not 192 for a ±8 box). A ray 40 units
   off misses.
 
+### 2.11 CLightHelper (`light`, used only by light_environment) [D] (20261124)
+- RTTI: main vtable 0x18174f990 (bases CLightHelperBase, CThinkableHelper, CBaseHelper …), IHitTestable sub-object
+  (+8) 0x18174fbd0. Own slots: vf2 0x1807dde50, 0x18 0x1807db1a0 (sky / `sky_lightingonly_name` lookup,
+  "Skybox entity not found: %s."), vf15 0x78 0x1807ddaf0 (keyvalues, TOOLBAR.md §1b), 0x1d8 0x1807dc860 (context
+  menu, CONTEXT_MENU.md), 0x1e8 0x1807deb10 (the ±4096 culling box), 0x230 0x1807deaf0. Every IHitTestable slot is
+  CBaseHelper's.
+- **vf2, pass `ctx+0x40 == 1` (0x1807de180): the scene light only.** The light description 0x1807dcab0 (type: omni /
+  capsule 1, spot 3, directional / **light_environment 2**, ortho 4, else 0 and no light), directlight 1 / 3 → 2,
+  then 0x1807dacd0: per instance path a CLightSceneObjectContainer (0x180a344e0, 0x80 bytes, vtable 0x1817a6e58,
+  the scene light at +0x68) handed to the context's list (0x18140eb80 → `ctx+0x78`, 0x1814470c0 appends it at
+  list +0xa0), and the light's attributes written by token. That light is the view's sun (LIGHTS.md); nothing is
+  drawn as helper geometry.
+- **vf2, other passes (0x1807dde60): a debug label, never for light_environment.** Only when
+  `*(0x1824c58f8)+0x58` is set, the entity is selected (0x180866d80) and the description's type is 1 or 3: text
+  "Truncation Error %.4f\nIdeal Range %d" (0x181750018) at the light in 0xff8080ff (0x18141c800).
+- **Picking: nothing.** IHitTestable vf0 0x180820cf0 = CBaseHelper's (`add rcx, 0x28; jmp 0x181420b90`): the view's
+  list in the renderable at +0x30 (index 0x181448480 into +0x50 / +0x58), walked by 0x1814478a0, which calls vf0
+  of each hit-testable entry (list +0xc0, and child lists' +0xa0). The only entry CLightHelper adds is the
+  CLightSceneObjectContainer, whose vf0 is 0x180070df0 (`ret 0`). light_environment picks through its
+  `editormodel` (model family triangles) and its two iconsprites (§2.1).
+- vf 0x160 = 0x180089680 (true): no default ±8 box. Port: `DRAWN` in helper-bounds.ts. Checked in headless Edge on
+  cache_zoo: light_environment 30937 draws `models/editor/light_environment` and its sprites, carries no box or
+  stand-in mesh, and picks at its origin (200.0 from 200 units) and just beside it; a ray 40 units off misses. While
+  the editor model is still loading, or thumbsrv is down, NodeObject's placeholder octahedron stands in for it
+  (a browser extension for the model family, not this helper).
+
 ## 3. Force all lights on (+0x40)
 
 - Rules (TOOLBAR.md D §1, [D]): CS2 lights `on = enabled || Force`; direct 1 for directlight 1, 0 for 0, else
