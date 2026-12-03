@@ -1739,6 +1739,168 @@
    "name": "CQInputBindManager::IsCommandSuppressed",
    "kind": "f",
    "note": "true when the command descriptor +0x30 != 1 and vf1(2), and another active command (FUN_181306920 true) has the same property [D, Ghidra 20261112 decompile, byte-identical in 20261124]"
+  },
+  {
+   "addr": "0x1802d3d30",
+   "name": "CToolBlock::OnDragBlockBegin",
+   "kind": "f",
+   "note": "DragBlock press: undo \"Drag block\", pending box created (no own record), selection cleared, drag plane, drag start (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d4720",
+   "name": "CToolBlock::OnDragBlockMove",
+   "kind": "f",
+   "note": "DragBlock drag: view segment on the drag plane, snapped, current point, status text (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d4210",
+   "name": "CToolBlock::OnDragBlockEnd",
+   "kind": "f",
+   "note": "DragBlock release: box = min/max, minimum size, 2D Orient-off conversion, preview, gizmo type 4, \"Press %s to complete the %s.\" (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d49b0",
+   "name": "CToolBlock::CreateGeometry",
+   "kind": "f",
+   "note": "pending box -> GenerateGeometry_Create node; select it (0x180890cb0), restore work plane, reset (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d6930",
+   "name": "CToolBlock::FinishCreate",
+   "kind": "f",
+   "note": "Apply (0) / Finish (1): create, then Finish returns to tool manager +0x68/+0x6c or the selection mode tool (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d6800",
+   "name": "CToolBlock::CancelCreate",
+   "kind": "f",
+   "note": "Esc: drop the pending box, or with none switch to the selection tool (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d35a0",
+   "name": "CToolBlock::OnActivate",
+   "kind": "f",
+   "note": "vf21: clear selection, status, vf18, gizmo, UpdateGeometryTypeForActiveMaterial, listeners (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d3770",
+   "name": "CToolBlock::OnDeactivate",
+   "kind": "f",
+   "note": "vf23: create a pending box (undo \"New Object\"), purge, gizmo off (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d3870",
+   "name": "CToolBlock::ComputeDragPlane",
+   "kind": "f",
+   "note": "2D: work-plane axes nearest the view; 3D: trace hit (align: FrameFromHit) or the work plane (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d40d0",
+   "name": "CToolBlock::EnforceMinimumSize",
+   "kind": "f",
+   "note": "each extent >= grid (snapping) or 0.125; quad z = 0 (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d59d0",
+   "name": "CToolBlock::UpdateStatusBarText",
+   "kind": "f",
+   "note": "\" %dw %dl %dh @(%.0f %.0f %.0f)\" or \"(no block)\" (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d5df0",
+   "name": "CToolBlock::SnapPoint",
+   "kind": "f",
+   "note": "SnapPointToGrid on the work plane while vf54 (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d62c0",
+   "name": "CToolBlock::RebuildPreview",
+   "kind": "f",
+   "note": "delete the preview node, CreateStockSolid over a valid box (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d6670",
+   "name": "CToolBlock::DeletePreview",
+   "kind": "f",
+   "note": "frees the preview node +0x1c8 (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d6a60",
+   "name": "CToolBlock::SetupGizmo",
+   "kind": "f",
+   "note": "box scale gizmo over the box in the drag plane, SetGizmoEnabled(1) (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d6b60",
+   "name": "CToolBlock::ResetBox",
+   "kind": "f",
+   "note": "vf18: +0x95 = 1, box reset, redraw (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d6d00",
+   "name": "CToolBlockState::Restore",
+   "kind": "f",
+   "note": "undo state vf1: box, align, drag plane back; preview, gizmo, SetWorkPlane, status (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d5f80",
+   "name": "CToolBlock::GetCursor",
+   "kind": "f",
+   "note": "vf51: 2D resize cursors from the gizmo hot handle, else block_tool_cursor.png (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d4f20",
+   "name": "CToolBlock::Render",
+   "kind": "f",
+   "note": "vf2: snap rings, box dimensions, wire box mode 4, drag rectangle mode 10 (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d51e0",
+   "name": "CToolBlock::RenderDragLabels",
+   "kind": "f",
+   "note": "pass 4: \"w:%g\" / \"l:%g\" in white in front of the camera (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1802d7270",
+   "name": "CToolBlockSnapProvider::MinimumSize",
+   "kind": "f",
+   "note": "snap provider vf3: max(grid, x) (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1806b7f90",
+   "name": "CBoxScaleGizmoHelper::GetHandleDirection",
+   "kind": "f",
+   "note": "vf28: hot handle (+0x1f0) -> 0..7 seen along a frame axis, 8 none (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1814125e0",
+   "name": "CToolRenderContext::DrawBoxDimensions",
+   "kind": "f",
+   "note": "2D: two axes from min; 3D: nearest visible corner, three axes (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1814122e0",
+   "name": "CToolRenderContext::DrawBoxDimension",
+   "kind": "f",
+   "note": "one axis: line width 2 mode 4, or in pass 4 its length label (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x181415d70",
+   "name": "CToolRenderContext::DrawLengthLabel",
+   "kind": "f",
+   "note": "\"%i\" within 0.01 of an integer, else \"%.2f\"; nothing under 0.01 (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x181417670",
+   "name": "CToolRenderContext::DrawQuadOutline",
+   "kind": "f",
+   "note": "four lines (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1813434a0",
+   "name": "CreateCursorFromImage",
+   "kind": "f",
+   "note": "magenta->white, cyan->black, yellow->transparent; first such pixel is the hotspot (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
   }
  ]
 }

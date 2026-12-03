@@ -996,6 +996,9 @@ The widget is persistent at tool+0x2a0. `CToolBlock::Init` (vf9 `0x1802d32e0`) c
 
 `UpdateTool` also runs on `EventSessionActiveMaterialChanged_t`.
 
+Ported 1:1: `web/src/features/block/components/BlockToolPanel.tsx`, with the status widget as
+`web/src/components/ui/StatusWidget.tsx` (CQStatusWidget's style table: docs/re/BLOCK_TOOL.md §6, 20261112 addresses).
+
 ### Entity Tool (CToolEntity, CQToolEntityUI)
 
 Confirmed [D]. The widget is persistent at tool+0x170 (`CToolEntity::Init` `0x180327010`, ctor `0x18027ece0`). In order:

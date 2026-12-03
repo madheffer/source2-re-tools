@@ -2873,6 +2873,60 @@
    "name": "CHalfEdgeMesh::FindFacesConnectedToVertices",
    "kind": "f",
    "note": "decompiled (20261112 0x180cb7dd0): per vertex GetFacesConnectedToVertex 0x180323100, faces deduplicated by index in an RB tree, copied out in node (first-met) order; optional per-face count of listed vertices"
+  },
+  {
+   "addr": "0x1809edca0",
+   "name": "StockSolid::SetFromBox",
+   "kind": "f",
+   "note": "centre +0x08, full extents dx +0x18, dz +0x1c, dy +0x20, sides +0x24 (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x180939dd0",
+   "name": "polyMake",
+   "kind": "f",
+   "note": "n points round the ellipse from startDeg, out[n] = out[0] (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x180ba91c0",
+   "name": "PolygonList_AddPolygon",
+   "kind": "f",
+   "note": "count < 0 copies |n| points reversed (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1809ed5b0",
+   "name": "StockQuad::CreatePolygons",
+   "kind": "f",
+   "note": "one quad in the centre plane of the axis without extent (x, then y, else z) (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1809ed150",
+   "name": "StockBlock::CreatePolygons",
+   "kind": "f",
+   "note": "six quads (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1809ed3b0",
+   "name": "StockCylinder::CreatePolygons",
+   "kind": "f",
+   "note": "n = min(sides, 512) (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1809edb30",
+   "name": "StockSpike::CreatePolygons",
+   "kind": "f",
+   "note": "n = min(sides, 64) (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1809ed740",
+   "name": "StockSphere::CreatePolygons",
+   "kind": "f",
+   "note": "n = min(sides, 64) bands; band angle accumulated (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1809b5500",
+   "name": "CMapStaticOverlay::InitializeFromPolygonGroup_Justify",
+   "kind": "f",
+   "note": "JustifyFaceTextureParmeters(faces, 3, fit) (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
   }
  ]
 }

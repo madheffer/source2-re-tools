@@ -1553,6 +1553,18 @@
    "name": "CQToolVertexSelectionUI::qt_static_metacall",
    "kind": "f",
    "note": "moc: 0 OnMergeRangeModeChanged, 1 OnMergeDistanceChanged, 2 ToggleDrawNormals |4, 3 ToggleTargetMerge, 4 ToggleDrawWireframe |1, 5 ToggleDrawSubdivisionWireframe |0x10 (COLLISION_SUBDIV_UV.md 2.11) (20261112 0x180088f40)"
+  },
+  {
+   "addr": "0x181308730",
+   "name": "CQStatusWidget::CQStatusWidget",
+   "kind": "f",
+   "note": "HBox: icon label 18x18, text label (plain, stretch 1) (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x181308910",
+   "name": "CQStatusWidget::SetStatus",
+   "kind": "f",
+   "note": "style table 0x1821ff040 rows {widget, label, icon label, icon} (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
   }
  ]
 }

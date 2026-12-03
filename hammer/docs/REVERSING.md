@@ -486,3 +486,14 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   `target` referrer (0x180864c00(node, 3)) of each node. Parent = caller's, else the active instance's target, else the
   world. Fewer pasted than the clipboard holds → 0x18089c2e0("Cannot paste an instance inside of itself.", 3); the rest
   is pasted. Only roots are checked. Paste Special runs it once per copy. Ghidra (ReVa :8081) on hammer.dll 20261112.
+- 2026-12-03 The Block Tool, CToolBlock (docs/re/BLOCK_TOOL.md): the press / drag / release 0x1802d3d30 / 0x1802d4720 /
+  0x1802d4210 with the drag plane 0x1802d3870 (2D: work-plane axes nearest the view; 3D: trace, FrameFromHit with
+  AlignToSurface), minimum size 0x1802d40d0, create 0x1802d49b0 (selection set vf7 replace, CPolyFaceSelectionSet
+  selects every face), Finish / Apply 0x1802d6930, CancelCreate 0x1802d6800, vf21 / vf23, CToolBlockState restore
+  0x1802d6d00, the status-bar text 0x1802d59d0; the box scale gizmo listener and snap provider (min size max(grid, x));
+  render vf2 0x1802d4f20 (box dimensions 0x1814125e0 / 0x1814122e0 / 0x181415d70 "%i" or "%.2f", drag rectangle in
+  render mode 10, "w:%g" / "l:%g" labels 0x1802d51e0); the cursor vf51 0x1802d5f80 → CBoxScaleGizmoHelper vf28
+  0x1806b7f90 handle-direction tables and the cursor image's colour-key hotspot 0x1813434a0; CQToolBlockUI and
+  UpdateTool 0x18026dc40; CQStatusWidget 0x181308730 / 0x181308910 with its style table 0x1821ff040. MESH.md §5
+  corrections: the overlay path translates by (0, 0, 16) (not a scale), the sphere's band angle accumulates, polyMake's
+  float order, the quad's plane choice. Ghidra (ReVa :8081) on hammer.dll 20261112.

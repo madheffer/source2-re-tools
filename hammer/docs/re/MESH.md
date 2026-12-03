@@ -2295,16 +2295,17 @@ Port: `lib/mesh/edge-smoothing.ts`, `lib/mesh/corner-normals.ts`, `lib/vmap/edge
   4. One group gives one mesh (`GenerateGeometry_CreateMeshFromPolygons` 0x18011c1f0 →
      CMapMesh_Create → `CMapMesh::InitializeFromPolygonGroup`). Several groups give a group
      node (0x1809ec5e0) with one mesh each.
-  5. An overlay material takes the overlay path (0x180902090, then scale 16 via ApplyTransform).
+  5. An overlay material takes the overlay path (0x180902090, then ApplyTransform with a translation of (0, 0, 16),
+     not a scale; BLOCK_TOOL.md §3).
 
 **Helpers [D]:**
 
 ```
 PolygonList_AddPolygon(list, pts, n)   // 0x180ba91b0: n>0 copy in order, n<0 copy |n| points reversed
 polyMake(x1,y1,x2,y2,n,startDeg,out)   // 0x180939dc0
-  rx=(x2-x1)/2, ry=(y2-y1)/2; a=startDeg
-  for i<n: if a>360: a-=360; out[i].x = sin(a*0.017453292)*rx + rx + x1
-                             out[i].y = cos(a*0.017453292)*ry + ry + y1;  a += 360/(float)n
+  rx=(x2-x1)*0.5, cx=rx+x1, ry=(y2-y1)*0.5, cy=ry+y1; a=startDeg   // float32
+  for i<n: if a>360: a-=360; out[i].x = sin(a*0.017453292)*rx + cx
+                             out[i].y = cos(a*0.017453292)*ry + cy;  a += 360/(float)n
   out[n].xy = out[0].xy                // z is left for the caller
 ```
 
@@ -2330,7 +2331,8 @@ a negative count means the points are reversed.
 2. For i < n: `-3 [apex, r_i, r_{i+1}]` with `apex = (cx, cy, z1)`.
 
 **Sphere** (0x1809ed730), with `n = min(sides, 64)` and step = 180/n degrees:
-1. For band j < n: a0 = j·step, a1 = a0 + step.
+1. For band j < n: a1 = step + a0, and the next band's a0 is this a1 (accumulated in float32, not j·step;
+   20261112 0x1809ed740, BLOCK_TOOL.md §3).
    - Ring A = `polyMake(cx - sin(a0)hx, cy - sin(a0)hy, cx + sin(a0)hx, cy + sin(a0)hy, n, 0)` at
      `zA = cos(a0)·hz + cz`.
    - Ring B is the same with a1, at zB.
@@ -2340,8 +2342,8 @@ a negative count means the points are reversed.
 
 Note that n is both the ring count and the band count. Sides = 8 gives 8 bands of 22.5°.
 
-**Quad** (0x1809ed5a0): one quad in the box's z-centre plane. The winding is picked from the
-signs of the x and y extents.
+**Quad** (0x1809ed5a0): one quad in the centre plane of the first axis without extent: x, then y, else
+the z-centre plane (20261112 0x1809ed5b0, BLOCK_TOOL.md §3).
 
 The texture scale, alignment and material are applied by `InitializeFromPolygonGroup` and
 the face texture initialisation (§6).
