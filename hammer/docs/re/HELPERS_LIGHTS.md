@@ -285,6 +285,26 @@ volume (`map-lights/light-shapes.ts`).
   drawn after the box (none known) would beat it in Hammer; the outermost group's colour is cached with the
   entity's helper lines.
 
+### 2.10 CCubemapFogHelper (cubemap_fog) / CGradientFogHelper (gradientfog) [D] (20261124)
+- RTTI: CCubemapFogHelper main vtable 0x181deafc0 (ctor 0x1800f8380), CGradientFogHelper 0x181df1f98
+  (factory 0x18011f380, 0xb0 bytes). Both are CBaseHelper (vtable 0x18175f148, ctor 0x18081f5e0) with one main-vtable slot
+  overridden: cubemap fog 0x218 = 0x1800f8400, gradient fog 0x78 = 0x18011f4e0 (keyvalue change: loads
+  `gradientfogtexture` into +0xa8). Every other slot, and the IHitTestable sub-object (+8, vtables 0x181deb208 /
+  0x181df1f50), is CBaseHelper's.
+- **Drawing: nothing in the viewport.** vf2 (slot 0x10) is CBaseHelper's `ret 0` (0x180070df0). What they produce is
+  render attributes, through the sub-object at +0x18 (slot 0: cubemap 0x1800f8f38 → 0x1800f8400, gradient
+  0x18011fbbc → 0x18011f600): `GradientFogParams` / `Params2` / `Params3` / `GradientFogTexture` (the `Sky*` names
+  when the flag argument is set) from the entity's keyvalues, and `CubemapFogTexture` plus its parameters. That is
+  the lit views' fog, not ported yet (LIGHTS.md §11 "Fog").
+- **Picking: nothing.** IHitTestable vf0 0x180820cf0 forwards to the renderable at +0x30 (0x181420b90). It hits only
+  a scene object held in the renderable's table (+0x50 count / +0x58 array). Neither helper adds a scene object, so
+  the helper never hits. Both FGD classes also have an `iconsprite`, and the entity picks through it (§2.1).
+- vf 0x160 = 0x180089680 (`mov al, 1`): CreateHelpers makes no default ±8 box for either class (SELECTION.md,
+  noOriginBox). Port: `DRAWN` in helper-bounds.ts (nothing to draw or pick). Checked in headless Edge on cache_zoo:
+  env_cubemap_fog 30938 and env_gradient_fog 30939 carry no box mesh. A ray at the sprite centre and one just
+  inside its edge pick the entity at the origin plane (200.0 from 200 units, not 192 for a ±8 box). A ray 40 units
+  off misses.
+
 ## 3. Force all lights on (+0x40)
 
 - Rules (TOOLBAR.md D §1, [D]): CS2 lights `on = enabled || Force`; direct 1 for directlight 1, 0 for 0, else

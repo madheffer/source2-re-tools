@@ -597,3 +597,13 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   - csgo_vertexlitgeneric quality-0: fallback-cubemap reflection, block layout (_m9 = 0x180).
   - Browser: three 0.187 uploads only mip 0 of DataArrayTexture (cube arrays black above lod 0); worker draws need
     own shadow-atlas / cookie textures. Results: sign 227 vs Hammer 234, tokens (167,143,89) vs (159,145,107).
+- 2026-12-04 Fog helpers (docs/re/HELPERS_LIGHTS.md §2.10, SELECTION.md noOriginBox):
+  - CCubemapFogHelper (vtable 0x181deafc0, ctor 0x1800f8380) and CGradientFogHelper (0x181df1f98, factory
+    0x18011f380) are CBaseHelper (0x18175f148, ctor 0x18081f5e0) with one main slot each overridden (0x218 =
+    0x1800f8400 / 0x78 = 0x18011f4e0). vf2 is CBaseHelper's `ret 0`: they draw nothing. The +0x18 sub-object
+    writes GradientFogParams/2/3 / GradientFogTexture (Sky* variants) and CubemapFogTexture render attributes.
+  - Hit test (sub-object +8) vf0 0x180820cf0 → renderable +0x30 0x181420b90, which hits only scene objects in its
+    table (+0x50/+0x58). The fog helpers add none, so they never hit; both entities pick through their iconsprite.
+    vf 0x160 true: no default ±8 box.
+  - Headless Edge, cache_zoo: env_cubemap_fog 30938 / env_gradient_fog 30939 have no box. They pick at the sprite
+    plane (200.0 from 200 units) and inside its edge, and miss 40 units off.
