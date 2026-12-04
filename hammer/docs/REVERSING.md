@@ -709,3 +709,16 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
     - the ConVar model_default_preview_sequence_name (0x18265bb50, default "") wins first;
     - the lost compare string is "idle" (0x1819f76c8).
   - preview_animation_priority: KV3 GetInt default 0 and the 0x180097eb0 type conversion; tier0 V_StringToInt32 with flags 0x200 run under unicorn.
+- 2026-12-05 Two of the ten items closed fully. Sources: hammer / tier0 20261112, capstone, unicorn (`tools/re/kv3_text_emu.py`).
+  - FGD metadata types (docs/re/MAP_PARTICLES_ANIMATION.md "Model animation"). The parser loads `{ }` blocks with tier0 LoadKV3Text_NoHeader (calls at 0x1806a857d / 0x1806ae5f0). Run under unicorn, the loader types unquoted words like this:
+    - true / false / null in any case are bool / null;
+    - inf, -inf, nan in any case are doubles (not -nan or infinity);
+    - only digits, `+ - . e E` make a number; any other word fails the load;
+    - an optional sign plus digits is an int64, clamped below; above the int64 range it is a uint64 of subtype 0x17, clamped to 2^64 − 1;
+    - any other number is a double, which must parse whole.
+    GetInt gives a uint64 from text its low 32 bits (the 0x1b-subtype → 0 case never arises from text).
+  - Height Offset arrow (docs/re/PAINT.md §1):
+    - cylinder 0x181414700: side quads with lagging per-face shade (each vertex takes the previous face's or its own face's colour); caps shaded ±axis;
+    - cone 0x181413f60: flat sides (ring in the cap colour, apex in the side colour), base cap shaded;
+    - basis 0x180bf5770; face normal 0x18141e3e0 = cross(v2 − v0, v1 − v0);
+    - render-mode flags → shader combos by MakeStringToken hash (state builder 0x181440ce0, states 0x181440eb0): 4 D_SHADED, 8 D_NO_CULLING, 0x10 D_NO_ZTEST, 0x20 D_DEPTH_BIAS, 0x40 token 0x0f870c38. Mode 0xb (flags 0) is depth-tested and culled. This corrects CLIPPER.md's "bit 2 translucent".

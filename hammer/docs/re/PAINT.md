@@ -239,6 +239,24 @@ if (!AdjustHardness held) {
     - Raise: cylinder hit→mid (radius 0.05s), then cone mid→tip (radius 0.25s), green (0,1,0,0).
     - Erase: reversed (tip→mid cylinder, cone mid→hit), red (1,0,0,0).
     - The alpha byte of both colours is 0.
+    - Drawn in render mode 0xb (`PushRenderMode 0x18141e850(0xb)` before the arrow). The render-mode table at 0x181a3e230 gives mode 0xb flags 0. The state builder `0x181440ce0` turns flag bits into an index into precreated render states. Those are built by `0x181440eb0`, one per combination of shader combos, named by their MakeStringToken hashes (MurmurHash2 of the lower-case name, seed 0x31415926):
+      - 4 = `D_SHADED` (0x575dfe74);
+      - 8 = `D_NO_CULLING` (0x8d5cc9cc);
+      - 0x10 = `D_NO_ZTEST` (0xdc45dbb1);
+      - 0x20 = `D_DEPTH_BIAS` (0xba10277b);
+      - 0x40 = token 0x0f870c38 (only reached by wireframe modes).
+      So the arrow is unlit, depth-tested against the scene, and back faces are culled [D]. Every triangle below winds counter-clockwise seen from outside.
+    - Cylinder `0x181414700(ctx, p0, p1, 0.05s, 12, caps 1, colour, shade 1, mode 0)` [D]:
+      - The axis is normalized, then the basis `0x180bf5770` is built (axis normalized again; r = X, or Y when |r·f| > 0.999; u = f × r; r = u × f; both normalized).
+      - Ring k (angle accumulated by 2π/12 in float) sits at `(u·cos + r·sin)·radius` around p0 and around p1.
+      - Side quad i → i+1 is the triangles (a0[i], a1[i], a0[i+1]) and (a1[i], a1[i+1], a0[i+1]).
+      - With shade, a face's colour is colour × `FUN_18141e270` of its normal. The normal is cross(v2 − v0, v1 − v0), normalized, as in `0x18141e3e0`; each byte is cvttss2si, alpha kept. The vertices at index i take the previous face's colour and those at i+1 take the face's own; the first face's "previous" is the closing face (11 → 0), which is drawn last.
+      - Caps are fans (a0[0], a0[k], a0[k+1]) shaded by −axis, then (a1[k+1], a1[k], a1[0]) shaded by +axis.
+    - Cone `0x181413f60(ctx, mid, tip, 0.25s, 12, capColour, sideColour, cap 1, mode 0)` [D]:
+      - The same ring is built around the base.
+      - The sides (ring[i], apex, ring[i+1]) are unshaded: the ring vertices take capColour and the apex takes sideColour. Both are the tool colour here (`local_358` and `local_res20` are packed from the same float4).
+      - With cap == 1, a fan (ring[0], ring[k], ring[k+1]) is drawn in capColour × the shade of its normal.
+    - Arithmetic: float32. `mid = hit·0.5 + tip·0.5`. Port: `web/src/features/paint/height-arrow.ts`, drawn by `PaintOverlay.tsx` from one persistent geometry.
   - **Brush circle**: in the plane of the hit normal (`FUN_180bf5770` basis), line width 4, radius `R`, 48 segments, in the target colour.
   - **Hardness circle** (only if `h < 1`): radius `R * pow(0.5, 1 - h)`, 48 segments, default width.
 - **Show Verts** (`settings+0x1f5`) [D]:
@@ -253,7 +271,6 @@ if (!AdjustHardness held) {
 - What the trace vf 0x68 does with back faces.
 - How the float4 streams are quantised and stored per target type (`vf0x78`), and which vertex stream each mode maps to.
 - What `FUN_180866d90` passes in Selected Objects.
-- The per-face shading of the cylinder `FUN_181414700` and the cone `FUN_181413f60` (FUN_18141e270 face colours, shade flag param_8). The port draws them flat.
 
 ## 2. Commands and data
 

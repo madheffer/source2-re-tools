@@ -987,7 +987,7 @@ vf42 0x1806be980): "%f", a leading '-' accepted; the move is value · +0x25c −
 
 Drawing details (build 20261112):
 - The planes are solid quads in render mode 0xb. The render-mode table at 0x181a3e230 gives it flags 0, so
-  they are opaque, not translucent. While a handle is dragged in a perspective view they draw as outlines.
+  their state has none of D_SHADED, D_NO_CULLING, D_NO_ZTEST, D_DEPTH_BIAS (bit meanings in PAINT.md §1, read 2026-12-05). While a handle is dragged in a perspective view they draw as outlines.
 - The cone's base cap is a disc shaded by FUN_18141e270, dot(n, normalize(1, 2, 3))·0.35 + 0.65 (the
   open cone itself is unshaded).
 - While snapping moves the gizmo away from the cursor's raw position, a ghost copy of the handles is drawn at the

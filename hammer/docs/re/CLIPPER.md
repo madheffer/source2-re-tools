@@ -164,7 +164,8 @@ The tool key HammerEditorSession/ToolClipper (Shift+X) goes through 0x180137fb0 
 ## 7. Render (IToolRenderCallbacks vf2 0x1802e24d0, pass 5) [D]
 
 Colour words are RGBA bytes. Render modes (0x18141e850, table 0x181a3e230 `{mode, flags}`; flags bit 1 the
-wireframe_vertex_color material, bit 2 translucent, 0x10 / 0x20 depth variants): 3 = 0x01, 4 = 0x11, 5 = 0x21, 7 = 0x13,
+wireframe_vertex_color material; the state's shader combos (0x181440ce0, PAINT.md §1) 4 D_SHADED, 8 D_NO_CULLING,
+0x10 D_NO_ZTEST, 0x20 D_DEPTH_BIAS): 3 = 0x01, 4 = 0x11, 5 = 0x21, 7 = 0x13,
 8 = 0x23, 0x16 = 0x22.
 
 - Orthographic view (`ctx+0x38 → +0x68 == −1`, 0x18141e220) → 0x1802e2530, only with a preview: originals' face
@@ -200,3 +201,31 @@ override cursor (bit 2), warps the cursor back for mode 2 and deactivates the ta
 1 (49 commands, DragClip among them: a plain grab, the cursor visible and absolute), 7 (camera / zoom: hidden and
 warped), 11 (brush radius / rotate: hidden, put back at the end). The port passes the word to `bind.onCapture`;
 only bits 2 / 4 take the pointer lock.
+
+## 9. Port (web/, 2026-12-02)
+
+| Hammer | port |
+|---|---|
+| CBaseToolPlane state, facing, plane, handle hit, drag, cursor, grid-on-plane snap | `features/clipper/tool-plane.ts` |
+| the pick 0x1800d1ac0 and the plane snap 0x1800cfaf0 | `features/clipper/clipper-pick.ts` |
+| the snap helper's set-up (mask 1) | `features/clipper/clipper-snap.ts` |
+| CToolClipper / CToolClipperState fields, preview records | `features/clipper/clipper-store.ts` |
+| capture, PreActivate / Deactivate, undo records, DoClip / FinishClip, Cancel, rotate, caps, keep, OnReselected | `features/clipper/clipper-tool.ts` |
+| preview 0x1802e16b0 and the three apply paths | `features/clipper/clipper-preview.ts` |
+| the bindings, drag phases, cursor | `features/clipper/clipper-commands.ts` |
+| CQToolClipperUI | `features/clipper/components/ClipperToolPanel.tsx` |
+| the tool render | `components/ClipperOverlay.tsx`, `ClipperPieces.tsx` (kept pieces drawn as map meshes in 3D), `ClipperSnapRing.tsx` |
+| ClipFacesByPlane, per-face clipper, 0x180cce8d0, caps | `lib/mesh/clip-plane.ts` |
+| SplitByPlane, clip types 1 / 2, pivot re-centre | `lib/mesh/clip-mesh.ts` |
+| RemoveFace | `lib/mesh/edit-mesh.ts` `removeFace` |
+| SetActiveTool → OnReselected | `stores/editor/tool-slice.ts` `reselected` |
+| capture flag word | `lib/keybind/bind-manager.ts` (`capture` number), `viewport/commands/camera-commands.ts` (lock only for bits 2 / 4) |
+
+- The originals are hidden through `useClipper.hidden` (Scene.tsx skips them); preview pieces have ids from
+  −1 000 000 000 down, never in the document.
+- Tests: `lib/mesh/clip-mesh.test.ts`, `features/clipper/clipper-tool.test.ts`, `lib/keybind/bind-manager.test.ts`.
+- Checked with real input in headless Edge (launch config `hammer-web-clip`, :5233, thumbsrv :5197): object, face
+  and 2D-view clips, Space then Enter, keep-mode cycling with Shift+X, vertex snap with its rings, no pointer lock.
+- Browser differences: the 1% bounds slack of 0x180d23980 (a function-static set by the first polygon Hammer tests) is
+  not modelled; outside the window the drag follows the browser's pointer events, not GetCursorPos.
+
