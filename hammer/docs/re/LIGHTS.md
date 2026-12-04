@@ -266,7 +266,7 @@ Open [O] / inferred [I], each to close:
 
 Hammer writes the view's fog as render attributes; the client's per-view writer turns them into
 PerViewConstantBufferCsgo_t words that the CsgoForward programs read (when the material's `g_bFogEnabled`, default 1).
-Port: `web/src/features/fog/` (`gradient-fog.ts`, `cubemap-fog.ts`, `fog-entities.ts`, `fog-cube.ts`,
+Port: `web/src/features/fog/` (`gradient-fog.ts`, `cubemap-fog.ts`, `fog-curve.ts`, `fog-entities.ts`, `fog-cube.ts`,
 `components/MapFog.tsx`, `fog-commands.ts`), `materials/engine-textures.ts` (`cubemapFog`).
 
 - **Gates** (CMapView::SetupRenderLayers 0x180173d60): gradient FUN_180177db0 when view type (+0x84) ≥ 3, render
@@ -314,7 +314,56 @@ Port: `web/src/features/fog/` (`gradient-fog.ts`, `cubemap-fog.ts`, `fog-entitie
   thumbsrv (sky_overcast_01: ~134 MB, ~9.7 s, main-thread tasks ≤ ~0.4 s for the response and the one GPU upload)
   into the one cube every program binds (no recompile). Over WebGL2's 16 samplers the fog cube is folded to black
   first [I].
-- **Open** [O]: distancetype 1 / heighttype 2 (the curve textures replacing start / end); scenesystem vf 0x4b0; the
-  resource system's error texture for a cube that does not load (the port leaves the cubemap fog off); fog for
-  Direct / Indirect on maps without lights (those draw through ToolsVis, which has no fog); a fog cube that is not
-  a full mip chain is uploaded with its own levels (texStorage), as the engine does.
+- **Curve modes** [D] (helper 0x1800f8400, the same bytes in 20261112 and 20261124 but for rip offsets):
+  `cubemapfogdistancetype` (int, default 0) == 1 replaces start / end, `cubemapfogheighttype` (default −1) == 2 the
+  height start / width (width = hi − lo; height type 2 counts as height fog off before that, so the width is 0
+  until the curve sets it). The helper reads both types first and the curves last (`cubemapfogdistancecurve`,
+  `cubemapfogheightcurve`, after the texture). FUN_1800f9210 loads the key's text into a CPiecewiseCurve: LoadKV3
+  (with header), else LoadKV3Text_NoHeader, deserialized by FUN_180c11ac0 (`m_spline` = [{ x, y,
+  m_flSlopeIncoming, m_flSlopeOutgoing }] via FUN_180c108f0 / FUN_180c11e00, `m_tangents`, m_vDomainMins /
+  Maxs). Then FUN_180c12740 → FUN_180c118f0 cuts both arrays to the shorter one and lifts every x to at least the
+  previous x + 0.0001f. An empty key, or a text that neither parses nor deserializes cleanly ("Failed to parse
+  cubemap fog curve"), gets FUN_180c11a30 on top of what was read: AddKey (0, 0) and (1, 1) (FUN_180c11490,
+  replacing a key at the same x). The range is FUN_180c119c0(curve, &lo, &hi, 0, count): the first and last key's
+  x, or (0, 1) for no keys. The helper also bakes the curve into a 2048 × 1 float texture (FUN_1800f8fd0,
+  `cubemap_distance_fog_curve.vtex` / `cubemap_height_fog_curve.vtex`), and FUN_18017e800 binds it (0xa227d91a /
+  0x96f5cad7) with flags in 0xa54c33b2.yz (= has the curve) and .w (cubemapfogheightblendmode), plus 0x3cb1d913 =
+  (cubemapfogheightcoordinatespace, data +0x38, +0x3c, 0). client.dll's fill keeps only 0xa54c33b2.x: word 0x220
+  = (brightness, 0, 0, 0) (0x18121c305..: FUN_1801849d0 with 0, 0, 0). No client / scenesystem / rendersystem /
+  materialsystem code reads the curve hashes (byte search of the 20261124 DLLs). scenesystem FUN_180036370 reads
+  0x3cb1d913 back into its own copy of the data, and the CsgoForward / ToolsVis programs read no curve texture
+  (csgo_complex, csgo_environment, csgo_unlitgeneric GLSL). So only the range reaches the picture. csgo.fgd does
+  not list these keys, so they come only from raw keyvalues. Port: `fog/fog-curve.ts`, `cubemapFogData`.
+- **Texture name** [D]: FUN_18139f930 + FUN_18139e8c0(name, 'vtex'): the extension, lower case, cut at its first
+  `_` (FUN_18139ebd0), must be `vtex`, else no handle and the fog stays off (FUN_1808842a0 clears data +0x36 first).
+  Port: `isVtexName`.
+- **A cube that does not load** [D, rendersystemdx11 20261124]: the resource system still returns a handle, so +0x36
+  = 1 and the fog stays on. The cube slot is bound through CTextureManagerDx11::GetResourceView 0x1800187c0. A
+  handle without data, or of another dimension ("Bad texture dimension type … returning error texture"), gets the
+  error texture of the wanted dimension, +0x6a0 + dim × 8 (cube = 4 → +0x6c0). FUN_18006b010 makes those textures:
+  32 × 32 RGBA8, one mip, texel (x, y) of layer z = 0xffff00ff where (x ^ y ^ z) & 4, else 0xff000000. The cube's
+  faces are layers 0..5, so faces 4 and 5 are the inverse checker. The fill's width (vf 0x2d0 → FUN_180074860)
+  falls back to the 2D error texture (+0x6a8, 32 wide) for a missing file, so 0x1cc = log2(32) − 3 = 2; for a
+  texture that is not a cube it is that file's own width. (FUN_18006b2e0's `fallback*.vtex` are the streaming
+  placeholders, 16 grey levels, not the error textures.) Port: `fog/fog-cube.ts` (`errorCube`). [I] that Hammer
+  draws through rendersystemdx11 (the Vulkan bindless index of a missing texture, 0x180035020 with dimension −1,
+  would be the 2D error texture).
+- **Views outside the gates, and unlit maps** [D]: a view that fails SetupRenderLayers' gates writes no fog
+  attributes, and its scene view is made each frame, so the client writes the off words. The port writes them in
+  every view (`MapFog` → `NoFog`, 2D views too), because its views share the buffer. Lit modes (3 / 4 / 6) of a map
+  without lights draw through the ToolsVis programs (ToolsVisMode 1) under the same gate, so the fog attributes are
+  written. Every ToolsVis program checked (csgo_complex, environment, environment_blend, simple, vertexlitgeneric,
+  foliage, character, weapon, glass, water_fancy, static_overlay, effects, black_unlit, projected_decals, moondome,
+  generic) runs the fog block and then, for ToolsVisMode ≠ 0, sets the colour to 0.1 and to mode 1's shading, so the
+  fog never shows. csgo_unlitgeneric's ToolsVis program has no mode branches after the fog, so unlit materials do
+  show fog there. So meshes in Direct / Indirect / All Lighting of an unlit map draw fullbright without fog, as the
+  port did; the port now also writes the gated words there, so csgo_unlitgeneric gets its fog (headless Edge,
+  train_zoo without its lights: the emissive panels take the fog, Fullbright clears it).
+- **Port check, 2026-12-04** (headless Edge, train_zoo, All Lighting; buffer words read back): distance curve
+  200..3000 → 0x1b0 = (−200/2800, 1/2800); missing `…/does_not_exist_fog.vtex` → 0x08 = 1, 0x1cc = 2, the floor
+  fades into the magenta / black checker past 200 units; `materials/fog.tga` → 0x08 = 0; height curve −100..700 →
+  0x1c0 = (0.875, −0.00125), 0x214 = 700; lights removed → still gated; Fullbright → off words.
+- **Open** [O]: scenesystem vf 0x4b0 [I: true]; the sky's gradient fog (FUN_180177db0's second call with the flag
+  set: `SkyGradientFogParams*` from the lighting world's gradient_fog, view types 3 / 5, +0xcb); what scenesystem
+  does with its copy of the cubemap data (FUN_180036370's callers 0x18003db20 / 0x1800f0460); a fog cube that is
+  not a full mip chain is uploaded with its own levels (texStorage), as the engine does.

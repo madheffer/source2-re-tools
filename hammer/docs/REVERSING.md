@@ -653,3 +653,25 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
     sampled black).
   - Headless Edge, train_zoo, All Lighting: buffer words match; forced red gradient and forced sky-cube fog visible
     with distance; Fog off restores the frame. No Hammer reference render compared.
+- 2026-12-04 Cubemap fog curves, the missing cube, unlit maps (docs/re/LIGHTS.md §12), hammer 20261112 in Ghidra
+  (the helper and FUN_18017e800 are the same bytes as 20261124 but for rip offsets), client / scenesystem /
+  rendersystemdx11 20261124:
+  - CCubemapFogHelper 0x1800f8400: `cubemapfogdistancetype` 1 / `cubemapfogheighttype` 2 take the x range of the
+    curve keys. FUN_1800f9210 does LoadKV3, then LoadKV3Text_NoHeader, into a CPiecewiseCurve (FUN_180c11ac0:
+    m_spline {x, y, m_flSlopeIncoming, m_flSlopeOutgoing}, m_tangents, m_vDomainMins/Maxs). FUN_180c118f0 cuts
+    both arrays to the shorter one and makes x increase by at least 0.0001f. FUN_180c11a30 is the default
+    ((0,0),(1,1)) for an empty key or a parse failure. FUN_180c119c0 gives the first / last key x, or (0, 1) with
+    no keys. The baked 2048 × 1 curve textures (FUN_1800f8fd0) and 0xa54c33b2.yzw / 0x3cb1d913 / 0xa227d91a /
+    0x96f5cad7 reach no reader. A byte search of the client / scenesystem / rendersystem / materialsystem DLLs
+    finds only the writers; client.dll's fill writes 0x220 = (brightness, 0, 0, 0); the programs' GLSL samples no
+    curve.
+  - Texture name: FUN_18139f930 / FUN_18139ebd0 take the extension, lower case, cut at '_'; it must be 'vtex'.
+  - A missing cube: rendersystemdx11 CTextureManagerDx11::GetResourceView 0x1800187c0 returns the error texture of
+    the wanted dimension (+0x6a0 + dim × 8). FUN_18006b010 makes those: 32² RGBA8 magenta 0xffff00ff / black
+    0xff000000 checker, (x ^ y ^ z) & 4, cube faces = layers 0..5. The width query FUN_180074860 falls back to the
+    2D error texture (+0x6a8), 32 wide. Found by scanning for writers of +0x6a8 (capstone) and from the strings
+    "returning error texture" and "Falling back to error texture". `fallback*.vtex` (FUN_18006b2e0) are the
+    streaming placeholders.
+  - Unlit maps: the ToolsVis programs (S_MODE_TOOLS_VIS=1, from thumbsrv /shader) run the fog block, then
+    overwrite the colour for ToolsVisMode ≠ 0. Exception: csgo_unlitgeneric (fog kept). FUN_180177db0's second
+    call writes SkyGradientFog* (the sky's fog, open).
