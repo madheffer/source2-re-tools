@@ -926,7 +926,8 @@ set's vf 0xd8 (empty → nothing), opens one undo record, runs a doc op over the
   in degrees: `d = AngleDiff(hi, lo)` (`0x180bf4d90`: `fmod(a-b, 360)`, then ∓360 past ±180); outside ±180 it is
   re-wrapped, `d<0 → +360`, `d = |d|`; `ang = d > 90 ? hi - AngleDiff(hi, a) : lo + AngleDiff(a, lo)` (radians);
   `arc = ang·maxR`; mode 0 (Z = U axis) `(z, arc)`, mode 1 (Z = V axis) `(arc, -z)`; / default scale / texture
-  size (entry 0 of the mesh's material size table).
+  size. The size is GetMaterialTextureSizes indexed by the material of the **first face in the list**: InitializeTextureUVs
+  (20261112 `0x1808de760`) reads that face's material index once, for face 0 only [D] (TEXTURE_PROJECTION.md §4).
 - **Flip Texture `0x1808d6010`.** Negates U (horizontal) or V (vertical), all four components.
 - **Flip UVs `0x1808d6420`.** The selected faces' corners of the mesh (`0x180cb5bd0`), their UVs' min/max
   (`0x180d36680`), then `u' = min.u + max.u - u` (horizontal) or the same in v.

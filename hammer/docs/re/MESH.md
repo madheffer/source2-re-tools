@@ -2874,7 +2874,7 @@ widget, and where:
   `lib/vmap/load.ts`, written by `lib/vmap/polygon-mesh-writer.ts` (new topology) or `lib/vmap/texture-writer.ts`
   (same topology, only when the arrays were replaced), copied by `cloneMesh` (undo snapshots).
 - **UVs.** A parameter edit recomputes only the edited faces' corner UVs from the §6 formula with world positions
-  (`lib/mesh/texture-params.ts` `setFaceTex`); Align Cylinder and Flip UVs write corner UVs directly (`setFaceUVs`).
+  (`lib/mesh/texture-params.ts` `setFaceTex`); Align Cylinder and Flip UVs write corner UVs directly (`setFaceUVs`). Align Cylinder's texture size is the material of the first face in the list, as InitializeTextureUVs reads it [D] (TEXTURE_PROJECTION.md §4).
   Checked on base-CS2 maps: parameter-driven faces match the formula to whole tiles, rotated/scaled nodes included.
 - **Ops.** `lib/mesh/texture-params.ts` (Texture State functors, display rules), `lib/mesh/texture-align.ts`
   (extremes, Justify/Fit, Align World/Face/View, Cylinder, Flips); `features/face-texture/` holds the widget cache
@@ -2887,7 +2887,6 @@ widget, and where:
     a face whose UVs were unwrapped by hand snaps to its parameter mapping when its parameters are edited.
   - Align View: which camera basis vectors `0x1814223c0` / `0x1814223f0` return is not settled; the port uses
     screen right / screen down (upright, unmirrored).
-  - Align Cylinder's texture size is the mesh's first material's in Hammer; the port uses the first selected face's.
   - The work plane is the identity (no work plane in the port), so Align World offsets and the cylinder axis use
     world space.
   - After the Scale dialog Hammer does not refresh the spin boxes; the port's spin boxes show the new values.

@@ -241,8 +241,9 @@ Port: `components/TextureProjectionOverlay.tsx`.
 - `selection-faces.test.ts`, `texture-projection-tool.test.ts`: the face conversion, vf47 point, auto-fit,
   activation, apply / cancel, gizmo ticks and the panel slots.
 
-## 9. Follow-ups
+## 9. Align Cylinder [D]
 
-- Face tool **Align Cylinder** (`features/face-texture/face-texture-align.ts`, MESH.md port notes): it also writes
-  through InitializeTextureUVs, whose texture size is the material of the first face in the list (§4). The port's
-  "first selected face's material" is therefore Hammer's behaviour; its [I] tag can become [D].
+The face tool's Align Cylinder (20261112 0x180a6ac50) builds CRemapCylinderAroundZ (vtable 0x1817b3110, vf0
+0x180a68fe0) and calls the same 0x1809b4ef0 → InitializeTextureUVs, so its texture size is also the material of the
+first face in the list. `features/face-texture/face-texture-align.ts` already does this; its [I] tag (and the MESH.md
+port note) became [D].
