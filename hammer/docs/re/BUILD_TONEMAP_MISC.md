@@ -346,6 +346,21 @@ range, and only in render modes 5 (Direct +), 7, 8, or a lit map.
 
 ---
 
+### 2.7 Tool layers and post-processing [D]
+
+Hammer post-processes its tool geometry together with the world. Read in client.dll 20261124 and the core shaders 2026-12-05:
+- `CRenderingPipelineCsgo::AddLayersToView` 0x1811dd410 adds the tool layers among the forward layers. The layers are `Tools_Opaque`, `Tools_PreTranslucent`, `ToolsUtil Opaque` (required flag 1), `ToolsUtil Translucent` and `Tools_Translucent`. Every one of them takes `intermediate_color_rt` / `intermediate_depth_rt` as its colour / depth target (layer +0x60 / +0xa8 = the function's [rbp+0x10] / [rbp+0x18], the targets created at 0x1811dd6d9 / 0x1811dd64f), exactly as the forward layers do.
+- The pipeline 0x1811ec180 then runs its post chain on that target: `Histogram Update`, `IntermediateOutputColorResolved`, Bloom, `PostProcessing`, then `After PostProcess -> Output`. No tool layer is added after it.
+- The render context's materials (`materials/tools/vertex_color_solid.vmat`, `vertex_color_translucent.vmat`, `wireframe_vertex_color(_translucent).vmat`) use `tools_wireframe.vfx`:
+  - its vertex program linearises the vertex colour (sRGB → linear) and multiplies it by the instance tint (also linearised);
+  - its pixel program writes that colour unchanged, with no exposure or tonemap compensation.
+- So an overlay's displayed colour is the view's post step applied to its linear colour. That is the same encode as the world's CS2 draws: in lit views the default filmic curve with `g_flToneMapScalarLinear` (LIGHTS.md §6), so the Tonemap Scale brightens overlays too.
+- Port: `web/src/features/materials/view-tonemapping.ts`.
+  - Map views render with three's `CustomToneMapping`, whose chunk is the view encode (`view-encode.ts`' curve and constants).
+  - `ViewToneMapping` (mounted by `Scene.tsx`) sets `gl.toneMappingExposure` each frame: the tone scalar in a forward view, or −1 for the plain sRGB encode the other views use (a uniform, so a mode swap links no program).
+  - Before this, every three.js material in a view went through R3F's default ACES curve (pure green showed as (107, 214, 59)).
+  - The non-lit views' post step is the open question `view-encode.ts` already marks; overlays follow whatever the world gets.
+
 ## 3. View distance extras
 
 - **MouseWheelControlsFarPlane** (+0xb0, loader key "MouseWheelControlsFarPlane", default 0, saved)
