@@ -620,3 +620,18 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
     0x180070df0 (`ret 0`), so CLightHelper never hits. vf 0x160 true: no default ±8 box.
   - Headless Edge, cache_zoo (thumbsrv up): light_environment 30937 draws its editor model and sprites, no box,
     picks at its origin (200.0 from 200 units), misses 40 units off.
+- 2026-12-04 The Sky layer's camera (docs/re/SKYBOX.md §5), scenesystem_20261124 / rendersystemdx11_20261124:
+  - SetupRenderLayers 0x1800babc0 fills a CFrustum before "Sky" (0x1800bbeae): origin 0 (0x1805e4770), the view's
+    angles / FOV / aspect (view +0x1c..+0x2f; the view's CFrustum is at +0x10), near 1 / far 1000 / ortho −1, −1
+    (0x180601050), window (−1, −1, 1, 1) at +0x170 (0x180600ae0). FUN_1804a9a10 → FUN_1804a94d0 →
+    FUN_1804a9000 builds a [0, 1] projection (z row f/(n−f), nf/(n−f)); the far = ∞ copy × 0x1805acd60
+    (z' = w − z) is the reverse-Z one.
+  - CSceneLayer vf4 0x1800c72a0 copies 0x420 bytes to layer +0x8b0 ("Frustum Override Count" in 0x1800c8490).
+    FUN_1800e9750 (from 0x1801004c0, buffer at layer +0x8c0) uses it in place of view +0x10; 0x1800e8e40 writes
+    g_flNearPlane 0x178 = 1, g_flFarPlane 0x17c = 1000, g_vCameraPositionWs 0x1a0 = 0, projection +0x208.
+  - Reverse depth: CSceneSystem +0x2a50 = RenderDevice003 vf 0x540 (CRenderDeviceDx11 0x180039400 → +8), set in
+    vf 0x7d8 0x18003af90 from GetGameInfoBool("RenderSystem/UseReverseDepth", default Use32BitDepthBuffer, default
+    0). CS2's gameinfo.gi sets neither, so depth is plain [0, 1], cleared to 1.0 (+0x1688, 0x1803fceb4).
+  - Result: the sky box spans ±500.5 around its own camera, so its depth sits at 0.999–0.99985. Against the view
+    (near 10, far 25000) it covers world surfaces past ~7150 units straight at a box face (~18050 toward a corner).
+    Seen in headless Edge on cache_zoo from 3000 / 6000 / 14000 units.
