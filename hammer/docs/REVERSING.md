@@ -635,3 +635,21 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   - Result: the sky box spans ±500.5 around its own camera, so its depth sits at 0.999–0.99985. Against the view
     (near 10, far 25000) it covers world surfaces past ~7150 units straight at a box face (~18050 toward a corner).
     Seen in headless Edge on cache_zoo from 3000 / 6000 / 14000 units.
+- 2026-12-04 Lit-view fog (docs/re/LIGHTS.md §12), hammer_20261124 / client_20261124 (own ReVa on the hammer
+  project; client.dll not auto-analysed, functions found from the exception table and decompiled at their starts):
+  - Gates in CMapView::SetupRenderLayers 0x180173d60: gradient FUN_180177db0 / cubemap FUN_18017e800 on view type
+    +0x84, render mode +0x88 (≥ 3, ≠ 5) and the Fog byte +0xca (PaneContainer ToggleFog, handler 0x1801edfe0; ctor
+    writes 0x01010101 at +0xc8). Entities: 0x1808862e0(world, "gradient_fog") = FGD global group (csgo.fgd
+    `global( gradient_fog )`); FUN_1808842a0 = first selected env_cubemap_fog, else first with StartDisabled 0.
+  - Keyvalue reads and defaults from CGradientFogHelper 0x18011f600 and CCubemapFogHelper 0x1800f8400 (sources 0 / 1
+    / 2, sky entity FUN_18092b8c0, exposure biases, AngleMatrix transform 0x180c01500). Attribute tokens by
+    MurmurHash2(lower, 0x31415926): 0x74a6158f, 0xd0dd9453, 0xa54c33b2, 0xdd89c81b, 0xb197bf5f, 0x30e7184f, flags
+    0x6e0fad7e / 0x765c7d3c.
+  - Client writer 0x181202c70 (PerViewConstantBufferCsgo_t, 0x290 bytes): gradient fill 0x18121c7a0 → 0x170..0x1ac,
+    cubemap fill 0x18121bca0 → 0x1b0..0x22c (matrix transposed by 0x1817491f0, lod = log2(width) − 3), flags 0x04 /
+    0x08, cube bindless index at 0x48 (FUN_181209bd0; default well-known 7). Formulas and off values in §12.
+  - Programs: csgo_complex reads the cube through the +0x48 index; csgo_environment-style programs declare it by
+    name, `g_tFogCubeTexture`, in the same block (found when the browser left that name unbound and the fog
+    sampled black).
+  - Headless Edge, train_zoo, All Lighting: buffer words match; forced red gradient and forced sky-cube fog visible
+    with distance; Fog off restores the frame. No Hammer reference render compared.

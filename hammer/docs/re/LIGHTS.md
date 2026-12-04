@@ -1,0 +1,320 @@
+# Map lights in Hammer's lit 3D views (barn lights, sun, shadows, cookies, fog)
+
+How CS2 Hammer lights a map in the render modes Direct / Indirect / Direct + / All Lighting (UI.md: 3, 4, 5, 6),
+from hammer.dll 20261112 (Ghidra project "hammer", ReVa :8081, `/hammer.dll`), scenesystem 20261124 (same
+addresses as 20261015 for every function below; checked on each), client 20261124, and the forward-lit
+programs of the game's shaders (thumbsrv `--shader-src`, `S_MODE_TOOLS_VIS=0`). Tags as everywhere: [D] read
+from the binary, [I] inferred, [O] open. HELPERS_LIGHTS.md §3-§4 keeps the intensity rules (FUN_1807dc910,
+already ported in `map-lights/light-units.ts`); this file is the path from a light entity to the pixel.
+
+Approach of the port: the lit views draw map meshes and models with their material's **CsgoForward**
+program (S_MODE_TOOLS_VIS=0; SHADERS.md §7.1), translated whole like the ToolsVis programs, and the browser
+fills the engine buffers those programs read the way scenesystem fills them. The light sum, the falloffs,
+the barn-door shape, the cookies, the shadow PCF, the sun, the sky ambient and the fog are then the
+program's own statements; only the buffer contents are ported code.
+
+## 1. The light record the forward program reads [D]
+
+csgo_complex PS (static combo 5120 = `S_SHADER_QUALITY=1`, every feature 0, dynamic 0), `g_BarnLights`
+record `_200`, 480 bytes (offsets from the SPIR-V, `lib/cs2-shader/spirv-layout.ts`):
+
+| offset | member | what the program does with it |
+|---|---|---|
+| 0x000 | m0 mat4 (row major) | `p = m0 · (posWs, 1)`, `p.xyz /= p.w`: inside when `-1 < x, y < 1`, `0 < z < 1` |
+| 0x040 | m1 mat4 | not read by the forward program |
+| 0x080 | m2 vec4 | xyz light point (world), w = D: `w != 0` point light with `D / max(d², D)`; `w == 0` directional (xyz = direction to the light) |
+| 0x090 | m3 vec4 | `smoothstep(0,1, m3.x + m3.y·d)` range fade; `m3.z > 0`: `smoothstep(0,1, z·m3.z)` near skirt; `m3.w > 0`: `smoothstep(0,1,(1-z)·m3.w)` far skirt |
+| 0x0a0 | m4 vec4 | rgb colour; w = cookie: 0 none, > 0 2D cookie layer, < 0 the omni (lat-long) cookie layer -w |
+| 0x0b0 | m5 vec4 | the light's world rotation quaternion (x, y, z, w): forward / left / up rebuilt in the program |
+| 0x0c0 | m6 vec3 | `saturate(m6.x + m6.y · dot(forward, normalize(tube-closest point)))` the omni spot cone; m6.z tube half length (along left) |
+| 0x0d0 | m8 vec4 | shadow atlas rect (offset xy, scale zw); `m8.z > 0` = shadowed |
+| 0x0e0 | m9 vec4 | no cookie: barn edges x, y (smoothstep(1, m9.x, |x|) …) and z = the rounded-rectangle exponent (0 = plain); cookie: atlas rect |
+| 0x100 | m11 float | min roughness (max with the surface roughness) |
+| 0x104 | m12 float | shadow strength: `mix(1, pcf, m12)` |
+| 0x108 | m13 uint | flags: 4 = shadow rect rotated (x, y swapped) |
+| 0x110 | m15 mat4x3 | clip box: lit only where `|m15 · (p,1)| <= 1` (all zero = everywhere) |
+
+The loop runs over the bits of `g_CullBits[tile] & g_CullBits[slice]` (lighting buffer 0x130-0x170), so a
+light the binning leaves out of a cluster is skipped; every light the program would light is inside its own
+m0 / m15 test, so a binning that puts every record in every cluster gives the same sum [I: conservative
+binning; the engine's clusters only remove work].
+
+## 2. Hammer: the light entity → a 300-byte barn light description [D]
+
+`CBarnLightHelper` (vtable 0x181759280; light_omni2, light_barn, light_rect):
+
+- **Keys** (vf15 0x1808051a0, the per-key update): size_params +0x108, shear +0x100, enabled +0xec,
+  rendertocubemaps +0xd4, bakespeculartocubemaps +0xd8, directlight +0x114, bouncelight +0x115,
+  bouncescale +0x118, castshadows +0x11c, contactshadow +0x11d, forceshadowsenabled +0x11e, shadowmapsize
+  +0x120, fog +0x124, fogshadows +0x12c, minroughness +0x130, fade_size_start/end +0x144/+0x148,
+  shadowfade_size_start/end +0x14c/+0x150, targetname +0x198, altcolor +0x134, altcolorbrightness +0x140,
+  range +0xf0, shape +0xf4 (0x180c310c0: `x > 0 ? saturate(x)·0.875 + 0.125 : 0`), skirt +0xfc (saturated),
+  skirt_near +0xf8 (saturated), lightcookie +0xb8 (a "LightCookie" resource), light_style +0xc0 (a style
+  object +0xc8), fogstrength +0x128 (stored as 2^x).
+- **The description** FUN_1807d9a60(desc[], max, out, entity, …, flags) — vf78 calls it with max 1 and flags 0,
+  so one unsplit description per light (the split into 1/5/6 frusta is the bake's).
+  - shared: `size_params` default (16, 16, 0.0625), x, y clamped >= 1, z >= 0; `range` default 256 clamped
+    [1, 2·maxcoord·√3]; `shear` (0,0); `skirt_near`, `skirt`; colour = `color` (colormode 0) or the blackbody
+    of `colortemperature` (colormode 1, FUN_18009a650).
+  - light_omni2: FUN_180c2fb90(desc, colour, split 0, range, outer, inner, tube length, skirt, 1). Shapes 0
+    sphere / 3 → FUN_180c2e0e0, 1 / 2 tube → FUN_180c2e150(…, 2 == capped).
+  - light_rect: FUN_180c2fb90 with outer 90, inner 0; shape 0 → FUN_180c2dd60 (rect), 1 → FUN_180c2db90 (disk).
+  - light_barn: the frustum FUN_180c31270, apex FUN_180c2f8f0 (HELPERS_LIGHTS.md §4.1), skirts FUN_180c31100,
+    soft edges `1 - soft_x/y` clamped [0, 0.9999999] at +0xa0/+0xa4, shape +0xa8, luminaire (FUN_180c2fa70).
+- **The scene light** (vf78 0x1808063d0): `g_pSceneSystem` vf 0x128 (scenesystem 0x1800d05b0: object flags
+  0x1008, description copied to object +0xf0), then the attributes (FUN_180806a60): bounce 0x266c41fb, direct
+  0x89af0fd4 (1 / 0, HELPERS_LIGHTS.md §3), fog flag 0x1776771, fog scale 0xe615a6e8, castshadows 0xdee74b50,
+  minroughness 0x230dbc02, contactshadow 0xc8c4099d, altcolor × brightness 0x64ea448f, the bake flags
+  0xf69dd08a / 0xebbff45a / 0xf4cb136 / 0x13f3a172 / 0x68bf6d75 / 0x33c70d35, then in vf78 0xfd982dcb = 1,
+  0x6076c0ed = fogshadows (castshadows when unset), 0xdf408d62 = forceshadowsenabled; transform at object
+  +0x30 (3×4, FUN_180806e10); object +0x260 = fade_size_start, +0x264 = 1 / max(start − end, 0.0001),
+  +0x268 / +0x26c the same for the shadow fade. A light_style draws a RandomFloat phase in its range.
+
+## 3. scenesystem: the per-view light record and the GPU record [D]
+
+- Gather (barn lights) FUN_18019fe30: skips objects whose colour (+0x1a4..+0x1ac) is zero, then builds a
+  0x640-byte record: +0x18 the description, +0x144 the transform, +0x1b8 = 1 − saturate((fade_start −
+  size)·inv) (size = the per-view object entry +0x1c, [O] its formula), +0x1c0 direct (0x89af0fd4),
+  +0x1c4 fog scale, +0x1c8 bounce, +0x1e0 / +0x1e4 = 1 − the shadow fade, +0x1ea baked index (0xd59b1248),
+  +0x210 the min roughness vec4 (0x230dbc02).
+- Description → world, FUN_1804a65f0(desc, out, transform): out.m0 = desc.m0 · inverse(transform);
+  out.m1 = transform · desc.m1; out +0x90 = transform(apex) (a direction when D = 0); the rotation
+  quaternion out +0xd0 = transform rotation · desc +0xd0; the shape points transformed.
+- GPU writer FUN_1801b14b0 (vf 0x70 of CLightBinnerGPU): m0 = out.m0; m2 = (out +0x90, D); m3 = (out +0xc8,
+  +0xcc, +0xac, +0xb0); m4.rgb = out colour × record +0x1b8 × (+0x1c0, or +0x1c4 in the fog pass);
+  m4.w = cookie (`(index + 0.5) / count`, negated for flag 2) with m9 = (0, 0, 1, 1), else 0 with
+  m9 = (out +0xa0, +0xa4, +0xa8); m5 = out +0xd0; m6 = out +0xe0..+0xe8; m8 = the shadow rect; m11 =
+  max(0.04, +0x210); m12 = +0x1e0 (+0x1e4 in the fog pass), zeroed without a shadow rect; m13 flags (1
+  +0x206, 2 +0x203, 4 +0x208 rotated, 8 baked index set, 16, high 16 bits +0x1fc); m15 only with flag 0x100.
+
+## 4. Hammer's view: attributes per render mode [D] (CMapView 0x1801773f0, SetupRenderLayers 0x180173d60)
+
+Names found by MurmurHash2 (lower case, seed 0x31415926): `directlighting` 0x1f900c45 = 1 in every lit
+mode; `indirectlighting` 0xdb409112 = 1 for view type 4, render modes 4, 6, 7, and GPU mode 9 sub-mode 2;
+`rendersky` 0x987b4595 = 1 in view type 5, else (type 3, mode not 9 or sub-mode 2) the Draw Skybox option
+(+0xcb); `rendertranslucent` 0xf820ab6c; `renderdecals` 0xa2fc1ab8 = 1. Unresolved hashes, by behaviour:
+0xd32ae2c4 = 1 for modes 3, 5, 6, 7, 9 (mask 0x2e8) or view type 4; 0x958fd22c / 0xa5629c23 /
+`EnvironmentMaps` 0xae401481 lit-mode toggles from view +0xc8 / +0xcd. `ClearColor` 0x3bd56002 = the
+setting g_HammerSettings +0x140 (RGB bytes, alpha 255), which the settings constructor 0x180846f80 zeroes and
+nothing else writes: **(0, 0, 0, 1)**. The lighting buffer's 0x120 (the flat ambient the program adds to the
+diffuse sum) is therefore 0 in lit views; 0xff90c40e = (1, 1, 1, 1) only in wireframe and the fullbright
+unlit path.
+
+## 5. The lit-mode attributes in client.dll [D] / the object type flags [I]
+
+- client.dll 20261124 "LightBinnerCsgo" layer (0x18121d4c0, the CS2 pipeline Hammer's views run: gameinfo maps
+  "Tools" to "CSGO"): required object flags 0x1000 (every light: scenesystem creates them with 0x1008, vf 0x128
+  0x1800d05b0 / vf 0x130 0x1800cff50); excluded: 0x40000 without `directlighting` (and the ToolsVis mode's own
+  flag), 0x80000 without `indirectlighting`, 0x2000 without 0xd32ae2c4, 0x20000 without `EnvironmentMaps`,
+  0x4000 without 0x4c6efa09. scenesystem's own "ForwardLightSetup" (0x1800babc0) builds the same choice from
+  the same attributes.
+- [I] which objects carry 0x40000 / 0x80000 was not found (the flags are written from registers). Read as:
+  direct light objects 0x40000, baked-lighting objects 0x80000. For a map without baked lighting that gives:
+  modes 3, 5, 6 the map's lights; mode 4 (Indirect Only) none, not even the sun (and so no sky ambient, which
+  comes from the CSM sun object).
+
+## 6. Hammer's view post-processing [D]
+
+- The CS2 pipeline (client 0x1811ec180) takes the view's blended post-processing state from view attribute
+  0xdeff7e36 (Hammer sets it from the map's post_processing_volume when the Post Processing option is on,
+  SetupRenderLayers 0x180173d60 at 0x180174589); without one it asks CPostProcessingSystem vf 0x68
+  (materialsystem2 0x180057360) for the default, whose tonemap is 0x180056df0. CS2's gameinfo.gi sets
+  Engine2/RenderingPipeline `Tonemapping_DefaultFilmicLinear 1`, which picks shoulder 0, linear strength 0.001,
+  linear angle 0.001, toe 1 / 1 / 1, white point 1.5 stops: normalised at 2^1.5 the curve is linear, so the
+  display is min(2.8 · c · g_flToneMapScalarLinear, 2^1.5) / 2^1.5 before the sRGB encode. g_flToneMapScalarLinear
+  is the Tonemap Scale (BUILD_TONEMAP_MISC.md §2; CS2's default auto exposure range is 1..1).
+- 0x7202b8dc (= !Post Processing option) switches the bloom chain off (line 533 of 0x1811ec180).
+
+## 7. Port notes
+
+Built (web/):
+
+| part | where | check |
+|---|---|---|
+| light math (row-major 4×4, quaternion, nextafterf) | `src/lib/lights/light-math.ts` | |
+| the description: omni2 / rect box (FUN_180c2fb90 split 0), barn frustum (FUN_180c31270), apex + D (FUN_180c2f8f0), skirt fades (FUN_180c31100), near plane (0x180c2a910), shape exponent (0x180c310c0), frustum solid angle (FUN_180c29520) | `src/lib/lights/barn-desc.ts` | `barn-desc.test.ts` against hammer.dll run in unicorn (`barn-desc.vectors.json`): exact to float32; float32 steps reproduced where hammer cancels (the cone of a narrow omni, the far skirt, the float32 degree constant) |
+| light units FUN_1807dc910 and the area helpers (0x180c2acb0..ace0, checked in unicorn), barn P (0x180c311f0) | `src/lib/lights/light-units.ts` | |
+| entity keys → description and transform (FUN_1807d9a60), light_environment (FUN_1807dcac0) | `src/lib/lights/light-entity.ts` | |
+| description → world (FUN_1804a65f0), the 480-byte GPU record (FUN_1801b14b0) | `src/lib/lights/barn-record.ts` | `barn-record.test.ts` against scenesystem.dll run in unicorn |
+| the map's scene lights (sun pick, the gather's direct test, the box bounds) | `features/map-lights/scene-lights.ts` | |
+| the engine buffers of a lit view: LB 0x70-0xa0 sky ambient, 0x120 ClearColor (0), 0x130-0x170 binning, 0x7990 / 0x79a0 sun; g_BarnLights; g_CullBits; screen-size fade (0x18004c390) | `features/map-lights/lighting-images.ts`, `components/MapLights.tsx` | |
+| lit modes draw meshes and models through the CsgoForward programs (`S_MODE_TOOLS_VIS=0`); unlit maps in modes 3 / 4 / 6 through the ToolsVis fullbright programs (meshes too, no stand-in rig any more) | `features/viewport/components/Scene.tsx`, `features/materials/shader-programs.ts` (`LIT_SYSTEM`, `CSGO_FORWARD`) | headless Edge, cs_office_d: meshes and the character / prop / helper models lit by the map's light_environment and light_omni2 |
+| the forward pass's post_process with the default tonemap (§6) and the view's tonemap scale | `features/materials/cs2-material.ts` (`forwardEncode`), `toolscene-post/tonemap.ts` (`CS2_DEFAULT_TONEMAP`), `materials/engine-buffers.ts` (`setToneMapScalar`) | |
+| the sun's cascades: split distances (FUN_180496ef0), the texel-snapped fit (FUN_180494b40), the LB CSM members (FUN_1801af7b0) | `src/lib/lights/csm.ts`, `features/map-lights/csm-pass.ts` | `csm.test.ts` against scenesystem.dll run in unicorn (`csm.vectors.json`); headless Edge cs_office_d: pillar, sphere and character shadows; a receiver's depth checked against the atlas on the CPU |
+| the shadow atlas and its views (one D16 target, the casters through their csgo_depth_only programs) | `features/map-lights/shadow-atlas.ts`, `shadow-casters.ts`, `depth-streams.ts`; `materials/shader-programs.ts` (`CSGO_DEPTH`) | atlas read back in headless Edge |
+| barn light shadows (castshadows 1): m0 as the shadow projection, the m8 rect, the m12 strength | `features/map-lights/barn-shadows.ts`, `lighting-images.ts` | headless Edge: a light_barn over cs_office_d's pillar and blocks |
+
+Fixed on the way:
+- HELPERS_LIGHTS.md §4.1 said the barn's F is Ω · 0.007957747; FUN_180c29520 returns Ω · D · 0.007957747, so the
+  FGD defaults agree for barn lights too (224 lm and EV 0 both give S = 52.6). The old three.js rig's `S *= D`
+  compensated for the missing D.
+- A material whose vertex program has no quality-1 combo outside the ToolsVis mode (csgo_vertexlitgeneric:
+  VS `Requires(S_SHADER_QUALITY, S_MODE_TOOLS_VIS)`, PS `Requires(S_MODE_TOOLS_VIS, S_SHADER_QUALITY)`) takes
+  quality 0 for both programs [I]. Its quality-0 pixel program reads the LowShaderQualityFallbackCubemap
+  (`materials/dev/custom_cubemap_001.vtex`) as a cube-map array: loaded with every mip (`cs2-textures.ts`).
+  Until 2026-12-04 only mip 0 reached the GPU (three 0.187 uploads level 0 of a DataArrayTexture), so every
+  roughness lod above 0 read black; it is a CompressedArrayTexture in RGBA now (ASSETBROWSER.md §4.2).
+- A part waiting for its CS2 program in a lit view drew the three.js lit look, black without the old rig: the
+  lit look is used only outside the CS2 programs' views now (NodeObject `shaded`).
+- No barn light ever lit a view that is not at the canvas origin: PerViewConstantBuffer_t 0x140 held the view's
+  offset in the canvas, and the programs compute the light-cluster tile as `(fragcoord.xy - 0x140) >> shift`.
+  The translator's cs2FragCoord is already relative to the view (as if it drew to a target of its own), so the
+  difference went negative, the unsigned shift gave tile 1 and the loop read no cull bits. 0x140 is 0 now
+  (`materials/engine-buffers.ts`).
+- csgo_complex declares some engine textures by name instead of reading an index from an engine buffer
+  (`g_tShadowDepthBufferDepth`, `g_tLightCookieTexture`, `g_tParticleShadowBuffer`, `g_tSsao`,
+  `g_tDynamicAmbientOcclusion(Depth)`); they were taken for material textures and bound to nothing. They map to
+  their engine slots now (`engine-textures.ts` `NAMED_ENGINE_TEXTURES`).
+
+Open [O] / inferred [I], each to close:
+- the binning is one tile and one depth slice holding every record [I: same sum]; 64 records (STORAGE_COUNTS).
+- closed: the screen-size fade's FOV is the frustum's +0x18, which is horizontal (FUN_1804a8450 builds the slice
+  corners from tan(+0x18 / 2) along left and tan / aspect along up): K = 1 / tan(fovX / 2).
+- the directional record's box (0x1804a9a10) [I], m1 (the ray tracer's) filled with the inverse projection [I].
+- static overlays in lit views draw their colour-texture look (csgo_static_overlay's programs are not drawn yet,
+  SHADERS.md §5).
+
+## 8. The sun's cascaded shadow maps [D unless tagged]
+
+- **Which sun**: the view's CSM light (+0xebd0) is the light_environment with castshadows (FGD default 1); its
+  cascades exist with `r_shadows` 1 (scenesystem 0x180922dd8). Keys: `numcascades` (default 3, clamped 1..4),
+  `shadowcascadedistance0..3` (0 = automatic), `shadowcascaderesolution0..3` (0 = CSMCascadeResolution),
+  `cascadecrossfade` (0.1), `cascadedistancefade` (0.05).
+- **Split distances** FUN_180496ef0: the keys while > 0 (sorted); the rest `(near * (far / near)^t - lin) * 0.85
+  + lin + 0.1` with `lin = near + (far - near) * t`, t = (i + 1) / n, never below the previous. near =
+  max(0.125, view near); far = min(view far, attribute 0x7b2a64e1, default 1000) unless
+  `csm_max_shadow_dist_override` (-1) is > 0. Hammer's SetupRenderLayers (0x180173d60) sets 0x7b2a64e1 to
+  max(1, `g_HammerSettings` +0xac = 0x1824c951c), the Options "View 3D" row **Default light_environment draw
+  distance** (`ShadowFarPlane`, default 5000; FUN_1801e5690 copies it to the dialog's +0x170).
+- **The fit** FUN_180494b40 (`lib/lights/csm.ts fitCascades`, checked in unicorn): slice corners FUN_1804969e0 /
+  FUN_1804a8450 (horizontal FOV), the light view FUN_180156120 (rows right, up, forward = -toLight), the z range
+  pushed towards the light by max(1.42 x the whole slice's diameter, csm_max_visible_dist 7500, the last split,
+  csm_max_dist_between_caster_and_receiver 15000), the x / y box squared to the slice diameter and snapped to
+  texels, FUN_180498af0 ortho (x mirrored: left = max x). A cascade whose near is past 7500 is dropped.
+- **Resolution**: gameinfo CSMCascadeResolution 2048, or the key when > 0 (capped; csm_res_override 0).
+- **The shadow views**: each cascade draws the map's casters with their material's Depth mode (every model
+  shader's `Depth("csgo_depth_only.vfx")`) into its atlas rect, cull Back (F_RENDER_BACKFACES: none;
+  D_FRONT_FACE_CULL is set only by client.dll's own passes), raster bias 0 units / slope 2.13 / no clamp
+  (FUN_1801a5c00 view description +0x65c..+0x664; `sc_shadow_*` only with sc_shadow_depth_bias_state_override,
+  off). Casters below `lb_sun_csm_size_cull_threshold_texels` (10) are culled: the view's size-cull minimum is
+  sqrt(2) / res x 100 x threshold [D]; the culler's ortho screen size is taken as diameter / box width x 100 [I].
+- **The atlas**: gameinfo ShadowAtlasWidth / Height 6144, D16 (`DefaultShadowTextureWidth/Height` 4096 is the
+  non-atlas shadow texture). The cascades sit in a 2 x 2 grid of 2048 from the top-left [I: the engine's
+  allocator; the programs read any placement through the rects].
+- **The lighting buffer** FUN_1801af7b0: 0x7a10 cascade count; 0x7a18 the receiver-plane bias
+  `lb_csm_receiver_plane_depth_bias` 1.5e-5, negated without reverse depth; 0x7a20 the per-cascade extents (1, 1,
+  1, 1); 0x7a30 / 0x7a34 the cross fade -(1 - f) / f, 1 / f with f = clamp(cascadecrossfade, 0.001, 0.5)
+  (`csm_cross_fade_override` -1); 0x7a38 / 0x7a3c the distance fade -(1 - f2) * D / (D * f2), 1 / (D * f2) with
+  f2 = clamp(cascadedistancefade, 0.001, 0.5) and D the last split; 0x7a40 + 64 i the cascade's world -> clip
+  matrix (FUN_1804997f0 transposes; the program reads `p * m`); 0x7c40 + 16 i the rect (x / W + w / 2W,
+  y / H + h / 2H, w / 2W, -h / 2H); 0x20 / 0x30 the PCF texel offsets (-2u, -u, u, 2u) of the atlas; 0x00 / 0x10
+  the PCF weights (already in the defaults); 0x7cc0 the atlas (`g_tShadowDepthBufferDepth`).
+- **The program** (csgo_complex): the first cascade with `max(|x|, |y|) < extent`, the 12-tap PCF at
+  `saturate(z + 0x7a18)` against the atlas (LessEqual compare), crossfaded into the next cascade at its edges and
+  faded out by distance; the sun term is multiplied by it, the sky ambient is not.
+- **Depth-only programs**: csgo_depth_only's opaque combo pairs a vertex program with no outputs with a pixel
+  program that reads the opaque-fade varying only the D_OPAQUE_FADE vertex program writes; a depth view has no
+  colour target, so that pair draws depth alone (`translate(..., { depthOnly })`) [I: the engine's pipeline for it].
+
+## 9. Barn light shadows [D unless tagged]
+
+- **Which lights**: castshadows 1 (Baked & Dynamic; the FGD default 2 is Baked Only), attribute 0xdee74b50 == 1
+  in the gather FUN_18019fe30; the strength (+0x1e0) is 1 - saturate((shadowfade_size_start - size) / max(start -
+  end, 0.0001)) (object +0x268 / +0x26c, FGD 0.1 / 0.05); a light with strength 0 or no rect gets m8 = 0, m12 = 0
+  (FUN_1801b14b0).
+- **The program** reads the shadow at the light's own clip position: uv = m0-clip.xy * m8.zw + m8.xy (x, y
+  swapped for flag 4), compare `saturate(m0-clip.z + 0x7a18)` with the sun's PCF, `mix(1, pcf, m12)`. So the
+  shadow view's world -> clip matrix is the record's m0 itself.
+- **Resolution** FUN_1801a1030: round(s * (k * base - min) + min) aligned, min = max(0x2c, view +0xef9c), base =
+  `lb_dynamic_shadow_resolution_base` 1024 (`..._cmp_shadowmapsize` 0: the light's shadowmapsize does not cap it),
+  s = the screen size; k = 1 (0.5 for a light without +0x1cd [I]), alignment 4 [I].
+- **Placement**: a shelf packer over the atlas outside the cascades [I: the engine's allocator]. The views take
+  the CSM views' raster bias [I: the description fields were read for the CSM views only].
+- **Omni lights** [I]: the unsplit omni record's m0 is the box around its range (z along the forward), which a
+  shadow view through m0 would shadow as a parallel light. How scenesystem shadows an omni is not traced; omni
+  lights are drawn unshadowed.
+- `lb_dynamic_shadow_penumbra` 1 makes FUN_1801a2720 compute the record's penumbra scale (+0x1dc -> GPU +0x19c),
+  which the forward program does not read.
+
+## 10. Light cookies [D unless tagged]
+
+- **The set**: scenesystem FUN_1800c0130 reads gameinfo `SceneSystem/WellKnownLightCookies` (CS2: blank, flashlight,
+  muzzleflash under `materials/effects/lightcookies/`) into the "Light Cookies" set in their listed order; a
+  light's own `lightcookie` takes a further layer. FUN_1800c45f0 creates the set as "scenetextureset_%d": 512 x 512
+  (0x02000200) x one layer per cookie (`LightCookieAllocGranularity` 1, `LightCookieMinAllocSize` 0 in CS2's
+  gameinfo, so exactly its cookies), a 3D texture, bound at LB 0x7cc4 (`g_tLightCookieTexture`, DAT_180925ba8).
+  Each file is drawn into its layer scaled to 512 x 512 [I: the engine's copy]; linear, clamped [I: the cookie
+  sampler's state; an omni's lat-long seam would wrap].
+- **The record**: m4.w = (layer + 0.5) / layers (negated for flag 2, the spherical cookie of a light_omni2,
+  m_bSphericalCookie), m9 = (0, 0, 1, 1); without a cookie m4.w = 0 and m9 holds the barn edges (FUN_1801b14b0).
+- **The program**: a 2D cookie at (clip.xy * (0.5, -0.5) + 0.5) * m9.zw + m9.xy, z = m4.w; a spherical one at the
+  lat-long of the light-space direction (atan2 / 2pi, acos / pi), z = -m4.w; the light's colour is multiplied by
+  the cookie's rgb.
+- Port: `features/map-lights/light-cookies.ts` (the layers, the 3D render target filled from the files),
+  `materials/engine-textures.ts` (`lightCookies`), `scene-lights.ts` (`cookie`, `sphericalCookie`),
+  `lighting-images.ts`. Checked in headless Edge: the flashlight cookie's rings on cs_office_d's floor under a
+  light_barn (difference against the same light without a cookie).
+
+## 11. Not yet ported [O]
+
+- **Fog**: ported (§12); its open items are listed there.
+- **Light styles**: `light_style` keys (a style object +0xc8 with a RandomFloat phase, HELPERS_LIGHTS.md) do not
+  animate the record's colour yet.
+- **Omni light shadows** (§9) and the atlas allocators (§8, §9).
+
+## 12. Fog (env_gradient_fog, env_cubemap_fog) [D] (hammer.dll / client.dll 20261124)
+
+Hammer writes the view's fog as render attributes; the client's per-view writer turns them into
+PerViewConstantBufferCsgo_t words that the CsgoForward programs read (when the material's `g_bFogEnabled`, default 1).
+Port: `web/src/features/fog/` (`gradient-fog.ts`, `cubemap-fog.ts`, `fog-entities.ts`, `fog-cube.ts`,
+`components/MapFog.tsx`, `fog-commands.ts`), `materials/engine-textures.ts` (`cubemapFog`).
+
+- **Gates** (CMapView::SetupRenderLayers 0x180173d60): gradient FUN_180177db0 when view type (+0x84) ≥ 3, render
+  mode (+0x88) ≥ 3 and ≠ 5 (Direct + has no fog) and the view's Fog byte +0xca; cubemap FUN_18017e800 for view
+  types 3 / 5 with the same mode / +0xca checks and scenesystem vf 0x4b0 [I: true]. +0xca is the PaneContainer
+  command ToggleFog (handler 0x1801edfe0); the view ctor writes 0x01010101 at +0xc8, so Fog starts on. Port:
+  ViewState `drawFog` (Display options → Fog).
+- **Which entity**: gradient 0x1808862e0(world, "gradient_fog") = the first entity whose FGD class is in the global
+  group `gradient_fog` (csgo.fgd: `global( gradient_fog )` on env_gradient_fog; StartDisabled not read). Cubemap
+  FUN_1808842a0: the first selected env_cubemap_fog (node +0x1f0), else the first with StartDisabled 0.
+- **Gradient keyvalues** (CGradientFogHelper 0x18011f600, defaults): fogstart 0, fogend 4000, heightfog 1,
+  fogstartheight 0, fogendheight 200 (both 0 without heightfog), fogmaxopacity 200 [sic], fogfalloffexponent 2,
+  fogverticalexponent 1 (0 without heightfog), fogstrength 1, fogcolor white (sRGB → linear, FUN_180bfdbe0) →
+  GradientFogParams (start, end, startH, endH), Params2 (maxop, falloff, vexp, 0), Params3 (rgb × strength, 0),
+  GradientFogTexture (not read by the programs), flag 0x6e0fad7e.
+- **Cubemap keyvalues** (CCubemapFogHelper 0x1800f8400): cubemapfoglodbiase 0.5, startdistance 0, enddistance 6000,
+  falloffexponent 2, heightstart 2000, heightexponent 2, maxopacity 1; height width = heightend − heightstart when
+  `cubemapfogheightend` is present, else `cubemapfogheightwidth`, 0 without height fog (cubemapheightfog, or
+  heighttype 1). Source (cubemapfogsource): 0 `cubemapfogtexture`; 1 the entity named `cubemapfogskyentity`
+  (FUN_18092b8c0): its skyname material's g_tSkyTexture, brightness = brightnessscale × 2^g_flBrightnessExposureBias
+  × 2^g_flRenderOnlyExposureBias, tint_color, and the sky entity's origin / angles as the transform; 2
+  `cubemapfogskymaterial` (g_tSkyTexture, its g_vTint). Transform = AngleMatrix(angles) + origin (0x180c01500).
+  Written by FUN_18017e800: 0x74a6158f (start, end, lodbias, falloff), 0xd0dd9453 (hw, hs, hexp, maxop), 0xa54c33b2
+  (brightness, curve flags), 0xdd89c81b tint, 0xb197bf5f transform, CubemapFogTexture 0x30e7184f, flag 0x765c7d3c.
+- **Client words** (writer 0x181202c70; 0x04 = gradient on, 0x08 = cubemap on, 0x48 = the cube's bindless index,
+  else well-known 7, the black cube; `r_csgo_enable_cubemap_fog` 1):
+  - gradient fill 0x18121c7a0, 0x170..0x1ac: (−s/(e−s), −eH/(sH−eH), 1/(e−s), 1/(sH−eH)); with sH == eH: 0x174 = 1,
+    0x17c = 1e-7, vexp 0, sign 1. 0x180 = (falloff, vexp, 0, 0), 0x190 = (rgb, maxop), 0x1a0 = s², 0x1a4 = vexp ? sign
+    × eH : +inf, 0x1a8 = sign (eH > sH ? 1 : −1). Off: 0x1a0 = +inf, 0x1a4 = −inf, 0x1a8 = 0x1ac = 0.
+  - cubemap fill 0x18121bca0, 0x1b0..0x22c: (−s/(e−s), 1/(e−s), lodbias, falloff); he = hs + hw; 0x1c0 = (−he/(hs−he),
+    1/(hs−he), hexp, log2(cube width) − 3) (with hs == he: (1, 1e-7, 0, ·), 0x218 = 1); 0x1d0 the transform,
+    transposed by 0x1817491f0; 0x210 = (s², sign × he or +inf, sign, maxop); 0x220 = brightness. The tint is not
+    read. Off: 0x210 = +inf, 0x214 = −inf, 0x218 = 1, 0x21c = 0.
+- **The program** (csgo_complex …): gradient t = saturate(0x170.xy + 0x170.zw × (dist, z)), opacity
+  t.x^falloff × t.y^vexp × maxop, colour 0x190; cubemap f = saturate(max(0, dist × 0x1b4 + 0x1b0)^0x1bc) ×
+  saturate(max(0, z × 0x1c4 + 0x1c0)^0x1c8), colour = cube(0x1d0 × (pos − camera), lod 0x1cc × saturate(1 − f ×
+  0x1b8)) × 0x220, opacity f × 0x21c; each only where dist² > s² and sign × z < the height limit. Some programs
+  (csgo_environment-style) read the cube by name, `g_tFogCubeTexture`, in the same block: the same slot (+0x48).
+- **Port check** (headless Edge, train_zoo, All Lighting): the buffer words match the formulas for the map's
+  entities; a forced red gradient (0 → 3000) reddens the floor with distance; a forced cubemap fog (0 → 3000,
+  sky1's sky_overcast_01) blends the floor into the sky cube's colour; Fog off restores the unfogged frame.
+  Not compared against a Hammer render.
+- **Cost**: per lit view frame two Float32Array copies (16 + 32 floats) and two words, no allocation; constants
+  rebuilt only on the fog entity's / selection's change. A fog cube loads once per file: every mip as float32 from
+  thumbsrv (sky_overcast_01: ~134 MB, ~9.7 s, main-thread tasks ≤ ~0.4 s for the response and the one GPU upload)
+  into the one cube every program binds (no recompile). Over WebGL2's 16 samplers the fog cube is folded to black
+  first [I].
+- **Open** [O]: distancetype 1 / heighttype 2 (the curve textures replacing start / end); scenesystem vf 0x4b0; the
+  resource system's error texture for a cube that does not load (the port leaves the cubemap fog off); fog for
+  Direct / Indirect on maps without lights (those draw through ToolsVis, which has no fog); a fog cube that is not
+  a full mip chain is uploaded with its own levels (texStorage), as the engine does.

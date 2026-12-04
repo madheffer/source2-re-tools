@@ -295,7 +295,7 @@ volume (`map-lights/light-shapes.ts`).
   render attributes, through the sub-object at +0x18 (slot 0: cubemap 0x1800f8f38 → 0x1800f8400, gradient
   0x18011fbbc → 0x18011f600): `GradientFogParams` / `Params2` / `Params3` / `GradientFogTexture` (the `Sky*` names
   when the flag argument is set) from the entity's keyvalues, and `CubemapFogTexture` plus its parameters. That is
-  the lit views' fog, not ported yet (LIGHTS.md §11 "Fog").
+  the lit views' fog, ported in LIGHTS.md §12.
 - **Picking: nothing.** IHitTestable vf0 0x180820cf0 forwards to the renderable at +0x30 (0x181420b90). It hits only
   a scene object held in the renderable's table (+0x50 count / +0x58 array). Neither helper adds a scene object, so
   the helper never hits. Both FGD classes also have an `iconsprite`, and the entity picks through it (§2.1).
