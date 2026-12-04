@@ -675,3 +675,16 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   - Unlit maps: the ToolsVis programs (S_MODE_TOOLS_VIS=1, from thumbsrv /shader) run the fog block, then
     overwrite the colour for ToolsVisMode ≠ 0. Exception: csgo_unlitgeneric (fog kept). FUN_180177db0's second
     call writes SkyGradientFog* (the sky's fog, open).
+- 2026-12-04 Fog: the sky's gradient fog, scenesystem vf 0x4b0, scenesystem's cubemap-fog copy (docs/re/LIGHTS.md §12),
+  hammer 20261112 / client, scenesystem 20261124 in Ghidra (reva_serve :8081), byte searches with pefile / capstone
+  - FUN_180177db0's second call: rendersky's gate (type 5, or type 3 with Draw Skybox +0xcb outside GPU mode 9 /
+    sub-mode 2); doc+0x6b8 = CExternalMap list, FUN_180a26020 = first type 1 (skybox_map helper → skybox_reference
+    targetMapName; Skybox3dInMainView game setting off in CS2); 0x18011f600(…, 1) writes SkyGradientFogParams /2 /3
+    / Texture (0x0685674b, 0x3a8e0763, 0xab3df747, 0x0815eb76) and the same flag 0x6e0fad7e. client.dll reads the Sky
+    names only in the 3D-skybox layer FUN_1811d21a0 (copies them over GradientFog*, scales by the sky scale, offsets
+    the heights); the main fill 0x18121c7a0 reads missing GradientFogParams* as (0,0,0,0): sky fog alone → flag 1 and
+    NaN / +inf words. Ported in cs2-hammer-browser (viewGradientFog), checked in headless Edge.
+  - scenesystem vf 0x4b0 (vtable 0x1805f17c0) = +0x2a4c = GetGameInfoBool("SceneSystem/CubemapFog"), "1" in CS2.
+  - FUN_180036370 copies the cubemap attributes for fog culling (CPU 0x1800f0460, GPU attributes 0x18003db20), active
+    only for finite 0x3cb1d913.y/.z; Hammer leaves them +inf (CMapView ctor 0x18016d3b0, view +0x1a48/+0x1a4c), the
+    helper writes only blend mode / coordinate space bytes → Hammer never fog-culls.

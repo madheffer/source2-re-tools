@@ -271,7 +271,7 @@ Port: `web/src/features/fog/` (`gradient-fog.ts`, `cubemap-fog.ts`, `fog-curve.t
 
 - **Gates** (CMapView::SetupRenderLayers 0x180173d60): gradient FUN_180177db0 when view type (+0x84) ≥ 3, render
   mode (+0x88) ≥ 3 and ≠ 5 (Direct + has no fog) and the view's Fog byte +0xca; cubemap FUN_18017e800 for view
-  types 3 / 5 with the same mode / +0xca checks and scenesystem vf 0x4b0 [I: true]. +0xca is the PaneContainer
+  types 3 / 5 with the same mode / +0xca checks and scenesystem vf 0x4b0 (below: true in CS2). +0xca is the PaneContainer
   command ToggleFog (handler 0x1801edfe0); the view ctor writes 0x01010101 at +0xc8, so Fog starts on. Port:
   ViewState `drawFog` (Display options → Fog).
 - **Which entity**: gradient 0x1808862e0(world, "gradient_fog") = the first entity whose FGD class is in the global
@@ -331,7 +331,7 @@ Port: `web/src/features/fog/` (`gradient-fog.ts`, `cubemap-fog.ts`, `fog-curve.t
   (cubemapfogheightcoordinatespace, data +0x38, +0x3c, 0). client.dll's fill keeps only 0xa54c33b2.x: word 0x220
   = (brightness, 0, 0, 0) (0x18121c305..: FUN_1801849d0 with 0, 0, 0). No client / scenesystem / rendersystem /
   materialsystem code reads the curve hashes (byte search of the 20261124 DLLs). scenesystem FUN_180036370 reads
-  0x3cb1d913 back into its own copy of the data, and the CsgoForward / ToolsVis programs read no curve texture
+  0x3cb1d913 back into its own copy of the data (fog culling, below), and the CsgoForward / ToolsVis programs read no curve texture
   (csgo_complex, csgo_environment, csgo_unlitgeneric GLSL). So only the range reaches the picture. csgo.fgd does
   not list these keys, so they come only from raw keyvalues. Port: `fog/fog-curve.ts`, `cubemapFogData`.
 - **Texture name** [D]: FUN_18139f930 + FUN_18139e8c0(name, 'vtex'): the extension, lower case, cut at its first
@@ -363,7 +363,61 @@ Port: `web/src/features/fog/` (`gradient-fog.ts`, `cubemap-fog.ts`, `fog-curve.t
   200..3000 → 0x1b0 = (−200/2800, 1/2800); missing `…/does_not_exist_fog.vtex` → 0x08 = 1, 0x1cc = 2, the floor
   fades into the magenta / black checker past 200 units; `materials/fog.tga` → 0x08 = 0; height curve −100..700 →
   0x1c0 = (0.875, −0.00125), 0x214 = 700; lights removed → still gated; Fullbright → off words.
-- **Open** [O]: scenesystem vf 0x4b0 [I: true]; the sky's gradient fog (FUN_180177db0's second call with the flag
-  set: `SkyGradientFogParams*` from the lighting world's gradient_fog, view types 3 / 5, +0xcb); what scenesystem
-  does with its copy of the cubemap data (FUN_180036370's callers 0x18003db20 / 0x1800f0460); a fog cube that is
-  not a full mip chain is uploaded with its own levels (texStorage), as the engine does.
+- **scenesystem vf 0x4b0** [D, scenesystem 20261124]: CSceneSystem (ISceneSystem vtable 0x1805f17c0; vf 0xa0 =
+  0x1800e9cb0 "Begin has already been called…") slot 0x4b0 = 0x1800e2c30, `return this[+0x2a4c]`. The only write is
+  the init 0x1800e5a00 (0x1800e5dfa): +0x2a4c = tier0 GetGameInfoBool("SceneSystem/CubemapFog", false). Its
+  neighbours: +0x2a49 = Hammer/UsesBakedLighting && !Hammer/BakeOnlyCubemaps, +0x2a4a SceneSystem/VolumetricFog,
+  +0x2a4b SceneSystem/NonTexturedGradientFog, +0x2a4e SceneSystem/WindController. csgo/gameinfo.gi `SceneSystem {
+  "CubemapFog" "1" }`, so the cubemap gate is true in CS2. Port: no test (always on).
+- **The sky's gradient fog** [D] (FUN_180177db0 0x180177db0, the same instructions in 20261112 / 20261124 but for rip / call offsets): after the map's
+  own gradient_fog (the first call, flag argument 0) it runs a second call for view type 5, or view type 3 when the
+  view is not 2D wireframe (vf 0x20 0x18016b370, false behind the mode gate), not GPU mode 9 outside sub-mode 2, and
+  Draw Skybox (+0xcb) is on: `rendersky`'s gate (SKYBOX.md). It takes doc+0x6b8, the document's CExternalMap list,
+  through FUN_180a26020: with the game setting Skybox3dInMainView (+0x990, HammerGameSettings_LoadFromGameInfo
+  0x18097cb80; not in CS2's gameinfo) off, the first entry of type 1 (+0x10), else (types 0 / 2) the first one
+  that loaded (+0x16b0) with a child whose vf 8 is true (FUN_180a9d1f0). Then FUN_1808862e0(entry +0x40,
+  "gradient_fog") → FUN_18017bef0 → CGradientFogHelper 0x18011f600(helper, view attributes, 1). With the flag it
+  writes `SkyGradientFogParams` 0x0685674b, `…2` 0x3a8e0763, `…3` 0xab3df747, `SkyGradientFogTexture` 0x0815eb76,
+  with the same values as the map call, and **the same flag 0x6e0fad7e = 1**.
+  - The CExternalMap list: CExternalMapHelper (HelperFactory_reference_map 0x180800ee0: helper `skybox_map` → type
+    1, `global_map` → 2, else 0; map name from the `targetMapName` key) registers its map paths there (vf9 0x1808018c0
+    → 0x180801a50, FUN_180800b40; one CExternalMap per path, shared). csgo.fgd: `skybox_map()` on
+    skybox_reference (targetMapName, worldGroupID "skyboxWorldGroup0"). CExternalMap vf1 0x180a9cf20 loads the map
+    (+0x40) and, for type 1, takes sky_camera's origin (+0x16e0) and `scale` (+0x16ec, default 1) when the map's type
+    is 2 ('3D Skybox'), else logs "The selected skybox map is not marked as a skybox map" and clears +0x16b0; the
+    type-1 pick does not check +0x16b0. The same entry drives Hammer's 3D-skybox layer in SetupRenderLayers
+    (0x180174ffe, +0xcb and +0xcc; SceneUtils vf 0x178; attributes 0x8cd2032 (from the sky scale), 0x64a9813a, 0xadf5a2d2,
+    0xaa7a6a35, 0x1e961ef, 0x821e2402). The world's `skyboxMapPath0..3` (CMapWorld 0x18096c880) do not feed it.
+  - client.dll 20261124: the Sky* hashes occur only in FUN_1811d21a0 (0x1811d2b17..0x1811d2c09), the 3D-skybox scene
+    layer (gated by 0x8cd2032 from the view's attributes): if the view has SkyGradientFogParams (FUN_181209110) it
+    copies the four Sky* attributes into the sky layer's GradientFogParams / 2 / 3 / Texture, else the map's four;
+    the flag is copied from the view. With the flag it then scales GradientFogParams by the sky scale
+    (FUN_1811d16b0) and adds the sky origin's offset (z) to the two heights. The main view's fill 0x18121c7a0 reads
+    only GradientFogParams*: with the flag and no map fog, each is FUN_18015a0b0(0, 0, 0, 0), so 0x170 = −0 / 0 =
+    NaN, 0x178 = +inf, 0x174 = 1, 0x17c = 1e-7, 0x180..0x18c = 0, 0x190..0x19c = 0, 0x1a0 = 0, 0x1a4 = +inf, 0x1a8 =
+    1, 0x1ac = 0, and 0x04 = 1. (Without the flag the fill uses the scene view's own fog, vf 0xe8 +0x5c, which
+    Hammer's views leave off.)
+  - Port: `fog-entities.ts` (`skyMap`: the first skybox_map-helper entity with a targetMapName, [I] the list's
+    order), loaded through `instances/prefab-maps.ts`; `gradient-fog.ts` `viewGradientFog`; `MapFog.tsx` gates the
+    second call with `viewRendersSky`. The port does not draw a 3D skybox, so the Sky* values reach nothing; only
+    the flag changes the main view. Check (headless Edge, own dev server, train_zoo without its fog entities, one
+    3D view, All Lighting, buffer read back): no fog → off words; a skybox_reference to a map holding an
+    env_gradient_fog → 0x04 = 1, 0x170.. = (NaN, 1, +inf, 1e-7, 0 …, 0x1a0 = 0, +inf, 1, 0); Draw Skybox off →
+    off words; with a map env_gradient_fog too → the map's words.
+- **scenesystem's copy of the cubemap data** [D, scenesystem 20261124]: FUN_180036370(attributes, data) reads
+  0x74a6158f, 0xd0dd9453, 0xa54c33b2 (.x brightness → +0x20, (byte).w → +0x34), 0x3cb1d913 ((byte).x → +0x35, .y →
+  +0x38, .z → +0x3c), 0xdd89c81b and 0xb197bf5f back into Hammer's data layout, and sets +0x36 (with the flag
+  0x765c7d3c, FUN_18004d390). Its two callers run fog culling, only when +0x38 or +0x3c is finite (blend mode
+  +0x34 == 1: either, else both): 0x1800f0460, the per-object CPU cull (counter +0x130), drops an object whose AABB's
+  nearest point is at distance² ≥ +0x38 and/or (coordinate space +0x35 == 0) whose AABB lies past the height +0x3c
+  (+0x3c ≥ 0: min z ≥ +0x3c; else −max z ≥ +0x3c); 0x18003db20 writes the GPU cull's
+  attributes 0x1f230e81 = 1, 0xc8a407a3 = +0x38 ×4, 0x3700f805 = +0x3c ×4, 0x176ea83d = (space == 0), 0x8fcd4a1f =
+  (blend == 1), 0xf2927a77 = 1. Both also need view vf 0x340 and a convar (DAT_180922c40 +0x58) [I which].
+  In Hammer the helper (vf67 0x1800f8400, end) writes only +0x34 = (byte)`cubemapfogheightblendmode` and +0x35 =
+  (byte)`cubemapfogheightcoordinatespace` (both default 0); +0x38 / +0x3c keep the CMapView ctor's +inf
+  (0x18016d3b0: view +0x1a48 / +0x1a4c = 0x7f800000, data = view +0x1a10; the only writes in hammer.dll 20261112).
+  FUN_18017e800 writes 0x3cb1d913 = (space, +inf, +inf, 0), or (0, +inf, +inf, 0) without a texture. So Hammer's
+  views never fog-cull, and the port, which draws every object, matches.
+- **Open** [O]: a fog cube that is not a full mip chain is uploaded with its own levels (texStorage), as the engine
+  does; the 3D skybox (the CExternalMap layer above) is not drawn by the port; the CGradientFogHelper early-out
+  `helper +0xa0 && !helper +0xa8` (18011f600) is not traced.
