@@ -124,7 +124,7 @@ legacy **AnimGraph1** the sequence container holds (model+0x350 vf 0x18), set fr
 always false and `use_animgraph` never stops a sequence.
 
 `0x1807e3eb0` previewAnimation [D]: over the class's variables with `is_preview_animation`, the non-empty value
-with the highest `preview_animation_priority` (`iBest < prio`, start -1; a missing priority reads 0 [I]).
+with the highest `preview_animation_priority` (`iBest < prio`, start -1) [D]. The priority is read with KV3 GetInt 0x1813ef880, default 0 (`xor r8d` at 0x1807e3f7c), so a missing or null priority reads 0. 0x180097eb0 converts by KV3 type: bool → 0/1, int64/uint64 → low 32 bits (a uint64 of subtype 0x1b → 0), double → cvttsd2si, string → tier0 V_StringToInt32(s, 0, 0, 0, 0x200). The tier0_20261112 V_StringToInt32 was run under unicorn. It skips C whitespace, takes one optional sign and the decimal digits up to the first other character. No digits, or a value outside int32, gives the default; "" gives 0. Port: `kv3Int` / `stringToInt32` in `sequence-choice.ts` (the CS2 FGDs carry priority `2` three times).
 CS2: prop_dynamic(+_override, _ornament) `StartingAnim` (priority 2) and `IdleAnim` (none) [D: fgd.json].
 
 `SetAnimation` 0x181439910(inst, name) [D]:
@@ -143,11 +143,13 @@ every other model `flags |= (UseFirstAnimationAsDefault + 1) * 0x400`. `UseFirst
 gameinfo Hammer key read by `HammerGameSettings_LoadFromGameInfo` 0x18097cb80 into +0x9e1 (default 0); CS2's
 gameinfo does not set it → **0x400: a game model whose preview animation names nothing plays nothing**.
 
-Default sequence 0x1810a9e20 [D, partly]: skipping sequences whose vf 0x70 is set (**delta**, §16.4; was taken as hidden): the one named
-like a global string (DAT_18265bb58+0x58, taken as empty [I]); else the first with activity
-`ACT_NEUTRAL_REF_POSE` or named `tools_preview`; else the first with `ACT_IDLE`; else the last whose name
-equals a string the decompile lost (taken as "idle" [I]); else the first whose name contains "idle"; else 0
-(-1 with no sequences).
+Default sequence 0x1810a9e20 [D]. Sequences whose vf 0x70 is set (**delta**, §16.4; was taken as hidden) are skipped. One pass over the rest:
+- When the ConVar **`model_default_preview_sequence_name`** is non-empty, the first sequence with that name is the result at once (V_stricmp_fast). The ConVar object is 0x18265bb50, read through `DAT_18265bb58+0x58`, registered by 0x180065130 with default "" and flags 0x2080.
+- The first sequence with activity 0 `ACT_NEUTRAL_REF_POSE` or named `tools_preview` is the reference. With the ConVar empty, it is the result at once.
+- The pass also notes the first `ACT_IDLE`, the last sequence named `"idle"` (string 0x1819f76c8, read from the disassembly), and the first other sequence whose name contains "idle".
+
+The result is the first found of: the reference, `ACT_IDLE`, the last "idle", the first "…idle…". Otherwise it is 0, or −1 with no sequences.
+Port: `defaultSequence` in `sequence-choice.ts`, with the ConVar at its default.
 
 `0x1814397c0(inst, seq)` [D]: sets the sequence on the controller (+0x2b0 vf 0x38, vf 0x50(2)), poses with dt 0
 (0x18142def0(inst, 0, …)); `+0x2c4 = 0x1810abf40()` (the model animates) puts the instance in / out of the

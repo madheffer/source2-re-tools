@@ -688,3 +688,24 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   - FUN_180036370 copies the cubemap attributes for fog culling (CPU 0x1800f0460, GPU attributes 0x18003db20), active
     only for finite 0x3cb1d913.y/.z; Hammer leaves them +inf (CMapView ctor 0x18016d3b0, view +0x1a48/+0x1a4c), the
     helper writes only blend mode / coordinate space bytes → Hammer never fog-culls.
+- 2026-12-05 Ten inferred items settled. Sources: hammer / tier0 20261112, Ghidra (reva_serve :8081), capstone, unicorn emulation (`tools/re/emu_call.py`).
+  - Bake AO (docs/re/PAINT.md):
+    - CToolPaintingSettings defaults 0x180347d40;
+    - the raytrace environment 0x180d3b2d0 / 0x181397a90, with flags 0x8070 and the mapbuilder visblocker / nodraw / blocklight attributes;
+    - the solver 0x180d3a7c0 in float32;
+    - the ground plane, including its bit-pattern quirk.
+  - Paint elements, FUN_180d046f0: a subdivided corner is (2^(l−1)+1)² grid elements. vf12 / vf14 / vf15 and the bound subdivision stream.
+  - Texture Projection (UI.md): +0x308 / +0x30c are never written; the 0x328-byte g_pMemAlloc block is not zeroed.
+  - Brush noise, bit-exact:
+    - fbm3 FUN_180c05100 and noise3 FUN_180c07c00: Perlin-style gradient noise with hash constants 1285434705 / 461845907 / 78818869;
+    - its corner and weight tables are .bss, filled by the static initializers 0x180058b20..0x180058c60;
+    - checked against the binary run under unicorn.
+  - Pen pressure: CQInputBindManager+0x14c tablet state.
+    - eventFilter 0x1813134f0 sends QEvent 87 / 92 / 93 to 0x181314b30;
+    - FUN_181314b10 returns the pressure while active, else 1.0.
+  - Brush scale: FUN_1806b79f0 → 0x1806b95d0 = unitsPerPx · clamp(px, 10, 400), with px = hammer_gizmo_axis_length.
+  - Auto Vis Groups "Select %1 Active Objects": node+0x371 (FUN_180866ba0). Cmd_SelectObjectsInGroup records "Select Objects".
+  - Default sequence 0x1810a9e20:
+    - the ConVar model_default_preview_sequence_name (0x18265bb50, default "") wins first;
+    - the lost compare string is "idle" (0x1819f76c8).
+  - preview_animation_priority: KV3 GetInt default 0 and the 0x180097eb0 type conversion; tier0 V_StringToInt32 with flags 0x200 run under unicorn.

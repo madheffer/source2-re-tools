@@ -1122,7 +1122,7 @@ vf14 `0x18035df30` creates a `CQToolPhysicsUI` QGroupBox "Physics Simulation" (t
   - Primary = V (+0x304 = 1);
   - projection 1 = **Cylinder** (+0x300 = 1);
   - size 1,1,1 and offset 0.
-  - `+0x308` and `+0x30c` are not written there, so they are presumably zero-initialised (**World checked**) [I].
+  - `+0x308` and `+0x30c` are never written there [D]. The tool is allocated with 0x328 bytes through `g_pMemAlloc->Alloc` (CreateTools `0x180337900`), which does not zero memory, and the base ctor `0x1800bab20` has no memset. Init vf9 `0x1803bbf30` does not write them either. The UI build `0x1802aecb0` calls `setText("1")` on both repeat edits before it connects `textChanged` to `UpdateToolOperationFromUI`, so that call does not fire. `UpdateToolOperationFromUI` is the only writer. Until the user edits a field, both hold uninitialised heap bytes. Refresh `0x1802aff40` shows **World checked** only when a field reads exactly 0.0; otherwise it shows the number. The tool is not ported yet. A port must start the fields at 0 (World), which is what a fresh heap block usually holds.
 - **Conditions.** No visibility conditions. The button enable state comes from the bound commands' own predicates (not traced).
 
 ### Displacement Tool (ToolMeshDisplacement, tool 13)
@@ -1292,13 +1292,13 @@ A noise preview sits beside these controls.
 | control | range / items | default |
 |---|---|---|
 | Trace Mode: | Trace against selection, Trace against world | first item |
-| Trace Distance: | 16..2048 | 1024 [I] |
-| Trace Offset: | 0.001..1 | 0.01 [I] |
-| AO Strength: | 0..1 | 1/7 [I] |
+| Trace Distance: | 16..2048 | 1024 |
+| Trace Offset: | 0.001..1 | 0.01 (0x3c23d70a) |
+| AO Strength: | 0..1 | 0x3e124925 (the float nearest 1/7) |
 | Auto Ground Plane: | checkbox | off |
 | "Sqrt Trace Samples: %d" | int 2..25 | 10 |
 
-The group ends with the **Bake Ambient Occlusion** button (`ToolPainting/BakeAmbientOcclusion`). The three defaults marked [I] are assigned from the settings layout by field order. The decompile drops the setter arguments for those widgets.
+The group ends with the **Bake Ambient Occlusion** button (`ToolPainting/BakeAmbientOcclusion`). The defaults [D] are written per paint mode by the CToolPaintingSettings constructor `0x180347d40` (6 blocks at settings+0x8, +0x58, +0xa8, +0x108, +0x168, +0x1b0; within a block +0x24 trace mode 0, +0x28 sqrt samples 10, +0x2c distance 1024.0, +0x30 offset 0.01, +0x34 strength 0x3e124925, +0x38 0, +0x3c ground plane = 0). The slots (qt_static_metacall `0x180086620`, cases 3..8) write the active mode's block (settings+0x4 = mode) and call `0x180299da0` to refresh the panel from it.
 
 ### Tools without a panel
 
