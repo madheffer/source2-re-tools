@@ -1122,8 +1122,10 @@ vf14 `0x18035df30` creates a `CQToolPhysicsUI` QGroupBox "Physics Simulation" (t
   - Primary = V (+0x304 = 1);
   - projection 1 = **Cylinder** (+0x300 = 1);
   - size 1,1,1 and offset 0.
-  - `+0x308` and `+0x30c` are never written there [D]. The tool is allocated with 0x328 bytes through `g_pMemAlloc->Alloc` (CreateTools `0x180337900`), which does not zero memory, and the base ctor `0x1800bab20` has no memset. Init vf9 `0x1803bbf30` does not write them either. The UI build `0x1802aecb0` calls `setText("1")` on both repeat edits before it connects `textChanged` to `UpdateToolOperationFromUI`, so that call does not fire. `UpdateToolOperationFromUI` is the only writer. Until the user edits a field, both hold uninitialised heap bytes. Refresh `0x1802aff40` shows **World checked** only when a field reads exactly 0.0; otherwise it shows the number. The tool is not ported yet. A port must start the fields at 0 (World), which is what a fresh heap block usually holds.
-- **Conditions.** No visibility conditions. The button enable state comes from the bound commands' own predicates (not traced).
+  - `+0x308` and `+0x30c` are never written there [D]. The tool is allocated with 0x328 bytes through `g_pMemAlloc->Alloc` (CreateTools `0x180337900`), which does not zero memory, and the base ctor `0x1800bab20` has no memset. Init vf9 `0x1803bbf30` does not write them either. The UI build `0x1802aecb0` calls `setText("1")` on both repeat edits before it connects `textChanged` to `UpdateToolOperationFromUI`, so that call does not fire. `UpdateToolOperationFromUI` is the only writer. Until the user edits a field, both hold uninitialised heap bytes. Refresh `0x1802aff40` shows **World checked** only when a field reads exactly 0.0; otherwise it shows the number. The port starts the fields at 0 (World), which is what a fresh heap block usually holds.
+- **Conditions [D].** No visibility conditions. The bound commands are std::function commands with no enable predicate, so every button is always enabled. Size / Offset are enabled only in Manual (refresh); a repeat edit is disabled while its World box is checked.
+- **Behaviour [D].** Slots, refresh semantics (refresh runs only from the build and the slots), the vector editors' middle-button scrub (the only path that applies Size / Offset), the commands, the gizmo, the projection maths and the render are in `TEXTURE_PROJECTION.md`.
+- **Port [D].** `web/src/features/texture-projection/` (`components/TextureProjectionToolPanel.tsx`).
 
 ### Displacement Tool (ToolMeshDisplacement, tool 13)
 
