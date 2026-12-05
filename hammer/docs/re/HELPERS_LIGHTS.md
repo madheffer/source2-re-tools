@@ -111,7 +111,11 @@ Shared: `FUN_18081fd60(helper)` = the entity; `FUN_18081fe90(helper)` = the enti
   `grass_exclusion_radius … singleSelect` uses a flag.
 - Port: `helper-shapes.ts sphere` (`sole` from `helper-set.ts`, cached per entry). The helper line batch carries
   an alpha per vertex (LineWriter `alpha`, RGBA colour attribute, blended LineBasicMaterial), so the fade sphere is
-  drawn at alpha 0x7f. originKey is not ported (no CS2 class uses it); FUN_180820170's set is the object selection.
+  drawn at alpha 0x7f. originKey [D]: the key name is the arg two past it (`[args + i·8 + 0x10]`, scan resumes at
+  i + 3) → +0xc8; vf15 parses that keyvalue raw (FUN_18084f2f0 → V_StringToVector) into the centre +0xd0, which vf2
+  uses for both spheres unless it is still FLT_MAX (then the origin). FUN_180820170's set is the object selection.
+  Checked in headless Edge with test classes patched into the FGD store: unselected alwaysRender outer sphere
+  (0,0,255,255) ×552, fade sphere (255,0,0,127) ×552; originKey sphere at the keyvalue's point, none at the origin.
 
 ### 2.3 CAnglesHelper (drawangles, drawangles_local) — vf2 0x1807f9840
 Forward axis of the entity angles, or of the `angles_key` keyvalue (rotated by the entity for _local). Line
