@@ -1,0 +1,19 @@
+{
+ "functions": [
+  {"addr": "0x18038d5c0", "name": "CToolPolygon::`scalar deleting destructor'", "kind": "f", "note": "vtable 0x181e3d448 slot 0 (docs/re/POLYGON_TOOL.md)"},
+  {"addr": "0x18038cb60", "name": "CToolPolygon::GetBindTargetDescriptor", "kind": "f", "note": "vf5, the ToolPolygon descriptor (4 commands)"},
+  {"addr": "0x18038da50", "name": "CToolPolygon::OnFrame", "kind": "f", "note": "vf29: point count > 0 -> vf47 Invalidate every frame [D]"},
+  {"addr": "0x18038da40", "name": "CToolPolygon::FinishCurrentOperation", "kind": "f", "note": "vf34: ApplyPolygon(this, 0) [D]"},
+  {"addr": "0x18038d790", "name": "CToolPolygon::Render", "kind": "f", "note": "IToolRenderCallbacks vf2 (secondary vtable 0x181e3d3c8): pass 5 fill (mode 0x13, 0x80ffffff), open polyline + rubber band (mode 4, white) [D]"},
+  {"addr": "0x18038da70", "name": "CToolPolygon::Cmd_AddPoint", "kind": "f", "note": "ToolPolygon/AddPoint (LMouse): undo 'Start New Polygon' / 'Add Point To Polygon', append, Newell normal vs work-plane normal, triangulate 0x180d25020 [D]"},
+  {"addr": "0x18038de50", "name": "CToolPolygon::ApplyPolygon", "kind": "f", "note": "ToolPolygon/Apply (0) and Finish (1): undo 'Create Polygon', CMapMesh_Create + InitializeFromPolygonGroup(poly, active material, align 2), clear, reset an auto work plane; Finish returns to +0x68 or the selection tool [D]"},
+  {"addr": "0x18038e170", "name": "CToolPolygon::Cmd_Cancel", "kind": "f", "note": "ToolPolygon/Cancel (Esc): nothing pending -> the selection mode's tool; else clear, reset an auto work plane [D]"},
+  {"addr": "0x18038e270", "name": "CToolPolygon::GetPointUnderCursor", "kind": "f", "note": "(view, out, bPreview): first point = view trace (flags 0, 1 ray), 3D -> SetWorkPlane through the hit (not in preview); else the work plane / 2D view plane through point 0; grid snap 0x1800cfaf0 when SnappingEnabled [D]"},
+  {"addr": "0x18038e980", "name": "CUndoablePolygonData::GetPolygon", "kind": "f", "note": "the triangulated point count (+0x20) into a polygon, reversed when +0x40 (flipped) [D]"},
+  {"addr": "0x18038e7a0", "name": "CUndoablePolygonData::Clone", "kind": "f", "note": "IUndoable vf0: new 0x50-byte copy (vf1) [D]"},
+  {"addr": "0x18038e840", "name": "CUndoablePolygonData::CopyFrom", "kind": "f", "note": "IUndoable vf1: points, triangulated count, indices, flipped; then owner tool vf47 Invalidate [D]"},
+  {"addr": "0x18038e950", "name": "CUndoablePolygonData::Delete", "kind": "f", "note": "IUndoable vf2 [D]"},
+  {"addr": "0x1801707e0", "name": "CMapView::GetWorkPlaneAxesForView", "kind": "f", "note": "(view, out fwd, out left, out up, X, Y, N, bAdjust3D): plane axes nearest camera up/left (0x180170be0); 3D adjust by ConVar hammer_rotate_up_dot (docs/re/POLYGON_TOOL.md §3) [D]"},
+  {"addr": "0x18004b1d0", "name": "ConVar_hammer_rotate_up_dot_init", "kind": "f", "note": "static init: ConVar hammer_rotate_up_dot, default 0.2 (0x3e4ccccd) at 0x18677ac10 [D]"}
+ ]
+}
