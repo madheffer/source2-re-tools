@@ -1,0 +1,184 @@
+{
+ "functions": [
+  {
+   "addr": "0x18038b500",
+   "name": "CToolFaceSelection::Cmd_ThickenTool",
+   "kind": "f",
+   "note": "ToolFaceSelection/ThickenTool (G): remember tool/mode, SetActiveTool(33) [D]"
+  },
+  {
+   "addr": "0x180387d40",
+   "name": "Cmd_Thicken",
+   "kind": "f",
+   "note": "'Thicken Faces': grid thickness, undo 'Thicken Faces', CMapMesh::ThickenFaces per mesh, open-edge log [D]"
+  },
+  {
+   "addr": "0x1809ba650",
+   "name": "CMapMesh::ThickenFaces",
+   "kind": "f",
+   "note": "CHammerPolyMesh::ThickenFaces(fromCenter 0) + world-align new faces when t != 0 [D]"
+  },
+  {
+   "addr": "0x1808e85d0",
+   "name": "CHammerPolyMesh::ThickenFaces",
+   "kind": "f",
+   "note": "op 'ThickenFaces': islands, open boundary, CopyFaces/Flip/Extrude/MergeMesh, 1e-6 weld (MESH.md 4.2) [D]"
+  },
+  {
+   "addr": "0x1808ca450",
+   "name": "CHammerPolyMesh::CopyFaces",
+   "kind": "f",
+   "note": "full copy then RemoveFace(f,1) for faces outside the list, handle order [D]"
+  },
+  {
+   "addr": "0x1803bed20",
+   "name": "CToolThicken::CanActivate",
+   "kind": "f",
+   "note": "vf12: face selection non-empty, else log [D]"
+  },
+  {
+   "addr": "0x1803bef10",
+   "name": "CToolThicken::PreActivate",
+   "kind": "f",
+   "note": "vf22: undo 'Activate Thicken Tool', lists cleared, thickness grid or 0.25 [D]"
+  },
+  {
+   "addr": "0x1803bedb0",
+   "name": "CToolThicken::Activate",
+   "kind": "f",
+   "note": "vf21: panel refresh, build records, clear face selection, snapping callbacks [D]"
+  },
+  {
+   "addr": "0x1803bf080",
+   "name": "CToolThicken::Deactivate",
+   "kind": "f",
+   "note": "vf24: undo 'Drop Thicken Tool', apply 0x1803bfb90 [D]"
+  },
+  {
+   "addr": "0x1803bf1c0",
+   "name": "CToolThicken::PostDeactivate",
+   "kind": "f",
+   "note": "vf23: unregister callbacks, free records [D]"
+  },
+  {
+   "addr": "0x1803bf260",
+   "name": "CToolThicken::Render",
+   "kind": "f",
+   "note": "vf2: rec[1] tool draw flags 1, rec[2] [D]"
+  },
+  {
+   "addr": "0x1803bf710",
+   "name": "CToolThicken::BuildRecords",
+   "kind": "f",
+   "note": "lists from selection when empty, one record per mesh, preview [D]"
+  },
+  {
+   "addr": "0x1803bff60",
+   "name": "CToolThicken::InitRecord",
+   "kind": "f",
+   "note": "hide real, copies, RemoveUnmodifiedFaces / RemoveModifiedFaces clones, bbox diag [D]"
+  },
+  {
+   "addr": "0x1803c0830",
+   "name": "CToolThicken::UpdateThickenParameters",
+   "kind": "f",
+   "note": "op with 0x180cdcaa0(1); t'=sign*max(0.01,|t|); ThickenFaces [D]"
+  },
+  {
+   "addr": "0x1803bfb90",
+   "name": "CToolThicken::ApplyRecords",
+   "kind": "f",
+   "note": "real = saved copy thickened, show, select new faces, clear lists [D]"
+  },
+  {
+   "addr": "0x1803bfab0",
+   "name": "CToolThicken::FreeRecords",
+   "kind": "f",
+   "note": "[D]"
+  },
+  {
+   "addr": "0x1803bf6c0",
+   "name": "CToolThicken::Cmd_Cancel",
+   "kind": "f",
+   "note": "free records, SetActiveTool(prev) [D]"
+  },
+  {
+   "addr": "0x1803bf700",
+   "name": "CToolThicken::Cmd_ToggleFromCenter",
+   "kind": "f",
+   "note": "-> 0x1803bfe70(!fromCenter) [D]"
+  },
+  {
+   "addr": "0x1803bfe70",
+   "name": "CToolThicken::SetFromCenter",
+   "kind": "f",
+   "note": "changed: set, preview, Invalidate, panel refresh [D]"
+  },
+  {
+   "addr": "0x1803bfd80",
+   "name": "CToolThicken::SetThickness",
+   "kind": "f",
+   "note": "changed: set, preview, Invalidate [D]"
+  },
+  {
+   "addr": "0x1803bf370",
+   "name": "CToolThicken::Cmd_ToggleSnapping",
+   "kind": "f",
+   "note": "panel refresh [D]"
+  },
+  {
+   "addr": "0x1803bf550",
+   "name": "CToolThicken::Cmd_AdjustThickness",
+   "kind": "f",
+   "note": "press: record 'Adjust thickness', anchor, step from records[0] diag, acc = t/s [D]"
+  },
+  {
+   "addr": "0x1803bf390",
+   "name": "CToolThicken::AdjustThicknessDrag",
+   "kind": "f",
+   "note": "acc += dx/width, t = acc*s snapped, setThickness, refresh, setPos(anchor) [D]"
+  },
+  {
+   "addr": "0x1803bf690",
+   "name": "CToolThicken::AdjustThicknessEnd",
+   "kind": "f",
+   "note": "reset drag [D]"
+  },
+  {
+   "addr": "0x1803bd7b0",
+   "name": "CToolThickenState::Restore",
+   "kind": "f",
+   "note": "vf1: thickness/fromCenter/lists, preview, refresh [D]"
+  },
+  {
+   "addr": "0x1802b0ba0",
+   "name": "CQToolThickenUI::CQToolThickenUI",
+   "kind": "f",
+   "note": "panel build (MESH.md 4.31) [D]"
+  },
+  {
+   "addr": "0x1802b1130",
+   "name": "CQToolThickenUI::Refresh",
+   "kind": "f",
+   "note": "range R, slider, text precision, checkbox [D]"
+  },
+  {
+   "addr": "0x1802b14a0",
+   "name": "CQToolThickenUI::OnThicknessChangedByEdit",
+   "kind": "f",
+   "note": "record 'Set thickness' [D]"
+  },
+  {
+   "addr": "0x1802b1730",
+   "name": "CQToolThickenUI::OnThicknessChangedBySlider",
+   "kind": "f",
+   "note": "t = -R + 2R*v/64 [D]"
+  },
+  {
+   "addr": "0x180088bd0",
+   "name": "CQToolThickenUI::qt_static_metacall",
+   "kind": "f",
+   "note": "4 slots [D]"
+  }
+ ]
+}
