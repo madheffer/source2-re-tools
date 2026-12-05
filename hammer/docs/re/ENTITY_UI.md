@@ -523,7 +523,9 @@ ENTITIES.md §4 `Cmd_MakeRelay`.
   text dialog 0x1813198d0 (`Unnamed Entity Selected`, `The entity you picked does not have a targetname. Would
   you like to give it one?`); Cancel keeps the tool waiting; OK records `(Entity Picker) Assign entity name`,
   sets the name (vf253 0x1808295f0 → SetKeyValue `targetname`) and completes the pick with it. Port:
-  `features/entities/pick-target.ts`, `entity-pick.ts` (test `pick-target.test.ts`).
+  `features/entities/pick-target.ts`, `entity-pick.ts` (test `pick-target.test.ts`). Checked in headless Edge: a
+  mesh under an unnamed func_brush opens the dialog, Cancel keeps the tool, OK names it under that undo text and
+  completes; a named one completes at once; a world mesh is not picked.
 
 **Commits** (each is one undo over all selected connections of all selected entities, followed by a rebuild):
 

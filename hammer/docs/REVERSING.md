@@ -741,3 +741,4 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   - CSphereHelper (HELPERS_LIGHTS.md §2.2, ENTITIES.md §10.4): positional colour defaults to white, singleSelect = FUN_180820170, the fade sphere uses the selected colour at half alpha.
   - CPointHelper (HELPERS_LIGHTS.md §2.5, ENTITIES.md §10.3): marker and line in the FGD colour unless a handle is active (+0xc4, FUN_1800c5370) or +0xc0 == 0; line in every state; hideifzero only for vecline_local.
   - Ported in cs2-hammer-browser (pick-target.ts, entity-pick.ts, pivot-store.ts, helper-shapes.ts), unit-tested.
+  - Follow-up: CTextHelper factory 0x1802c3ef0 passes text_local as +0xf9, so hideifzero hides only text_local labels; the helper line batch now draws the render context's alpha (sphere fade 0x7f, point helpers 0x80 unselected); requires_breakable_model checked for point helpers. Verified in headless Edge on a private dev server (cs2-hammer-browser 930c309).

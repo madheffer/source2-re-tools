@@ -109,9 +109,9 @@ Shared: `FUN_18081fd60(helper)` = the entity; `FUN_18081fe90(helper)` = the enti
   vf 0x238. The fade sphere's colour is the **selected** colour's RGB with half its alpha
   (`CONCAT13(+0xbb >> 1, +0xb8)`), also when unselected (alwaysRender). In CS2's FGD only
   `grass_exclusion_radius … singleSelect` uses a flag.
-- Port: `helper-shapes.ts sphere` (`sole` from `helper-set.ts`, cached per entry). [I] half alpha drawn as half
-  intensity (the line batch is RGB); originKey not ported (no CS2 class uses it); the mode check of
-  FUN_180820170 is the object selection's count.
+- Port: `helper-shapes.ts sphere` (`sole` from `helper-set.ts`, cached per entry). The helper line batch carries
+  an alpha per vertex (LineWriter `alpha`, RGBA colour attribute, blended LineBasicMaterial), so the fade sphere is
+  drawn at alpha 0x7f. originKey is not ported (no CS2 class uses it); FUN_180820170's set is the object selection.
 
 ### 2.3 CAnglesHelper (drawangles, drawangles_local) — vf2 0x1807f9840
 Forward axis of the entity angles, or of the `angles_key` keyvalue (rotated by the entity for _local). Line
@@ -140,8 +140,15 @@ blue 16-unit axes. Colour: helper +0xb8 if +0xbe, else **the colour table's +0x7
   (vf2 never reads +0xe8, the vecline flag), in +0xfc with the same alpha. Visibility FUN_18019e240: selected or
   draw_unselected; `hideifzero` hides only a `vecline_local` (+0xf9) point at 0 0 0; requires_breakable_model
   needs the model helper's model to have `break_list`. Port: `helper-shapes.ts point` (FGD colour, line always,
-  the visibility rules; [I] half alpha as half intensity; [O] requires_breakable_model not checked in the line
-  batch; no point-handle drag, so the +0x2c / +0x34 states never occur).
+  the visibility rules, alpha 0x80 / 0xff in the RGBA line batch; requires_breakable_model through the model
+  store's thumbsrv `breakList`, `EntityHelpers.tsx` rebuilding when such a model's state changes; no point-handle
+  drag, so the +0x2c / +0x34 states never occur). Checked in headless Edge on our own dev server: grass_exclusion
+  sphere 552 vertices as sole selection, 0 with a second object; snd_opvar_set_point line (200,255,200,255) only
+  when selected; path_corner zero `arrival_direction_vector` hidden; prop_physics burstlocation hidden until the
+  model reports a break_list.
+- **CTextHelper** factory 0x1802c3ef0 [D 2026-12-05]: passes `text_local` as +0xf9 to the CPointHelper ctor, so
+  FUN_18019e240's `hideifzero` hides only a text_local label at 0 0 0; every flag is a scan of the whole arg list.
+  Port: `text-labels.ts`.
 - CSweptPlayerHullHelper: the 32 × 32 × 72 hull (ENTITIES.md). Port: box.
 - CEditBoxHelper (box_*): §2.9.
 - **CFrustumHelper** (frustum / wirefrustum; factory 0x1807d5de0, vf15 0x1807d64e0, CFrustumHelperBase::vf2
