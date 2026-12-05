@@ -335,16 +335,17 @@ or UI).
 
 | command | handler | CMapMesh op | polymesh op | tag |
 |---|---|---|---|---|
-| Collapse | 0x18036ee40 | CollapseEdges 0x1809ab3f0 | CPolygonMesh::CollapseEdges 0x180ca04b0 | D |
-| Dissolve / DissolveAgressive | 0x18036c7f0 | DissolveEdges 0x1809af970 | CHammerPolyMesh::DissolveEdges 0x1808cbce0 | D |
+| Collapse | 0x18036ee40 | CollapseEdges 0x1809ab3f0 | CPolygonMesh::CollapseEdges 0x180ca04b0 (§4.4, §4.28; port `lib/mesh/collapse-edges.ts`) | D |
+| Split | 0x18036d3f0 (20261112) | 0x180cdea20 after ClassifyEdgeChain 0x180c9c830 (§4.28) | port `lib/mesh/split-edges.ts` | D |
+| Dissolve / DissolveAgressive | 0x18036c7f0 (cond 2 / 3) | DissolveEdges 0x1809af970 | CHammerPolyMesh::DissolveEdges 0x1808cbce0; §4.26, port `lib/mesh/dissolve-command.ts` | D |
 | Bevel | 0x18036e920 | BevelEdges 0x1809aa270 | CPolygonMesh::BevelEdges 0x180d0d7f0 (§4.10) | D |
 | BevelTool | 0x18036edb0 | → CToolBevel (UpdateBevelParameters 0x1802d1690 → 0x180d0d7f0) | | D |
 | Bridge | 0x18036cbe0 | BridgeEdges 0x1809aad60 / BridgeEdgeLists 0x1809aa8e0 | CHammerPolyMesh::BridgeEdges 0x1808bd650 | S/D |
 | BridgeTool | 0x18036cfb0 | → CToolBridge (UpdateBridgeParameters 0x1802dd8e0, §4.21) | BridgeEdgesInterpolated 0x1808bd830 (§4.21) | D |
-| Merge | 0x18036d040 | MergeEdges 0x1809b5570 / MergeOpenEdges 0x1809b5b50 | | S |
+| Merge | 0x18036d040 | 0x180b1bd60 → driver 0x180b18a70 mode 1 → MergeEdges 0x1809b5580 (20261112); vertex-merge fallback | pairing 0x180cbaa20, pair 0x180cd09a0, zip 0x180cd0210 (§4.25); port `lib/mesh/merge-edges.ts`, `features/mesh/edge-merge-command.ts` | D |
 | Connect / ConnectSmooth | 0x18036dcc0 | ConnectEdges 0x1809acba0 | CPolygonMesh::ConnectEdges 0x180ca4380 (§4.13) | D |
 | Smooth | 0x18036dff0 | SmoothEdges 0x1809b8d40 | | I |
-| CreatePolygonFromEdges | 0x18036bda0 | CreateFaceInEdgeLoop 0x1809af1d0 | | S |
+| CreatePolygonFromEdges | 0x18036bda0 | CreateFaceInEdgeLoop 0x1809af1e0 (20261112) | §4.26; port `lib/mesh/fill-hole.ts` | D |
 | SetNormalsDefault / Hard / Soft | 0x18036f1b0 | AssignSmoothingModeToEdges 0x1809a86b0 | 0x1808bb750 (§4.19) | D |
 | WeldUVs | 0x18036f4a0 | | AverageEdgeUVs 0x1808bb9e0 | D |
 | Extrude (drag) | gizmo | vf69 SetupForExtrude 0x18036c060, vf70 FinishExtrude 0x18036c530 | ExtrudeEdges 0x1808ce0b0 (§4.11); all-open selections → ExtendEdges; port `lib/mesh/extrude-edges.ts` | D |
@@ -358,15 +359,16 @@ or UI).
 | command | handler | CMapMesh op | polymesh op | tag |
 |---|---|---|---|---|
 | FlipNormals | 0x180384100 | FlipAllFaces 0x1809b1420 | CPolygonMesh::FlipAllFaces 0x180cc03a0 | D |
-| Collapse | 0x1803830b0 | CollapseFaces 0x1809ab470 | | S |
+| Collapse | 0x1803830b0 | CollapseFaces 0x1809ab480 (20261112) | §4.26; port `lib/mesh/collapse-faces.ts` | D |
 | Combine | 0x180382e00 | CombineFaces 0x1809ab680 | DissolveEdges (CombineFaces calls 0x1808cbce0) | D |
-| QuadSlice | 0x1803817f0 | QuadSliceFaces 0x1809b6330 | 0x1808e2da0 | D |
+| QuadSlice | 0x1803817f0 | QuadSliceFaces 0x1809b6330 | 0x1808e2da0; §4.27, port `lib/mesh/quad-slice-faces.ts` | D |
 | RemoveBadFaces | 0x180385440 | RemoveBadFaces 0x1809b75e0 | 0x1808e3f10 | D |
-| Thicken / ThickenTool | 0x180387d40 / 0x18038b500 | ThickenFaces 0x1809ba640; CToolThicken UpdateThickenParameters 0x1803c0830 | 0x1808e85c0 | D |
+| Thicken / ThickenTool | 0x180387d40 / 0x18038b500 | ThickenFaces 0x1809ba640 (1112 0x1809ba650); CToolThicken §4.31 | 0x1808e85c0 (1112 0x1808e85d0), §4.2 | D |
 | FaceBevelTool | 0x18038b590 | → CToolFaceBevel, tool 21 (§4.18; UpdateBevelParameters 0x18032cdd0 → ExtrudeFaces 0x1808ce7e0 in 20261112) | OffsetFacesAlongNormal §4.1a | D |
 | Extrude (drag) | gizmo, Shift held at the press (SELECTION.md §8.2) | vf69 SetupForExtrude 0x180380e40 → CMapMesh::ExtrudeFaces 0x1809b11d0 (distance 0) | CHammerPolyMesh::ExtrudeFaces 0x1808ce7e0 → BevelFaces 0x180c981a0 mode 1; port `lib/mesh/extrude-faces.ts` | D |
 | Bridge | 0x180381c40 | (face bridge) | | |
-| MergeMeshes / Extract / Detach | 0x180384e80 / 0x180384de0 | MergeMesh 0x1809a18a0; "MergeFaces" 0x1803898b0 | CopyFaces 0x1808ca440 | S |
+| MergeMeshes | 0x180384e80 | MergeMesh 0x1809a18a0 (§4.23) | | D |
+| Detach / Extract | 0x1803849f0 / 0x180384de0 (20261112) | BevelFaces without sides / node copy + DeleteFaces (§4.27) | port `lib/mesh/detach-faces.ts` | D |
 | Mirror | 0x180385670 | | | |
 | ApplyMaterialToSelection / PaintMaterial | 0x180381d20 / 0x1803824c0 | | AssignMaterialToFaces 0x1808bb590 | S |
 | ApplyMaterialByHotspot(PerFace) | 0x180381e40 | "ApplyMaterialByHotspot" 0x180a67340, "Apply Hotspot UVs" 0x180a683e0 | | S |
@@ -380,10 +382,11 @@ or UI).
 
 | command | handler | CMapMesh op | polymesh op | tag |
 |---|---|---|---|---|
-| Merge / MergeTarget / MergeFixed | 0x180393d60 | MergeVertices 0x1809b5d40 | MergeVerticesWithinDistance 0x180cd26e0 | D |
+| Merge / MergeTarget / MergeFixed | 0x180393d60 | 0x180b1c2b0 → MergeVertices 0x1809b5d40 (§4.8b) | MergeVerticesWithinDistance 0x180cd26e0; port `features/mesh/vertex-commands.ts`, `vertex-merge.ts` | D |
+| SnapToVertex (B) | 0x180395930 (20261112) | sets every selected vertex to the last one's world position (§4.8b) | | D |
 | CreateNewEdge | 0x180393450 | "ConnectVertices" | | S |
 | WeldUVs | 0x180395d70 | | AverageVertexUVs 0x1808bc600 | D |
-| Bevel | | BevelVertices 0x1809aa450 | | S |
+| Bevel (F) | 0x1803952a0 (20261112) | BevelVertices 0x1809aa460 (20261112) → BevelVertex(v, remove 1, grid) (§4.24) | port `lib/mesh/bevel-vertices.ts` | D |
 | Extrude / Extend | | ExtrudeVertices / ExtendVertices 0x1809b0630 | ExtrudeVertex 0x1808cee20 | S |
 
 **Other tools and object-level ops**
@@ -479,21 +482,40 @@ the old boundary by `inset` at the cap. Port: `web/src/lib/mesh/offset-faces.ts`
 through the loop's centroid, as 0x180bfb320 builds it [D]: the Newell normal over |n| + FLT_EPSILON and
 d = −n·centroid (the same plane routine §4.11d's Absolute placement uses).
 
-### 4.2 ThickenFaces [D] (0x1808e85c0)
+### 4.2 ThickenFaces [D] (20261124 0x1808e85c0 = 20261112 0x1808e85d0; re-read 2026-12-06)
 
-`ThickenFaces(faces, thickness, bFromCenter, outNewFaces)`:
-1. **Islands.** `FindFaceIslands` 0x180cb5380 splits the faces into connected islands.
-2. **Open-boundary check.** For each island, `FindBoundaryEdgesOfFaces` 0x180caeb90 lists
-   its boundary edges. If any of them is **not open** (`IsEdgeOpen`), the island is skipped.
+`CHammerPolyMesh::ThickenFaces(faces, thickness, bFromCenter, outNewFaces)`, op "ThickenFaces" (no 0x180cdcaa0, so
+op+0xd0 = 0). Faces in and out are handles.
+1. **Islands.** `FindFaceIslands` (1112 0x180cb5390) splits the faces into connected islands.
+2. **Open-boundary check.** Per island, `FindBoundaryEdgesOfFaces` (1112 0x180caeba0). The island is skipped when it
+   has no boundary edge or when one of them is **not open** (`IsEdgeOpen`: one side has no face).
 3. **From centre.** If bFromCenter: `OffsetFacesAlongNormal(island, thickness*0.5, 0)`.
-4. **Build the other side.** In a temporary `CHammerPolyMesh` (0x3480 bytes, settings: ints
-   1,2 and an empty bbox):
-   1. CopyFaces(island → temp);
-   2. FlipAllFaces(temp);
-   3. ExtrudeFaces(temp, island, thickness, 0, …, outPairs);
-   4. MergeMesh(this ← temp, identity) with outPairs mapped.
-5. **Weld.** Concatenate the original boundary edges and the new ones, take
-   GetVerticesOfEdges, then `MergeVerticesWithinDistance(verts, 1e-6 (0x358637bd), 0, 1, 0)`.
+4. **The other side**, in a temporary `CHammerPolyMesh` on the stack (0x3480 bytes, no node: no texture pass, each op
+   on it is its own outermost op):
+   1. CopyFaces 0x1808ca450: a full copy (handles kept), then `RemoveFace(f, 1)` (free vertices too) for every face not
+      in the island, walked in handle order (0x180cd7a50);
+   2. FlipAllFaces(null: every face);
+   3. ExtrudeFaces(temp, island, thickness, inset 0, caps null, sides → outNewFaces, edges). edges[i] is, per side
+      face, the full edge opposite the edge it shares with its cap (0x180cb0150, then 0x180cbd050 with -1:
+      valence/2 `next` steps), i.e. the side's base edge on the island's old boundary;
+   4. MergeMesh 0x1808e0750(this ← temp, identity, 0, 0, edges, outNewFaces): both lists come back mapped (edges as
+      the lower-handle half, faces as the merged handles).
+5. **Weld.** `GetVerticesOfEdges(island boundary edges, then the mapped edges)`, then
+   `MergeVerticesWithinDistance(verts, 1e-6 (0x358637bd), connect 0, average 1)`.
+6. outNewFaces is reset by every island's ExtrudeFaces (CHalfEdgeMesh::BevelFaces zeroes its side list): it ends
+   with the **last thickened island's** side faces. Returns true when any island was thickened.
+
+`CMapMesh::ThickenFaces` (1112 0x1809ba650): the above with bFromCenter 0; when it succeeded and thickness ≠ 0, the
+new faces get the world-aligned init 0x1808ddfd0(faces, channel 3, node frame, identity, align 1, flags 0xf) (§6).
+
+**Cmd_Thicken** (0x180387d40, the face menu's "Thicken Faces"): thickness = GetGridSize() (1 without a document);
+GetSelectedFacesByMesh; with at least one mesh: `UndoRecordStateWithDesc(selection set, "Thicken Faces")`, then per
+mesh MarkElement(mesh+200) and CMapMesh::ThickenFaces. When no mesh succeeded: log (0x18089c2e0, level 4) "Thicken
+requires a selection of faces containing only open edges at the boundary of the selection". The selection set is not
+touched (it holds handles).
+
+Port: `lib/mesh/thicken-faces.ts` (`scratchOperation` in op-face-flags.ts runs the temp mesh's ops as their own
+outermost ops with no texture pass); the command in `features/thicken/thicken-commands.ts`; the tool in §4.31.
 
 ### 4.3 FlipAllFaces [D] (CPolygonMesh 0x180cc03a0; Cmd_FlipNormals)
 
@@ -665,6 +687,26 @@ also used by the bevel profile):
 vertex handles and dense order are those of the FIFO free list and swap-last removal (§2)
 replayed over this sequence. A port that keeps those container rules reproduces the indices
 exactly.
+
+### 4.8b The vertex tool's Merge, Snap and the selection-level merge [D] (build 20261112, read 2026-12-04)
+
+- **Bind args** (from the init disassembly): Merge → handler 0x180393d60 reads the panel; MergeTarget (Ctrl+M) =
+  (mode 0, average false); MergeFixed (Shift+M) = (mode 2, average true). Merge reads tool+0x4b8 (Range: 0 Infinite,
+  1 Grid, 2 Fixed) and tool+0x4bc (Distance); its average = !"Merge to Target". Constructor defaults: range 0,
+  distance 0.1, "Merge to Target" checked. The Distance field clamps to 0.01–10000.
+- **Distance per mode:** 1 → the grid size (1 with no view); 2 → the field; otherwise −1 (one cluster round the first
+  vertex). Without averaging t = 1, so the merged vertex ends on the last selected vertex.
+- **Undo** "Merge Vertices" (on the selection), then **0x180b1c2b0(doc, set, distance, average)**:
+  GetSelectedVerticesByMesh (meshes in first-appearance order); every other mesh is merged into the first
+  (vf 0x808 = MergeMesh §4.23, flags 0) and its node deleted, its vertices appended; a mesh that fails keeps its node
+  and its vertices drop out. Then CMapMesh::MergeVertices (§4.8) → MergeVerticesWithinDistance(list, distance,
+  bConnect 1, average, out). On success the vertex selection is replaced by `out` (0x1809119d0 mode 1).
+- **`out`** (§4.8a): each pass pushes its live cluster representative, then the vertices left unmerged.
+- **SnapToVertex (B) 0x180395930:** needs more than one selected vertex. The last selection entry gives the target
+  (its world position, the node matrix applied); every selected vertex is set to it through its own node's inverse
+  matrix. Undo "Snap Vertices". No merge.
+- Port: `features/mesh/vertex-commands.ts`, `vertex-merge.ts`, `vertex-merge-panel.ts`; `lib/mesh/mesh-merge.ts`
+  (`out`).
 
 ### 4.9 Ring and ribs selection [D]
 
@@ -2533,7 +2575,7 @@ preventDefault).
 - ComputeEdgePeelTextureCoordinates 0x1808c0910 (fast texture unwrap);
 - AverageEdgeUVs / AverageVertexUVs (WeldUVs).
 
-**Texture lock [S].**
+**Texture lock [D].**
 - Session commands: ToggleTextureLock, ToggleTextureLockScale and ToggleTextureLockComponent,
   registered at 0x180121598.
 - Status messages: "Scale texture locking on/off" (0x180123f70).
@@ -2563,6 +2605,11 @@ preventDefault).
 
   A byte-pattern scan of every `[reg+0x3ba8]` / `[reg+0x3ac8]` access finds no other reader:
   only the `& 0x30` test and two stores (0x1808ff624, 0x1809a1615).
+- **The reader [D] (2026-12-05, build 20261112).** +0x3ba8 is the flag word of the CMapMesh op listener (+0x3ba0);
+  its op-end handler vf1 0x1809a48d0 passes it with the scope mode to vf259 0x1809a4eb0, which decides whether the
+  corner UVs stay (the parameters are refitted, 0x1808c2770) or are rewritten from the parameters (0x1808c1e90).
+  The statements below that the transforms "do not apply texture lock" are true of the transforms themselves; the
+  lock is applied when their op ends. Full pass: TOOLBAR.md Appendix E §8; port: `lib/mesh/texture-lock.ts`.
 - **ApplyTransformToFaces / ApplyTransformToVertices [D] do not apply texture lock.**
   - Both call only `CHammerPolyMesh::TransformPositions` 0x1808e97f0.
   - The faces variant first takes GetVerticesOfFaces (0x180cbef80).
@@ -2883,10 +2930,9 @@ widget, and where:
   the spin boxes (`components/TextureSpinBox.tsx`) and the Texture Rescale popup (`components/texture-scale-dialog.tsx`).
   `features/tools/components/ToolPanel.tsx` lays out tool_panels.json `grid` sections and binds those slots.
 - **Assumptions [I] / open.**
-  - Corner UVs follow the parameters after SetFaceTextureParameters (Hammer's own UV writer was not decompiled);
-    a face whose UVs were unwrapped by hand snaps to its parameter mapping when its parameters are edited.
-  - Align View: which camera basis vectors `0x1814223c0` / `0x1814223f0` return is not settled; the port uses
-    screen right / screen down (upright, unmirrored).
+  - [D] (2026-12-05) Corner UVs follow the parameters after SetFaceTextureParameters: the CMapMesh op-end listener
+    rewrites them (UI.md "UVs after an edit"); a hand-unwrapped face snaps to its parameter mapping.
+  - Align View [D] (2026-12-05, settled; was [I]): UI.md "Align View" — U = view right, V = view **up**.
   - The work plane is the identity (no work plane in the port), so Align World offsets and the cylinder axis use
     world space.
   - After the Scale dialog Hammer does not refresh the spin boxes; the port's spin boxes show the new values.
@@ -3213,3 +3259,513 @@ containing the selected faces" (level 4). Port: `features/mesh/merge-meshes.ts`:
 Hammer does (the first mesh's own, then each merge's param 9 list as handles of the merged mesh, taken before the
 weld; the merge copies the first mesh's table and the weld edits it in place), and resolved in the final mesh for
 0x180922b70, so a face a weld removes drops out (its serial was bumped, so not even a reused slot resolves it).
+
+### 4.24 BevelVertices, the vertex tool's Bevel (F) [D] (build 20261112 addresses, read 2026-12-04)
+
+- **Handler 0x1803952a0:** distance = the grid size. Undo "Bevel edges" (sic). ClearHoverComponent, then the vertex
+  selection RemoveAll. Per mesh (GetSelectedVerticesByMesh): CMapMesh::BevelVertices 0x1809aa460 → for each vertex
+  BevelVertex(v, removeVertex 1, distance). The out vertices are the cuts; the faces round them are world-aligned
+  (0x1808ddfd0) and the cuts selected (mode 2, add).
+- **BevelVertex with remove = 1:** each edge at v is split `distance` from v (clamped to the edge), each face at v is
+  split between its two cuts, then RemoveVertex(v, 1) and AddFace(the cuts, reversed) with no template face. A reused
+  free half-edge takes its twin's corner row. AddFace refuses fewer than 3 vertices, so an open corner (two cuts) gets
+  no cap: an open quad's four corners give an octagon; a box corner gives three pentagons and a triangle cap.
+- The drag extrude (§4.11a) runs the same BevelVertex with remove = 0, which keeps v.
+- Port: `lib/mesh/bevel-vertices.ts` (shared with `extrude-vertices.ts`), `features/mesh/vertex-commands.ts`.
+
+### 4.25 Merge Edges, the edge tool's Merge (M) [D] (build 20261112 addresses, read 2026-12-04)
+
+- **Handler 0x18036d040:** fewer than 2 selected edges → "Must select at least two edges to merge". Undo "Merge
+  Edges". 0x180b1bd60 → the driver 0x180b18a70 in mode 1, shared with the Bridge command (§4.22): more than two
+  meshes → "All selected edges must belong to at most two different meshes"; two meshes → mergeForBridge (MergeMesh
+  §4.23) and A/B = each mesh's edges; one mesh → the Bridge split into two connected sets. Then
+  CMapMesh::MergeEdges(A, B, 1.0).
+- **Fallback** when that fails: the selected edges' vertices go through 0x180b1c2b0 (§4.8b) at 0.1 without averaging,
+  into a set of their own; the result is the edges with both ends among the out vertices, and the driver's message
+  is dropped. Final failure → "Could Not Merge Edges: %s". Success: the edge selection becomes the merged edges.
+- **MergeEdges 0x1809b5580:** |A| ≠ |B| → "The two sets of selected edges do not contain the same number of edges:
+  %i != %i". Pairing 0x180cbaa20: every edge open → orderBridgeChains 0x180ca7f70; otherwise each A edge takes the
+  first remaining B edge sharing a face whose matched vertex pairs are each one vertex or joined by an edge
+  (0x180cce1a0), swap-removed. Missing pairs → "Closed edges must belong to the same face and their vertices must be
+  connected by other edges". A refused pair whose edges share a face → "Cannot merge open edges from the same face".
+- **Per pair 0x180cd09a0:** matchVertices 0x180cc1a20: hA, hB = the faceless halves (0x180cc74c0), else the halves in a
+  shared face; P = (head hA, tail hB), Q = (tail hA, head hB). Blend at t = 1 (B's positions). Zip 0x180cd0210: open
+  edges sharing the opposite face, or a common head or tail, are refused; then P with (next hA, hB) and Q with
+  (hA, next hB) are tested and run through 0x180cd1860(vA, vB, openA, openB, out, test), whose test flag skips the
+  splice and removes the temporary triangle again.
+- Port: `lib/mesh/merge-edges.ts`, `features/mesh/edge-merge-command.ts`; `FullEditMesh.mergeVerticesAt` (test mode),
+  `half-edge-split.ts` `collapseAllowed` / `spliceVertices(test)`.
+
+### 4.26 Dissolve, Fill Hole and face Collapse [D] (build 20261112 addresses, read 2026-12-05)
+
+Port: `lib/mesh/dissolve-command.ts`, `lib/mesh/fill-hole.ts`, `lib/mesh/collapse-faces.ts`; commands in
+`features/mesh/edge-op-commands.ts` and `features/mesh/face-op-commands.ts`.
+
+#### Edge Dissolve / DissolveAgressive [D] (handler 0x18036c7f0)
+- Bound to ToolEdgeSelection/Dissolve and /DissolveAgressive; the argument is DissolveEdges' remove-vertex condition: 2 / 3.
+- Empty edge set (set vf 0xd8) → nothing. Undo "Dissolve edge". Per mesh: MarkElement, CMapMesh::DissolveEdges 0x1809af980
+  (= `add rcx,0x498; jmp 0x1808cbcf0`, no CMapMesh op) with coplanar 0.
+- Then if the polygon mesh's face count (+0x88) is 0: node vf 0x4f8 = GetMapDoc(false); non-null → 0x180880d70 →
+  0x18088efb0(doc, node, 3): the mesh node is deleted (same delete as instance replace / bridge two meshes).
+- After all meshes: tool vf 0x1e0 (ClearHoverComponent), set vf 0xb8 (CSelectionSet::RemoveAll 0x1800bc190): selection cleared.
+- cond 2 / 3 in 0x1808cbcf0 (closes "not traced" in §4.5): per end vertex with exactly 2 edges, 0x1808b1460(v, 2) gives
+  both edges; IsEdgeOpen(first edge); AreEdgesColinear(e0, e1, 5°). cond 1: colinear; cond 2: colinear OR first edge
+  not open; cond 3: always. dissolve-edges.ts already matched; unchanged.
+
+#### Edge Fill Hole = CreatePolygonFromEdges [D] (handler 0x18036bda0)
+- Empty set → nothing. Undo "Create face". Per mesh MarkElement; per selected edge in order
+  CMapMesh::CreateFaceInEdgeLoop 0x1809af1e0 (own op "CreateFaceInEdgeLoop" per edge). Then tool vf 0x178 (refresh).
+  Selection untouched (no half-edges are added, edges keep handles); new faces not selected. No messages.
+- 0x1809af1e0: 0x180ca8910(h, &face); success → 0x180cc7710 → 0x180cc7750(h, face) = the face across h from the new face,
+  then 0x1809bad30(mesh, [that face], 3, [new face], 0): texture params wrapped on every channel, corner UVs not recomputed.
+- 0x180ca8910 (scope "CreateFaceInEdgeLoop"): F = face(h) else face(twin h); none → false. 0x180c8fbf0(h, &face, 0);
+  then CopyFaceMaterialIndex 0x180ca7c10(F, face) (op scope "CopyFaceMaterialIndex"; copies the material index when both
+  are ≥ 0, flags the new face 0x80).
+- 0x180c8fbf0: h' = 0x180cc4300(face invalid, h) = h if face(h) invalid, else twin if its face invalid, else invalid →
+  false. Vertices = heads of h', next(h'), … until h' again; CPolygonMesh::AddFace 0x180c8f8b0 → 0x180c8e7c0(verts, n,
+  &face, 0). First half-edge of the new face = h' (last added = tail(h')→head(h')). Corner rows: reused free half-edges
+  copy their twin's row → new corner at head(x→y) = neighbour's corner at x. Face row = stream defaults.
+- Enable rule: no Cmd-level enable check beyond the empty-set return was found [I: menu/action enable callbacks not read].
+- Port difference found (not fixed, outside scope): clip-plane.ts capLoop (also 0x180c8fbf0) passes the tails, so its cap
+  face starts at prev(h') instead of h' (loop rotation by one).
+
+#### Face Collapse [D] (handler 0x1803830b0)
+- GetSelectedFacesByMesh; no mesh → nothing (no vf 0xd8 test). Undo "Collapse face". Per mesh MarkElement,
+  CMapMesh::CollapseFaces 0x1809ab480(faces, out null). Then face set vf 0x98 = vf19 0x1800bb570 (drop invalid handles;
+  surviving selected faces stay selected) and tool vf 0x178. No node delete, no message.
+- 0x1809ab480 op "CollapseFaces": per face in list order CollapseFace 0x180ca0f50 (one face at a time, not connected sets;
+  no CollapseEdges / CollapseEdge). Valid survivors appended to out.
+- 0x180ca0f50 scope "CollapseFace": invalid face → false. Vertex list = heads from the first half-edge (loop[1..], loop[0]).
+  0x180c962d0 → 0x180c96400: every vertex stream averaged in float32, w = (float)1/n, s += x·w in list order
+  (float, float2 0x180c96740, float3 0x180c968d0, …). 0x180ca0b40 collapses; success → 0x180cdcab0 writes the averages.
+- 0x180ca0b40: cur = first; per later v: FindHalfEdge(cur→v) 0x180cba260 (none → skip), lower-handle half,
+  core 0x180c9e450 → cur = new vertex; invalid result → break. Returns cur.
+- Adjacent selected faces: the later face, now through the earlier survivor, takes it along (one point for both).
+- Corner rows after the core: in each face of the collapsed edge x→y the merged vertex keeps x's row (the half-edge into x
+  survives, the pair is freed) [D topology / I: 0x180c9e450 not re-read for row writes]. EditMesh.merge keeps `keep`'s
+  corner in both faces (right for MergeVertices t=0, which rewrites both); collapse-faces.ts restores the twin face's row.
+
+### 4.27 Detach, Extract and Quad Slice [D] (build 20261112 addresses, read 2026-12-05)
+
+Commands in `features/mesh/face-op-commands.ts`; the panel spin boxes and preview flag in
+`features/mesh/quad-slice-panel.ts`; the preview in `features/mesh/components/QuadSlicePreview.tsx`. The result
+selection filter 0x1808dfac0 and the follow-up reads (Extract parent and world-bounds pivot, preview, BevelFaces
+subdivision order) are in §4.29.
+
+#### Detach (N), handler 0x1803849f0 [D]
+- Guard: GetSelectedFacesByMesh gives >= 1 mesh. Undo "Detach Faces". Clears the face selection (set vf 0xb8).
+- Per mesh: CUndoManager_MarkElement; CPolygonMesh::BevelFaces 0x180c981a0(faces, n, bSides 0, outCaps (n slots), 0, 0, 0).
+  This is §4.12 without step 5 (sides). Caps keep face data, corners and edge data. Originals RemoveFace(f, 0), then the U and N
+  vertices left without edges are removed. Faces of the selection that share an edge stay joined. Faces that touch only at a
+  vertex each get a fresh copy of that vertex.
+- Subdivision levels (BevelFaces, after the topology): per cap in input order, l = 0x180d03b60(cap), then round the cap's
+  half-edges from the first, the face across each edge (0x180cc7750) gets 0x180d08150(l). For Detach those faces are the
+  neighbouring caps. For Extrude the same loop covers sides AND caps across internal edges. extrude-faces.ts only applies
+  side <- cap: this is a parity gap when adjacent caps have different levels. It was not fixed here.
+- 0x180922b70(face set, mesh, outCaps, mode 2 = add, 0): only handles that resolve and pass 0x1808dfac0(face, 3, 1) are
+  added: face flags & 3 == 0 and the face's material is visible (0x180ccf5b0). Then tool vf 0x178.
+- Panel enable: >= 1 face.
+
+#### Extract (Alt+N), Cmd_Extract 0x180384de0 [D]
+- Guard: the tool has a view with a document (tool+0xf0 → +0x138, +0x10). The handler does no face-count check (the button
+  needs >= 1 face). Undo "Extract Faces". Calls 0x180b1a920(doc, face set, null):
+  1. 0x180b19f90: per mesh with selected faces: clone = 0x18085f930(node, 0), a factory node of the same class plus
+     vf 0x3d8 CopyFrom (all properties, transform and the mesh with its handles). When vf 0x770 IsKindOf("CMapMesh") holds,
+     the clone's faces in handle order (from handle 0, free entries skipped) that are NOT selected go to
+     CMapMesh::DeleteFaces 0x1809af800 (op "DeleteFaces", RemoveFace(f, 1) in order). Then 0x1809b5fc0 puts the pivot at
+     the centre of the world bounds (vf 0xa0 matrix, 0x1808bfb10, vf 0x460), then 0x1808670d0(0). The clone joins the list.
+  2. 0x180b1a6c0: per source mesh: if every face is selected → node deleted (0x180880d70 → 0x18088efb0(doc, node, 3)).
+     Otherwise MarkElement, DeleteFaces(selected), and the node is deleted only if no vertex is left (polymesh+0x18 == 0).
+     Then the set is cleared (vf 0xb8).
+  3. Set vf 0x220 (begin), vf 0xb8 (clear). Per clone: 0x1808794d0(doc, node, null). That adds it under
+     0x180931a60(doc+0x98)'s node (vf 8) or else the world (doc+0x88) [I: what doc+0x98 is], assigns an id if it has none
+     and joins the document. Then 0x18086e270(undo, node+200, 1): the undo creation record [I: the Ghidra name says
+     RecordRemoved]. Then set vf 6(node) → vf 7 0x180923280 (mode arg not visible in the decompile): all the clone's faces
+     in handle order that pass 0x1808dfac0(face, 3, 1). Then vf 0x228.
+- So after Extract the selection is every face of the new node(s). The new node is a full copy: same name, properties,
+  material list and visgroups, with its origin moved to the bounds centre.
+
+#### Quad Slice (Ctrl+D, panel "Slice"), Cmd_QuadSlice 0x1803817f0 [D]
+- Parameters: cutsU = tool+0x4a0, cutsV = tool+0x4a4, cornerAngle = 60.0f (0x42700000, a constant).
+- The cuts come from the face panel's "Quad Slice" group: spin boxes X (UI+0x68) and Y (UI+0x70), range 0..64, default 1
+  (BuildUI 0x180283900). Slot UpdateSubdivisionPreview (static metacall 0x180084bc0, case 0):
+  - the Slice button (UI+0x78) is enabled only when X >= 1 or Y >= 1;
+  - when (X, Y) != (1, 1), tool+0x4a8 = 1 (the preview flag). The slot never clears it;
+  - when either value changed, the tool cuts = (X, Y) and tool vf 0x178 runs.
+  - [D] (2026-12-05) The ctor (inlined in CreateTools 0x180337900, at 0x1803383d2) writes +0x4a0 = 1 and the qword
+    +0x4a4 = 1, so cuts start (1, 1) and the preview flag +0x4a8 = 0. Deactivate (vf23 0x18037bb90) does the same as
+    the end of Cmd_QuadSlice: cuts (1, 1), both spin boxes setValue(1) (and the panel's tool, vf 0x178 if changed),
+    +0x4a8 = 0. The port already matched (quad-slice-panel.ts).
+- Guard: face set present and (cutsU > 0 or cutsV > 0). There is no face-count check. Undo "Quad Slice".
+  GetSelectedFacesByMesh, clear the selection (vf 0xb8), tool vf 0x1e0 [I].
+- Per mesh with > 0 faces: MarkElement; CMapMesh::QuadSliceFaces 0x1809b6340 → CHammerPolyMesh 0x1808e2db0(faces, U, V,
+  60, out); 0x180922b70(set, mesh, out, 2, 0) adds the filtered results.
+- Afterwards: cuts reset to (1, 1) (vf 0x178 if they changed), both panel spin boxes setValue(1) (the panel's tool too),
+  tool+0x4a8 = 0, vf 0x178.
+- 0x1808e2db0: op "QuadSliceFaces". Per face, the vertex list 0x1800bf5a0. With 4 vertices they are the corners. Otherwise
+  the corners come from 0x180caf320(face, angle), and the face is sliced only if that gives 4. Slicer:
+  0x180cd4840(face, corners, U, V, out, 0, 0, 0, 0, 0). On success it appends its new faces, then the face itself
+  (0x18017d180). Then 0x180ccfa80(out, n, 0x10) ORs 0x10 into the op face flags.
+- 0x180caf320(face, angle, out): needs a position stream; angle clamped to [0, 180]; c = V_cosf(angle · 0.017453292).
+  Walk the face's half-edges h from the first one, with prev p and next n: A = head(p), B = head(h), C = head(n).
+  d1 = norm(B − A), d2 = norm(C − B): float, len² x+z+y, 0x180bfcdf0 outside [1e-17, 1e17], zero for length 0.
+  B is a corner when dot(d2, d1) (x, z, y order) <= c. The walk stops when next == first.
+- [I] If 0x180cd4840 fails part-way, faces from its first pass stay in out. quad-slice.ts drops them.
+
+#### Port
+- web/src/lib/mesh/detach-faces.ts: detachFaces, extractFaces.
+- web/src/lib/mesh/quad-slice-faces.ts: quadSliceFaces, faceCorners, QUAD_SLICE_CORNER_ANGLE.
+- Extract reuses deleteFaces (bridge-faces.ts) and recenter (clip-mesh.ts). recenter uses local bounds, while
+  0x1809b5fc0 uses world bounds; they differ only for rotated nodes.
+
+### 4.28 Split and Collapse edges [D] (build 20261112 addresses, read 2026-12-05)
+
+Port: `lib/mesh/split-edges.ts`, `half-edge-rip.ts`, `rip-edit-mesh.ts`, `lib/mesh/collapse-edges.ts`; commands in
+`features/mesh/edge-op-commands.ts`. §4.4 lists CollapseEdges at its 20261124 address; in 20261112 it is 0x180ca04c0.
+
+#### Split [D] (ToolEdgeSelection/Split, handler 0x18036d3f0)
+
+- Handler: GetSelectedEdgesByMesh. Per mesh ClassifyEdgeChain 0x180c9c830(all selected edges, out = null)
+  → 0x180c9b450; result must be 2 (list) or 3 (loop), else status (0x18089c2e0, level 4)
+  "Split: Edge selection must contain only edge lists or loops" and return (no undo). No edges → nothing.
+  Then UndoRecordStateWithDesc "Split Edges", set vf 0x220 (bracket), vf 0xb8 (clear); per mesh MarkElement,
+  0x180cdea20(polymesh, edges, n, outA, outB), SelectEdges(outA, 2), SelectEdges(outB, 2); vf 0x228.
+  No enable rule in the handler; no node deletion.
+- 0x180cdea20: CPolygonMeshOperationScope "SplitEdges" round 0x180cddfa0(topology = polymesh+8, ...).
+- 0x180cddfa0: outA/outB = n invalid handles. Sets = 0x180cb04b0 (connected sets). Per set:
+  code = 0x180c9b450(set, &ordered); ordered half-edges → their full edges (lower handle, taken BEFORE the split).
+  code 2 → 0x180cdd0e0(ordered, A, B); code 3 → 0x180cddd60(ordered, A); else skipped. On success, per ordered k:
+  j = first input index with input[j] == full(ordered[k]); outA[j] = full(A[k]); outB[j] = (code 3) ? input[j] :
+  full(B[k]). Returns true if any set split.
+- 0x180c9b450 output walk: start = set[0] (loop) or the half the classifier's first walk turned onto at a dead end
+  (list; later turn wins unless the tracked half is already set[0]/set[1]); push h, h = successor (0x180caeff0) until
+  successor == twin(h) or back at start.
+- 0x180cdd0e0 (list H0..Hn-1): A = [prev(H0) (0x180cbd530), H0..Hn-1, next(Hn-1)]; B = [prev(twin Hn-1),
+  twin Hn-1 .. twin H0, next(twin H0)], both built first. Rip 0x180cdf030 on each consecutive pair of A, then B,
+  slots written back. A[k] = slot k+1, B[k] = slot n-k. Returns 1.
+- 0x180cddd60 (loop): C = H; rip (C[i], C[(i+1)%n]) for i = 0..n-1, slots written back; out = C. Returns 1.
+- Rip 0x180cdf030(topo, &ret, a, b, &slotA, &slotB), v = head(a) = tail(b):
+  1. face(a) or face(b) invalid, or head(a) != tail(b) → invalid, nothing. next(twin b) == twin a with both twins
+     faceless → invalid, nothing.
+  2. listener +0xc0 vf 0x30 (faceChanging) on face(h) for h round v (out(v) 0x180cc3ed0, next 0x180cc70b0).
+  3. nb = next(b), pb = prev(b), na = next(a), pa = prev(a), u = head(pa), w = head(b).
+  4. n = AddVertex(src v) 0x180c92610 (listener copies vertex data).
+  5. 0x180ca4eb0 = AddEdge 0x180c92190(src0, src1) + heads: e1 = u→n (src a, twin src twin a);
+     e2 = n→w (src b, twin src twin b).
+  6. out(v)=b, out(n)=e2, out(w)=nb, out(u)=e1; first(fa)=e1, first(fb)=e2; face(e1)=fa, face(e2)=fb;
+     next(pa)=e1, next(e2)=nb; na==b ? next(e1)=e2 : (next(e1)=na, next(pb)=e2).
+  7. face(a)=face(b)=face(twin e2)=face(twin e1)=invalid; next: a→b→twin e2→twin e1→a.
+  8. x = e1; while x != twin e2: head(x) = n; x = twin(next(x)).
+  9. face(twin a) invalid → 0x180cd7cf0(GetFullEdge(a), 1); same for b.
+  10. slotA = e1, slotB = e2, ret = n.
+  Helpers: 0x180cc27d0 head, 0x180cc7bd0 twin, 0x180cc2b60 face, 0x180cc3ed0 vertex out, 0x1803d1b20 invalid.
+- Result: list → both sides get new vertices/edges, old chain edges and interior vertices removed; at each end the
+  two end faces' corners tear off too (end vertex keeps the faces beyond; prev(H0)/next(Hn-1) and their twin-side
+  counterparts are doubled). Loop → only the face side is torn off; old edges stay (= outB). Positions unchanged.
+- Port: lib/mesh/half-edge-rip.ts (ripVertex), rip-edit-mesh.ts, split-edges.ts (walkChain, splitRefusal,
+  splitEdges). [I] SelectEdges mode 2 read as "add, no repeats".
+
+#### Collapse [D] (ToolEdgeSelection/Collapse, handler 0x18036ee40)
+
+- Handler: set vf 0xd8 (IsEmpty) → return. Undo "Collapse edges"; GetSelectedEdgesByMesh; vf 0xb8 (clear) BEFORE the
+  loop; per mesh MarkElement + CMapMesh::CollapseEdges 0x1809ab400 (op "CollapseEdges" → CPolygonMesh::CollapseEdges
+  0x180ca04c0). Then tool vf 0x178. Selection ends empty; no message; node never deleted.
+- 0x180ca04c0 (the §4.4 address 0x180ca04b0 is 20261124):
+  1. sets = 0x180cb04b0(edges).
+  2. For every set first: verts = 0x180cbefa0(set) (per edge tail/head of its full edge 0x180ccb7f0, unique, first
+     appearance); accumulator 0x180c962d0 → 0x180c96400 (float32: w = 1/n, s += x·w in order) over all 5 vertex streams.
+  3. Per set, per edge in list order: 0x180c9f8e0(edge, 0.5, &newV, &renames) (CollapseEdge: vertex blend tail→head
+     at t (0x180ccc550), corner blends in the edge's two faces (0x180ccc740 ×2), core 0x180c9e450). On success each
+     rename (old +0x0 → new +0x10, stride 0x20) replaces the FIRST equal entry of the set list; valid newV → survivor.
+  4. Survivor valid → its vertex row (vertex rec +0x10) gets the averages: 0x180cdbb70/bc70/bda0/bf40/ba60.
+  So one edge → midpoint; a connected set → mean of its distinct vertices; corners = the chain of 0.5 blends.
+- [I] the core's rename list (0x180c9e450 param_5) contents not re-read; port renames by vertex naming.
+- Port: lib/mesh/collapse-edges.ts.
+
+### 4.29 Follow-ups: face visibility test, clipper caps, BevelFaces levels, Extract parent, Quad Slice preview [D] (build 20261112, read 2026-12-05)
+
+#### Fix: clip-plane.ts cap = shared createFaceInEdgeLoop (fill-hole.ts)
+capLoop removed; ClipFacesByPlane caps call fill-hole.ts createFaceInEdgeLoop (0x180c8fbf0): AddFace of the heads from
+the open half h', so the cap's first half-edge is h' (was prev(h')); corners unchanged (twin rows).
+
+#### Face visibility test 0x1808dfac0(polymesh, face, flagMask, bTestMaterial) [D]
+Returns false (face fails) when:
+1. the face handle is invalid / freed;
+2. faceData "flags:0" (slot +0x2fda, int stream, only when that slot is type 4 and present) & flagMask != 0. Callers pass
+   flagMask 3: bit 0 (1) = quick-hidden, bit 1 (2) = hidden by a face selection set (Hide on a saved set: CPolyFaceSelectionSet
+   vf77 0x180923780 → CMapMesh::SetFaceFlags(face, 2, !show)). Bit 0 writer: CPolyFaceSelectionSet::vf94 0x18091f650, only for
+   a set with +0x60 == 1, → 0x180923ce0(added, 1) / (removed, 0) → CHammerPolyMesh::SetFaceFlags 0x1808e6030(faces, 1, on)
+   [D]; that +0x60 == 1 marks the quick-hide set (QuickHideSelection clones its set with vf 0x28(1, mgr)) is [I].
+   Bit 2 (4) is written by 0x180af39a0 and is not tested (mask 3).
+3. bTestMaterial (arg 1): the face's material index (faceData slot +0x2fbc, type 4; invalid or ≥ material count
+   +0x34a0 → −1) goes to 0x180ccf5b0(mesh, i): false unless i < slot count (+0x3448) and the slot flag word
+   (+0x3450 table, entry i·0x10 + 8) & 5 == 0. So an invalid index fails too.
+"Hidden materials" = those per-mesh material-slot flag bits 1 / 4, kept in the polymesh's material table (not a document
+list, not ToolsVis). Written only by UpdateMaterialVisibility 0x1808fad80 (TOOLBAR.md §3): for an unselected mesh
+(+0x1f0 == 0), hide when (mask & 1 and material attr tools.toolsmaterial) or (mask & 2 and MaterialFlags & 0x801);
+bit = 4 for mapbuilder.blocklight materials, else 1; a selected mesh clears them. mask = mesh+0x39e4, set by
+SetMaterialFilter 0x180893650 (and OnAddedToWorld): bit 0 = HideToolsMaterials() (0x180847480: !(ToolsMaterials &&
+!ShowGameObjectsOnly)) or (world+0x2e15 tile-editor world && !visOnly); bit 1 = VisContributorsOnly.
+Commands: HammerApp/ToggleToolsMaterials (Ctrl+Shift+F2), ToggleShowVisContributorsOnly, and ToggleShowGameObjectsOnly
+(Shift+O; via HideToolsMaterials). Quick hide: HammerEditorSession/QuickHideSelection (H), QuickHideUnselected (Ctrl+H),
+ShowQuickHide (U).
+
+#### Follow-up (2026-12-05)
+
+### BevelFaces subdivision-level order [D] (0x180c981a0, both Extrude and Detach)
+Per cap k in input order:
+1. The snapshot is written back onto cap k: per corner the face-vertex streams, the corner level (0x180cdad50(+0xb20,
+   row, snapshot level)) and the subdivision blocks (0x180ca7220…0x180ca6f80), then the face data.
+2. l = 0x180d03b60(cap k).
+3. Round the cap's half-edges from the first: for the full edge (min(h, twin)), the face across (0x180cc7750) gets
+   0x180d08150(l).
+The faces across are sides and neighbouring caps. A later cap's step 1 restores its own snapshot, which undoes what
+earlier caps gave it. So a cap ends with the level of the last later cap it shares an edge with (else its own), and a
+side ends with its cap's level at that cap's turn.
+Port: `extrude-faces.ts bevelFaces(m, faces, bSides)` is the one implementation. It applies the sets in that order and
+skips sets onto later caps. Extrude = bSides true; `detach-faces.ts detachFaces` = bevelFaces(…, false).
+
+### Extract: the new node's parent [D]
+0x1808794d0(doc, clone, null). CopyFrom (vf 0x3d8, flags 0) copies no parent link, so the clone always goes to the
+new-node parent: the top of the active-instance stack (0x180931a60(doc+0x98), vf 8; INSTANCES_OVERLAYS.md §2,
+`newNodeParentOf`), else the world (doc+0x88). It never goes under the source's parent.
+
+### 0x1809b5fc0 re-pivot [D]
+- M = vf 0xa0 = CMapPoint::GetLocalTransform 0x1809eb280: angles +0xac and origin +0xa0 through 0x180bf51f0, no scale.
+- 0x1808bfb10(mesh, …, &min, &max, M): every position-stream entry transformed by 0x180bfde00(M). The box starts from
+  the first point transformed. [I] When 0x1808d86e0 returns valid (subdivided-surface) bounds, the start box is their
+  transformed box (0x180bfc8d0); that case is not ported.
+- c = (min + max) · 0.5.
+- vf 0x460 CMapMesh::SetPivotPosition 0x1809a2170: op "SetPivotPosition"; M0 = transform; SetOrigin(c) (vf 0x88);
+  M1 = transform; ApplyTransform(inverse(M1) · M0).
+Port: `repivot(mesh, origin, angles)`; `extractFaces(m, origin, faces, angles = [0,0,0])`.
+[I] Browser meshes are in display space (angles and scales applied, lib/vmap/load.ts toDisplay):
+- with the display verts, pass angles [0,0,0] (the transformed vertices are the display verts);
+- with node-local verts, pass the node's angles;
+- for a scaled node the binary's no-scale M is unconfirmed.
+
+### Quad Slice preview [D] (render callback vf2 0x180380370 → 0x180380900)
+- **When it draws:** in render pass `ctx+0x40 == 5`, after the face set's draw (0x18091f690), when tool+0x4a8 is set
+  and cutsU > 0 or cutsV > 0.
+- **Colour:** 0xfffafafa via 0x18141fdb0; RGBA bytes (250, 250, 250, 255).
+- **Render state:** [I] the preview sets no render mode or line width (0x18141e850 is not called), so it draws in the
+  state left by the face-set draw just before.
+- **Geometry, per selected face of each mesh:**
+  - Corners as the slicer takes them: 4 vertices (0x1800bf5a0), else 0x180caf320 at 60 degrees, which must give 4.
+  - P = 0x180ccb220(corners, node matrix vf 0xa0): the corner positions in the parent frame.
+  - N = 0x180cc2c40(face, matrix): the Newell normal (0x180bfb320) of the transformed face positions.
+  - Each P += 0.5·N.
+  - 0x1803807a0(p0, p1, p3, p2, cutsU) and 0x1803807a0(p0, p3, p1, p2, cutsV): for i = 1..n, t = float(i)/float(n+1),
+    DrawLine (0x181415c20) from a + (b − a)·t to c + (d − c)·t.
+  - These are straight lines between the corners, not arc-length points along side chains as the slicer uses.
+- **Set and cleared:** the flag is set by the spin-box slot when (X, Y) ≠ (1, 1). It is cleared by Cmd_QuadSlice and by
+  the tool's vf23 Deactivate 0x18037bb90, which also resets the cuts and both spin boxes to 1. A selection change
+  does not clear it.
+Port: `quad-slice-faces.ts quadSlicePreviewLines(m, faces, cutsU, cutsV)` → segments in the mesh frame.
+
+### 4.30 Snap Selected To Grid on components [D] (build 20261112 addresses, read 2026-12-05)
+
+The session command Cmd_SnapToGrid 0x1801419a0 (TOOLBAR.md Appendix F) hands the current mode's selection set a
+CSnapContext (GetGridSize(), angle snap, the work plane doc+0xda8) through vf64 (0x1808a3880, slot 0x200). A point
+snaps with 0x1808af860 = CWorkPlane::SnapPointToGrid (to-local at plane+0x64, `floor(x/g + 0.5)·g`, to-world at
++0x24), so the grid is the work plane's. No transform scope is opened: each write is a polymesh op ending in mode 0
+(TOOLBAR.md Appendix E §8, op+0xd0 = 0), so component lock decides whether the faces round the moved vertices keep
+their UVs (refit) or get them rewritten from their parameters.
+
+- **Shared pieces.**
+  - SetVertexPositions 0x180cdcbf0 (via the CMapMesh wrapper 0x1809b8be0, which applies the inverse node matrix):
+    its own op "SetVertexPositions"; writes the listed positions; then 0x180cb7dd0 + 0x180ccfa80(faces, 4).
+  - 0x1809a8440 (ApplyTransformToVertices wrapper) → TransformPositions: the same flags.
+  - CMapMesh::MergeVertices 0x1809b5d50(list, 0.001 = 0x3a83126f, bAverage 0, out): MergeVerticesWithinDistance
+    with connect 1 (§4.8b); fewer than two vertices do nothing.
+  - Every mesh is marked for undo first (CUndoManager_MarkElement(mesh+0xc8, 1)).
+- **CPolyVertexSelectionSet vf64 0x1809129d0.**
+  1. GetSelectedVerticesByMesh (meshes in order of first appearance); vf 0x220 (begin), vf 0xb8 (RemoveAll).
+  2. Per mesh: each vertex's world position (0x180ccb060 with the node matrix vf 0xa0) snapped; one
+     SetVertexPositions of the list; MergeVertices(list, out); 0x1809119d0(set, mesh, out, 2) adds `out` to the
+     selection (mode 2 = add; the set's pivot is re-derived from the new selection when +0x88 is set).
+  3. vf 0x228 (end).
+- **CPolyEdgeSelectionSet vf64 0x18091a960.** Edges by mesh (0x180917a70). Per mesh:
+  1. Passes over its selected edges: a pass visits every edge in selection order; passes repeat while a pass moved
+     an edge, at most as many passes as the mesh has selected edges.
+  2. Per edge, with the current positions: (a, b) = 0x180ccb3d0 (tail, head), p0 / p1 = their world positions
+     (0x1808d8de0). s = p0 snapped. In work-plane space (0x180925290): the major axis of p1 − p0 is x when
+     |dx| > |dy|, else y, and then z when that component is ≤ |dz| (ties go to the later axis).
+  3. 0x180bf5cd0(p, s, s + axis) projects p0 and p1 on the line through s along that axis
+     (`t = (dot(d, p) − dot(d, s)) / |d|²`, t = 0 when |d|² < 1e-5); back to world (0x1809251c0).
+  4. The edge then lies on a grid line and keeps its extent along the axis: the tail is snapped on the other two
+     axes only.
+  5. When either end moved more than 0.001: SetVertexPositions([a, b], [q0, q1]) and the pass counts a move.
+  6. After the passes: GetVerticesOfEdges(edges) and MergeVertices of those (no output list).
+  7. The set's selection and pivot are not touched.
+- **CPolyFaceSelectionSet vf64 0x1809243e0.** Faces by mesh (0x18091ecf0). Per mesh, per island
+  (CPolygonMesh::FindFaceIslands):
+  1. The island's vertices (0x180cbef90); each one's snap offset (snapped − world).
+  2. The smallest offset by squared length; the running best starts at FLT_MAX per component and a later vertex
+     must be strictly smaller, so the first wins a tie.
+  3. When its length is > 0: 0x1809a8440 with the translation (every island vertex moves by it), then MergeVertices
+     of the island's vertices.
+  4. After every mesh: vf19 0x1800bb570 removes the items that are no longer valid (SelectItems mode 3), and vf73
+     0x1800bd110 ResetPivot.
+
+Port: `features/snap-to-grid/snap-grid-mesh.ts` (`snapVertices`, `snapEdges` with `edgeTarget` / `majorAxis` /
+`projectOnLine`, `snapFaces`) and `lib/mesh/set-vertex-positions.ts`. Each op runs inside `onNode`, so mode 0 ends it
+with the live component lock.
+
+The port numbers components by index where Hammer keeps handles, so a merge renumbers them:
+- edge keys follow their two ends through the merge's vertex remap;
+- face islands and face keys follow the face remap;
+- an edge or face that the merge removed leaves the selection, as vf19 drops invalid handles.
+
+### 4.31 CToolThicken, the Thicken tool (G) [D] (build 20261112 addresses, read 2026-12-06)
+
+Tool 33, context ToolThicken, vtable 0x181e404d8. Entered by ToolFaceSelection/ThickenTool (G) 0x18038b500: the
+remembered tool (vf 0xd0) and mode kept, SetActiveTool(0x21).
+
+**State.** CToolThickenState (vtable 0x181e403b8) at tool+0x128 is the undoable parameter element: +0x138 thickness
+(float), +0x13c bFromCenter, +0x140 the mesh list and +0x158 its face lists (GetSelectedFacesByMesh output). Records:
+tool+0x178 count / +0x180 pointer. Drag: +0x190 view, +0x198 mode, +0x19c anchor (float2), +0x1b4 accumulator. Panel
+pointer +0x170. vf1 0x1803bd7b0 (restore) puts back thickness, bFromCenter and the lists, reruns the preview of the
+existing records, Invalidate, panel refresh.
+
+**Lifecycle.**
+- vf12 CanActivate 0x1803bed20: the face selection set must be non-empty, else log "Thicken: No face selected, one or
+  more face must be selected to thicken.".
+- vf22 PreActivate 0x1803bef10 (skipped when forced): `UndoRecordStateWithDesc(selection set, "Activate Thicken
+  Tool")`, mark toolmgr+0x50; lists cleared; thickness = vf54 snapping ? GetGridSize() (1 without a document) : 0.25.
+  bFromCenter is kept. The parameter element is **not** marked.
+- vf21 Activate 0x1803bedb0: panel refresh; 0x1803bf710 builds the records (lists filled from GetSelectedFacesByMesh
+  only when empty, so an activation by undo uses the restored lists); the face selection set is cleared (vf 0xb8);
+  the snapping-change callbacks are registered.
+- record 0x1803bff60 (0x6ad0 bytes): rec[0] the real mesh, hidden (vf 0x608(0)); rec+0x6a98 the face handles still
+  valid; rec+0x18 a copy of the real polymesh; rec[1] a clone of the mesh (vf 0x1f8(0), +0x364 = 1) with op
+  "RemoveUnmodifiedFaces" removing every non-selected face (0x180cd79c0(face, 1), handle order); rec[2] a clone with
+  op "RemoveModifiedFaces" removing the selected faces; rec+0x6ac8 = length of rec[1]'s world bounding-box size
+  (1.0 when it has no vertices); rec+0x3558 a copy of rec[1]'s polymesh. Then per record: rec[1] = copy of +0x3558,
+  UpdateThickenParameters, Invalidate.
+- UpdateThickenParameters 0x1803c0830: op "UpdateThickenParameters" with 0x180cdcaa0(op, 1) (op+0xd0 = 1, UVs kept);
+  t' = sign(t)·max(0.01, |t|); CHammerPolyMesh::ThickenFaces(poly, rec+0x6a98, t', bFromCenter, rec+0x6ab0). No
+  texture init on this path.
+- vf2 Render 0x1803bf260 (pass ≠ 4): rec[1] with SetToolDrawFlags(1) (its wireframe), rec[2] drawn as is.
+- vf24 Deactivate 0x1803bf080 (skipped when forced): `UndoRecordStateWithDesc(selection set, "Drop Thicken Tool")`,
+  mark toolmgr+0x50 and tool+0x128; 0x1803bfb90: per record MarkElement(real), real polymesh = copy of rec+0x18,
+  UpdateThickenParameters on it, Invalidate, vf 0x608(1) (shown); the face selection set: begin, Clear, select each
+  record's rec+0x6ab0 (0x180922b70 mode 2, filtered by 0x1808dfac0(face, 3, 1): the visibility test), end; lists
+  cleared. vf23 0x1803bf1c0 unregisters the callbacks and frees the records (0x1803bfab0).
+- Cancel 0x1803bf6c0: records freed, SetActiveTool(previous tool, previous mode, 0, 1) (so the deactivation records
+  "Drop Thicken Tool" and applies nothing). Finish / Apply 0x1802cf2e0: SetActiveTool(previous).
+
+**Commands** (descriptor: AdjustThickness F, ToggleFromCenter X, Finish Enter/NumEnter/LMouse, Apply Space, Cancel
+Esc, ToggleSnapping Ctrl):
+- ToggleFromCenter 0x1803bf700 → 0x1803bfe70(!bFromCenter): when it changed, set, rerun the preview, Invalidate, panel
+  refresh. No undo record.
+- setThickness 0x1803bfd80: when it changed, set, rerun the preview, Invalidate (no panel refresh).
+- ToggleSnapping press and end 0x1803bf370: panel refresh. vf54 0x1802cf940: (snapping && grid snapping) XOR the
+  ToggleSnapping chord held.
+- AdjustThickness (capture_flags 1, small_drag 1). Press 0x1803bf550: the first view with vf18 true; mode 1;
+  `UndoRecordStateWithDesc(history, 0, "Adjust thickness")` + mark tool+0x128; anchor = the view's cursor; step
+  s = 0.125 doubled while s < |records[0]+0x6ac8|; acc = thickness / s. Drag-move 0x1803bf390: acc += (cursor.x −
+  anchor.x) / view width (view vf30 +0x3c); mode 1: t = acc·s, snapped by 0x18032b580 (§4.18's snapBevel, with
+  GetGridSize) while vf54; setThickness; panel refresh; QCursor::setPos(anchor), so the drag is relative. Phase 1
+  has no callback: its movement counts in the next move. End 0x1803bf690 resets view, mode, anchor and acc.
+
+**Panel** CQToolThickenUI (QGroupBox "Thicken", build 0x1802b0ba0):
+- one row: QLabel "Thickness:" (fixed width 36, right | vcenter), QSlider horizontal 0..64 value 32 (ticks below, no
+  focus, stretch 1), QLineEdit (width 60, "0"), spacer (0, 24);
+- spacing 8, QCheckBox "From Center" (no focus), spacing 8;
+- CQHotkeyTable (fixed height 180, column 140): AdjustThickness "Mouse Drag" "Adjust thickenss" (sic),
+  ToggleFromCenter "Toggle FromCenter", Finish "Apply and close tool", Cancel "Cancel", ToggleSnapping "Toggle
+  snapping"; then a stretch.
+- Refresh 0x1802b1130 (signals blocked): R (ui+0x58) = 0.125; when |t| > 0.125, r doubles from 0.125 until ≥ |t| and
+  R = 2r. Slider max 64, value trunc((t + R) / 2R · 64); ticks below while vf54, else none; text QString::number(t,
+  'f', p) with §4.18's precision (snapping: ≤ 0.125 → 4, < 0.5 → 3, < 1 → 2, else 1; not: < 1 → 4, else 1); the
+  checkbox = bFromCenter.
+- Slots (qt_static_metacall 0x180088bd0): 0 OnThicknessChangedByEdit 0x1802b14a0 (t = toFloat(text); snapped and
+  the text rewritten while vf54; record "Set thickness" + mark; setThickness; redraw the active view); 1
+  OnThicknessChangedBySlider 0x1802b1730 (t = −R + 2R·v·0.015625; snapped while vf54; setText; setThickness; no
+  record); 2 OnThicknessStartSliderDrag (record "Adjust thickness" + mark); 3 OnToggleFromCenter (record "Toggle
+  thicken from center" + mark; setFromCenter).
+
+Port: `features/thicken/` (`thicken-store.ts`, `thicken-tool.ts` lifecycle / records / undo, `thicken-panel.ts`
+numbers, `thicken-commands.ts`, `components/ThickenToolPanel.tsx`). The preview draws rec[2] in the node's place and
+rec[1] as an extra object with `MapNode.toolDrawFlags = 1` (Scene.tsx, MeshNode.tsx). Undo: "Activate Thicken Tool"
+holds the face selection and the tool manager's state; "Drop Thicken Tool" those plus the parameter element, chained
+with the apply's node edit. The browser cannot warp the cursor, so the drag adds each move's movement / width, which
+is what the warp-back makes Hammer do.
+
+### 4.32 CToolEdgeCut, the Cut tool (C) [D] (build 20261112 addresses, read 2026-12-06)
+
+Tool 17, context `ToolEdgeCut`. The full specs (pick, snap, apply, render and panel) are in **CUT_TOOL.md**; this is
+the map from Hammer to the port (`web/src/features/edge-cut/`, `lib/mesh/cut-tree.ts`, `lib/mesh/cut-walk.ts`).
+
+#### 4.32.1 The cut point (`cut-point.ts`)
+0x60-byte record shared by the hover (tool+0x110), the placed points (+0x198) and the loop preview (+0x170): type
+(−1, 0 vertex, 2 edge, 3 face), world, mesh-local, element-local, mesh, vertex / half-edge / face handles. IsValid
+0x180315950: the face live, plus the vertex (type 0) or edge (type 2). UpdateCutPointLocal 0x180315af0. The faces of
+a point 0x180315ca0 and the shared face 0x180320590 (both valid, one mesh, first of a's faces that b has).
+
+#### 4.32.2 The hover pick, snapping off (`cut-view.ts`, `cut-pick.ts`, `viewport/hit-test.ts`)
+0x180318f20 (CUT_TOOL.md Part A §1). The face filter: Selection only → the selected faces (face set) or both faces
+of each selected edge (edge set); else with points placed, the last point's faces. The face: view HitTest radius 8,
+flags 0x68 (0x4068 with a filter list), the first hit in the list. Then a corner within 9 px (path mode), else an
+edge within the radius (open edges always tried with flags 2), else the face point. `hit-test.ts` is the view's
+radius hit test (vf 0x68): centre then ±k rays, flag 0x20 first ray per mesh, cull modes, near-plane drop.
+
+#### 4.32.3 The hover pick, snapping on (`cut-snap.ts`, `cut-snap-edges.ts`, `cut-snap-face.ts`)
+0x18031a520 → candidates 0x18031b010 → winner 0x18031ab60 (Part B). Order: the face's corners (path mode), edge
+points (grid crossings 0x1808af460 and midpoints, aligned flags 1 / 2), face points 0x18031cdd0 (path mode, points
+placed, StartNewCut up, level-0 face: aligned lines k = 3..0, then the 12 lines of the hit's grid cell). AlignedSnap
+held with points placed keeps only aligned ones; a non-vertex candidate within max(g/8, 1/32) of a kept one is
+dropped. The nearest to the hit wins. Snapping = SnappingEnabled XOR the ToggleSnapping modifier (Ctrl).
+
+#### 4.32.4 Cut direction, AutoCutEnd, band alignment (`cut-direction.ts`)
+CutDirection 0x180317760: edge point → N = edge direction in the face, B = n × N; face point → B = unit(L − prev.L),
+N = n × B (prev must be valid); vertex point → true with zero outputs on a straight corner (dot ≤ −0.99), else
+false. AutoCutEnd 0x180318430: from the point along B to the nearest face side facing against B (Place Cut's far
+point and the guide line). 0x180320800: the rubber band is aligned (1) when it runs along a work-plane axis the face
+is not normal to, (2) when it runs along the last point's B (|dot| ≥ 0.9999).
+
+#### 4.32.5 The loop preview (`cut-loop.ts`)
+0x180316940 (Part A §2): only an edge hover; the ring walks across quads both ways (EdgeAcross), one point per quad,
+stopping at a repeat, a non-quad, the boundary, or a closed ring (hover added again). Uniform Offset keeps the
+distance from the side's base end (Flip: the other end); without it the parameter carries over.
+
+#### 4.32.6 Apply (`cut-apply.ts`, `cut-select.ts`, `lib/mesh/cut-walk.ts`, `lib/mesh/cut-tree.ts`)
+Apply 0x180321dd0(b) → ApplyCut 0x18031ed70 (Part C): points = loop preview (loop mode), the placed points, or with
+Place Cut and none placed the hover plus its AutoCutEnd point. One undo record "Apply Cut" marking the meshes (not
+the tool state). The walk: EdgePointToVertex 0x180320080 for edge starts, CutToPoint 0x1808ca9f0 to the next point on
+the same mesh (SplitEdge / AddEdgeToFace, new edges in a CUtlRBTree keyed by handle index), face-point targets leave
+a pending tail dissolved with RemoveColinearVertex at 5° once the next segment leaves by another edge. The ops end
+last mesh first. SelectResult 0x18031e3c0: only the last mesh's new vertices / edges / faces round the new edges
+stay selected (by the selection mode); no tool switch. Apply always Resets afterwards.
+
+#### 4.32.7 Commands, handlers, undo state (`edge-cut-commands.ts`, `edge-cut-tool.ts`, `edge-cut-store.ts`)
+CutEdge (LMouse) press freezes a valid hover, release adds the point ("Add Point To Cut"; "Start New Cut" with
+StartNewCut held) or, in loop mode, applies. Finish (Enter) / Apply (Space) 0x180321eb0, Cancel (Esc) 0x180321f10,
+PlaceCut (B, Ctrl+B), toggles V / G / E / F ("Toggle cut mode" also resets). AlignedSnap (Shift) and StartNewCut
+recompute the hover on press and release. CEdgeCutToolState restores the points, mode, even and flip, but not the
+selection flag. Activate: Reset. Deactivate: the highlight off, path mode applies, Reset. No status text, no cursor.
+The hovered mesh draws with flags 0x13 (`useCutDrawFlags`) until the tool deactivates; the mesh tools' component hover
+does not run while the tool is active.
+
+#### 4.32.8 Render (`cut-overlay.ts`, `components/EdgeCutOverlay.tsx`)
+Pass 5, Part D §1: the hovered edge (EdgeCutEdge, 3 px, no z-test, end dots), "(a : b)" or the distance at the hover
++ (8, 8), the guide (EdgeCutAlignedEdge A 128), the rubber band (2 px; aligned or EdgeCutNewEdge), the loop preview
+(dashed A 96, then 2 px depth-biased), the hover marker (6 ExistingVert / 6 Midpoint / 4 NewVert), the placed points
+(4, AddedVerts) and the committed segments (SelectionWireframe, dashed then depth-biased). Colours: table slots
+0x14..0x1a (`config/hammer-colors.ts`). PatternLines takes an alpha byte for the A 96 dashes.
+
+#### 4.32.9 The panel (`components/EdgeCutToolPanel.tsx`)
+CQToolEdgeCutUI, Part D §2: hotkey table (240 high, key column 120), "Loop cut mode" (Uniform Offset [E], Flip
+Uniform Offset [F]) enabled in loop mode with Flip enabled only with Uniform Offset, "Selection mode" (Selection only
+[G]); the Apply / Finish rows read "Close tool" in loop mode or with no points.
+
+#### 4.32.10 Open items
+- [O] AddEdgeToFace's spur branch (an end with a spur): the port refuses the edge.
+- [O] Subdivided edges (0x180cc1d20 level > 0): the port uses the straight edge for t, lengths and samples.
+- [O] Point-marker pixel size (`size` or `2·size`; shared with ENTITIES.md §10.4) and pipeline flags b0/b1/b2.
+- [O] listA mesh order is Hammer's heap order; the port uses first appearance.
+- [O] HitTest flag 0x4000 (the filter list) is passed but its effect inside the view was not traced; the port
+  applies the filter after the hit test.
+- [O] poly+4 (the 0.99 test in the face candidates) is assumed to be the loop normal.
+- [O] 0x180ca13f0's t = 0 end (tail assumed), so which length comes first in "(a : b)".

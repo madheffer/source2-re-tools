@@ -1,0 +1,352 @@
+{
+ "functions": [
+  {
+   "addr": "0x180315ef0",
+   "name": "CToolEdgeCut::`scalar deleting destructor'",
+   "kind": "f",
+   "note": "vtable 0x181e35c10 slot 0 (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180314440",
+   "name": "CToolEdgeCut::GetBindTargetDescriptor",
+   "kind": "f",
+   "note": "vf5 -> 0x1803144b0, context ToolEdgeCut (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x1803160d0",
+   "name": "CToolEdgeCut::Init",
+   "kind": "f",
+   "note": "vf9: base init + CQToolEdgeCutUI (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180316210",
+   "name": "CToolEdgeCut::Shutdown",
+   "kind": "f",
+   "note": "vf10: panel delete, renderable release (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180316320",
+   "name": "CToolEdgeCut::Activate",
+   "kind": "f",
+   "note": "vf21: Reset, panel refresh (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180316360",
+   "name": "CToolEdgeCut::EndCurrentOperation",
+   "kind": "f",
+   "note": "vf23: unhighlight, path mode -> Apply(0), Reset (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x1803163b0",
+   "name": "CToolEdgeCut::FinishCurrentOperation",
+   "kind": "f",
+   "note": "vf34: points -> Apply(0); back to the previous tool (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180316400",
+   "name": "CToolEdgeCut::OnMouseMove",
+   "kind": "f",
+   "note": "vf44: Hover in the view (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x1803207b0",
+   "name": "CToolEdgeCut::Render",
+   "kind": "f",
+   "note": "IToolRenderCallbacks vf2: snap helper, pass 5 DrawCut + DrawPoints (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180320ea0",
+   "name": "CToolEdgeCut::DrawCut",
+   "kind": "f",
+   "note": "hovered edge, text, guide, rubber band, loop preview, hover marker (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180321930",
+   "name": "CToolEdgeCut::DrawPoints",
+   "kind": "f",
+   "note": "placed points, committed segments (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180320d20",
+   "name": "CToolEdgeCut::DrawTextAtHover",
+   "kind": "f",
+   "note": "screen text at the hover + (8, 8), layer 0xc (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180320dc0",
+   "name": "CToolEdgeCut::DrawGuide",
+   "kind": "f",
+   "note": "AutoCutEnd guide line, AlignedEdge A 128, mode 0x14 (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x1803172f0",
+   "name": "CToolEdgeCut::Hover",
+   "kind": "f",
+   "note": "pick (snap / no snap), shared-face check, highlight, loop preview (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180318f20",
+   "name": "CToolEdgeCut::PickNoSnap",
+   "kind": "f",
+   "note": "face filter, HitTest radius 8, corner / edge / face point (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180318d30",
+   "name": "CToolEdgeCut::FacesOfPoint",
+   "kind": "f",
+   "note": "the face filter from the last point (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x18031a520",
+   "name": "CToolEdgeCut::PickSnap",
+   "kind": "f",
+   "note": "face, candidates, winner (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x18031b010",
+   "name": "CToolEdgeCut::GetSnapCandidates",
+   "kind": "f",
+   "note": "corners, edge points, face points; aligned filter; dedup (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x18031b480",
+   "name": "CToolEdgeCut::VertexCandidates",
+   "kind": "f",
+   "note": "the face's corners (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x18031b750",
+   "name": "CToolEdgeCut::EdgeCandidates",
+   "kind": "f",
+   "note": "grid crossings and midpoints per face edge (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x18031cdd0",
+   "name": "CToolEdgeCut::FaceCandidates",
+   "kind": "f",
+   "note": "aligned lines k = 3..0, the 12 grid-cell lines (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x18031ab60",
+   "name": "CToolEdgeCut::PickSnapWinner",
+   "kind": "f",
+   "note": "nearest candidate -> cut point (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180317760",
+   "name": "CToolEdgeCut::GetCutDirection",
+   "kind": "f",
+   "note": "N and B of a cut point's aligned direction (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180318430",
+   "name": "CToolEdgeCut::AutoCutEnd",
+   "kind": "f",
+   "note": "far point across the face along B, and its side edge (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180320800",
+   "name": "CToolEdgeCut::GetSegmentAlignment",
+   "kind": "f",
+   "note": "rubber band: 1 work-plane axis, 2 cut direction, 0 (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180320590",
+   "name": "CToolEdgeCut::FindCommonFace",
+   "kind": "f",
+   "note": "first face of a that b also has (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180315950",
+   "name": "CEdgeCutPoint::IsValid",
+   "kind": "f",
+   "note": "type, mesh, face live; vertex / edge live (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180315af0",
+   "name": "CEdgeCutPoint::UpdateLocal",
+   "kind": "f",
+   "note": "element-local position (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180315ca0",
+   "name": "CEdgeCutPoint::GetFaces",
+   "kind": "f",
+   "note": "a vertex's faces, an edge's two, a face (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180316940",
+   "name": "CToolEdgeCut::BuildLoopPreview",
+   "kind": "f",
+   "note": "quad ring across EdgeAcross, uniform offset / flip (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180321b70",
+   "name": "CToolEdgeCut::OnCutEdgePressed",
+   "kind": "f",
+   "note": "freeze a valid hover (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180321ba0",
+   "name": "CToolEdgeCut::OnCutEdgeReleased",
+   "kind": "f",
+   "note": "loop mode -> Apply(0), else AddPoint (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180321bc0",
+   "name": "CToolEdgeCut::AddPoint",
+   "kind": "f",
+   "note": "Add Point To Cut / Start New Cut (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180321dc0",
+   "name": "CToolEdgeCut::PlaceCut",
+   "kind": "f",
+   "note": "Apply(1) (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180321dd0",
+   "name": "CToolEdgeCut::Apply",
+   "kind": "f",
+   "note": "ApplyCut, SelectResult, Reset (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180321eb0",
+   "name": "CToolEdgeCut::FinishOrApply",
+   "kind": "f",
+   "note": "points -> Apply(0); close -> previous tool (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180321f10",
+   "name": "CToolEdgeCut::Cancel",
+   "kind": "f",
+   "note": "Reset, previous tool (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180321f50",
+   "name": "CToolEdgeCut::OnModifierChanged",
+   "kind": "f",
+   "note": "StartNewCut / AlignedSnap press and release: Hover (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180322000",
+   "name": "CToolEdgeCut::ToggleLoopCut",
+   "kind": "f",
+   "note": "SetMode(!mode) (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180322010",
+   "name": "CToolEdgeCut::ToggleSelectionCut",
+   "kind": "f",
+   "note": "SetSelectionOnly(!sel) (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180322020",
+   "name": "CToolEdgeCut::ToggleLoopCutEven",
+   "kind": "f",
+   "note": "SetEven(!even) (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180322030",
+   "name": "CToolEdgeCut::ToggleLoopCutFlip",
+   "kind": "f",
+   "note": "SetFlip(!flip) (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180316440",
+   "name": "CToolEdgeCut::SetMode",
+   "kind": "f",
+   "note": "undo 'Toggle cut mode', Reset, hover (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180316580",
+   "name": "CToolEdgeCut::SetEven",
+   "kind": "f",
+   "note": "undo 'Toggle uniform offset' (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x1803166c0",
+   "name": "CToolEdgeCut::SetFlip",
+   "kind": "f",
+   "note": "undo 'Toggle uniform offset flip' (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180316800",
+   "name": "CToolEdgeCut::SetSelectionOnly",
+   "kind": "f",
+   "note": "undo 'Toggle selection only' (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x18031e2d0",
+   "name": "CToolEdgeCut::Reset",
+   "kind": "f",
+   "note": "hover, preview, points, freeze cleared (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x18031ed70",
+   "name": "CToolEdgeCut::ApplyCut",
+   "kind": "f",
+   "note": "the walk; undo 'Apply Cut' (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x18031e3c0",
+   "name": "CToolEdgeCut::SelectResult",
+   "kind": "f",
+   "note": "last mesh's new vertices / edges / faces (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180320080",
+   "name": "CToolEdgeCut::EdgePointToVertex",
+   "kind": "f",
+   "note": "split the edge at the point (tracked) (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x1808ca9f0",
+   "name": "CPolygonMesh_CutToPoint",
+   "kind": "f",
+   "note": "walk a cut from a vertex to a target point (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180315d60",
+   "name": "CEdgeCutToolState::Clone",
+   "kind": "f",
+   "note": "IUndoable vf0 (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180315df0",
+   "name": "CEdgeCutToolState::CopyFrom",
+   "kind": "f",
+   "note": "IUndoable vf1: points, mode, even, flip (not selection) (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180315e60",
+   "name": "CEdgeCutToolState::Delete",
+   "kind": "f",
+   "note": "IUndoable vf2 (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x18027b290",
+   "name": "CQToolEdgeCutUI::Build",
+   "kind": "f",
+   "note": "hotkey table, Loop cut mode, Selection mode (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x18027bb20",
+   "name": "CQToolEdgeCutUI::Refresh",
+   "kind": "f",
+   "note": "enabled / checked state, Apply / Finish texts (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180084420",
+   "name": "CQToolEdgeCutUI::qt_metacall",
+   "kind": "f",
+   "note": "slots 0..2 (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x18036cac0",
+   "name": "Cmd_CutTool",
+   "kind": "f",
+   "note": "C: SetActiveTool(17) (docs/re/CUT_TOOL.md)"
+  }
+ ]
+}
