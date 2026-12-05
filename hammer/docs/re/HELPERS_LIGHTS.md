@@ -116,6 +116,14 @@ Shared: `FUN_18081fd60(helper)` = the entity; `FUN_18081fe90(helper)` = the enti
   uses for both spheres unless it is still FLT_MAX (then the origin). FUN_180820170's set is the object selection.
   Checked in headless Edge with test classes patched into the FGD store: unselected alwaysRender outer sphere
   (0,0,255,255) ×552, fade sphere (255,0,0,127) ×552; originKey sphere at the keyvalue's point, none at the origin.
+- 2D views and radius drag [D 2026-12-05] (ENTITIES.md §10.4): vf2 hands a 2D view to vf71 0x1807f8290: a
+  32-segment circle in the view plane at the origin, fade circle (fade > 0) in the same colour, and when selected
+  four white 4.0 points at ∓right·r, ±up·r. Hit test 0x1807f86b0 (6 px top, 4 px others) and CSphereManipulator
+  ("Modify Radius", grid-snapped cursor distance, rintf, `%g`). Port: `sphere-helper.ts`, `helper-shapes.ts
+  sphere` (HelperView.plane), `components/SphereRadiusHandles.tsx`. Checked in headless Edge on our own dev server:
+  the Top view draws 64 vertices (32 segments) of the grass_exclusion circle while the 3D view keeps its 552;
+  4 handle points at ±160; hovering the right handle gives `ew-resize`; dragging it 40 px (2 units/px) out wrote
+  256 (240 snapped to the 64 grid) with undo "Modify Radius".
 
 ### 2.3 CAnglesHelper (drawangles, drawangles_local) — vf2 0x1807f9840
 Forward axis of the entity angles, or of the `angles_key` keyvalue (rotated by the entity for _local). Line
@@ -145,8 +153,15 @@ blue 16-unit axes. Colour: helper +0xb8 if +0xbe, else **the colour table's +0x7
   draw_unselected; `hideifzero` hides only a `vecline_local` (+0xf9) point at 0 0 0; requires_breakable_model
   needs the model helper's model to have `break_list`. Port: `helper-shapes.ts point` (FGD colour, line always,
   the visibility rules, alpha 0x80 / 0xff in the RGBA line batch; requires_breakable_model through the model
-  store's thumbsrv `breakList`, `EntityHelpers.tsx` rebuilding when such a model's state changes; no point-handle
-  drag, so the +0x2c / +0x34 states never occur). Checked in headless Edge on our own dev server: grass_exclusion
+  store's thumbsrv `breakList`, `EntityHelpers.tsx` rebuilding when such a model's state changes). Point handle
+  [D 2026-12-05] (ENTITIES.md §10.3): +0xc0 = the hovered handle (CPointManipulator vf13), +0xc4 = the active one
+  (SelectPoint, LMouse → FUN_1800c5370, gizmo on the point, world axes); the gizmo writes the key ("Transform
+  point", vf73, "%g %g %g", entity space for vecline_local). Port: `point-handle.ts`, `point-handle-store.ts`,
+  `components/PointHandles.tsx` (hover / SelectPoint in every view, the TranslateGizmo in the active one; the
+  marker colour states in `helper-shapes.ts point`, the cache keyed on them in `helper-set.ts`). Checked in headless
+  Edge: snd_opvar_set_point's marker (200,255,200) turns (64,255,64) on hover and (255,255,0) after a click, a
+  gizmo appears at the point, dragging its X axis wrote `181 0 120` (world x snapped to −64) with undo "Transform
+  point", deselecting clears the handle. Checked in headless Edge on our own dev server: grass_exclusion
   sphere 552 vertices as sole selection, 0 with a second object; snd_opvar_set_point line (200,255,200,255) only
   when selected; path_corner zero `arrival_direction_vector` hidden; prop_physics burstlocation hidden until the
   model reports a break_list.

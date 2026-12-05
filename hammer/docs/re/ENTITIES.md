@@ -2162,7 +2162,16 @@ local space. Visible (0x18019e240) when the entity is selected or `draw_unselect
 when `hideifzero` is set and the vector is (0,0,0); with `requires_breakable_model` only when a
 model helper's model has `break_list`. Draw (vf2 0x18019e360): a 10-unit marker at the point (pick
 id; draggable through CBasePointGizmoHelper) in Selection yellow while its handle is the active one
-(+0xc4 == 0, FUN_1800c5370), SelectionAdd while +0xc0 == 0, otherwise the FGD colour [D 2026-12-05], with alpha
+(+0xc4 == 0), SelectionAdd while hovered (+0xc0 == 0), otherwise the FGD colour [D 2026-12-05]. CPointManipulator
+(pointmanipulator.cpp): vf13 0x18019eb10 sets +0xc0 to the hovered handle (−1 none), vf10 0x18019ea40 resets the
+previous helper's +0xc0 and creates its gizmo (0x18011cc70); its command SelectPoint (bind PointManipulator/
+SelectPoint = LMouse, 0x18019ea00) calls FUN_1800c5370(helper, hovered): +0xc4 = that handle and the gizmo goes
+to vf72's position with the frame vf0x230 gives (identity: world axes) and the session's snap settings; vf16
+(deactivate) calls it with −1. The gizmo listener: begin 0x1800c5cb0 undo "Transform point" + MarkElement;
+ticks 0x1800c5db0 → vf73 0x18019e620: +0xec = the point in entity space; the key gets "%g %g %g" of it carried
+back to world space, or of +0xec itself for `vecline_local`, then 0x1808670d0. Port: `features/helpers/
+point-handle.ts`, `point-handle-store.ts`, `components/PointHandles.tsx` (the browser's TranslateGizmo on a
+world-axes target; [I] the marker's hit square is taken as 2·10 px), with alpha
 255 when the entity is selected else 128. `hideifzero` applies only to `vecline_local` (+0xf9). Plus a line from the
 entity origin to the point in the FGD colour (depth modes 3 and 10 when selected, mode 6 otherwise).
 
@@ -2177,8 +2186,22 @@ Positional: `radiusKey` (default `radius`), `r g b` (each 255 when missing, so w
 - 3D views: a 12×12 wire sphere (0x18141c200) at the origin (or at the `originKey` point), colour =
   selected ? color : unselectedColor. With `edge_fade`, a second sphere of radius
   max(0, radius − edge_fade) at half alpha.
-- 2D views (0x18141e210 IsOrthographic): a 32-segment circle plus four 4-unit handles at ±radius
-  when editable. Dragging writes the radius key as `%g` (0x1807f8610).
+- 2D views (vf2 hands a 2D view, 0x18141e220 in 20261112, to vf71 0x1807f8290 past the same gate) [D 2026-12-05]:
+  a 32-segment circle (0x181413be0) in the view plane (camera right / up, 0x1814223d0 / 0x181422400) at the
+  **origin** (not the originKey point), colour = selected ? color : unselectedColor at alpha 0xff; with `edge_fade`
+  and a fade value > 0 a second circle of radius max(0, radius − fade) in the **same** colour (no halving). When
+  selected (vf70) four white points (0x181415920, size 4.0, style 1) at origin ∓right·r, ±up·r.
+- Radius handles: the hit test (sub-object vf0 0x1807f86b0) runs in ortho views only, editable, r > 0, selected:
+  s = origin on screen, d = (int)|screen(origin + right·r).x − s.x|; (s.x, s.y − d) within 6 px, then
+  (s.x, s.y + d), (s.x − d, s.y), (s.x + d, s.y) within 4 px (|dx| ≤ t and |dy| ≤ t, 0x180939270) → handle 1..4.
+  CSphereManipulator (spheremanipulator.cpp, 0x1802bdb40; bind SphereManipulator/Drag = LMouse): cursor
+  SizeVer for 1/2, SizeHor for 3/4; begin 0x1802bdc70 in a 2D view: undo "Modify Radius" + MarkElement; tick
+  0x1802bdda0: the cursor's world point snapped by CSnapContext(GetGridSize) → CWorkPlane::SnapPointToGrid
+  (whatever the snap toggle), the origin through screen and back, radius = |p − o|; 0x1807f8620 rounds it with
+  rintf (_fdrint, ties to even) and writes the radius key as `%g`, then 0x1808670d0. Phase 6 (end) is a no-op.
+  Port: `features/helpers/sphere-helper.ts`, `helper-shapes.ts sphere` (`HelperView.plane` in 2D views),
+  `components/SphereRadiusHandles.tsx`. [I] the point size: 0x181415550 puts 2·size in the sprite vertex; the
+  port draws 4 px points.
 
 ### 10.5 `iconsprite`: `CIconHelper` (factory 0x1807d7310, D)
 
