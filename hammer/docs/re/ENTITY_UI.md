@@ -83,6 +83,12 @@ Layout: a QVBoxLayout of three rows, then the property editor.
    CHammerSessionPropertyDomain / CToolAttrPropertyDomain) and a `CQPropertyEditor` from the propertyeditor
    factory (`0x182737c38` vf 0x58, flags 4), added with stretch 1, then a stretch [D]. §3 covers the editor.
 
+**Header rows by selection** (update slot 20261124 0x1801dca60, selection info FUN_1801dce30, D):
+- The `Class:` label, the class combo, and Add Key / Copy Keys / Paste Keys are shown (setVisible, not enabled)
+  only while the selection has a CMapGameDataNode (+0 mask).
+- Outputs / Inputs are shown only while it has a CMapEntityIONode (+4): entities, instances, prefabs.
+- So a mesh or a static overlay shows neither row. Port: `PropertiesPage.tsx`.
+
 ### 2.1 Class combo (`CQEntityClassComboBox::Populate` 0x1801b9830, D)
 
 - **Which classes.** It iterates every FGD class (`0x1806abb60`) and filters on `GDclass+0x0c` (class type)
@@ -505,6 +511,19 @@ ENTITIES.md §4 `Cmd_MakeRelay`.
   text adds `\nOld Param: %s\nSingle Compat Param: %s`, `0x180214f23`) [D strings, I dialog form].
 - **Parameter eyedropper** (`CQPulseSingleParameterCommandWidget::SetParameterByEntity`, `0x180213350`):
   picking an entity writes its targetname into a single typed parameter [I].
+- **The eyedroppers' pick** (2026-12-05, [D], 20261112). `SetTargetnameByEntity` (0x180211440) and
+  `SetParameterNameByEntity` (0x180211730) take only a `CMapEntityIONode` and write node vf 0x7e0
+  (CMapGameDataNode::vf252 0x180829430: the `targetname` keyvalue, "" when missing) through
+  0x1809a15b0 / 0x1809a11e0 on every selected connection, one undo (`Pick IO Target: %s` /
+  `Pick IO Parameter: %s`), then set the combo / line edit text (also when no connection is selected) and
+  rebuild. The pick itself (CToolPickEntity, class filter `CMapEntityIONode` from
+  CQAttributeEditor_EntityPicker 0x1801a8470 → FUN_1801bcda0): FUN_1803653d0 walks from the clicked node up
+  its parents to the first node of the class; the world (vf 0x100) and an entity whose GD class is unknown or has
+  no `targetname` variable are not picked. FUN_180365960: a picked entity with an empty targetname opens the
+  text dialog 0x1813198d0 (`Unnamed Entity Selected`, `The entity you picked does not have a targetname. Would
+  you like to give it one?`); Cancel keeps the tool waiting; OK records `(Entity Picker) Assign entity name`,
+  sets the name (vf253 0x1808295f0 → SetKeyValue `targetname`) and completes the pick with it. Port:
+  `features/entities/pick-target.ts`, `entity-pick.ts` (test `pick-target.test.ts`).
 
 **Commits** (each is one undo over all selected connections of all selected entities, followed by a rebuild):
 
@@ -516,8 +535,8 @@ ENTITIES.md §4 `Cmd_MakeRelay`.
 | SetCurrentParameterValue (only if dirty) | `Set IO Parameter: %s` | line-edit text [I verbatim] |
 | SetCurrentDelayValue (only if dirty, not while filling `+0x158`) | `Set IO Delay: %.2f` | **`V_atofloat32(text)`** (D) |
 | SetFireOnceFromUI | `Set Times To Fire: %d` | **`checked ? 1 : -1`** (`isChecked*2-1`, D) |
-| SetTargetnameByEntity (eyedropper) | `Pick IO Target: %s` | picked entity's targetname [I] |
-| SetParameterNameByEntity (eyedropper) | `Pick IO Parameter: %s` | picked entity's targetname [I] |
+| SetTargetnameByEntity (eyedropper) | `Pick IO Target: %s` | picked entity's targetname (vf 0x7e0) [D] |
+| SetParameterNameByEntity (eyedropper) | `Pick IO Parameter: %s` | picked entity's targetname (vf 0x7e0) [D] |
 
 **Combo contents** (`CQEntityInputOutputCombo` fill, `0x1801babd4…`, D shape):
 - the combo is cleared;

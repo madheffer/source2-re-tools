@@ -1052,6 +1052,16 @@ A row that matches no token is unchecked, whatever its default.
     the index change commits, and the writer falls back to the item text.
   - Choices: Return never adds an item, and unknown text is thrown away.
 
+**Combo browse button** (`CQAttributeEditor_ComboBox`, propertyeditor.dll 20261124, D). The ctor 0x180025910
+adds a QToolButton `game:tools/images/common/browse.png`, tooltip "Click to browse choices", after the combo.
+vf51 0x180025d90 disables it with the row and hides it for a read-only row or when the spec's KV3 options set
+`hide_browse_button`. A click runs `OnBrowseChoices` 0x1800269d0, which opens the shared choice popup
+(`CQRichItemListPicker` in a QDialog). The popup, its order, filter and keys are in OVERLAYS_NAV_DETAIL.md §1.8.
+On OK the picked caption goes through `CommitText` (vf47), so the combo selects that item and commits its
+value. Cancel, Esc and a click outside change nothing. Browser: `components/dialogs/browse-choices.tsx`
+(popup) and `rich-item-list.ts` (rules), opened from `PropertyValueEditor.tsx` for every choices row (entity
+keys and the static overlay's Projection Mode).
+
 **Validators.** `CQSmartLineEdit::SetNumericMode` (0x180068cd0) installs a QInt/QDoubleValidator
 only when **exactly one** of min/max is set. Hammer always sets both or neither, so FGD fields
 never get one.
@@ -2151,17 +2161,19 @@ Params: `key` (default `origin`), `r g b` (default white), then the flags `draw_
 local space. Visible (0x18019e240) when the entity is selected or `draw_unselected` is set; hidden
 when `hideifzero` is set and the vector is (0,0,0); with `requires_breakable_model` only when a
 model helper's model has `break_list`. Draw (vf2 0x18019e360): a 10-unit marker at the point (pick
-id; draggable through CBasePointGizmoHelper) in Selection yellow, SelectionAdd while hot [I],
-otherwise the FGD colour, with alpha 255 when the entity is selected else 128. Plus a line from the
+id; draggable through CBasePointGizmoHelper) in Selection yellow while its handle is the active one
+(+0xc4 == 0, FUN_1800c5370), SelectionAdd while +0xc0 == 0, otherwise the FGD colour [D 2026-12-05], with alpha
+255 when the entity is selected else 128. `hideifzero` applies only to `vecline_local` (+0xf9). Plus a line from the
 entity origin to the point in the FGD colour (depth modes 3 and 10 when selected, mode 6 otherwise).
 
 ### 10.4 `sphere`: `CSphereHelper` (factory 0x1807f7990, params 0x1807f7a80, D)
 
-Positional: `radiusKey` (default `radius`), `r g b` (default **(255,255,0)**), then the flags
+Positional: `radiusKey` (default `radius`), `r g b` (each 255 when missing, so white: the factory's yellow
++0xb8 0xff00ffff is always overwritten by 0x1807f7a90 [D 2026-12-05]), then the flags
 `singleSelect`, `alwaysRender`, `originKey <key>`. KV3 form: `radius`, `edge_fade`, `color`,
 `unselectedColor` (default **(128,128,128)**), `singleSelect`, `alwaysRender`. Draw (vf2
 0x1807f80b0) only when radius > 0 and (`alwaysRender` or the entity is selected; with
-`singleSelect` only as the single selection, 0x180820160 [I]).
+`singleSelect` only as the single selection, 0x180820170 in 20261112 [D]: the current-mode set holds one item, this entity).
 - 3D views: a 12×12 wire sphere (0x18141c200) at the origin (or at the `originKey` point), colour =
   selected ? color : unselectedColor. With `edge_fade`, a second sphere of radius
   max(0, radius − edge_fade) at half alpha.

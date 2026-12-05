@@ -1140,7 +1140,12 @@ quick-hide sets, one per set type** (type = set vf 0x250, compared by its first 
   (0x1803b10ba). The sets are document state, not map elements, so they are not saved.
 - Edge mode: ToolEdgeSelection binds H to SetNormalsHard (0x18036f1b0, arg 1), which wins over the session's
   QuickHideSelection while the view has focus. ToolSelection binds Alt+H to HideElement (0x1803a5dc0, arg 5:
-  filters the selection by node vf 0x598 & 5) [I on its effect].
+  filters the selection by node vf 0x598 & 5) [I on its effect]. 2026-12-05 [D]: 0x1803a5dc0 is
+  CToolSelection's configuration command family (HideElement, Next/PreviousVariation, Randomize/Reevaluate/
+  ResetConfiguration); the arg maps through the table 0x181763ab0 ({0,1},{1,2},{2,4},{3,8},{4,8},{5,16}) to a
+  mask, so arg 5 keeps nodes whose vf 0x598 has bit 16, then calls vf 0x5a0(arg) on each under one "Change
+  Configuration" undo (arg 1 without undo, + FUN_180867240). It acts on configurable elements (smart props),
+  not on quick hide; not ported (the browser has no element configurations).
 - [I] in the port: a quick-hidden object hides its subtree; Ctrl+H with an open instance also keeps the
   instance's target; select-all / invert skip quick-hidden objects and components.
 
@@ -1235,7 +1240,10 @@ Port (2026-12-04): object-mode click and box / lasso go through `viewport/select
 capture byte +0x4b0 is its IMapEditScope (+0x498) state: vf5 0x1809dbc60 sets it, the next slot (0x1809dbd41)
 clears it (20261124), so a deformer stops capturing while its edit scope is open [D].
 
-[I] in the port: a set of another type than the selection's ignores an add (also when merging); the drop marker
+A set of another type than the selection's ignores an add or remove, also when merging [D] (2026-12-05): 0x180ad3990
+calls the data's ModifyItems vf31 (objects 0x180933510, faces 0x18091be60, edges 0x1809140b0, vertices 0x18090d070),
+which returns false at once unless the source's vf 0x250 type hash is its own (`modifySet`).
+[I] in the port: the drop marker
 is the browser's; set-hidden objects drop out of picking, snapping and select-all as quick-hidden ones do.
 
 ### 8.6 The selection's bounds (status bar ' %dw %dl %dh @(...)') [D] (build 20261112, addresses 20261124)

@@ -182,8 +182,15 @@ toolbar button from saving and loading its state.
   (40,255,80); a candidate: the R px ring, width 4, (255,40,40) at alpha 255 − 239·t.
 - Port: `tab-hold.ts`, `pivot-picker.ts` (OnMouseMove from the view's pointer move, PlacePivot on the
   click), `pivot-points.ts` (mask 0xf; entity boxes are the browser's helper size [I]), `pivot-snap.ts`
-  (candidate, occlusion through the new `ViewCtl.blocked`), `components/PivotHud.tsx` (the rings), `pivot-store.ts` (object pivot in the first selected
-  node's frame, component pivot as an offset from the components' centre; dropped on a new selection [I]).
+  (candidate, occlusion through the new `ViewCtl.blocked`), `components/PivotHud.tsx` (the rings), `pivot-store.ts` (both pivots absolute
+  points; dropped on a new selection [D]: CObjectSelectionSet vf38 0x180935500 stores vf47 there after a
+  selection change when +0x78 is set).
+- Object pivot under transforms [D] (2026-12-05): CObjectSelectionSet vf58 0x1809336d0 applies M to each node
+  (FUN_1809eb800), then, unless the flags have 0x50, vf60 0x1801df4b0 = SetPivot(M · pivot); so a translation
+  carries the pivot and a rotation or scale (about the pivot, or each node about its own origin with flag 8)
+  leaves it. Port: `carried` / `trackObjectPivot` (the first node's change that keeps props and mesh is a
+  translation); test `pivot-store.test.ts`. The earlier port kept it in the node's frame, which moved it under a
+  scale about the pivot or a local-space rotation.
   Gizmo.tsx, RotateGizmo.tsx and CompGizmo.tsx sit on it.
 
 ## 7a. Component set pivot, pivot mode and the pivot commands [D] (build 20261112, 2026-12-02)

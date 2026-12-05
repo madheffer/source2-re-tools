@@ -102,7 +102,16 @@ Shared: `FUN_18081fd60(helper)` = the entity; `FUN_18081fe90(helper)` = the enti
 - vf2 0x1807f80c0: draws only when radius > 0 and (alwaysRender or (selected and (!singleSelect or sole
   selection))); colour selected / unselected; `FUN_18141c210(ctx, centre, r, 12, 12)`; with edge_fade a second
   sphere of radius max(0, r − fade) at half alpha.
-- Port: `helper-shapes.ts sphere` ([I] half alpha drawn as half intensity; singleSelect not applied).
+- 2026-12-05 [D]: the KV3 defaults are `color` 0xffffffff, `unselectedColor` 0xff808080; positional args 1-3 are
+  each 255 when missing, then by name `singleSelect`, `alwaysRender` and `originKey` (its value two args on → the
+  centre key +0xc8; KV3 has no centre key). `edge_fade` exists only in KV3. singleSelect: FUN_180820170 = the
+  document's current-mode set (FUN_18089dc40) holds one item and it is this entity. Pass 5 only; picking draws
+  vf 0x238. The fade sphere's colour is the **selected** colour's RGB with half its alpha
+  (`CONCAT13(+0xbb >> 1, +0xb8)`), also when unselected (alwaysRender). In CS2's FGD only
+  `grass_exclusion_radius … singleSelect` uses a flag.
+- Port: `helper-shapes.ts sphere` (`sole` from `helper-set.ts`, cached per entry). [I] half alpha drawn as half
+  intensity (the line batch is RGB); originKey not ported (no CS2 class uses it); the mode check of
+  FUN_180820170 is the object selection's count.
 
 ### 2.3 CAnglesHelper (drawangles, drawangles_local) — vf2 0x1807f9840
 Forward axis of the entity angles, or of the `angles_key` keyvalue (rotated by the entity for _local). Line
@@ -123,6 +132,16 @@ blue 16-unit axes. Colour: helper +0xb8 if +0xbe, else **the colour table's +0x7
   position, alpha 0x80 unselected / 0xff selected; colour the table's +0x2c (DAT_1824c95bc) when +0xc4 == 0, the
   table's +0x34 (DAT_1824c95c4, selection-add green 0xff40ff40) when +0xc4 && !+0xc0, else the helper's +0xfc;
   selected: a line from the entity to it. Port: a 10-unit cross, yellow (half intensity unselected).
+  **Corrected 2026-12-05 [D]:** the condition is `+0xc4 == 0 → +0x2c; else +0xc0 == 0 → +0x34; else +0xfc`, where
+  +0xc4 is the active handle (CBasePointGizmoHelper, set by FUN_1800c5370 when the point is picked for dragging;
+  −1 from the ctor) and +0xc0 the other handle state (−1 from the ctor). So the marker is normally the FGD colour
+  +0xfc (factory 0x18019dba0: args 1-3 when there are four or more args, else 0xffffffff). The line (FUN_181415d50,
+  depth modes 3 and 10 width 2 when selected, mode 6 otherwise) is drawn **in every state** and for `point` too
+  (vf2 never reads +0xe8, the vecline flag), in +0xfc with the same alpha. Visibility FUN_18019e240: selected or
+  draw_unselected; `hideifzero` hides only a `vecline_local` (+0xf9) point at 0 0 0; requires_breakable_model
+  needs the model helper's model to have `break_list`. Port: `helper-shapes.ts point` (FGD colour, line always,
+  the visibility rules; [I] half alpha as half intensity; [O] requires_breakable_model not checked in the line
+  batch; no point-handle drag, so the +0x2c / +0x34 states never occur).
 - CSweptPlayerHullHelper: the 32 × 32 × 72 hull (ENTITIES.md). Port: box.
 - CEditBoxHelper (box_*): §2.9.
 - **CFrustumHelper** (frustum / wirefrustum; factory 0x1807d5de0, vf15 0x1807d64e0, CFrustumHelperBase::vf2
