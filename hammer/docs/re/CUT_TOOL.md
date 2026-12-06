@@ -22,11 +22,11 @@ Every [D] item below is ported. Choices made where Hammer is undefined or not re
 
 | item | Hammer | port |
 |---|---|---|
-| listA mesh order (Part C §9) | CMapMesh heap address | first appearance in the point list |
+| listA mesh order (Part C §9) | CMapMesh heap address: depends on the heap's state, not reproducible | first appearance in the point list |
 | failed three-plane intersection in 0x18031cdd0 (Part B §4) | stale / uninitialised stack points | no candidate |
-| AddEdgeToFace spur branch (Part C §2.2) | not reversed | refused (no edge added) [O] |
-| subdivided edges, level > 0 (0x180cc1d20) | sample polyline of the subdivided edge | the straight edge [O] |
-| point marker size (Part D §0.3) | `size` or `2·size` px [O] | `size` px, as ClipperOverlay |
+| AddEdgeToFace spur branch (Part C §2.2) | settled 2026-12-06 [D] | as Hammer (`lib/mesh/cut-walk.ts` addEdgeToFace) |
+| subdivided edges, level > 0 (0x180cc1d20, Part D §5.1) | settled 2026-12-06 [D] | as Hammer (`cut-edge-line.ts`) |
+| point marker size (Part D §0.3) | settled 2026-12-06 [D]: a square 2·size px wide | 2·size px (`gizmo-screen.ts` markerPx) |
 | 0x180317760 vertex branch outputs (Part D §1.6) | settled from the disassembly: true with zero outputs on a straight corner (dot ≤ −0.99), false otherwise | as Hammer |
 | face handle liveness in 0x180317760 | the face handle must be live | null when not live |
 | snap rings (Part D §1.1) | the snap helper is drawn, but 0x1808af460 only feeds it grid / work-plane results the cut tool never asks for | not drawn |
@@ -83,7 +83,11 @@ then the same S rule. 0x180315720 = plain 0x60-byte copy.
 0x181595064 to CMapMesh), +8 u32 face handle, +0x14 float distance, +0x18 vec3 world hit point. Flag bits as in
 SELECTION.md §3.3 (8 skip the active tool's testables; 0x20 per mesh stop at the first ray, rays centre then
 (0,+k),(+k,0),(0,−k),(−k,0), k = 1..radius−1; 0x40 meshes/instances only; 1 / 2 cull mode; neither = back faces
-culled). 0x4000 is set whenever a non-empty face filter list exists [O: what the tracer does with 0x4000].
+culled). 0x4000 is set whenever a non-empty face filter list exists. [D, 2026-12-06] It changes nothing for meshes:
+the mesh tracer 0x1808e8c30 (from CMapMeshBase IHitTestable vf0 0x1808edf50) turns the context flags (+0x14) into
+the raytrace options `(0x200 → 1) | (0x400 → 2) | (0x2000 → 4) | (0x4000 → 8)` for 0x180d3c670, which reads only
+bits 0–1 (`(opts & 3) << 8`) and bit 2 (skip the 0x29f8 lookup); bit 3 is never read. So the filter acts only after
+the hit test, in the loop below, as the port does.
 Results are taken in list order [O: sort key, assumed nearest first per SELECTION.md].
 
 #### 0.4 Tool fields used [D]
@@ -246,9 +250,9 @@ oppositeEdge (lib/mesh/subdivision-quad-fix.ts), 0x180ca3af0 (texture-projection
 canonical half = the lower index of h / twin(h); none → return 0. pts = 0x180cc1d20(pm, a, b, buf, 0, 0x22) (the
 edge's sample polyline from a to b, n points; n < 2 → return 0). For each segment i (in order) closest point by
 0x180bf5f00 with segment param u; squared distance `< best` (strict, from FLT_MAX) wins. outParamT = (i + u)/(n − 1)
-(the cut tool uses this one), outArcT = (u·len_i + Σlen_<i)/Σlen, outClosest = the point. [O: 0x180cc1d20's point
-count for an unsubdivided edge; assumed {P(a), P(b)} (n = 2, outParamT = u), not verified because ReVa went down;
-it reads the subdivision stream (+0x688/+0x8cc checks) for subdivided meshes.]
+(UpdateCutPointLocal uses this one), outArcT = (u·len_i + Σlen_<i)/Σlen (0x1808f3480, the hover text, uses this
+one), outClosest = the point (FindNearestFaceEdgeOnScreen); a failed call leaves every output alone. [D, decompiled
+2026-12-06: outParamT = lerp(i/(n − 1), (i + 1)/(n − 1), u); n = 2 on an unsubdivided edge (§4), so u there.]
 
 ### 2. Loop-cut preview 0x180316940(hover, even, flip, out = tool+0x170) [D]
 
@@ -350,8 +354,14 @@ vector, +0x28, +0x2c, +0x2d, then UI sync — **it does not copy +0x2e** [D], so
 - h = FindHalfEdge(a, b) (0x180cba260), canonical = lower index of h / twin; none or max < 2 → 0.
 - Needs the position stream (slot word +0x688 type 2, index <= 5, +0x8cc flag) else 0.
 - level = max(0x180d03b60(face of canonical), 0x180d03b60(face of twin)) (one face if the other side is open).
-- level > 0: limit-curve samples 0x180d04070 from both sides (count n0 + n1 − 1 <= max, joined, reversed when the
-  canonical half runs b→a); normals 0x180cfc3b0 the same way.
+- level > 0 [D, decompiled 2026-12-06]: F = the face with the larger level (canonical face invalid → the twin's;
+  twin's invalid → the canonical's; both → the twin's unless its level is lower). hA = IntoV(F, a), hB = IntoV(F, b)
+  (0x180cafdd0). next(hA) == hB (0x180cc73e0; F runs a → b): X = hA, Y = hB; else X = hB, Y = hA and the result is
+  reversed at the end. Points = 0x180d04070(X, side 0, index 0, …, max 17) (row 0: X's vertex to the edge midpoint)
+  then 0x180d04070(Y, side 1, index 0) from its second-to-last point down to its first (column 0 back from the
+  midpoint, the midpoint not repeated); nothing when n0 − 1 + n1 > max. Normals from 0x180cfc3b0 the same way.
+  0x180d04070 builds the line at the face's level (COLLISION_SUBDIV_UV.md §2.6). Port: `cut-edge-line.ts` edgeLine,
+  `subdivision-frame.ts` faceLine.
 - level 0: exactly 2 points {P(a), P(b)} from the position stream (vertex-data rows +0x10); normals = the
   normalised sum of the two faces' normals (0x180ca2550), both entries. Returns 2.
 So for an unsubdivided edge outParamT = u (segment param) [D].
@@ -548,8 +558,9 @@ g  = grid size (1.0 also when the session is null)
 lo = (floor(h.x/g)*g, floor(h.y/g)*g, floor(h.z/g)*g);  hi = the same with ceil
 poly = 0x180d1c750(Vl, m)                   // triangulates the loop (0x180d221a0 → 0x180d22840 + triangulator
                                             // 0x180d25020; ported as polygon-contains.ts triangulatePolygon);
-                                            // poly+4 = the polygon normal [I: the loop normal 0x180d22840 computes
-                                            // (Newell, 0x180bfb320); the write in 0x180d221a0 was not traced]
+                                            // poly+4 = the polygon normal [D, 2026-12-06: 0x180d221a0 copies the
+                                            // points and calls 0x180d22840, which writes the bounds at +0x10 and
+                                            // 0x180bfb320(points, n, poly+4) = the Newell normal / (|n| + FLT_EPS)]
 // ---- aligned face points (points > 0, which always holds here) ----
 last' = points[n-1] with face := faceRef.face;  prev2 = points[n-2] or invalid
 Ll = toLocal(last+4)
@@ -608,9 +619,9 @@ and needs the position stream (pm+0x688 type 2, slot < 6, enabled at pm+0x8cc[sl
 Level = max of the subdivision levels (0x180d03b60) of the faces on both sides (one side when the other is open).
 - **Level 0**: returns 2 points, `[P(T), P(H)]` from the position stream (vertex record +0x10 = data index). Normals,
   when asked for (null here), = the normalized sum of the two face normals.
-- **Level > 0** [O]: the subdivided border samples (0x180cfc3b0 SubdivPatch_BorderNormals, already ported in
-  `lib/mesh/subdivision-patch-normals.ts`, plus 0x180d04070); up to 34 points, reversed depending on side. Not traced.
-  It only matters for subdivided meshes, where the edge candidates then follow the smooth border.
+- **Level > 0** [D]: row 0 of one corner and column 0 of the other (0x180d04070), joined at the edge midpoint, a → b
+  (§4); up to 34 points. The edge candidates then follow the displaced border: the arc midpoint (0x180ca3b10) and
+  per-segment crossings on every sample segment.
 - Returns 0 when there is no position stream or the handles are invalid.
 
 #### 5.2 0x1808f3880(mesh, T, H, t=0.5, out) → 0x180ca3b10: point at arc-length t [D, disasm]
@@ -692,9 +703,9 @@ the raw hit is never a candidate.
 - type 0: `0x180ccb060(pm, vertex, identity 0x181dcecd0)` = the vertex's local position.
 - type 2: (T, H) = 0x180ccb3d0(edge); `t = 0x180ca13f0(pm, T, H, out+0x10, …)`; `+0x1c = (P(H)-P(T))*t + P(T)`
   (local, straight lerp). 0x180ca13f0 walks the 0x180cc1d20 polyline, finds the closest point per segment
-  (0x180bf5f00) and returns its fraction of the arc length [I: structure read from the disasm (lengths, closest
-  points, divisions); for a level-0 edge this is the clamped projection parameter of +0x10 on T→H]. [O] the
-  subdivided-edge case and its tie rule were not traced.
+  (0x180bf5f00, a squared distance strictly below the best wins: the first segment on a tie) and returns
+  outParamT = (i + u)/(n − 1) [D, 2026-12-06]. On a subdivided edge the anchor is then the straight lerp at that
+  parameter, off the curve, as Hammer.
 - type 3 (or anything else): `+0x1c = +0x10`.
 
 Cut point fields, settled: `+4` = world position, `+0x10` = mesh-local position (inverse world matrix · +4),
@@ -725,9 +736,8 @@ Cut point fields, settled: `+4` = world position, `+0x10` = mesh-local position 
   R pad); FLT_EPSILON 1.1920929e-07 (three planes); 1e-5 (line projection); -1e-7 and 1e-14 (in triangle).
 
 ### 8. Open items
-- [O] 0x180cc1d20 / 0x180ca3b10 / 0x180ca13f0 on subdivided edges (level > 0): the sample list and its orientation.
-- [O] poly+4 (the polygon normal used by the 0.99 test in §4): the writer in 0x180d221a0 was not traced; it is
-  assumed to be the loop normal of 0x180d22840.
+- Settled 2026-12-06: 0x180cc1d20 / 0x180ca3b10 / 0x180ca13f0 on subdivided edges (§4, §5.1); poly+4 is the Newell
+  normal written by 0x180d22840 (§4).
 - [O] §4: what happens after a failed 0x180c010b0 (uninitialized or stale X1/X2). The port should skip.
 - [O] The exact float summation order inside 0x180d22fe0's dot products and 0x180ca3b10's segment lengths was only
   partly checked (the structure is [D]). For bit-exact work, re-read 0x180d23270..0x180d23309 and
@@ -910,7 +920,8 @@ for e in setA in-order: listA.append(e)             // leftmost, successor 0x180
 - listB: per mesh, the surviving "new" edges sorted by **half-edge index** (every tree entry is a canonical half, see
   §2, §4), meshes in §1.2 order.
 - listA: the end vertices of those edges, unique, sorted by **(CMapMesh pointer, vertex index)**. Across meshes the
-  order is by heap address [O: not reproducible; within one mesh it is vertex-index order].
+  order is by heap address: it depends on the allocator's state when the meshes were created, so no port can
+  reproduce it; within one mesh it is vertex-index order. The port orders meshes by first appearance.
 - Then: EndOperation 0x180caa260(polys[i], &ops[i]) for i = count−1 down to 0, op destructors, trees freed.
 - Return **true** whenever pts.count > 0 (even if nothing was cut).
 
@@ -1013,14 +1024,39 @@ face = best.f; X = best.Xc; return true
 (The orientation term in the decompile is `(d.x·Δy − Δx·d.y)·n.z + (Δx·d.z − d.x·Δz)·n.y + (Δz·d.y − Δy·d.z)·n.x`
 = n·(d × Δ), Δ = pb − pa.)
 
-#### 2.2 AddEdgeToFace 0x180c8d5e0(pm, face, a, b, &out) [D partly]
-Op scope inside. hA = IntoV(face, a), hB = IntoV(face, b) (0x180cafdd0). If neither a nor b ends a spur inside the
-face (0x180ccf5e0) → **SplitFace 0x180c8ce70(hA, hB, &out)**: h0 = a→b, h1 = b→a (allocated h0 then h1), the old face
-keeps h0's side with h0 first, the new face takes h1 (MESH.md §2 table / half-edge-split.ts splitFace).
-**out = GetFullEdge(new pair)** [D, 0x180c8ce70 tail]. Ported: connect-edges.ts → EditMesh.splitFace.
-[O] the spur branch (one end with a spur: an angle-based choice of the half-edge into the spur end, lines
-~159–416 of the decompile) is not specified here and not in the port; the cut only meets it if a vertex already
-dangles inside the face.
+#### 2.2 AddEdgeToFace 0x180c8d5e0(pm, face, a, b, &out) [D, decompiled 2026-12-06]
+Op scope "AddEdgeToFace" inside. a, b must be live and different, else 0.
+
+```
+hA = IntoV(face, a); hB = IntoV(face, b)                  // 0x180cafdd0: twin(h) of the first outgoing h round
+                                                          //   the vertex whose face is `face`
+pos = position stream (+0x688 type 2, slot <= 5, +0x8cc[slot]) or none
+sA = 0x180ccf5e0(a, face); sB = 0x180ccf5e0(b, face)      // a spur end: an outgoing h (from out(v), next(twin))
+                                                          //   with face(h) == face(twin(h)) == face
+if sA and sB: return 0
+if sA or sB:
+    s = the spur end, o = the other
+    if no position stream: return 0
+    D = unit(P(o) − P(s)); N = 0x180ca2550(face)          // the face's Newell normal
+    best = invalid; bestScore = −FLT_MAX
+    for k in 0x1808b19a0(s):                              // the half-edges into s: twin(h) for h round s from out(s)
+        if face(k) != face: continue
+        x = head(prev(k))                                 // 0x180cbd530 = prev; record +0 = head, so x = tail(k)
+        E = unit(P(s) − P(x))
+        score = D·(N × E)                                 // (N.x·E.y − N.y·E.x)·D.z + (N.z·E.x − N.x·E.z)·D.y
+                                                          //   + (N.y·E.z − N.z·E.y)·D.x
+        if score > bestScore: bestScore = score; best = k // strict: the first maximum wins
+    if best valid: (s == a ? hA : hB) = best
+return SplitFace 0x180c8ce70(hA, hB, &out)
+```
+
+The unit vectors use the 1e-17 / 1e17 window (0x180bfcdf0 outside it, 0 for a zero vector). The score measures how far
+D points to the left of the arriving half-edge; it does not check that D lies inside the corner, so with a spur
+inside a convex corner Hammer can pick the half-edge on the far side of the spur (the port keeps that; test in
+`lib/mesh/cut-walk.test.ts`). SplitFace: h0 = a→b, h1 = b→a (allocated h0 then h1), the old face keeps h0's side
+with h0 first, the new face takes h1 (MESH.md §2 table / half-edge-split.ts splitFace). **out = GetFullEdge(new
+pair)** [D, 0x180c8ce70 tail]. Port: `lib/mesh/cut-walk.ts` addEdgeToFace → `EditMesh.splitFaceAt` (loop positions,
+since a spur vertex appears twice in the loop).
 
 #### 2.3 SplitEdgeTracked 0x1808b7000(pm, a, b, t, &out, tree) → bool [D, disasm 0x1808b7000–0x1808b7360]
 
@@ -1193,7 +1229,7 @@ if type == FaceSetType (0x18091ece0):
 | 0x18031ed70 ApplyCut, 0x18031e3c0 SelectResult, 0x180321dd0, 0x18031e2d0 | tool level | not ported |
 | 0x1808ca9f0 CutToPoint, 0x1808cf200 FindCrossing, 0x1808b7000 SplitEdgeTracked, 0x180320080 EdgePointToVertex, 0x180318430 AutoCutEnd | cut core | not ported |
 | 0x180c916a0 CPolygonMesh::SplitEdge (core 0x180c91080) | split | `lib/mesh/edit-mesh.ts` EditMesh.splitEdge(a, b, u); `half-edge-split.ts` |
-| 0x180c8d5e0 AddEdgeToFace → 0x180c8ce70 SplitFace | connect | `lib/mesh/connect-edges.ts` (non-spur path) → EditMesh.splitFace; spur branch [O] |
+| 0x180c8d5e0 AddEdgeToFace → 0x180c8ce70 SplitFace | connect | `lib/mesh/cut-walk.ts` addEdgeToFace (spur branch §2.2) → EditMesh.splitFaceAt |
 | 0x180cce8d0 CanCut | connect check | `lib/mesh/connect-edges.ts` canConnect |
 | 0x180ca9610 DissolveEdge → 0x180ca9060 | dissolve tail | `lib/mesh/dissolve-edges.ts` removeEdge |
 | 0x1808e40f0 RemoveColinearVertex | cleanup | `dissolve-edges.ts` removeColinearVertex, **without tree** — needs the tracked variant (§4) |
@@ -1209,9 +1245,10 @@ if type == FaceSetType (0x18091ece0):
 ### 9. Open items
 - [O] Contents of the loop-cut preview vector tool+0x170 (which builder fills it, which point types). Apply treats it
   exactly like placed points (§1.3), with b ignored.
-- [O] AddEdgeToFace spur branch (§2.2).
+- Settled 2026-12-06: AddEdgeToFace spur branch (§2.2).
 - [O] CutDirection 0x180317760 type-0/type-3 branches (preview spec).
-- [O] listA mesh order across several meshes = heap address order (not reproducible; pick a stable stand-in).
+- listA mesh order across several meshes = heap address order: not reproducible (§1.4); the port uses first
+  appearance.
 - [I] 0x180bfde00 in §1.1 = point transform by the node matrix (arguments lost in Ghidra).
 - 0x180320800 (named in the brief) is **not** on the apply path: it is called by the hover update 0x180320ea0 and
   classifies grid/axis alignment of a segment (returns 0/1/2); 0x180322040 is the undo-element destructor and
@@ -1292,10 +1329,15 @@ the depth test [I].
 - b0, b1 and b2 choose the pipeline through 0x181440c40: `b0 ? b2+8 : (b2 ? 6 : 4)`, then material
   `[b2 + shape·2]` and pipeline `0x182755ac0 + (b1 + b0·2)·0x3a0`.
 - Every call in this tool uses shape 1.
-- [I] The exact meaning of b0, b1 and b2 is still open. The port draws these markers the same way it draws the
-  other `shape 1, (1,1,0)` markers (ClipperOverlay handles, bridge control points): a screen-space square of
-  `size` px with no depth test. [O] Whether Hammer's pixel size is size or 2·size is the same open item as
-  ENTITIES.md §10.4.
+- **Material [D, 2026-12-06]**: 0x181440c40's table 0x182756950 is filled by 0x181440eb0 from the names that
+  0x18143dd40 sets: index 2 = `materials/tools/handle_square.vmat`, 3 = `handle_square_translucent.vmat` (shape 1,
+  b2 = 0 / 1). handle_square is `tools_sprite.vfx` with `F_PER_POINT_SIZE 1` (thumbsrv /material).
+- **Size [D, 2026-12-06]**: with S_PER_POINT_SIZE 1 the vertex program passes the vertex's `vUv_flPointSize.z`
+  (= 2·size from 0x181415550) to the geometry program, which (S_WORLD_SPACE_SIZE 0) emits the corners at
+  `clip.xy ± invViewportSize·s·clip.w` (PerView `_m1`, the same value the GS divides by to get pixel coordinates).
+  In NDC that is ±s/W, i.e. ±s/2 px: the square is s = **2·size px wide**. A size-4 marker is 8 px, size 6 is 12.
+  Port: `features/viewport/gizmo-screen.ts` markerPx (Cut tool, Clipper, sphere handles, paint hover points).
+- [I] b0 and b1 pick the pipeline (depth / blend state) only; the cut tool's (1, 0, 0) markers draw over the scene.
 
 ---------------------------------------------------------------------------------------------------------------
 
@@ -1337,7 +1379,9 @@ T = the hover mesh's local-to-world (mesh vf 0xa0), M = its polymesh.
 1. (tail, head) = 0x180ccb3d0(M, edge), the edge handle's half-edge vertices (MESH.md: tail, head).
 2. t = 0x1808f3480(mesh, tail, head, H.world, null, &t). It brings H.world into local space (inverse T,
    0x180bfa9b0) and calls 0x180ca13f0 for the closest point. t starts at 0 and stays 0 if the call fails.
-   [I] t is measured from tail (0) to head (1), going by the argument order. [O] 0x180ca13f0 was not decompiled.
+   [D, 2026-12-06] t is 0x180ca13f0's **outArcT** (0x1808f3480 passes its &t as param 6), the arc-length fraction
+   from tail (0) to head (1): 0x180ccb3d0 → 0x180ccb7f0 returns (tail, head) and 0x180cc1d20's list runs from its
+   first vertex argument.
 3. midpoint = (0.499 ≤ t ≤ 0.501).
 4. SetColor(c_edge) and draw the edge with 0x1800b91c0(ctx, M, edge, T). In pass 5 that calls 0x180918640:
    - the edge polyline (0x180cc1d20, flags 0x22) transformed by T;
@@ -1346,8 +1390,8 @@ T = the hover mesh's local-to-world (mesh vf 0xa0), M = its polymesh.
      last polyline point;
    - PopRenderMode.
    - So the hovered edge is a 3 px green line, not depth-tested, with 2-size end dots.
-5. L = 0x1808f35f0(mesh, edge): the summed segment lengths of the same polyline in **mesh-local** units (no
-   transform is applied).
+5. L = 0x1808f35f0(mesh, edge): the summed segment lengths of the same polyline (tail → head), each point through
+   the node matrix (0x180bfde00) first [D, 2026-12-06]; map meshes carry a translation only, so the local length.
 6. Text `"(%0.f : %.0f)"` of ((1 − t)·L, t·L).
 
 *Else, H.type == 3 and n > 0:* text `"%.0f"` (string 0x181e35930) of |P[n−1].world − H.world|, the world distance.
@@ -1698,8 +1742,8 @@ Render-callback vtable 0x181e35e20: slot 0 = 0x1800c4df0 (base), slot 2 = 0x1803
 ---------------------------------------------------------------------------------------------------------------
 
 ### 5. Open items
-- [O] 0x180ca13f0: which endpoint t = 0 is (inferred: tail), so which length comes first in "(a : b)".
+- Settled 2026-12-06: t = 0 is the tail (§2 step 2), so "(a : b)" = (distance to the head : distance from the tail).
 - [O] 0x180317760 vertex-type outputs (§1.6).
-- [O] Point-marker pipeline flags b0/b1/b2 (§0.3) and size vs 2·size on screen (shared with ENTITIES.md §10.4).
+- Settled 2026-12-06: point-marker size = 2·size px (§0.3, also ENTITIES.md §10.4).
 - [O] Whether the loop preview list from 0x180316940 is closed (repeats its first point).
 - [I] Layer 0xc as no-depth overlay; ctx line width 0 at pass start.

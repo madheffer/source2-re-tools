@@ -3701,13 +3701,14 @@ the map from Hammer to the port (`web/src/features/edge-cut/`, `lib/mesh/cut-tre
 #### 4.32.1 The cut point (`cut-point.ts`)
 0x60-byte record shared by the hover (tool+0x110), the placed points (+0x198) and the loop preview (+0x170): type
 (−1, 0 vertex, 2 edge, 3 face), world, mesh-local, element-local, mesh, vertex / half-edge / face handles. IsValid
-0x180315950: the face live, plus the vertex (type 0) or edge (type 2). UpdateCutPointLocal 0x180315af0. The faces of
+0x180315950: the face live, plus the vertex (type 0) or edge (type 2). UpdateCutPointLocal 0x180315af0 (an edge point's S = the straight
+lerp at 0x180ca13f0's outParamT along the edge polyline, `cut-edge-line.ts`). The faces of
 a point 0x180315ca0 and the shared face 0x180320590 (both valid, one mesh, first of a's faces that b has).
 
 #### 4.32.2 The hover pick, snapping off (`cut-view.ts`, `cut-pick.ts`, `viewport/hit-test.ts`)
 0x180318f20 (CUT_TOOL.md Part A §1). The face filter: Selection only → the selected faces (face set) or both faces
 of each selected edge (edge set); else with points placed, the last point's faces. The face: view HitTest radius 8,
-flags 0x68 (0x4068 with a filter list), the first hit in the list. Then a corner within 9 px (path mode), else an
+flags 0x68 (0x4068 with a filter list; 0x4000 has no effect, §4.32.10), the first hit in the list. Then a corner within 9 px (path mode), else an
 edge within the radius (open edges always tried with flags 2), else the face point. `hit-test.ts` is the view's
 radius hit test (vf 0x68): centre then ±k rays, flag 0x20 first ray per mesh, cull modes, near-plane drop.
 
@@ -3734,7 +3735,7 @@ distance from the side's base end (Flip: the other end); without it the paramete
 Apply 0x180321dd0(b) → ApplyCut 0x18031ed70 (Part C): points = loop preview (loop mode), the placed points, or with
 Place Cut and none placed the hover plus its AutoCutEnd point. One undo record "Apply Cut" marking the meshes (not
 the tool state). The walk: EdgePointToVertex 0x180320080 for edge starts, CutToPoint 0x1808ca9f0 to the next point on
-the same mesh (SplitEdge / AddEdgeToFace, new edges in a CUtlRBTree keyed by handle index), face-point targets leave
+the same mesh (SplitEdge / AddEdgeToFace with its spur branch, new edges in a CUtlRBTree keyed by handle index), face-point targets leave
 a pending tail dissolved with RemoveColinearVertex at 5° once the next segment leaves by another edge. The ops end
 last mesh first. SelectResult 0x18031e3c0: only the last mesh's new vertices / edges / faces round the new edges
 stay selected (by the selection mode); no tool switch. Apply always Resets afterwards.
@@ -3749,10 +3750,11 @@ The hovered mesh draws with flags 0x13 (`useCutDrawFlags`) until the tool deacti
 does not run while the tool is active.
 
 #### 4.32.8 Render (`cut-overlay.ts`, `components/EdgeCutOverlay.tsx`)
-Pass 5, Part D §1: the hovered edge (EdgeCutEdge, 3 px, no z-test, end dots), "(a : b)" or the distance at the hover
+Pass 5, Part D §1: the hovered edge (its polyline, EdgeCutEdge, 3 px, no z-test, end dots), "(a : b)" (arc
+lengths from the tail) or the distance at the hover
 + (8, 8), the guide (EdgeCutAlignedEdge A 128), the rubber band (2 px; aligned or EdgeCutNewEdge), the loop preview
 (dashed A 96, then 2 px depth-biased), the hover marker (6 ExistingVert / 6 Midpoint / 4 NewVert), the placed points
-(4, AddedVerts) and the committed segments (SelectionWireframe, dashed then depth-biased). Colours: table slots
+(4, AddedVerts; a marker is 2·size px) and the committed segments (SelectionWireframe, dashed then depth-biased). Colours: table slots
 0x14..0x1a (`config/hammer-colors.ts`). PatternLines takes an alpha byte for the A 96 dashes.
 
 #### 4.32.9 The panel (`components/EdgeCutToolPanel.tsx`)
@@ -3760,12 +3762,21 @@ CQToolEdgeCutUI, Part D §2: hotkey table (240 high, key column 120), "Loop cut 
 Uniform Offset [F]) enabled in loop mode with Flip enabled only with Uniform Offset, "Selection mode" (Selection only
 [G]); the Apply / Finish rows read "Close tool" in loop mode or with no points.
 
-#### 4.32.10 Open items
-- [O] AddEdgeToFace's spur branch (an end with a spur): the port refuses the edge.
-- [O] Subdivided edges (0x180cc1d20 level > 0): the port uses the straight edge for t, lengths and samples.
-- [O] Point-marker pixel size (`size` or `2·size`; shared with ENTITIES.md §10.4) and pipeline flags b0/b1/b2.
-- [O] listA mesh order is Hammer's heap order; the port uses first appearance.
-- [O] HitTest flag 0x4000 (the filter list) is passed but its effect inside the view was not traced; the port
-  applies the filter after the hit test.
-- [O] poly+4 (the 0.99 test in the face candidates) is assumed to be the loop normal.
-- [O] 0x180ca13f0's t = 0 end (tail assumed), so which length comes first in "(a : b)".
+#### 4.32.10 Settled items (2026-12-06; CUT_TOOL.md has the specs)
+- [D] AddEdgeToFace's spur branch 0x180c8d5e0: both ends spurs (0x180ccf5e0) → refused; one spur end s: D = unit(P(o)
+  − P(s)), N = the face's Newell normal; of the half-edges into s in the face (0x1808b19a0) the one with the largest
+  D·(N × unit(P(s) − P(tail))) (strict) takes s's corner, then SplitFace. Port: `addEdgeToFace` in `cut-walk.ts`,
+  `EditMesh.splitFaceAt` (loop positions, so a vertex the loop passes twice splits at the chosen corner).
+- [D] Subdivided edges: 0x180cc1d20 builds the polyline from the higher-level face (row 0 of the a-side corner +
+  column 0 of the b-side reversed, at most 34 points); 0x180ca13f0 gives outParamT (by sample index: the cut point
+  S), outArcT (by length: the "(a : b)" text and the midpoint snap) and outClosest (the screen edge pick);
+  0x1808f35f0 the length, 0x180ca3b10 the arc point. Port: `cut-edge-line.ts`, `faceLine` in `subdivision-frame.ts`.
+- [D] Point-marker size: handle_square.vmat (tools_sprite, F_PER_POINT_SIZE) gets 2·size in the vertex and the GS
+  emits ±invViewportSize·s·w, so a marker is 2·size px across (`markerPx` in `gizmo-screen.ts`, used by every
+  point overlay); b2 picks handle_square / _translucent. [I] b0 / b1 pick only the depth / blend pipeline.
+- [D] listA mesh order is Hammer's heap order (allocation dependent, not reproducible); the port keeps first
+  appearance, which only orders the undo record's mesh list.
+- [D] HitTest flag 0x4000: the mesh tracer 0x1808e8c30 maps it to raytrace option 8, which 0x180d3c670 never reads;
+  it has no effect, so filtering after the hit test is exact.
+- [D] poly+4 is 0x180bfb320's Newell / (|n| + eps), written by 0x180d22840: the port's loop normal.
+- [D] "(a : b)": t = 0 is the edge's tail (0x180ccb3d0 → 0x180ccb7f0 returns (tail, head)).

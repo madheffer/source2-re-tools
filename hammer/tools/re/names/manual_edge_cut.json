@@ -347,6 +347,96 @@
    "name": "Cmd_CutTool",
    "kind": "f",
    "note": "C: SetActiveTool(17) (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180ccf5e0",
+   "name": "IsVertexSpurInFace",
+   "kind": "f",
+   "note": "AddEdgeToFace spur test (docs/re/CUT_TOOL.md Part C §2.2)"
+  },
+  {
+   "addr": "0x1808b19a0",
+   "name": "GetIncomingHalfEdges",
+   "kind": "f",
+   "note": "twin(h) round a vertex (docs/re/CUT_TOOL.md Part C §2.2)"
+  },
+  {
+   "addr": "0x180cbd530",
+   "name": "GetPrevHalfEdge",
+   "kind": "f",
+   "note": "previous half-edge in the face loop (docs/re/CUT_TOOL.md Part C §2.2)"
+  },
+  {
+   "addr": "0x181440c40",
+   "name": "GetToolsPointMaterial",
+   "kind": "f",
+   "note": "point-marker material / pipeline by b0 b1 b2 (docs/re/CUT_TOOL.md Part D §0.3)"
+  },
+  {
+   "addr": "0x18143dd40",
+   "name": "InitToolsMaterialNames",
+   "kind": "f",
+   "note": "tools material name table, handle_square at 2 (docs/re/CUT_TOOL.md Part D §0.3)"
+  },
+  {
+   "addr": "0x181440eb0",
+   "name": "InitToolsMaterials",
+   "kind": "f",
+   "note": "loads table 0x182756950 from the names (docs/re/CUT_TOOL.md Part D §0.3)"
+  },
+  {
+   "addr": "0x1808e8c30",
+   "name": "CMapMeshBase_TraceRays",
+   "kind": "f",
+   "note": "hit-test flags -> raytrace options (docs/re/CUT_TOOL.md Part A §0.3)"
+  },
+  {
+   "addr": "0x180d3c670",
+   "name": "RaytraceQuery",
+   "kind": "f",
+   "note": "reads opts bits 0-2 only (docs/re/CUT_TOOL.md Part A §0.3)"
+  },
+  {
+   "addr": "0x180d22840",
+   "name": "Polygon_ComputeNormalBounds",
+   "kind": "f",
+   "note": "poly+4 = Newell normal (docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x180d221a0",
+   "name": "Polygon_Init",
+   "kind": "f",
+   "note": "(docs/re/CUT_TOOL.md)"
+  },
+  {
+   "addr": "0x1808f3480",
+   "name": "ClosestPointOnEdgeWorld",
+   "kind": "f",
+   "note": "hover text arcT (docs/re/CUT_TOOL.md Part D §5)"
+  },
+  {
+   "addr": "0x1808f35f0",
+   "name": "EdgeLength",
+   "kind": "f",
+   "note": "polyline length tail->head (docs/re/CUT_TOOL.md Part D §5)"
+  },
+  {
+   "addr": "0x180ca13f0",
+   "name": "ClosestPointOnEdgePolyline",
+   "kind": "f",
+   "note": "outClosest / outArcT / outParamT (docs/re/CUT_TOOL.md §1.6)"
+  },
+  {
+   "addr": "0x180cc1d20",
+   "name": "GetEdgePolyline",
+   "kind": "f",
+   "note": "edge sample polyline, max 34 points (docs/re/CUT_TOOL.md §4)"
+  },
+  {
+   "addr": "0x180ca3b10",
+   "name": "PointAtEdgeArcFraction",
+   "kind": "f",
+   "note": "point at arc fraction t (docs/re/CUT_TOOL.md Part B)"
   }
  ]
 }

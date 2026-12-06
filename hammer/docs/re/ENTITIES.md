@@ -2200,8 +2200,9 @@ Positional: `radiusKey` (default `radius`), `r g b` (each 255 when missing, so w
   (whatever the snap toggle), the origin through screen and back, radius = |p − o|; 0x1807f8620 rounds it with
   rintf (_fdrint, ties to even) and writes the radius key as `%g`, then 0x1808670d0. Phase 6 (end) is a no-op.
   Port: `features/helpers/sphere-helper.ts`, `helper-shapes.ts sphere` (`HelperView.plane` in 2D views),
-  `components/SphereRadiusHandles.tsx`. [I] the point size: 0x181415550 puts 2·size in the sprite vertex; the
-  port draws 4 px points.
+  `components/SphereRadiusHandles.tsx`. [D, 2026-12-06] the point size: 0x181415550 puts 2·size in the sprite
+  vertex and tools_sprite's GS (F_PER_POINT_SIZE) emits a square that many px wide, so the handles are 8 px
+  (`markerPx(4)`, CUT_TOOL.md Part D §0.3).
 
 ### 10.5 `iconsprite`: `CIconHelper` (factory 0x1807d7310, D)
 
