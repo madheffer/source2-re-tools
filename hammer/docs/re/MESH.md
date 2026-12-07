@@ -343,15 +343,18 @@ or UI).
 | Bridge | 0x18036cbe0 | BridgeEdges 0x1809aad60 / BridgeEdgeLists 0x1809aa8e0 | CHammerPolyMesh::BridgeEdges 0x1808bd650 | S/D |
 | BridgeTool | 0x18036cfb0 | → CToolBridge (UpdateBridgeParameters 0x1802dd8e0, §4.21) | BridgeEdgesInterpolated 0x1808bd830 (§4.21) | D |
 | Merge | 0x18036d040 | 0x180b1bd60 → driver 0x180b18a70 mode 1 → MergeEdges 0x1809b5580 (20261112); vertex-merge fallback | pairing 0x180cbaa20, pair 0x180cd09a0, zip 0x180cd0210 (§4.25); port `lib/mesh/merge-edges.ts`, `features/mesh/edge-merge-command.ts` | D |
-| Connect / ConnectSmooth | 0x18036dcc0 | ConnectEdges 0x1809acba0 | CPolygonMesh::ConnectEdges 0x180ca4380 (§4.13) | D |
-| Smooth | 0x18036dff0 | SmoothEdges 0x1809b8d40 | | I |
+| Connect / ConnectSmooth | 0x18036dcc0 (smooth 0 / 1) | ConnectEdges 0x1809acba0 (1112 0x1809acbb0); smooth → SmoothEdges on the new edges | CPolygonMesh::ConnectEdges 0x180ca4380 (§4.13, §4.33); port `features/mesh/topology-commands.ts` | D |
+| Smooth | 0x18036dff0 | SmoothEdges 0x1809b8d40 (1112 0x1809b8d50) | planes 0x1809ac280, sample 0x1809ac830 (§4.33); port `lib/mesh/smooth-edges.ts` | D |
+| SnapEdgeToEdge (I) | 0x18036d820 | SetVertexPositions 0x1809b8be0 | §4.35; port `lib/mesh/snap-edges.ts`, `features/mesh/edge-snap-commands.ts` | D |
+| SnapEdgesToCorner (Alt+L) | 0x180374710 | SetVertexPositions ×2, then the edge Merge driver 0x180b1bd60 (one mesh) | invert check 0x180375900 (§4.35) | D |
+| RadialAlign (Alt+S) | 0x18036f6f0 | 0x1809b7240(edges, work-plane frame) | 0x1809b6350 (§4.34); port `lib/mesh/radial-align.ts` | D |
 | CreatePolygonFromEdges | 0x18036bda0 | CreateFaceInEdgeLoop 0x1809af1e0 (20261112) | §4.26; port `lib/mesh/fill-hole.ts` | D |
 | SetNormalsDefault / Hard / Soft | 0x18036f1b0 | AssignSmoothingModeToEdges 0x1809a86b0 | 0x1808bb750 (§4.19) | D |
 | WeldUVs | 0x18036f4a0 | | AverageEdgeUVs 0x1808bb9e0 | D |
 | Extrude (drag) | gizmo | vf69 SetupForExtrude 0x18036c060, vf70 FinishExtrude 0x18036c530 | ExtrudeEdges 0x1808ce0b0 (§4.11); all-open selections → ExtendEdges; port `lib/mesh/extrude-edges.ts` | D |
 | ExtrudeAlongEdges | | "ExtrudeEdgeLoopsAlongEdges" 0x180373eb0 ("The profile edge loop(s) must only contain open edges.") | | S |
-| Extend | | ExtendEdges 0x1809afe40 | 0x1808cd420 (§4.11b); port `lib/mesh/extend-edges.ts` | D |
-| CutTool / ArcTool | | → CToolEdgeCut / CToolEdgeArc (UpdateArcParameters 0x180313140) | | S |
+| Extend (N) | 0x18036e5a0 | ExtendEdges 0x1809afe40 (1112 0x1809afe50), distance = grid | 0x1808cd420 (§4.11b, §4.35.3); port `lib/mesh/extend-edges.ts`, `features/mesh/edge-snap-commands.ts` | D |
+| CutTool / ArcTool (Y) | / 0x18036cb50 | → CToolEdgeCut (§4.32) / CToolEdgeArc tool 18 (UpdateArcParameters 0x180313140, §4.36) | subdivide 0x180312660, place 0x180312d60; port `lib/mesh/edge-arc.ts`, `features/edge-arc/` | D |
 | SelectRing / SelectRibs | 0x18036f0b0 / 0x18036f130 | CPolyEdgeSelectionSet::SelectRings 0x180919280 / SelectRibs 0x180919040 | | D |
 
 **Face tool (`CToolPolyFaceSelection`)**
@@ -363,6 +366,7 @@ or UI).
 | Combine | 0x180382e00 | CombineFaces 0x1809ab680 | DissolveEdges (CombineFaces calls 0x1808cbce0) | D |
 | QuadSlice | 0x1803817f0 | QuadSliceFaces 0x1809b6330 | 0x1808e2da0; §4.27, port `lib/mesh/quad-slice-faces.ts` | D |
 | RemoveBadFaces | 0x180385440 | RemoveBadFaces 0x1809b75e0 | 0x1808e3f10 | D |
+| RadialAlign (Alt+S) | 0x180388010 | 0x1809b7530(faces, frame): the faces' boundary edges (0x180caeba0) → 0x1809b7240 | §4.34; port `features/mesh/radial-align-commands.ts` | D |
 | Thicken / ThickenTool | 0x180387d40 / 0x18038b500 | ThickenFaces 0x1809ba640 (1112 0x1809ba650); CToolThicken §4.31 | 0x1808e85c0 (1112 0x1808e85d0), §4.2 | D |
 | FaceBevelTool | 0x18038b590 | → CToolFaceBevel, tool 21 (§4.18; UpdateBevelParameters 0x18032cdd0 → ExtrudeFaces 0x1808ce7e0 in 20261112) | OffsetFacesAlongNormal §4.1a | D |
 | Extrude (drag) | gizmo, Shift held at the press (SELECTION.md §8.2) | vf69 SetupForExtrude 0x180380e40 → CMapMesh::ExtrudeFaces 0x1809b11d0 (distance 0) | CHammerPolyMesh::ExtrudeFaces 0x1808ce7e0 → BevelFaces 0x180c981a0 mode 1; port `lib/mesh/extrude-faces.ts` | D |
@@ -1491,7 +1495,7 @@ quads per cap in corner order starting at the (n-1, 0) pair.
 
    Later pairs see the faces already split.
 4. **ConnectSmooth** (bool arg): `CMapMesh::SmoothEdges(newEdges)` 0x1809b8d40 on the
-   result.
+   result, only when ConnectEdges connected at least one pair (§4.33).
 
 ### 4.14 CutEdgeByPlane and the clipper [D]
 
@@ -1576,9 +1580,10 @@ step). If the step from the last edge returns to the first, the loop is closed. 
 walks from twin(e). The result is the backward walk reversed (without e), then the forward walk,
 each half-edge stored as its canonical half `min(h, twin)`.
 
-**FindEdgeLoops(selected, out)**:
-1. Group the selection into chains (0x180cb0d90). A chain that 0x180c9c820 classifies as 3 is
-   taken whole.
+**FindEdgeLoops(selected, out)** 0x1808cfe20 [D] (20261124, 2026-12-06; port `lib/mesh/edge-loops-find.ts`).
+It keeps a visited tree keyed by edge (its nodes are read back in insertion order) and an output list:
+1. Group the selection into chains (0x180cb0d90). Every edge of a chain that 0x180c9c820 classifies as 3
+   is marked visited (not output).
 
    **Chain classifier [D]** 0x180c9c820 → 0x180c9b440(edges, n, &ordered). Starting from each
    edge in turn, it walks successors inside the set (0x180caefe0) until it returns to the
@@ -1592,16 +1597,42 @@ each half-edge stored as its canonical half `min(h, twin)`.
    | 4 | as 2, but a successor's twin check (bVar3) failed during the walk (a branch, [I]) |
    | 1 | anything else |
 
-   When a walk is ≤ 2 steps long, the next start is tried.
-2. Every other selected edge e gets
-   - FindEdgeLoop(e) if e is not open,
-   - otherwise the open-boundary walk 0x180cbc240.
+   When a walk is ≤ 2 steps long, the next start is tried; with none left the code is 0 (so separate single edges
+   give 0). [D] (20261124, 2026-12-06; port `classifyEdgeChain` in `lib/mesh/edge-loops-find.ts`): only start 0's
+   walk can give 2, 3 or 4; a walk of > 2 steps from a later start gives 1. Each edge's first half is its faceless
+   half when open, else the full edge; the set holds both halves of every edge. The successor 0x180caefe0(h) is the
+   first outgoing half round head(h), from next(h) on (next(twin)), that is in the set: a dead end gives twin(h).
+   The walk notes passing twin(start) (no code 3) and, for a step that is not a dead end, whether
+   successor(twin(next)) ≠ twin(cur) (code 4 instead of 2).
+2. Every selected edge e not yet visited, in order, gets
+   - FindEdgeLoop(e, -1) if e is not open,
+   - otherwise the open-boundary walk 0x180cbc240 (the edge's faceless half 0x180cc42f0, then next until back at
+     it, as full edges).
 
-   A result with > 1 edges that 0x1808d2010 does not reject is appended.
-3. Leftover chains fall back to a face boundary: for a 1-edge chain, the smaller of its two
-   faces (face valence 0x180ca3ae0); for longer chains, the face shared by the chain's edges
-   (0x180cb40a0). That face's half-edges (0x1800bf220) form the loop.
-4. Edge "SelectLoop" (set vf42 0x1809194a0) selects the result with the requested mode. Vertex
+   A result with > 1 edges goes through **TrimEdgeLoopToSelection** 0x1808d2010(mesh, loop, selected, out = loop).
+   It is appended to the output only when that returns false (trimmed); its edges (trimmed or not) are visited.
+3. The selected edges not visited, then every visited edge, are grouped into chains again; a chain holding a
+   visited edge is skipped. The rest fall back to a face boundary: for a 1-edge chain, of its two faces
+   (GetFacesConnectedToEdge) the second when the first has fewer edges (face valence 0x180ca3ae0 → 0x1808c66f0,
+   0 for none), else the first; for longer chains, the face the first edge shares with the second (0x180cb40a0 →
+   0x180cb40e0: face of A's half, else of its twin, that B also has), which every later edge must also share with
+   the first, else none. No face: skipped. That face's edges (0x1800bf220), rotated to start at the chain's first
+   edge, go through 0x1808d2010 the same way (output when trimmed, visited either way).
+4. With any output, the result is the output without repeats, in order. With none, it is every visited edge
+   (closed chains, rejected loops, face fallbacks): so a lone selected edge gives its whole loop.
+
+**TrimEdgeLoopToSelection** 0x1808d2010 [D]: I = the selected edges in the loop, in selection order. If I
+classifies (0x180c9c820) as 2, 3 or 4 (one piece: a single edge, an open chain, the closed loop, a branch), out =
+loop and it returns **true** (rejected). Otherwise (0 or 1: several pieces) the loop is classified: 2 (open) → the
+span from the first to the last loop index in I; 3 (closed) → the loop without one run of unselected edges between
+selected ones; anything else → empty. Returns false. The run (ConVar `hammer_use_minimum_element_count_for_loop`,
+default 0): the one with the largest sum of edge lengths (0x1808d8b50: the distance between the two vertices). The
+sum starts with loop[0]'s length; each edge's length is added before it is tested, so a selected edge counts
+towards the run it ends; it resets only when a run ends (a selected edge right after another keeps it running); the
+run after the last selected edge adds loop[0]'s length again; a tie keeps the earlier run. With the ConVar on, the
+run with the most edges.
+4. Edge "SelectLoop" (set vf42 0x1809194a0) selects the result with the requested mode (SELECTION.md §3.6: arg 0
+   every mesh, arg 1 only the last edge's mesh, filtered to FindEdgeLoops([last edge])). Vertex
    SelectLoop 0x1809114c0 turns selected vertex pairs into their connecting edges (0x180cb0440),
    runs FindEdgeLoops, and selects the loops' vertices.
 5. **Face SelectLoop** 0x180921f20, per mesh [D outline]:
@@ -1614,8 +1645,11 @@ each half-edge stored as its canonical half `min(h, twin)`.
       3. repeat, in both directions from the start, until an open edge or the start face
          comes back.
    3. **Trim to the selection [D]** (0x1808d2b50(mesh, ring, selected, out)). It is skipped
-      when the selected faces form one island (FindFaceIslands == 1) or fewer than 2 are
-      selected; the whole ring is then returned.
+      when the selected faces in the ring form one island (FindFaceIslands == 1) or the **ring** has
+      fewer than 2 faces; the whole ring is then returned and the call returns true (false when trimmed).
+      The closed-ring branch is chosen by the ConVar `hammer_use_minimum_element_count_for_loop` (default 0,
+      registered at 0x180053529; set: drop the run with the most faces instead). A selected face right after
+      another keeps the distance sum running [D].
       - **Open ring** (the first and last faces do not share an edge, 0x180cb0400): the output
         is ring[first selected … last selected].
       - **Closed ring,** unless the global flag `*(0x1824ccbf0)+0x58` is set:
@@ -3780,3 +3814,253 @@ Uniform Offset [F]) enabled in loop mode with Flip enabled only with Uniform Off
   it has no effect, so filtering after the hit test is exact.
 - [D] poly+4 is 0x180bfb320's Newell / (|n| + eps), written by 0x180d22840: the port's loop normal.
 - [D] "(a : b)": t = 0 is the edge's tail (0x180ccb3d0 → 0x180ccb7f0 returns (tail, head)).
+
+### 4.33 SmoothEdges: the edge tool's Smooth (Ctrl+D) and Connect Smooth (Alt+V) [D] (build 20261112 addresses, read 2026-12-07)
+Port: `lib/mesh/smooth-edges.ts`, shared queries in `lib/mesh/he-queries.ts`, commands in
+`features/mesh/topology-commands.ts`, tests in `lib/mesh/edge-align.test.ts`.
+
+**Commands.**
+- **Smooth** 0x18036dff0. An empty selection does nothing. Otherwise:
+  1. Undo "Smooth edges"; GetSelectedEdgesByMesh; RemoveAll.
+  2. Per mesh: MarkElement, `CMapMesh::SmoothEdges(edges)` 0x1809b8d50, then SelectEdges(edges, 2). The same edges stay selected.
+  3. The refresh.
+- **ConnectSmooth** is the Connect handler 0x18036dcc0 bound with argument 1. `CMapMesh::ConnectEdges` 0x1809acbb0 calls SmoothEdges on its new edges when ConnectEdges succeeded, meaning at least one pair connected.
+
+**SmoothEdges** 0x1809b8d50:
+1. Take the edges' vertices (GetVerticesOfEdges) and their local positions. These are the working positions.
+2. For each edge, in order, get its planes from 0x1809ac280; an edge without planes is skipped. Project its tail and then its head (the canonical half, 0x180ccb3d0) onto P0, in the working positions, so later edges see the earlier projections.
+3. For each edge again, starting from the projected positions, give tail and head one sample each (0x1809ac830).
+4. A vertex with samples moves to their mean, Σ s·(1/n). SetVertexPositions runs over every vertex from step 1.
+
+**Planes** 0x1809ac280(e) read the mesh as it stands, not the working positions:
+- f0 and f1 are the edge's faces (GetFacesConnectedToEdge 0x180cc3bd0).
+- a0 = EdgeAcross(f0, e) and a1 = EdgeAcross(f1, e) (0x180cbca00: e's half in f, n/2 steps on in an even face of more than 2 corners). Both are needed.
+- p0, p1 are a0's ends on f0; p2, p3 are a1's ends on f1.
+- n = the Newell normal of p0..p3 (0x180bfb320). P0 = (normalize(n), the d through p0).
+- P1: if there is a face across a0 from f0 (0x180cc7750), its normal (0x180ca2550) is added to n. The sum is normalized and the plane passes through p0.
+- P2 is built the same way for a1 and passes through p2.
+- normalize is 0x18009f970: 1/len when 1e-17 ≤ len ≤ 1e17, and a zero vector stays zero.
+
+**Sample** 0x1809ac830(p):
+- a = n0·(proj_P1(p) − p) and b = n0·(proj_P2(p) − p).
+- The sample is (p + n0·a + p + n0·b + p)/3: p moves along the quad's normal by a third of the two neighbour planes' offsets.
+
+### 4.34 Radial Align (Alt+S, edge and face tools) [D] (build 20261112 addresses, read 2026-12-07)
+Port: `lib/mesh/radial-align.ts`, commands in `features/mesh/radial-align-commands.ts`.
+
+**Commands.** The edge handler is 0x18036f6f0 and the face handler 0x180388010:
+1. GetSelected*ByMesh. Nothing happens without a mesh.
+2. Undo "Radial Align".
+3. The frame is the document's current work plane to-world (doc+0xdcc); only its three axis columns are read.
+4. Per mesh with selected elements: MarkElement, then 0x1809b7240(edges, frame). The face tool calls 0x1809b7530(faces, frame), which runs on FindBoundaryEdgesOfFaces 0x180caeba0 of the mesh's selected faces.
+5. Set vf 0x160 and the refresh. The selection stays; only positions change.
+
+**0x1809b7240** splits the edges into connected sets (0x180cb0da0 → 0x180cb04b0). Only a set that ClassifyEdgeChain 0x180c9c830 calls closed (3) is aligned; every other set is skipped.
+
+The ordered edges come from 0x180c9b450:
+- It walks the halves from the first edge's first half: its faceless half when open, else the canonical half.
+- For a closed set, it counts the distinct faces of the walked halves and of their twins. When the twins have fewer, the list becomes the twins in reverse order.
+
+Vertex i is the vertex shared by edge i−1 (cyclic) and edge i (0x180cbdc40).
+
+**Alignment** 0x1809b6350(verts, frame) works on local positions:
+1. Corners and reference edge:
+   - Start with prev = unit(p0 − p(n−1)), or (1,0,0) when that is zero. The last corner is c = n−1 and the reference edge is (a = 1, b = 0, dir 0).
+   - For each i, d = unit(p(i+1) − p(i)). When acos(d·prev) ≥ 0.1°, vertex i counts as a corner:
+     - N += prev × d and C += p(i).
+     - w = unit(−prev × N).
+     - For each frame axis X, Y, Z in turn, |w·axis| ≥ best makes it the new best, and the reference edge becomes (a = i, b = c, dir = unit(p(c) − p(i))).
+   - Then prev = d and c = i.
+2. N = unit(N), or (1,0,0) when zero. C /= corners. r = the mean |p − C| over all n points.
+3. Place the points:
+   - q = rotation about N by 360°/n; it is the identity when N is zero or the angle is 0.
+   - u = unit(p0 − C) and p0 = C + u·r.
+   - Then, for k = 1 … n−1: u = q·u and p(k) = C + u·r.
+4. Turn the reference edge back:
+   - e = unit(p(b) − p(a)) of the new points, and t = unit(N × dir).
+   - θ = acos(e·dir), negated when t·e < 0.
+   - Every point is rotated about C by −θ round N. The angle goes through a degrees round trip.
+5. SetVertexPositions 0x180cdcbf0 with the identity.
+
+### 4.35 Snap Edge To Edge (I), Snap Edges To Corner (Alt+L), Extend (N) [D] (build 20261112 addresses, read 2026-12-07)
+Port: `lib/mesh/snap-edges.ts`, `features/mesh/edge-snap-commands.ts`.
+
+Both snaps read the first two entries of the edge selection set, A then B. Each is taken as its mesh and its canonical half (0x180ccb3d0 gives tail, head). Positions are world positions (node origin + local); map meshes carry no rotation or scale.
+
+#### 4.35.1 Snap Edge To Edge 0x18036d820
+- It runs only with exactly two selected edges (set vf 0xe0), both valid (0x1809256a0) and on a mesh. A refusal shows no message.
+- Undo "Snap Edges"; the first edge's mesh gets MarkElement.
+- A's two vertices go to B's ends. B's ends are swapped first when (B1 − B0)·(A1 − A0) < 0.
+- The move goes through SetVertexPositions 0x1809b8be0 with the inverse node matrix, then the refresh. The selection is not touched.
+
+#### 4.35.2 Snap Edges To Corner 0x180374710
+These refusals come before any undo record, all at status level 3:
+- "Must select exactly two edges to form a corner."
+- "One or both selected edges are invalid."
+- "Both selected edges must be open boundaries (connected to exactly 1 face)."
+- "Cannot snap to corner: Result would invert the face(s)."
+
+Placement:
+1. fA is the face of A's half, or of its twin when A's half has none (0x180cc29e0). nA is fA's world Newell normal (0x180cc2c40). fB and nB are found the same way.
+2. B's ends (and vertices) swap when |A0 − B1|² < |A0 − B0|².
+3. sA = unit(nA × (A1 − A0)) and sB = unit(nB × (B1 − B0)).
+4. For each end k = 0, 1:
+   - dA = unit(A_k − q), where q is the corner of fA next to A_k: the following one in fA's corner list (0x1800bf5a0), or the preceding one when the following one is A's other end.
+   - When fA has 2 corners or fewer, dA = sA.
+   - dB is found the same way.
+5. The corner c_k is the midpoint of the closest points of the lines A_k + s·dA and B_k + t·dB:
+   - c = dA·dB and w = A_k − B_k.
+   - s = ((dB·w)c − dA·w)/(1 − c²) and t = (dB·w − (dA·w)c)/(1 − c²).
+   - When |1 − c²| ≤ 0.0001, c_k = (A_k + B_k)/2.
+
+**Inversion check** 0x180375900. It is run for A (fA, A0, A1) and then for B:
+- m = (E0 + E1)/2 and δ = (c0 + c1)/2 − m. The check applies only when |δ|² > 0.0001.
+- The face centre (0x1808c1be0, the mean corner) gives u = the unit of (centre − m), with its part along unit(E1 − E0) removed. |·| > 0.0001 is needed.
+- The snap is refused when max(0, max over fA's corners of (v − m)·u) < δ·u.
+
+Then:
+1. Undo "Snap Edges To Corner". Both meshes get MarkElement, or one when they are the same mesh.
+2. SetVertexPositions runs on the first edge's mesh and then on the second's, both to the two corner points.
+3. When both edges are on one mesh, the edge Merge driver 0x180b1bd60 runs on the selection (§4.25):
+   - Success selects the merged edges (0x180375f20 mode 1: emptied, then added).
+   - Failure with a message logs "Snapped to corner, but could not auto-merge edges: %s".
+4. The refresh.
+
+#### 4.35.3 Extend 0x18036e5a0
+1. An empty edge selection does nothing. d = GetGridSize(), or 1 without a view. Undo "Extend edges".
+2. Per mesh (GetSelectedEdgesByMesh): ClearHoverComponent and RemoveAll first, then MarkElement.
+3. `CMapMesh::ExtendEdges(edges, d)` 0x1809afe50 runs as one "ExtendEdges" operation:
+   - CHammerPolyMesh::ExtendEdges (§4.11b).
+   - Then, when d ≠ 0, the new faces' textures are wrapped from the old ones: 0x1809bad30(…, 3, …, 1).
+4. SelectEdges(out, 2): the new outer edges become the selection.
+
+Edges with faces on both sides are skipped by ExtendEdges.
+
+### 4.36 CToolEdgeArc, the Arc tool (Y, tool 18) [D] (build 20261112 addresses, read 2026-12-07)
+Port:
+- Geometry: `lib/mesh/edge-arc.ts`.
+- Tool: `features/edge-arc/` (`edge-arc-tool.ts`, `edge-arc-commands.ts`, `edge-arc-slider.ts`, `edge-arc-store.ts`, `components/EdgeArcToolPanel.tsx`, `components/EdgeArcOverlay.tsx`).
+- Preview: Scene.tsx draws it.
+- Tests: `lib/mesh/edge-arc.test.ts`, `features/edge-arc/edge-arc-tool.test.ts`.
+
+Class details:
+- The vtable is at 0x181e35558. The bases are CBaseToolSlider and CBaseTool. The bind context is ToolEdgeArc (descriptor 0x18030e7f1).
+- State: +0x108 width, +0x10c height. The slider block starts at +0xf8. The tool state at +0x178 holds the steps, default 16 (state ctor). Steps persist between activations.
+
+#### 4.36.1 Life cycle
+- **ArcTool (Y)** 0x18036cb50: the remembered tool's vf 0xd0 runs, the current tool and mode are kept to return to, then SetActiveTool(18).
+- **vf12 CanActivate** 0x18030fb90: the edge set's open edges (0x180916ba0) must be all of the set. Otherwise it shows "All edges must be open to use the edge arc tool." (level 4). An empty selection passes.
+- **vf21 Activate** 0x18030fbf0:
+  1. Height and width are zeroed and the slider ranges are recomputed.
+  2. The panel is set: the steps text, the grid range and both sliders.
+  3. FUN_180310b80 builds one 0x60-byte record per mesh of GetSelectedEdgesByMesh. In FUN_180311c40 the original is hidden (vf 0x608(0)), and copies hold the edges' faces and the rest of the mesh.
+  4. UpdateArcParameters runs on each record. The result is the preview.
+
+  The edge selection is kept. FUN_1803105e0 is connected to the document's change signal and rebuilds the records.
+- **vf23 Deactivate** 0x18030fe60: FUN_180311a60 drops the records; the original is shown again and the copies are deleted. Nothing is recorded.
+- **Finish / Apply** 0x18030ffe0 → FUN_180310a10:
+  1. Undo "Apply edge arc", with the selection marked.
+  2. UpdateArcParameters on every original (MarkElement).
+  3. The edge selection is emptied and the new segments are selected (SelectEdges mode 2).
+  4. SetActiveTool(previous tool, its mode, 0, 1).
+- **Cancel** (Esc) 0x1802cf2e0 only leaves.
+- **vf60** 0x18030ff70: UndoRecordStateWithDesc(desc) with the slider block and the state marked. Undo inside the tool therefore restores width, height and steps.
+- **vf59** 0x180311780, after a parameter change: recompute the ranges, update every record, and set both panel sliders.
+- **Steps setter** FUN_180311940: sets the steps, updates every record and the panel's steps text.
+
+#### 4.36.2 UpdateArcParameters 0x180313140
+It runs one "UpdateArcParameters" operation with op+0xd0 = 2, so the UVs are rewritten from the face parameters.
+
+1. **Subdivide** FUN_180312660, per selected open edge:
+   - The half on its face (0x180cc28d0 → 0x180cc29e0: the half's face, else its twin's) gives (tail, head) through 0x180ccb3f0.
+   - AddVertexToEdge 0x180c916a0(cur, tail, 0.5) runs steps − 1 times, starting with cur = head; each time cur becomes the new vertex.
+   - The chain is [head, v1, …, v(steps−1), tail], and its edges are the new segments in order.
+2. **Place** FUN_180312d60, with one SetVertexPositions 0x180cdcbf0 per edge, in edge order:
+   - FUN_18030dd20(head, tail): P0 = head and P1 = tail. n is the Newell normal of the face both share (0x180cb5b60, 0x180cc2c40). dir = unit(P1 − P0) and perp = unit(n × dir).
+   - FUN_18030e0b0(h, w): h' = 4/3·h and w' = 4/3·w, but w' = −|P1 − P0| when w' ≤ −|P1 − P0|. The curve is the cubic Bézier P0, P0 + perp·h' − dir·w', P1 + perp·h' + dir·w', P1.
+   - FUN_180313770(curve, steps + 1) gives the points at t = 0, 1/steps, …, with t summed in float.
+
+#### 4.36.3 Arc handles and AdjustParameters
+- **Handles** FUN_18030e2d0 are drawn and hit-tested at P0 + ¾(c1 − P0) and P1 + ¾(c2 − P1). Without the clamp these are P0 + perp·h − dir·w and P1 + perp·h + dir·w.
+- **Hit test** FUN_180310fe0 accepts within 4 px. It goes through the selected edges in order, handle 0 first.
+- **Press** 0x180310600:
+  - On a handle: "Adjust arc point", state 2.
+  - Else, on a screen slider (FUN_1800d2da0): the cursor, the accumulators and the press values are kept, the ranges are recomputed, "Adjust arc parameters", state 1.
+- **Drag** 0x1803107d0:
+  - In state 2, FUN_1803111b0 intersects the view segment with the face plane (0.001 rules). When snapping, the point is rounded to the grid as floor(x/g + 0.5)·g. Then w = dir·(p − base), negated for handle 0, and h = perp·(p − base), where base is P0 or P1.
+  - In state 1, FUN_1800d3250 runs (§4.36.4).
+- **End** 0x180310910: state 0. After state 1 the slider axis is cleared.
+- **Snapping** vf54 0x180311890: grid snapping, flipped while ToggleSnapping (Ctrl) is held.
+- **IncreaseNumSteps (F) / DecreaseNumSteps (V)**, bound argument 1: the next / previous power of two, 1 << (log2(steps) ± 1). Records "Set number of steps" and clamps to 2 … 128.
+- **Bindings:**
+
+  | command | keys |
+  |---|---|
+  | AdjustParameters | LMouse |
+  | Finish | Enter, NumEnter |
+  | Apply | Space |
+  | Cancel | Esc |
+  | LockToAxis | Shift (modifier 0) |
+  | IncreaseNumSteps | F |
+  | DecreaseNumSteps | V |
+  | ToggleSnapping | Ctrl (modifier 1) |
+
+- **Cursor** vf51 0x1803102e0:
+  - ClosedHand while a handle is held.
+  - SizeHor / SizeVer while slider 1 / slider 2 is dragged or hovered.
+  - OpenHand over a handle.
+  - Otherwise the default.
+
+#### 4.36.4 CBaseToolSlider (port `edge-arc-slider.ts`)
+The view rect (vf 0x48) is (left, right, top, bottom) in view pixels.
+
+| slider | value | runs from | to |
+|---|---|---|---|
+| 1 | width | (left + 80, top + 48) | (right − 112, top + 48) |
+| 2 | height | (left + 48, bottom − 80) | (left + 48, top + 80) |
+
+- **Hit test** FUN_1800d2da0:
+  - Slider 1 when left + 80 ≤ x ≤ right − 112 and |y − (top + 48)| ≤ 10.
+  - Slider 2 when top + 80 ≤ y ≤ bottom − 80 and |x − (left + 48)| ≤ 10.
+- **Span** FUN_1800d2ec0:
+  - In a 2D view, the world length between the slider's ends (0x180170f00) over the grid.
+  - In the 3D view, the pixel length over 20.
+  - The result is max(2, trunc)·grid.
+- **Ranges** FUN_1800d3080:
+  - Start at [−span/2, span/2].
+  - While max < value: max += 2·(max − min).
+  - While value < min: min = max − 2·(max − min).
+- **Drag** FUN_1800d3250:
+  - The accumulators (+0x118, +0x11c) move by (max − min) / (the slider's signed pixel length) per pixel of cursor motion since the last tick.
+  - With snapping on, both are truncated to the grid.
+  - Width and height take the accumulator values. Then slider 2 keeps the press's width and slider 1 the press's height.
+
+#### 4.36.5 Render (vf2 0x18030fff0)
+- **World pass**, per selected edge:
+  - The lines P0 → handle 0 and handle 1 → P1, in render mode 4 (no z-test), line width 2.
+  - The handles as point markers of size 4, shape 1, colour 0xffffff80 (RGBA bytes 128, 255, 255).
+  - The preview meshes, with the new edges in the selection colour (settings +0x2c).
+- **2D pass** FUN_1800d2990, per slider:
+  - A line in 0xffc8c8c8.
+  - Ticks 10 px off its left normal at both ends and the middle, with "%g" labels for min, max and their mean 16 px off.
+  - The value's tick and label on the opposite side at t = clamp((v − min)/(max − min), 0, 1).
+
+#### 4.36.6 Panel (CQToolEdgeArcUI, vf9 0x18030f9f0 → 0x18027ac70, slots 0x180083fd0)
+The panel is a QVBoxLayout with these rows:
+- **"Arc Height" and "Arc Width"**: a 60 px right-aligned label and a float slider-edit (0x1801f89c0 → 0x181326170), ranged ±min(grid·50, g_flConfigMaxCoord 16384).
+  - Pressing a slider records "Adjust arc height" / "Adjust arc width".
+  - Moving a slider sets the value, truncated to the grid while snapping.
+  - The edit sets the typed value and records nothing.
+  - Each change then runs vf59.
+- **"Steps"**: a line edit. editingFinished converts with toInt, records "Set number of steps" and clamps.
+- **"-" / "+"** tool buttons run decreasenumsteps / increasenumsteps (MurmurHash 0x93514520 / 0xccde028e verified).
+
+Quirk, kept in the port: the grid setter 0x18027b1a0 sets the width slider to the height slider's value (`widthShown`). The next vf59 shows the real width again.
+
+#### 4.36.7 Port notes
+- Hammer hides the original mesh and shows a copy. The port leaves the node alone and draws `useEdgeArc.preview` in its place. Apply edits only the changed nodes, with one undo chain for the selection and the meshes.
+- Verified in headless Edge (2026-12-07, own dev server :5397):
+  - 16 → 32 / 8 / 2 / 128 steps.
+  - Width slider drag 24 → 320, snapped; height 64 → 192.
+  - Handle drag h 32 → 64, w 0 → −64.
+  - Each drag records one undo step.

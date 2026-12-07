@@ -1,0 +1,340 @@
+{
+ "functions": [
+  {
+   "addr": "0x18036dff0",
+   "name": "CToolPolyEdgeSelection::OnSmooth",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; Ctrl+D: undo 'Smooth edges', per mesh SmoothEdges + SelectEdges(edges,2); MESH.md 4.33"
+  },
+  {
+   "addr": "0x1809b8d50",
+   "name": "CMapMesh::SmoothEdges",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; project each edge's ends on its quad plane (0x1809ac280), then mean of samples (0x1809ac830); 24 build 0x1809b8d40; MESH.md 4.33"
+  },
+  {
+   "addr": "0x1809ac280",
+   "name": "CMapMesh::GetEdgeSmoothPlanes",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; [I] name; P0 = Newell of the two across-edges' ends, P1/P2 with the neighbour face normals added; MESH.md 4.33"
+  },
+  {
+   "addr": "0x1809ac830",
+   "name": "CMapMesh::GetEdgeSmoothSample",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; [I] name; (3p + n0*a + n0*b)/3 from the P1/P2 offsets along n0; MESH.md 4.33"
+  },
+  {
+   "addr": "0x1809acbb0",
+   "name": "CMapMesh::ConnectEdges",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; smooth arg: SmoothEdges on the new edges when any pair connected"
+  },
+  {
+   "addr": "0x180cbca00",
+   "name": "CPolygonMesh::GetEdgeAcrossFace",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; [I] name; e's half in f, n/2 steps on in an even face > 2 corners, as full edge"
+  },
+  {
+   "addr": "0x180cc7750",
+   "name": "CPolygonMesh::GetFaceAcrossEdge",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; [I] name; face on e's other side from f, -1 when open (thunk 0x180cc7710)"
+  },
+  {
+   "addr": "0x18036f6f0",
+   "name": "CToolPolyEdgeSelection::OnRadialAlign",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; Alt+S: undo 'Radial Align', work plane frame, 0x1809b7240 per mesh; MESH.md 4.34"
+  },
+  {
+   "addr": "0x180388010",
+   "name": "CToolPolyFaceSelection::OnRadialAlign",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; Alt+S: boundary edges of the faces via 0x1809b7530; MESH.md 4.34"
+  },
+  {
+   "addr": "0x1809b7240",
+   "name": "CMapMesh::RadialAlignEdges",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; [I] name; closed connected sets (classify 3) only, ordered by 0x180c9b450; MESH.md 4.34"
+  },
+  {
+   "addr": "0x1809b7530",
+   "name": "CMapMesh::RadialAlignFaces",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; [I] name; FindBoundaryEdgesOfFaces 0x180caeba0 -> 0x1809b7240"
+  },
+  {
+   "addr": "0x1809b6350",
+   "name": "CMapMesh::RadialAlignVertices",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; [I] name; corners (>= 0.1 deg), mean radius, rotate 360/n, reference edge from the best frame axis turned back; MESH.md 4.34"
+  },
+  {
+   "addr": "0x180c9b450",
+   "name": "CHalfEdgeMesh::OrderEdgeChain",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; [I] name; walk halves, closed: twins reversed when they touch fewer faces"
+  },
+  {
+   "addr": "0x18036d820",
+   "name": "CToolPolyEdgeSelection::OnSnapEdgeToEdge",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; I: exactly two edges, 'Snap Edges', A's verts to B's ends (B swapped against A); MESH.md 4.35.1"
+  },
+  {
+   "addr": "0x180374710",
+   "name": "CToolPolyEdgeSelection::OnSnapEdgesToCorner",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; Alt+L: four refusal messages, corner = midpoint of closest points of the side lines, merge driver when one mesh; MESH.md 4.35.2"
+  },
+  {
+   "addr": "0x180375900",
+   "name": "CToolPolyEdgeSelection::WouldSnapInvertFace",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; [I] name; refuse when max corner projection on u < delta.u; MESH.md 4.35.2"
+  },
+  {
+   "addr": "0x180375f20",
+   "name": "CToolPolyEdgeSelection::SelectMergedEdges",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; [I] name; mode 1: emptied, then added"
+  },
+  {
+   "addr": "0x18036e5a0",
+   "name": "CToolPolyEdgeSelection::OnExtend",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; N: 'Extend edges', distance = grid, ExtendEdges + SelectEdges(out,2); MESH.md 4.35.3"
+  },
+  {
+   "addr": "0x1809afe50",
+   "name": "CMapMesh::ExtendEdges",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; 'ExtendEdges' op, textures wrapped 0x1809bad30(...,3,...,1) when d != 0; 24 build 0x1809afe40"
+  },
+  {
+   "addr": "0x18036cb50",
+   "name": "CToolPolyEdgeSelection::OnArcTool",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; Y: SetActiveTool(18)"
+  },
+  {
+   "addr": "0x18030fb90",
+   "name": "CToolEdgeArc::CanActivate",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; vf12: all edges open, else 'All edges must be open to use the edge arc tool.'"
+  },
+  {
+   "addr": "0x18030fbf0",
+   "name": "CToolEdgeArc::Activate",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; vf21: h,w = 0, ranges, panel, records + preview"
+  },
+  {
+   "addr": "0x18030fe60",
+   "name": "CToolEdgeArc::Deactivate",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; vf23: records dropped"
+  },
+  {
+   "addr": "0x18030ff70",
+   "name": "CToolEdgeArc::RecordParameters",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; vf60: UndoRecordStateWithDesc with +0xf8 and +0x178"
+  },
+  {
+   "addr": "0x18030ffe0",
+   "name": "CToolEdgeArc::OnFinish",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; Finish/Apply -> 0x180310a10"
+  },
+  {
+   "addr": "0x18030fff0",
+   "name": "CToolEdgeArc::Render",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; vf2: handle lines/markers 0xffffff80, preview, sliders 0x1800d2990"
+  },
+  {
+   "addr": "0x1803102e0",
+   "name": "CToolEdgeArc::GetCursor",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; vf51: ClosedHand / SizeHor / SizeVer / OpenHand"
+  },
+  {
+   "addr": "0x180310600",
+   "name": "CToolEdgeArc::OnAdjustParametersBegin",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; handle (4 px) -> 'Adjust arc point' state 2; slider -> 'Adjust arc parameters' state 1"
+  },
+  {
+   "addr": "0x1803107d0",
+   "name": "CToolEdgeArc::OnAdjustParametersDrag",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; state 2 -> 0x1803111b0, state 1 -> 0x1800d3250"
+  },
+  {
+   "addr": "0x180310910",
+   "name": "CToolEdgeArc::OnAdjustParametersEnd",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; state 0"
+  },
+  {
+   "addr": "0x180310a10",
+   "name": "CToolEdgeArc::ApplyArc",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; 'Apply edge arc', originals arced, new segments selected mode 2, back to previous tool"
+  },
+  {
+   "addr": "0x180310b80",
+   "name": "CToolEdgeArc::BuildRecords",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; one 0x60 record per mesh"
+  },
+  {
+   "addr": "0x180311c40",
+   "name": "CToolEdgeArc::CreateRecord",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; original hidden, copies made"
+  },
+  {
+   "addr": "0x180311a60",
+   "name": "CToolEdgeArc::DestroyRecords",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; original shown, copies deleted"
+  },
+  {
+   "addr": "0x1803105e0",
+   "name": "CToolEdgeArc::OnDocumentChanged",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; rebuilds the records"
+  },
+  {
+   "addr": "0x180310fe0",
+   "name": "CToolEdgeArc::HitTestHandles",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; +-4 px, edges in order, handle 0 first"
+  },
+  {
+   "addr": "0x1803111b0",
+   "name": "CToolEdgeArc::DragHandle",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; view segment x face plane, grid round, w/h from dir/perp"
+  },
+  {
+   "addr": "0x180311780",
+   "name": "CToolEdgeArc::OnParametersChanged",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; vf59: ranges, records, panel sliders"
+  },
+  {
+   "addr": "0x180311890",
+   "name": "CToolEdgeArc::IsSnapping",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; vf54: grid snap xor ToggleSnapping"
+  },
+  {
+   "addr": "0x180311940",
+   "name": "CToolEdgeArc::SetNumSteps",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; steps, records, panel text"
+  },
+  {
+   "addr": "0x180312470",
+   "name": "CToolEdgeArc::UpdateRecord",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]"
+  },
+  {
+   "addr": "0x180312660",
+   "name": "CToolEdgeArc::SubdivideEdges",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; AddVertexToEdge(cur, tail, 0.5) steps-1 times from head"
+  },
+  {
+   "addr": "0x180312d60",
+   "name": "CToolEdgeArc::PlaceArcVertices",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; one SetVertexPositions per chain"
+  },
+  {
+   "addr": "0x180313140",
+   "name": "CToolEdgeArc::UpdateArcParameters",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; 'UpdateArcParameters' op, op+0xd0 = 2"
+  },
+  {
+   "addr": "0x180313770",
+   "name": "CBezierCurve::Sample",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; points at t = k/steps, t summed in float"
+  },
+  {
+   "addr": "0x18030dd20",
+   "name": "CToolEdgeArc::ArcFrame",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; P0 head, P1 tail, perp = unit(n x dir)"
+  },
+  {
+   "addr": "0x18030e0b0",
+   "name": "CToolEdgeArc::ArcCurve",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; 4/3 h, 4/3 w clamped at -L; cubic Bezier"
+  },
+  {
+   "addr": "0x18030e2d0",
+   "name": "CToolEdgeArc::ArcHandles",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; 3/4 of the control vectors"
+  },
+  {
+   "addr": "0x1800d2990",
+   "name": "CBaseToolSlider::Draw",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; 0xffc8c8c8, ticks 10 px, %g labels 16 px"
+  },
+  {
+   "addr": "0x1800d2da0",
+   "name": "CBaseToolSlider::HitTest",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; +-10 px"
+  },
+  {
+   "addr": "0x1800d2ec0",
+   "name": "CBaseToolSlider::GetSpan",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; 2D: world/grid, 3D: px/20; max(2,trunc)*grid"
+  },
+  {
+   "addr": "0x1800d3080",
+   "name": "CBaseToolSlider::UpdateRanges",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; +-span/2, doubled until it holds the value"
+  },
+  {
+   "addr": "0x1800d3250",
+   "name": "CBaseToolSlider::Drag",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; (max-min)/signed px per px; grid trunc; other axis keeps press value"
+  },
+  {
+   "addr": "0x18027ac70",
+   "name": "CQToolEdgeArcUI::CQToolEdgeArcUI",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; Arc Height / Arc Width / Steps / - +"
+  },
+  {
+   "addr": "0x18027b1a0",
+   "name": "CQToolEdgeArcUI::SetGridSize",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; quirk: width slider set to the height slider's value"
+  },
+  {
+   "addr": "0x180083fd0",
+   "name": "CQToolEdgeArcUI::qt_static_metacall",
+   "kind": "f",
+   "note": "20261112, 2026-12-07: behaviour [D], name [I]; slots"
+  }
+ ]
+}

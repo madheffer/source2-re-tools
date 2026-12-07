@@ -1366,7 +1366,7 @@
    "addr": "0x1808cfe20",
    "name": "CHammerPolyMesh::FindEdgeLoops",
    "kind": "f",
-   "note": "decompiled outline: chains (0x180cb0d90), FindEdgeLoop for closed edges, 0x180cbc240 for open ones, face-boundary fallback; [I] name (slot between ExtrudeVertex and FlipFaceTextureParmeters)"
+   "note": "[D] 20261124: closed chains (0x180cb0d90, classify 3) visited; per unvisited selected edge FindEdgeLoop / 0x180cbc240, > 1 edge -> 0x1808d2010, output when trimmed, visited either way; leftover chains -> face fallback (1 edge: 2nd face if 1st has fewer edges; longer: shared face) through 0x1808d2010; result = output (deduplicated) or, with none, every visited edge, in insertion order; port lib/mesh/edge-loops-find.ts; [I] name"
   },
   {
    "addr": "0x180cb1580",
@@ -1390,7 +1390,7 @@
    "addr": "0x180cbc240",
    "name": "CPolygonMesh::FindOpenEdgeLoop",
    "kind": "f",
-   "note": "[I] loop walk FindEdgeLoops uses for open edges"
+   "note": "[D] 20261124: the edge's faceless half (0x180cc42f0), then next until back at it, each as its full edge; false when there is none; [I] name"
   },
   {
    "addr": "0x1808c8560",
@@ -1648,7 +1648,7 @@
    "addr": "0x180c9b440",
    "name": "CHalfEdgeMesh::ClassifyEdgeChain",
    "kind": "f",
-   "note": "decompiled: walks successors in the set; returns 0 empty, 2 open (2n steps or n<2), 3 closed (n steps, not through the twin), 4 branched, 1 other; outputs the walk order"
+   "note": "[D] 0 empty / every walk <= 2 steps; 2 n = 1 or start 0's walk took 2n steps; 4 as 2 with a failed step back; 3 start 0's walk took n steps without passing twin(start); 1 otherwise; port classifyEdgeChain (lib/mesh/edge-loops-find.ts)"
   },
   {
    "addr": "0x180c9c820",
@@ -1660,7 +1660,7 @@
    "addr": "0x1808d2b50",
    "name": "CHammerPolyMesh::TrimFaceRingToSelection",
    "kind": "f",
-   "note": "decompiled: open ring -> span between first and last selected; closed ring -> drop the longest centre-distance run between consecutive selected faces; skipped for one island, fewer than 2 selected, or when the global flag (0x1824ccbf0)+0x58 is set"
+   "note": "decompiled: open ring -> span between first and last selected; closed ring -> drop the longest centre-distance run between consecutive selected faces; unchanged (returns true) for one island of selected faces or a ring under 2 faces; the closed case drops the run with the most faces instead when ConVar hammer_use_minimum_element_count_for_loop ((0x1824ccbf0)+0x58) is set"
   },
   {
    "addr": "0x1808c7b30",
@@ -2927,6 +2927,60 @@
    "name": "CMapStaticOverlay::InitializeFromPolygonGroup_Justify",
    "kind": "f",
    "note": "JustifyFaceTextureParmeters(faces, 3, fit) (hammer.dll 20261112; docs/re/BLOCK_TOOL.md)"
+  },
+  {
+   "addr": "0x1809210b0",
+   "name": "CPolyFaceSelectionSet::SelectRingBetween",
+   "kind": "f",
+   "note": "decompiled: vf (set, ?, mode, i, j): face ring between selected faces i and j of one mesh (work list, neighbour or FindFaceRing 0x18091de70, TrimFaceRingToSelection 0x1808d2b50), trimmed rings preferred; face double-click step 1"
+  },
+  {
+   "addr": "0x180cb62c0",
+   "name": "CHalfEdgeMesh::GetFacesAdjacentToFaces",
+   "kind": "f",
+   "note": "decompiled: (faces, n, flag, out): faces across the twins of the faces' half-edges not in the input, each once; called by 0x180cb7130 (vf37 island grow, flood fill 0x1809208f0)"
+  },
+  {
+   "addr": "0x1800534b0",
+   "name": "ConVarInit_hammer_use_minimum_element_count_for_loop",
+   "kind": "f",
+   "note": "[D] registers the bool ConVar (default 0) whose handle 0x1824ccbe8 (+8 read at 0x1824ccbf0) TrimFaceRingToSelection and 0x1808d2010 read"
+  },
+  {
+   "addr": "0x180cb15a0",
+   "name": "CHalfEdgeMesh::WalkEdgeLoop",
+   "kind": "f",
+   "note": "[D] counts GetNextEdgeInLoop steps until invalid or back at h, then outputs h and those steps; [I] name"
+  },
+  {
+   "addr": "0x1808d2010",
+   "name": "CHammerPolyMesh::TrimEdgeLoopToSelection",
+   "kind": "f",
+   "note": "[D] I = selected edges in the loop (selection order); classify(I) >= 2 (one chain / closed / branch) -> out = loop, return true (rejected); else loop open -> span first..last of I, closed -> drop the run with the largest edge-length sum (ConVar hammer_use_minimum_element_count_for_loop: most edges), else empty; return false; [I] name"
+  },
+  {
+   "addr": "0x1808d8b50",
+   "name": "CHammerPolyMesh::GetEdgeLength",
+   "kind": "f",
+   "note": "[D] the distance between the edge's two vertex positions (read by 0x1808d2010); [I] name"
+  },
+  {
+   "addr": "0x180cb40e0",
+   "name": "CHalfEdgeMesh::GetFaceSharedByEdges",
+   "kind": "f",
+   "note": "[D] face(A's half) if B has it, else face(twin A) if B has it, else invalid"
+  },
+  {
+   "addr": "0x180ca3ae0",
+   "name": "CPolygonMesh::GetFaceValence",
+   "kind": "f",
+   "note": "[D] thunk -> CHalfEdgeMesh::GetFaceValence 0x1808c66f0 (0 for an invalid face)"
+  },
+  {
+   "addr": "0x180caefe0",
+   "name": "CHalfEdgeMesh::GetNextEdgeInSet",
+   "kind": "f",
+   "note": "[D] the first outgoing half round head(h) from next(h) (rotating by next(twin)) that is in the set (both halves of every edge); dead end -> twin(h); [I] name"
   }
  ]
 }
