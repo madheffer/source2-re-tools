@@ -1,0 +1,304 @@
+{
+ "functions": [
+  {
+   "addr": "0x180381e40",
+   "name": "CToolPolyFaceSelection::Cmd_ApplyMaterialByHotspot_etc",
+   "kind": "f",
+   "note": "ApplyMaterialByHotspot (Alt+H) / ...PerFace (arg 1): settings struct, vmat check, undo 'Apply Material By Hotspot', uvSet 3 per channel (UVSet1/2FastTextureOp == 2 -> 0x180a671d0) else 0x180a67350 [D] (20261112; HOTSPOT.md 3)"
+  },
+  {
+   "addr": "0x18038b8a0",
+   "name": "CToolPolyFaceSelection::Cmd_ToggleHotspotApplyMaterial",
+   "kind": "f",
+   "note": "flips DAT_1824c96f8, UpdateFromSelection [D] (20261112)"
+  },
+  {
+   "addr": "0x18038b8d0",
+   "name": "CToolPolyFaceSelection::Cmd_ToggleHotspotTilingMode",
+   "kind": "f",
+   "note": "DAT_1824c96fc 0->1->2->0 [D] (20261112)"
+  },
+  {
+   "addr": "0x18038b920",
+   "name": "CToolPolyFaceSelection::Cmd_ToggleHotspotAllowRandom",
+   "kind": "f",
+   "note": "flips DAT_1824c9700 [D] (20261112)"
+  },
+  {
+   "addr": "0x18038b950",
+   "name": "CToolPolyFaceSelection::Cmd_ToggleHotspotPerFace",
+   "kind": "f",
+   "note": "flips DAT_1824c9703 [D] (20261112)"
+  },
+  {
+   "addr": "0x18038b980",
+   "name": "CToolPolyFaceSelection::Cmd_ToggleHotspotMappingMode",
+   "kind": "f",
+   "note": "DAT_1824c9704 0->1->2->0 [D] (20261112)"
+  },
+  {
+   "addr": "0x180385850",
+   "name": "CToolPolyFaceSelection::Cmd_ChangeTiles",
+   "kind": "f",
+   "note": "NextTile 3 / PreviousTile 4 / RandomTile 1: faces by mesh or hovered face, undo 'Change Tiles', CMapTileMesh only (0x1809fecb0) [D] (20261112; HOTSPOT.md 6)"
+  },
+  {
+   "addr": "0x180a67350",
+   "name": "ApplyMaterialByHotspot_Channel",
+   "kind": "f",
+   "note": "per mesh op 'ApplyMaterialByHotspot' op+0xd0 = 1, AssignMaterialToFaces, material groups 0x1808dc760, hotspot load, 0x180a683f0 [D] (20261112)"
+  },
+  {
+   "addr": "0x180a671d0",
+   "name": "ApplyWorkPlaneAlign_Channel",
+   "kind": "f",
+   "note": "'fast texture' op of Apply Material By Hotspot (UVSet<n>FastTextureOp == 2): per mesh MarkElement + CMapMesh 0x1809b4b50 -> 0x1808ddfd0(faces, channel, frame, work plane to-local doc+0xe0c, align 1, 0xf) [D] (20261112)"
+  },
+  {
+   "addr": "0x180a683f0",
+   "name": "ApplyHotspotUVs",
+   "kind": "f",
+   "note": "per face group: ref edge, unwrap, orient, scale, choose rect, turn, fit, mirror, write; flags 0x10; status [D] (20261112; HOTSPOT.md 3)"
+  },
+  {
+   "addr": "0x180a69d00",
+   "name": "HotspotRefEdge",
+   "kind": "f",
+   "note": "boundary edge most axis-aligned (z never threshold-checked) -> mode, A, B [D] (20261112; HOTSPOT.md 4.1)"
+  },
+  {
+   "addr": "0x180a67d30",
+   "name": "HotspotEdgeDirections",
+   "kind": "f",
+   "note": "normalised world directions of boundary edges, sum of lengths [D] (20261112)"
+  },
+  {
+   "addr": "0x180a68090",
+   "name": "HotspotEdgeScores",
+   "kind": "f",
+   "note": "length-weighted |cos 2theta| scores, mean [D] (20261112)"
+  },
+  {
+   "addr": "0x180a6b840",
+   "name": "HotspotOrientGroup",
+   "kind": "f",
+   "note": "scale unwrap to reference edge lengths, U then V [D] (20261112; HOTSPOT.md 4.3)"
+  },
+  {
+   "addr": "0x180a6b6c0",
+   "name": "HotspotScaleToEdge",
+   "kind": "f",
+   "note": "scale U (mode 1) / V (mode 2) so an edge's UV length matches 3D [D] (20261112)"
+  },
+  {
+   "addr": "0x180a6cfe0",
+   "name": "HotspotFaceGroups",
+   "kind": "f",
+   "note": "FindFaceIslands, split islands with != 1 boundary chain or an inner hard edge [D] (20261112; HOTSPOT.md 4.4)"
+  },
+  {
+   "addr": "0x180d279f0",
+   "name": "IslandHasInnerHardEdge",
+   "kind": "f",
+   "note": "[D] (20261112)"
+  },
+  {
+   "addr": "0x180d2d390",
+   "name": "SplitIslandByNormal",
+   "kind": "f",
+   "note": "grow by signed axis class over smooth edges, merge pairs within 60 deg [D] (20261112)"
+  },
+  {
+   "addr": "0x180d27550",
+   "name": "CanMergeNormalGroups",
+   "kind": "f",
+   "note": "1-n.n <= 1-cosf(pi/3) (function static), shared smooth edge, no hard edge [D] (20261112)"
+  },
+  {
+   "addr": "0x180d2e130",
+   "name": "MergeNormalGroups",
+   "kind": "f",
+   "note": "[D] (20261112)"
+  },
+  {
+   "addr": "0x180d27390",
+   "name": "NormalGroupAddFace",
+   "kind": "f",
+   "note": "[D] (20261112)"
+  },
+  {
+   "addr": "0x180d2a590",
+   "name": "UnwrapFaces",
+   "kind": "f",
+   "note": "triangulate, chart walk (two queues), solver 0x180d36df0, corners in bucket order [D] (20261112; HOTSPOT.md 4.2)"
+  },
+  {
+   "addr": "0x180d29990",
+   "name": "UnwrapChartWalk",
+   "kind": "f",
+   "note": "smooth-edge queue before hard-edge queue; merges corners across entry/smooth edges [D] (20261112)"
+  },
+  {
+   "addr": "0x180d284e0",
+   "name": "UnwrapChartMerge",
+   "kind": "f",
+   "note": "[D] (20261112)"
+  },
+  {
+   "addr": "0x180d26c50",
+   "name": "UnwrapFaceSet",
+   "kind": "f",
+   "note": "[D] (20261112)"
+  },
+  {
+   "addr": "0x180d36df0",
+   "name": "UnwrapChart_Solve",
+   "kind": "f",
+   "note": "Conforming / Square / Automatic solver [D] (20261112)"
+  },
+  {
+   "addr": "0x180b273e0",
+   "name": "LoadHotspotData",
+   "kind": "f",
+   "note": "SubrectDefinitionUV2 first for UV2, else SubrectDefinition; cache emptied first [D] (20261112; HOTSPOT.md 2)"
+  },
+  {
+   "addr": "0x180b26d20",
+   "name": "ParseHotspotRectangles",
+   "kind": "f",
+   "note": "RectangleSets -> 32-byte records, (uint32)v/32768, allowRotation, tiling 1/2 [D] (20261112)"
+  },
+  {
+   "addr": "0x180b25f20",
+   "name": "ListHotspotRects",
+   "kind": "f",
+   "note": "rects with positive texel size on either axis [D] (20261112)"
+  },
+  {
+   "addr": "0x180b26780",
+   "name": "BestHotspotRects",
+   "kind": "f",
+   "note": "scoring; texel size kept in function statics 0x182504504/0x18250450c from the first call [D] (20261112; HOTSPOT.md 5)"
+  },
+  {
+   "addr": "0x180b261f0",
+   "name": "ChooseHotspotRect",
+   "kind": "f",
+   "note": "first kept, or random other than the current; tiling slide [D] (20261112)"
+  },
+  {
+   "addr": "0x180b27680",
+   "name": "HotspotTileDistance2",
+   "kind": "f",
+   "note": "toroidal squared distance [D] (20261112)"
+  },
+  {
+   "addr": "0x180d30210",
+   "name": "AlignUVsToEdge",
+   "kind": "f",
+   "note": "[D] (20261112)"
+  },
+  {
+   "addr": "0x180d37f00",
+   "name": "FitUVsToRect",
+   "kind": "f",
+   "note": "tile flags 1-4 [D] (20261112)"
+  },
+  {
+   "addr": "0x180d38260",
+   "name": "ScaleUVs",
+   "kind": "f",
+   "note": "[D] (20261112)"
+  },
+  {
+   "addr": "0x180d36690",
+   "name": "MirrorUVs",
+   "kind": "f",
+   "note": "about the bounds' centre [D] (20261112)"
+  },
+  {
+   "addr": "0x180d320a0",
+   "name": "UVBounds",
+   "kind": "f",
+   "note": "min/max with <= from +-FLT_MAX [D] (20261112)"
+  },
+  {
+   "addr": "0x180d2cdb0",
+   "name": "ReadCornerUVs",
+   "kind": "f",
+   "note": "[D] (20261112)"
+  },
+  {
+   "addr": "0x180d27220",
+   "name": "WriteCornerUVs",
+   "kind": "f",
+   "note": "[D] (20261112)"
+  },
+  {
+   "addr": "0x1809eaf30",
+   "name": "GetMaterialWorldMappingWidth",
+   "kind": "f",
+   "note": "[D] (20261112)"
+  },
+  {
+   "addr": "0x1809eae00",
+   "name": "GetMaterialWorldMappingHeight",
+   "kind": "f",
+   "note": "[D] (20261112)"
+  },
+  {
+   "addr": "0x180287030",
+   "name": "CQToolFaceSelectionUI::OnHotspotMirrorH",
+   "kind": "f",
+   "note": "DAT_1824c9701 [D] (20261112)"
+  },
+  {
+   "addr": "0x180287060",
+   "name": "CQToolFaceSelectionUI::OnHotspotMirrorV",
+   "kind": "f",
+   "note": "DAT_1824c9702 [D] (20261112)"
+  },
+  {
+   "addr": "0x180287090",
+   "name": "CQToolFaceSelectionUI::OnHotspotTilingMode",
+   "kind": "f",
+   "note": "combo currentData -> DAT_1824c96fc, resync [D] (20261112)"
+  },
+  {
+   "addr": "0x180287130",
+   "name": "CQToolFaceSelectionUI::OnHotspotMappingMode",
+   "kind": "f",
+   "note": "combo currentData -> DAT_1824c9704, resync [D] (20261112)"
+  },
+  {
+   "addr": "0x1802871d0",
+   "name": "CQToolFaceSelectionUI::OnMappingScaleX",
+   "kind": "f",
+   "note": "editingFinished: toFloat, store tool+0x4b0 if changed, resync [D] (20261112)"
+  },
+  {
+   "addr": "0x180287230",
+   "name": "CQToolFaceSelectionUI::OnMappingScaleY",
+   "kind": "f",
+   "note": "tool+0x4b4 [D] (20261112)"
+  },
+  {
+   "addr": "0x180287920",
+   "name": "CQToolFaceSelectionUI::OnMappingScaleReturn",
+   "kind": "f",
+   "note": "returnPressed: focus the active view [D] (20261112)"
+  },
+  {
+   "addr": "0x1808c8570",
+   "name": "CInitializeUsingComputeTextureAxes::vf0",
+   "kind": "f",
+   "note": "axes via 0x180ae3c00; flags & 2: offsets from the matrix translation (+0x1c/+0x2c) modulo the world mapping size / scale [D] (20261112)"
+  },
+  {
+   "addr": "0x1809b4b50",
+   "name": "CMapMesh::InitializeFaceTexturesWithMatrix",
+   "kind": "f",
+   "note": "vf 0xa0 frame, then 0x1808ddfd0(faces, channel, frame, M, align, flags) [D] (20261112)"
+  }
+ ]
+}

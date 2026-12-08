@@ -375,7 +375,7 @@ or UI).
 | Detach / Extract | 0x1803849f0 / 0x180384de0 (20261112) | BevelFaces without sides / node copy + DeleteFaces (§4.27) | port `lib/mesh/detach-faces.ts` | D |
 | Mirror | 0x180385670 | | | |
 | ApplyMaterialToSelection / PaintMaterial | 0x180381d20 / 0x1803824c0 | | AssignMaterialToFaces 0x1808bb590 | S |
-| ApplyMaterialByHotspot(PerFace) | 0x180381e40 | "ApplyMaterialByHotspot" 0x180a67340, "Apply Hotspot UVs" 0x180a683e0 | | S |
+| ApplyMaterialByHotspot(PerFace) | 0x180381e40 (20261112) | "ApplyMaterialByHotspot" 0x180a67350, "Apply Hotspot UVs" 0x180a683f0 (20261112), op+0xd0 = 1; docs/re/HOTSPOT.md | AssignMaterialToFaces 0x1809a8540; port `lib/hotspot/`, `features/hotspot/` | D |
 | WrapTexture / WrapTextureToSelection | 0x180382960 / 0x180382ad0 | | WrapFaceTextureParameters 0x1808ebe00 | S |
 | Justify* / Align* / Nudge* / Rotate* / Flip* | via the UI | | Justify 0x1808dfeb0, Rotate 0x1808e58d0, Scale 0x1808e5cb0, Flip 0x1808d6010, FlipFaceUVs 0x1808d6420 | S |
 | BakeSubdivision | 0x180387700 | BakeSubdivisionForFaces 0x1809aa240 | 0x1808bd060 | D |

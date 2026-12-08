@@ -443,7 +443,7 @@ brush's render order) with Hammer's class attribute set and order (taken from ba
 render order are ported. Saving: `writeOverlayProjection` (lib/vmap/static-overlay.ts, called from save.ts)
 writes edited projection scalars of existing overlays back (unchanged values untouched).
 
-Hotspot cycling [ported]: a material's SubrectDefinition names its hotspot file (materials/rect/*.rect, KV3
+Hotspot cycling [ported] (the face tool's hotspot apply, Alt+H, is docs/re/HOTSPOT.md; its .rect parser `lib/hotspot/hotspot-file.ts` keeps the inset / rotation / tiling fields this overlay path ignores): a material's SubrectDefinition names its hotspot file (materials/rect/*.rect, KV3
 `RectangleSets[].rectangles[] { min, max }`, units of 32768 = the whole texture). The files are content-only
 (not in the VPKs), so `/api/content` serves `materials/**/*.rect` read-only (writes stay .vmap-only). The
 index steps ±1 with wrap; the brush quad takes the rect's UVs and its size from the rect's extent of the World

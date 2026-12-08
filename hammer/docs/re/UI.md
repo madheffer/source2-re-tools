@@ -795,7 +795,8 @@ selection-changed events, which the UI constructors register [D].
   3. Section **Subdivision**.
   4. Section **Settings**: Contiguous Selection, Filtered Selection, Combine Faces, Hotspot texturing and Display.
 - There is no Key/Operation table. The hotspot labels embed their key with `"... [%s]"` from
-  `0x18130ea50(bindMgr, tool, hash)`, which gives `"[]"` when the command is unbound [D].
+  `0x18130ea50(bindMgr, tool, hash)`, which gives `"[]"` when the command is unbound [D]. The Hotspot texturing controls
+  (checkboxes, combos by item data, the mapping-scale QDoubleValidator edits) are in docs/re/HOTSPOT.md §1.
 - Enable rules, from `0x180287290` [D]:
   - Slice, Extract, Detach, Clear Pivot, Bevel, Thicken, Radial Align, Collapse and all six Subdivision buttons
     need at least 1 face.
