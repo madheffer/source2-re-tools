@@ -51,7 +51,14 @@ The panel group "Hotspot texturing" (CQToolFaceSelectionUI 0x180283900, sync 0x1
   - allowRotation (+0x18): properties.allowRotation (KV3 GetBool, default false).
   - tiling (+0x1c): with allowTiling, 2 when max.x − min.x < max.y − min.y (tall), else 1; 0 without allowTiling.
   - A file without RectangleSets fails to load.
-  - [I] V_StringToBool on a string value is modelled as true / yes / 1 (no CS2 file uses a string).
+  - Both flags go through KV3 GetBool 0x1813ef2a0 [D]: a missing member or a null value pointer gives the default
+    (false); a bool its byte; a string V_StringToBool(s, false, null, null, 0); any other type 0x180655840 ≠ 0 (int64
+    and uint64 as is, a double truncated by cvttsd2si, null / arrays / tables 0).
+  - tier0 V_StringToBool 0x1801656a0 (20261112 export, disassembled) [D]: the empty string is false; A–Z-folded
+    "true" / "1" true, "false" / "0" false, then (flags & 0x20 clear) "yes" true, "no" false; else the CRT strtol
+    (radix 10 with flags 0) when it reads at least one character and stops at the NUL: the value ≠ 0; anything else
+    logs "String '%s' can…" and returns the default (false). No CS2 file writes these flags as strings.
+    Port: `lib/strtools/string-to-bool.ts`.
 - Port: `lib/hotspot/hotspot-file.ts` (`parseKv3` with typed numbers, so doubles stay distinguishable).
 
 ## 3. Apply (0x180381e40 → 0x180a67350 → 0x180a683f0)
@@ -90,8 +97,13 @@ The panel group "Hotspot texturing" (CQToolFaceSelectionUI 0x180283900, sync 0x1
      - So with UV set All such a material gets World Align on UV1 and the hotspot fit only on UV2. Pick UV set 1 to
        hotspot-map UV1.
      - Port: `texture-init.ts alignFacesWithMatrix`, `hotspot-apply.ts fastTextureOnChannel`.
-     - [I] tx / ty are computed as −(X·origin), −(Y·origin) in float (z, y, x order not checked against the work
-       plane's inverse).
+     - tx / ty [D]: 0x1808ddfd0 copies M to the generator's +0x10, so +0x1c / +0x2c are M[0][3] / M[1][3]. The
+       to-local rows are MatrixInverseTR 0x180c00620 of the to-world rows (CWorkPlane +0x24 → +0x64):
+       t.x = (X.y·(−o.y) + X.x·(−o.x)) + X.z·(−o.z), the same for Y, in float. A negated product and a sum of
+       negated terms round exactly like the negation of the product and the sum, so the port's
+       −((X.x·o.x + X.y·o.y) + X.z·o.z) is bit-identical.
+     - The world mapping size there is read with the channel being initialized (InitializeFaceTextureParameters
+       passes it, 0x1808de4d9), so channel 1 uses the UV2 size (below).
    - **else**: 0x180a67350(uvSet).
 
 **0x180a67350(doc, faceSel, material, settings, channel)**, per mesh in GetSelectedFacesByMesh order [D]
@@ -101,9 +113,17 @@ The panel group "Hotspot texturing" (CQToolFaceSelectionUI 0x180283900, sync 0x1
 4. Per group:
    - Skips the group if the material asset is not found.
    - Loads the hotspot data (§2).
-   - Reads the texcoord attribute of the channel (0x180cc4160).
-   - texW = 0x1809eaf30, texH = 0x1809eae00: the world mapping size (`worldMappingSize` in material-texture.ts).
-     [I] The UV2 texture flag 0x180cc4160 returns is passed to them; the port uses the material's one size.
+   - Reads the texcoord attribute of the channel (0x180cc4160) [D]: the requested channel when it is 0 or 1 and the
+     mesh has it, else channel 0 when UV1 exists, else 1 when UV2 exists. Its index goes out too. The hotspot file
+     was chosen by the requested set (0x1809eac40: uvSet == 1), and 0x180a683f0 writes the requested set only
+     when the mesh has it; the resolved attribute is what it reads. So UV set 2 on a mesh without UV2 reads UV1,
+     draws and reports as usual, and writes nothing.
+   - texW = 0x1809eaf30, texH = 0x1809eae00 with that index [D]: CMaterial2 vf 0xb0 (materialsystem2 20261124
+     0x18000b700) gets `index == 1` as its UV2 flag. It reads the int params WorldMappingWidth / WorldMappingHeight
+     (default 0, MurmurHash2 of the lower-case names, seed 0x31415926), then with the flag WorldMappingWidth2 /
+     WorldMappingHeight2, each defaulting to its UV1 value. 45 base CS2 materials set them. The texture-size fallback
+     (vf 0xa8) takes no channel. Port: `materialMapping(path, uv2)` in decals/decal-keys.ts,
+     `worldMappingSize(vmat, uv2)` in material-texture.ts.
    - Calls 0x180a683f0.
 5. The op ends with mode 1: keep = true, so the new UVs stay and the face parameters are refitted.
 
@@ -254,9 +274,22 @@ allows rotation, turned.
 
 All of these are float, in the decompile's operation order.
 
-[I] RandomInt / RandomFloat are tier0's uniform stream. The port draws from Math.random in the same call order. The
-stream itself (seed and generator) is not reproduced, so a randomized result matches Hammer's distribution but not
-its exact draws.
+RandomInt / RandomFloat are tier0 exports on one process-wide stream (tier0 20261112, disassembled) [D]:
+- CUniformRandomStreamImpl at 0x1803cc328: GenerateRandomNumber_Locked 0x18015e2f0 is Numerical Recipes' ran1
+  (16807 · idum mod 2^31 − 1, a 32-entry Bays–Durham shuffle, NDIV 2^26, 40 warm-up steps). SetSeed 0x18015e8c0:
+  idum = −|seed|, iy = 0.
+- RandomFloat 0x18015d360: min(0x3f7ffffe, (float)n · 2^-31) · (hi − lo) + lo in float. RandomInt 0x18015d570:
+  n = hi − lo + 1; n ≤ 1 or a range over 2^31 returns lo without drawing; else draws until ≤ 0x7fffffff −
+  (2^31 mod n) and returns lo + r mod n.
+- The static initializer 0x1800057e0 seeds it with GetCurrentThreadId() ^ _time64() ^ bits(Plat_FloatTime()),
+  folded hi32 ^ lo32 (GenerateDefaultRandomSeed 0x18015d6c0). Hammer reseeds it only in CMapTerrainDetail::vf9
+  0x180beb980 and the Dota tile editor; CS2 maps have no terrain detail (OVERLAYS_NAV_DETAIL.md §3).
+- Every Hammer RandomInt / RandomFloat caller shares that stream, e.g. CMapGroup colours on every load and
+  creation, and Random Yaw.
+
+Port: `lib/tier0/uniform-random.ts` (`tier0Random`, the same seed formula; a page has no thread id, so 0). The
+hotspot choice, `groupColor` and Random Yaw draw from it, so draws interleave as in Hammer. A run's exact numbers
+still depend on the start time, as Hammer's do.
 
 ## 6. Tiles (0x180385850) [D]
 

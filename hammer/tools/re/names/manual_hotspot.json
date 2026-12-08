@@ -299,6 +299,30 @@
    "name": "CMapMesh::InitializeFaceTexturesWithMatrix",
    "kind": "f",
    "note": "vf 0xa0 frame, then 0x1808ddfd0(faces, channel, frame, M, align, flags) [D] (20261112)"
+  },
+  {
+   "addr": "0x1813ef2a0",
+   "name": "KeyValues3_GetMemberBool",
+   "kind": "f",
+   "note": "KV3 GetBool(table, name, default): not a table / missing / null value -> default; string (type 6) -> V_StringToBool(s, 0, 0, 0, 0); bool -> byte; else 0x180655840 != 0 [D] (20261112; HOTSPOT.md 2)"
+  },
+  {
+   "addr": "0x180655840",
+   "name": "KeyValues3_GetInt64",
+   "kind": "f",
+   "note": "KV3 value as int64: bool byte, int64, uint64 (subtype 0x1b -> 0), double cvttsd2si, string V_StringToInt64 flags 0x200; other types 0 [D] (20261112; HOTSPOT.md 2)"
+  },
+  {
+   "addr": "0x180c00620",
+   "name": "MatrixInverseTR",
+   "kind": "f",
+   "note": "3x4 inverse of a rotation+translation: rotation transposed, t' = (m[4]*-ty + m[0]*-tx) + m[8]*-tz per row; row 3 = 0 0 0 1. CWorkPlane to-local [D] (20261112; HOTSPOT.md 3)"
+  },
+  {
+   "addr": "0x180cc4160",
+   "name": "CPolygonMesh::GetTextureCoordinateAttribute",
+   "kind": "f",
+   "note": "(mesh, out attr, channel, out index): channel when <= 1 and its texcoord stream exists, else 0 when UV1 exists, else 1 when UV2 exists, else unchanged (index > 1 -> invalid attr) [D] (20261112; HOTSPOT.md 3)"
   }
  ]
 }
