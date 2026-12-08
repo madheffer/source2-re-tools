@@ -158,8 +158,8 @@ Title "Fast Texturing Tool", window flags 0xa008001, resize(735, 880). Top HBox 
   slot 0x180289fc0 maps the index through the 5-entry table 0x18227ba60/68 to the tools-vis string DAT_1824c9820.
 - Window: flags 0xa008001 = Window | WindowMaximizeButtonHint | CustomizeWindowHint | WindowCloseButtonHint (title,
   maximize, close). No close handler: closing hides it and the tool stays active [I: no closeEvent override in the
-  vtable]. resize(735, 880) is below the layout's minimum width, so the window opens at that minimum [I: Qt clamps a
-  top-level resize to minimumSizeHint].
+  vtable]. resize(735, 880) is below the layout's minimum width (779 with Hammer's font, §6.1), so the window opens at that
+  minimum (QLayout SetDefaultConstraint) [D].
 - Shown 0x180289cc0: rect copied, the rect flag set, preview 0x18028fac0, data 0x18028eea0, activateWindow + focus on
   the widget, sync, then setGeometry(kept) or (none kept) moved so that its frame is centred on QCursor::pos (each axis
   max(0, ·)); show, raise; camera frame 0x18133fae0 → 0x18133f800 on min(rect.min, 0)–max(rect.max, 1) **in uv, not
@@ -168,6 +168,23 @@ Title "Fast Texturing Tool", window flags 0xa008001, resize(735, 880). Top HBox 
   mode ≠ 4 and scale ≠ 0; repeat text QString::number(repeat, 'f', 3); repeat slider = repeat × 8; inset edits
   "%1", enabled when scale ≠ 1 and mode ≠ 4. The tiling enable goes to the two radios and the repeat edit **twice**:
   the repeat slider (+0xc8) is never disabled [D].
+
+### 6.1 Widget details (Qt 5.15.2 under CQSource2Style) [D]
+
+The browser draws the popup with the app's dialog controls (fieldset group boxes, `Btn` with `checked`, `RadioField`,
+`CheckField`, `CommitEdit`, range inputs, a `field` select), as every ported window does; it keeps the groups, their
+order, the fixed widths and the wiring. What the binaries say about the Qt widgets, for reference:
+- Command buttons (0x180289b80): QToolButton, setSizePolicy(Minimum, Fixed); the default action has text and no icon
+  (0x181313000 mode 2: setText, setToolTip), so they are ToolButtonTextOnly and fill their column; the fixed-width
+  ones (120, 70) are centred in it.
+- Layout: window VBox (margins 2, spacing 5); Mapping and Inset VBoxes spacing 3, and the inset rows' HBoxes inherit
+  3 (qSmartSpacing takes the parent layout's spacing). With Hammer's font the layout's minimum width is 779, so
+  resize(735, 880) opens 779 wide.
+- "Layer:" label: setAlignment(AlignRight) drops the vertical centring, so Qt draws its text at the top.
+- CQSource2Style::subControlRect 0x1805a6de0 (toolframework2 vf26): for CC_ComboBox / SC_ComboBoxEditField it grows
+  the base rect by 1 px at the top and 2 px at the bottom [D, disassembly].
+- Sliders: QSlider emits sliderPressed only for a press on the handle (or a middle press); a left press on the
+  groove pages by 10 without it. The browser's range input calls the press slot on every pointer press [E].
 
 ## 7. UV widget CQUVWidget [D]
 
