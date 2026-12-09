@@ -128,8 +128,9 @@ hammer.dll 20261112 (Ghidra): CMapView::SetupRenderLayers (20261124 0x180173d60)
   programs there too, 2D Fullbright included); DecalHelper draws the decal unless the view is a wire view;
   `wireOverlay` on the view state, `features/viewport/commands/wire-overlay-commands.ts` (PaneContainer added to the
   viewport's bind chain [I: after the camera]); DecalWireframes.tsx + decal-wire.ts draw the decal layer (instanced,
-  barycentric edges ≈ the rasterizer's one-pixel lines [I]). Not ported [O]: the overlay's Opaque / Translucent /
-  Reflective layers; the wireframe program's stencil test (ref 1, NotEqual).
+  barycentric edges ≈ the rasterizer's one-pixel lines [I]). The overlay's Opaque / Translucent / Reflective
+  layers (object filter bits, colours, the program's colour path) are docs/re/WIRE_OVERLAY.md and
+  features/wire-overlay. Not ported [O]: the wireframe program's stencil test (StencilFunc 5, ref 1).
 
 ## 6. Dragging assets onto a map view: models, particles, smart props, overlays [D]
 

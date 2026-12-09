@@ -810,3 +810,14 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   - 0x180cc4160 resolves the texcoord read (requested channel if present, else UV1, else UV2); its index is the UV2 flag of 0x1809eaf30 / 0x1809eae00 → CMaterial2 vf 0xb0 (materialsystem2 0x18000b700): WorldMappingWidth2 / WorldMappingHeight2 (lower-case MurmurHash2 0x27c4d552 / 0x26342598) defaulting to the UV1 values; 0x180a683f0 writes only the requested channel. InitializeFaceTextureParameters passes its channel to the fast-texture generator 0x1808c8570 too.
   - Work-plane to-local = MatrixInverseTR 0x180c00620 ((x + y) + z per row); 0x1808ddfd0 copies M to the generator's +0x10, so +0x1c / +0x2c are M[0][3] / M[1][3].
   - Ported in cs2-hammer-browser (commit b36b7c3): web/src/lib/tier0/uniform-random.ts, web/src/lib/strtools/string-to-bool.ts, decals/decal-keys.ts materialMapping(path, uv2), hotspot-apply.ts; checked on a private dev server.
+- **Wireframe overlay object layers (2026-12-10).** `docs/re/WIRE_OVERLAY.md`, note on CMapView::SetupRenderLayers
+  0x180173d60 in `tools/re/names/manual_build.json`: the ToolsWireframe layers Opaque / Translucent / Reflective
+  require scene-object flags (layer +0x480) IS_OPAQUE 1 / IS_TRANSLUCENT 2 / NEEDS_DYNAMIC_REFLECTION_OR_REFRACTION
+  0x80000000 (scenesystem 20261124 flag printer 0x1800c7c30; the same field in scenesystem's own pipeline builder
+  0x1800babc0, +0x488 the excluded flags); wireframecolor (1,1,1,1) / (0,1,0,1), depth = (+0xbc == 1) for Opaque only.
+  The reflection bit comes from the materials (scenesystem 0x1800d40f0): bNeedsDynamicReflectionMap, or
+  bNeedsDynamicRefractionMap (0xa8dd60ee, defaults to the reflection value) unless bDisableDynamicRefractionMap.
+  csgo_tools_wireframe (thumbsrv /shader): colour = linear instance colour × PerViewConstantBuffer_t._m2 (named
+  g_vWireframeColor in materialsystem2's table) unless g_flOverrideColor.w ≥ 0; slope bias −0.5, stencil func 5
+  ref 1. Static world overlays draw through a layer callback (0x1800bc700), not object flags. Ported in
+  cs2-hammer-browser web/src/features/wire-overlay (uncommitted there); checked in headless Edge on cache_zoo.
