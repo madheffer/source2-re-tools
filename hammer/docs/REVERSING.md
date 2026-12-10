@@ -832,3 +832,9 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   attributes. CMaterial2::GetMode (materialsystem2 0x18000b8d0) gives null without a ToolsWireframe mode (MODES
   block in the same dump). Stencil: Source 2 comparison / op enums; csgo_tools_wireframe NotEqual ref 1; only
   csgo/solidcolor writes (Replace 1); the wire layers precede ClearStencil in SetupRenderLayers.
+  Own ToolsWireframe programs from the static combos' stored Rasterizer / DepthStencil descs (VRF): solidcolor
+  additive One/One, LessEqual + depth write, Replace 1, colour = instance × g_vWireframeColor; simple_water constant
+  blue, LessEqual, Always / DecrSat on bit 0. Back-face stencil: the only Back* state is BackStencilFunc
+  `F_RENDER_BACKFACES ? 5 : 7`, so one state is exact. The csgo shaders' render state is in the Features table only.
+  No shader writes stencil bit 2 (the decal test always passes). Base CS2 vmats on them: dev/glowproperty
+  (solidcolor), core dev/mirrortest (simple_water); live-checked on cache_zoo.

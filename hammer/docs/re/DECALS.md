@@ -80,7 +80,8 @@ The engine draws the decal box; the pixel program reads the scene depth under th
   are filled `2, −1` (three's z) and 0x150 `1 / viewport` [I from use]; Csgo 0x248 = 1 [D].
 - Drawn wherever the engine's `renderdecals` is on, through the view's programs (§5); the box: DecalBox.tsx; the
   wireframe overlay's decal layer: DecalWireframes.tsx.
-- Not done [O]: the stencil test (no surface in the editor writes bit 2); `sequence` (no CS2 decal material uses
+- The stencil test always passes in the editor [D]: no CS2 shader writes bit 2 (every shader's tables:
+  only csgo/solidcolor writes, Replace 1; WIRE_OVERLAY.md §3), so the browser draws without it; `sequence` (no CS2 decal material uses
   sheets); `projectonworld / characters / water` (game only).
 
 ## 4. Dropping a material on a 3D view [D]
@@ -130,7 +131,7 @@ hammer.dll 20261112 (Ghidra): CMapView::SetupRenderLayers (20261124 0x180173d60)
   viewport's bind chain [I: after the camera]); DecalWireframes.tsx + decal-wire.ts draw the decal layer (instanced,
   barycentric edges ≈ the rasterizer's one-pixel lines [I]). The overlay's Opaque / Translucent / Reflective
   layers (object filter bits, colours, the program's colour path) are docs/re/WIRE_OVERLAY.md and
-  features/wire-overlay. Not ported [O]: the wireframe program's stencil test (StencilFunc 5, ref 1).
+  features/wire-overlay. The wireframe program's stencil test (StencilFunc 5 NotEqual, ref 1) is ported (wire-programs.ts).
 
 ## 6. Dragging assets onto a map view: models, particles, smart props, overlays [D]
 
