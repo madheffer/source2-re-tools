@@ -1,0 +1,484 @@
+{
+ "functions": [
+  {
+   "addr": "0x1803354e0",
+   "name": "CToolLocator::~CToolLocator",
+   "kind": "f",
+   "note": "vf0 dtor [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180334bd0",
+   "name": "CToolLocator::GetBindDescriptor",
+   "kind": "f",
+   "note": "vf5: ToolLocator descriptor, registration 0x180334c40 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180334c40",
+   "name": "CToolLocator::RegisterBindings",
+   "kind": "f",
+   "note": "PlaceLocator (Space, LMouse), Finish (Enter, NumEnter), Cancel (Esc), ToggleSnapping [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180335650",
+   "name": "CToolLocator::Init",
+   "kind": "f",
+   "note": "vf9: +0x228 = CHammerModelInstance (FUN_180983250) of DAT_186783ea8 axis_helper_thick.vmdl [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180335730",
+   "name": "CToolLocator::Shutdown",
+   "kind": "f",
+   "note": "vf10: frees the preview model +0x228 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180335760",
+   "name": "CToolLocator::Activate",
+   "kind": "f",
+   "note": "vf21: clear current set 0x1808a2f10(sel,0,1,0), overlay mode 2 (0x180891ba0), hover for the view under the cursor [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180335910",
+   "name": "CToolLocator::EndCurrentOperation",
+   "kind": "f",
+   "note": "vf23: hover/pos/rot reset, node 0, placed count 0, overlay mode 0 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180336e10",
+   "name": "CToolLocator::GetSelectionOutlineColor",
+   "kind": "f",
+   "note": "vf38: 0xff20e080 (128,224,32), returns true [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180335a40",
+   "name": "CToolLocator::OnMouseMove",
+   "kind": "f",
+   "note": "vf44: -> UpdateHover 0x180336890 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180336890",
+   "name": "CToolLocator::UpdateHover",
+   "kind": "f",
+   "note": "first CMapPath hit -> 0x180336330, first CMapMesh hit with a valid face -> 0x180335b50 + face frame 0x180b28650 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180335b50",
+   "name": "CToolLocator::GetMeshHoverPosition",
+   "kind": "f",
+   "note": "snapping off: hit; on: nearest listed face vertex, grid: edge crossings 0x1808af460, face-plane grid point 0x1808afd30 inside the polygon [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180336330",
+   "name": "CToolLocator::GetPathHoverParameter",
+   "kind": "f",
+   "note": "t from end nodes, tessellated curve (0x180c1a780, 0.01) segment snaps 0x1808af460(gridFlag=vf54); returns t, pos, tangent [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180337190",
+   "name": "CToolLocator::Cmd_PlaceLocator",
+   "kind": "f",
+   "note": "-> 0x180337030 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180337030",
+   "name": "CToolLocator::PlaceLocator",
+   "kind": "f",
+   "note": "undo \"Place Locator\"; path -> 0x180812e50, mesh -> 0x1809a8020; appended to +0x230 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x1803371a0",
+   "name": "CToolLocator::Cmd_FinishOrCancel",
+   "kind": "f",
+   "note": "placed -> 0x1808a3060(sel,list,1,1); SetActiveTool(g_SelectionModeToToolId[mode],0,0,1) [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180336e30",
+   "name": "CToolLocator::Render",
+   "kind": "f",
+   "note": "IToolRenderCallbacks vf2: not view type 4; preview model scaled max(1, px32*0.0625), flag 0x100000; mesh: face highlight 0x180b29050 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x18004d450",
+   "name": "StaticInit_LocatorToolModelPrecache",
+   "kind": "f",
+   "note": "DAT_186783ea8 = precache models/editor/axis_helper_thick.vmdl [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x1800567f0",
+   "name": "StaticInit_MeshLocatorModelPrecache",
+   "kind": "f",
+   "note": "DAT_182504588 = axis_helper_thick.vmdl [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x1800577d0",
+   "name": "StaticInit_PathLocatorModelPrecache",
+   "kind": "f",
+   "note": "DAT_18250c5e8 = axis_helper_thick.vmdl [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b28e80",
+   "name": "CMapMeshLocator::Create",
+   "kind": "f",
+   "note": "factory \"CMapMeshLocator\", display \"Mesh Locator\" [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b28650",
+   "name": "CMapMeshLocator::ComputeFaceFrameAngles",
+   "kind": "f",
+   "note": "N = world Newell, X = normalize(p1 - p0) of the first two listed vertices, Y = N x X; MatrixAngles [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b29290",
+   "name": "CMapMeshLocator::ComputeWeights",
+   "kind": "f",
+   "note": "origin to mesh-local, projected on the face-local Newell plane, mean value coordinates 0x180c3d270, then 0x180b29890 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b29890",
+   "name": "CMapMeshLocator::PlaceFromWeights",
+   "kind": "f",
+   "note": "sum w_i pos_i to world, face frame angles, SetOriginAndAngles [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b29680",
+   "name": "CMapMeshLocator::RefreshPlace",
+   "kind": "f",
+   "note": "same listed vertex handles -> 0x180b29890, else 0x180b29290 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b29250",
+   "name": "CMapMeshLocator::SetFace",
+   "kind": "f",
+   "note": "-> 0x180b29290 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b29050",
+   "name": "DrawLocatorFaceHighlight",
+   "kind": "f",
+   "note": "0x1808fa040 flags 3: fill (0x28,0xdc,0xff) alpha 34, edges 0xffffdc28 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180c3d270",
+   "name": "ComputeMeanValueCoordinates",
+   "kind": "f",
+   "note": "polygon mean value weights (tan half-angle form) [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b27cc0",
+   "name": "CMapMeshLocator::OnTransformChanged",
+   "kind": "f",
+   "note": "vf16: reason 3, flag clear: parent scope mode != 0 -> 0x180b29680, else 0x180b29290 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b27e40",
+   "name": "CMapMeshLocator::ApplyTransformRecord",
+   "kind": "f",
+   "note": "vf26: new = origin + delta; record hit face adopted, else clamp 0x180b28bc0; SetOrigin [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b28bc0",
+   "name": "CMapMeshLocator::ClampMoveToFace",
+   "kind": "f",
+   "note": "0x180d1eb70 segment clip against the triangulated face, last point [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b279e0",
+   "name": "CMapMeshLocator::PreSave",
+   "kind": "f",
+   "note": "vf125: int attribute faceIndex = FUN_180cdabc0(handle), last [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b27ae0",
+   "name": "CMapMeshLocator::PostLoad",
+   "kind": "f",
+   "note": "vf127: reads/removes faceIndex, FUN_180ce3430 handle, 0x180b29290 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b27d40",
+   "name": "CMapMeshLocator::Render",
+   "kind": "f",
+   "note": "vf2: CMapLocator::vf2, then face highlight when selected and the parent mesh is not [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b71290",
+   "name": "CMapPathLocator::Create",
+   "kind": "f",
+   "note": "factory (mappath.cpp), display \"Path Locator\" [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b71340",
+   "name": "CMapPathLocator::RegisterEmbeddedProperties",
+   "kind": "f",
+   "note": "pathParameter float 0..1 \"Path Parameter\" under hammer_embedded_properties [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b71230",
+   "name": "CMapPathLocator::SetPathParameterAttr",
+   "kind": "f",
+   "note": "embedded property setter -> 0x180b71880 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b71880",
+   "name": "CMapPathLocator::SetPathParameter",
+   "kind": "f",
+   "note": "clamp [0,1]; changed + CMapPath parent: curve eval 0x180c1aa50, VectorAngles, SetOriginAndAngles [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b71a00",
+   "name": "CMapPathLocator::Reevaluate",
+   "kind": "f",
+   "note": "curve eval at +0x4a8 (from CMapPath vf74) [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b70bb0",
+   "name": "CMapPathLocator::ApplyTransformRecord",
+   "kind": "f",
+   "note": "vf26: t += dot(delta, tangent) / curve length [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b65900",
+   "name": "CMapLocator::Render",
+   "kind": "f",
+   "note": "vf2: visible + model: node transform x vf 0x7f8 scale, vf 0x800 tint [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x18080fac0",
+   "name": "CMapPath::UpdateChildLocators",
+   "kind": "f",
+   "note": "vf74: dirty path -> every child CMapPathLocator 0x180b71a00 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180812e50",
+   "name": "CMapPath::CreatePathLocator",
+   "kind": "f",
+   "note": "factory, AddChild, SetPathParameter(t), RecordCreated [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x1809a8020",
+   "name": "CMapMesh::CreateMeshLocator",
+   "kind": "f",
+   "note": "factory 0x180b28e80, AddChild, SetOrigin, SetFace, RecordCreated [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x1808138a0",
+   "name": "CMapPath::BuildCurveRecords",
+   "kind": "f",
+   "note": "0x24-byte {pos,in,out}; loop copies record 0 with supports_loop [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x18081ee50",
+   "name": "CMapPath::BuildCurve",
+   "kind": "f",
+   "note": "records 0x1808138a0 + knots 0x180c1d7a0 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180823a10",
+   "name": "CubicBezier_ComputeLength",
+   "kind": "f",
+   "note": "polyline N = 2,4,... while tol/100 <= dL/L, N < 129; outputs N [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180c1d7a0",
+   "name": "CPathCurve::ComputeKnots",
+   "kind": "f",
+   "note": "segment lengths (tol 1), total +0x48, knots normalised [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180c1cf50",
+   "name": "CPathCurve::FindSegment",
+   "kind": "f",
+   "note": "t clamped; hint +0x4c, linear < 64 else binary [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180c1aa50",
+   "name": "CPathCurve::Evaluate",
+   "kind": "f",
+   "note": "u in segment, Bezier point, normalised derivative 0x180c1af60 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180c1a780",
+   "name": "CPathCurve::Tessellate",
+   "kind": "f",
+   "note": "0x180c17ec0 points + per-point curve parameters [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180c17ec0",
+   "name": "TessellateBezierRecords",
+   "kind": "f",
+   "note": "mode 0 ceil(len/tol), 1 = 0x180823a10 count, 2 round(tol); shared ends dropped [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180313770",
+   "name": "CBezierCurve::Sample",
+   "kind": "f",
+   "note": "N points, u += 1/(N-1), optional derivatives and u [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180bfb7f0",
+   "name": "VectorAngles",
+   "kind": "f",
+   "note": "yaw/pitch from a direction, +360 when negative; x=y=0: pitch 90/270 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x1808a3060",
+   "name": "CSelectionManager::SelectObjectList",
+   "kind": "f",
+   "note": "begin vf 0x220; mode 1 clears (vf 0xb8) then adds (vf 0x38); end vf 0x228 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x181e370d8",
+   "name": "CToolLocator::vftable",
+   "kind": "l",
+   "note": "[D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x181e370a0",
+   "name": "CToolLocator::vftable_IToolRenderCallbacks",
+   "kind": "l",
+   "note": "vf2 0x180336e30 [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x181e37058",
+   "name": "CToolLocator::vftable_IHitTestable",
+   "kind": "l",
+   "note": "[D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x1817da7c8",
+   "name": "CMapMeshLocator::vftable",
+   "kind": "l",
+   "note": "[D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x1817edf00",
+   "name": "CMapPathLocator::vftable",
+   "kind": "l",
+   "note": "[D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x18179f258",
+   "name": "CMapLocator::vftable",
+   "kind": "l",
+   "note": "[D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x186783ea8",
+   "name": "g_hLocatorToolModel",
+   "kind": "l",
+   "note": "precache handle axis_helper_thick.vmdl [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x182504588",
+   "name": "g_hMeshLocatorModel",
+   "kind": "l",
+   "note": "precache handle axis_helper_thick.vmdl [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x18250c5e8",
+   "name": "g_hPathLocatorModel",
+   "kind": "l",
+   "note": "precache handle axis_helper_thick.vmdl [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x18081d620",
+   "name": "CMapPath_DrawSegment",
+   "kind": "f",
+   "note": "per segment: 24-point Bezier, line draw; hit pass: 4-sided tube r=max(1/32, 8px world, +0x1860) [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x18081d2d0",
+   "name": "CMapPath_DrawCurve",
+   "kind": "f",
+   "note": "segments node[i]->node[i+1] (+ loop), draw / hit-test flags [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x18141b690",
+   "name": "RenderCtx_DrawTube",
+   "kind": "f",
+   "note": "tube round a polyline, n sides, radius r0->r1 by point index [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x18140f4c0",
+   "name": "RenderCtx_TubeRing",
+   "kind": "f",
+   "note": "ring of a tube at one polyline point [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x18140fef0",
+   "name": "PolylineDirections",
+   "kind": "f",
+   "note": "per-point directions: d0, d(i-1)+d(i), d(n-2) [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x1814219b0",
+   "name": "RenderCtx_PixelWorldSize",
+   "kind": "f",
+   "note": "world length of N px across the screen at a point [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x18140eba0",
+   "name": "RenderCtx_PushHitTarget",
+   "kind": "f",
+   "note": "sets the pick target node for the following draws [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180d1eb70",
+   "name": "Polygon_ClipSegment",
+   "kind": "f",
+   "note": "FUN_180d1f190 then point lists (FUN_180d223f0) [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180d1f190",
+   "name": "Polygon_ClipSegmentPieces",
+   "kind": "f",
+   "note": "per triangle prism clip, join, snap, sort along the segment [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180d1ec80",
+   "name": "Triangle_ClipSegment",
+   "kind": "f",
+   "note": "segment vs triangle prism: edge planes N x edgeDir through midpoints [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180d223f0",
+   "name": "ClipPieces_ToPoints",
+   "kind": "f",
+   "note": "pieces -> start,end point pairs [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180d21150",
+   "name": "ClipPiece_CompareAlong",
+   "kind": "f",
+   "note": "sort key along the segment [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b65bc0",
+   "name": "CMapLocator_HitTest",
+   "kind": "f",
+   "note": "IHitTestable vf0: node test, then ray-sphere of radius vf 0x808 at the origin [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x180b280a0",
+   "name": "CMapSurfaceLocator_PickRadius",
+   "kind": "f",
+   "note": "vf 0x808 = 10.0 (mesh and path locators) [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x18086c9c0",
+   "name": "TransformPinAttr_IsHidden",
+   "kind": "f",
+   "note": "IsTerrainElement || IsNotSelectable [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x18080dca0",
+   "name": "CMapPath::PostLoad",
+   "kind": "f",
+   "note": "numbers path nodes (FUN_1808273f0), then CMapEntity::PostLoad; no dirty flag [D] (20261112; LOCATOR_TOOL.md)"
+  },
+  {
+   "addr": "0x18080cb00",
+   "name": "CMapPath_Ctor",
+   "kind": "f",
+   "note": "+0x185c = 16, +0x1860 = -1, +0x1864 = 0 [D] (20261112; LOCATOR_TOOL.md)"
+  }
+ ]
+}

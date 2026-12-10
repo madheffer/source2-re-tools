@@ -2981,6 +2981,198 @@
    "name": "CHalfEdgeMesh::GetNextEdgeInSet",
    "kind": "f",
    "note": "[D] the first outgoing half round head(h) from next(h) (rotating by next(twin)) that is in the set (both halves of every edge); dead end -> twin(h); [I] name"
+  },
+  {
+   "addr": "0x18033c160",
+   "name": "CToolMeshProjection::RegisterBindings",
+   "kind": "f",
+   "note": "[D] static init: ToolMeshProjection descriptor (Finish/Cancel/UpdateProjection) (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033bd70",
+   "name": "CToolMeshProjection::GetBindDescriptor",
+   "kind": "f",
+   "note": "[D] vf5 (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033c820",
+   "name": "CToolMeshProjection::~CToolMeshProjection",
+   "kind": "f",
+   "note": "[D] vf0 (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033c990",
+   "name": "CToolMeshProjection::CanActivate",
+   "kind": "f",
+   "note": "[D] vf12; 'Mesh Project: Selection must contain at least one mesh or mesh component.' (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033d090",
+   "name": "CToolMeshProjection::CreatePanel",
+   "kind": "f",
+   "note": "[D] vf14; CQToolMeshProjectionUI 'Project Mesh' (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033d1e0",
+   "name": "CToolMeshProjection::DestroyPanel",
+   "kind": "f",
+   "note": "[D] vf15 (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033cc90",
+   "name": "CToolMeshProjection::Activate",
+   "kind": "f",
+   "note": "[D] vf21 (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033cdb0",
+   "name": "CToolMeshProjection::PreActivate",
+   "kind": "f",
+   "note": "[D] vf22; undo 'Activate Projection Tool' (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033d000",
+   "name": "CToolMeshProjection::EndCurrentOperation",
+   "kind": "f",
+   "note": "[D] vf23; records deleted (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033ced0",
+   "name": "CToolMeshProjection::Deactivate",
+   "kind": "f",
+   "note": "[D] vf24; undo 'Drop Projection Tool' (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033d220",
+   "name": "CToolMeshProjection::Cmd_Cancel",
+   "kind": "f",
+   "note": "[D] meshes restored from the record copies, then the selection mode's tool (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033d330",
+   "name": "CToolMeshProjection::Cmd_UpdateProjection",
+   "kind": "f",
+   "note": "[D] undo 'Update Projection', view dir recaptured, run (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033dd20",
+   "name": "CToolMeshProjection::CaptureViewDirection",
+   "kind": "f",
+   "note": "[D] active view camera forward (0x1814223b0), default (-0,-0,-1) (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033d370",
+   "name": "CToolMeshProjection::GatherAndCreateRecords",
+   "kind": "f",
+   "note": "[D] lists by selection set type, one record per mesh, then a run (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033dab0",
+   "name": "CToolMeshProjection::UpdateProjection",
+   "kind": "f",
+   "note": "[D] BeginScope(2,mask) per record, world flush, 0x18033e910 per record, EndScope (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033e910",
+   "name": "CToolMeshProjection::ProjectRecord",
+   "kind": "f",
+   "note": "[D] restore copy; face path (corners/grids, AdaptFacesToDisplacement) or vertex path (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033e650",
+   "name": "CToolMeshProjection::ProjectVertices",
+   "kind": "f",
+   "note": "[D] world positions + vertex normals, project, SetVertexPositions with inverse matrix (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033de10",
+   "name": "CToolMeshProjection::ProjectPoints",
+   "kind": "f",
+   "note": "[D] per-point trace along dir / -normal / -node Z; surface/normal/start offset, max distance (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033bf60",
+   "name": "CToolMeshProjectionState::Snapshot",
+   "kind": "f",
+   "note": "[D] state element vf0 (settings, mesh list, vertex lists) (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18033c010",
+   "name": "CToolMeshProjectionState::Restore",
+   "kind": "f",
+   "note": "[D] state element vf1: restore, run, panel refresh (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x1802908b0",
+   "name": "CQToolMeshProjectionUI::Build",
+   "kind": "f",
+   "note": "[D] (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x1802906d0",
+   "name": "CQToolMeshProjectionUI::AddSliderRow",
+   "kind": "f",
+   "note": "[D] 80 px label + CQSliderLineEditFloat (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x180292060",
+   "name": "CQToolMeshProjectionUI::Refresh",
+   "kind": "f",
+   "note": "[D] signals blocked (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x180291e60",
+   "name": "CQToolMeshProjectionUI::OnDirectionChanged",
+   "kind": "f",
+   "note": "[D] 'Set Direction Mode' (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x180291f70",
+   "name": "CQToolMeshProjectionUI::OnHitBackfacesChanged",
+   "kind": "f",
+   "note": "[D] 'Change Trace Backfacing' (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18092f9e0",
+   "name": "WorldTrace_TraceRays",
+   "kind": "f",
+   "note": "[D] (world, dir, starts, n, radius 0.0625, mask, cull, results); hammer_world_trace_multisample: 4 rays, hits sorted by t (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x18092a2f0",
+   "name": "WorldTrace_SampleBasis",
+   "kind": "f",
+   "note": "[D] u=normalize(a+b)*r, v=normalize(b-a)*r from the least-dominant axis (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x1808bf090",
+   "name": "CMapMesh::GetVertexNormalsWorld",
+   "kind": "f",
+   "note": "[D] normalised sum of unit Newell normals of the world loops round each vertex; [I] name (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x181326640",
+   "name": "CQSliderLineEditFloat::UpdateEditFromSlider",
+   "kind": "f",
+   "note": "[D] text = number(min + pow(pos/10000, exp)*(max-min), 'f', decimals); signals 0,1 (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x181326830",
+   "name": "CQSliderLineEditFloat::UpdateSliderFromEdit",
+   "kind": "f",
+   "note": "[D] editingFinished; signal 2 (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x181326530",
+   "name": "CQSliderLineEditFloat::SetExponent",
+   "kind": "f",
+   "note": "[D] +0x38 (20261124; tool range same address in 20261112)"
+  },
+  {
+   "addr": "0x181326d40",
+   "name": "CQSliderLineEditFloat::SetValue",
+   "kind": "f",
+   "note": "[D] slider = (int)(pow((v-min)/(max-min), 1/exp)*10000) (20261124; tool range same address in 20261112)"
   }
  ]
 }

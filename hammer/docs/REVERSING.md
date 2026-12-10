@@ -844,3 +844,27 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   0xf8..0x140); Hammer sets none, so the wireframe layers exclude only VIEWMODEL_LAYER (0x100). Helper materials
   (tools_wireframe / tools_sprite / tools_selection_overlay / tools_grid) have no ToolsWireframe mode; model helpers
   (generic) do and draw.
+- **Mesh Projection tool (2026-12-10).** `docs/re/MESH_PROJECTION.md`, names in `tools/re/names/manual_mesh.json`.
+  CToolMeshProjection (tool 34, Shift+Y; own functions 0x18033bd70–0x18033f364 and panel 0x1802906d0–0x180292060 at
+  the same addresses in 20261112 and 20261124). Moves the selected vertices / edge vertices / face corners (subdivision
+  grids included, displacement re-fit after) along View Direction (camera forward captured on activate and Space),
+  Surface Normal (−normal), Worldspace Down (−work-plane normal) or Object Space Down (−node Z column, unnormalised)
+  until they hit a map mesh: 4 rays offset by 0.0625, nearest hit, projected meshes excluded, hidden ones included,
+  back faces culled unless Hit Backfaces or the material renders back faces. Surface / Normal / Start offsets, Max
+  Distance 10000. Each run starts from the activation copy. Undo records Activate / Drop Projection Tool, Update
+  Projection, Adjust / Set per slider, Set Direction Mode, Change Trace Backfacing. UI.md: the slider's +0x38 is the
+  curve exponent (2 Start Offset, 4 Max Distance). One [I]: element restore order inside one undo record. Ported in
+  cs2-hammer-browser web/src/features/mesh-projection (uncommitted there); checked in headless Edge on cache_zoo.
+- **Locator tool and mesh / path locators (2026-12-10).** `docs/re/LOCATOR_TOOL.md`, names in
+  `tools/re/names/manual_locator.json`. CToolLocator (tool 35, Shift+L, vtable 0x181e370d8 / 0x181e370f8): hover per
+  hit (CMapPath through its hit-pass tube: 4-sided, 24-point Bézier per segment, radius max(1/32, world size of 8 px,
+  path+0x1860 = −1); CMapMesh face, with corner / edge-grid / face-grid snapping), preview
+  `models/editor/axis_helper_thick.vmdl` at max(1, world size of 32 px / 16) with the SelectionStencil outline and the
+  face highlight; PlaceLocator one "Place Locator" record per click; Finish / Cancel select the placed locators and
+  return to the selection-mode tool. CMapMeshLocator: faceIndex, face handle + vertex handles, mean-value weights,
+  frame X = first edge, Z = Newell normal; a dead face handle drops it to the mesh origin with angles 0. CMapPathLocator:
+  pathParameter t on the Bézier curve, VectorAngles of the tangent, constructor t = 0 so SetPathParameter(0) is a no-op.
+  vf26: translate adopts the gizmo's surface-hit face; rotate / scale / box clamp to the face polygon (0x180b28bc0 →
+  0x180d1eb70). vf 0x808 = 10 is the CMapLocator pick-sphere radius; vf117 is read only by the Pinned To attribute's
+  hidden callback. Open [I]: the tube quads' diagonal, the faceIndex saved for a dead handle. Ported in
+  cs2-hammer-browser web/src/features/locator + lib/mesh (uncommitted there); checked in headless Edge on cache_zoo.
