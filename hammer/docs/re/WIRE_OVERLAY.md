@@ -126,10 +126,14 @@ Vertex program: instance colour from g_instanceBuffer `_m0` (RGBA8), RGB sRGB �
 `g_flOverrideColor.w >= 0 ? g_flOverrideColor : colour`, g_flOverrideColor =
 `exists(shadervar_wireframeoverridecolor) ? … : float4(1,1,1,-1)` (no layer sets it).
 
-[I] `PerViewConstantBuffer_t._m2` is g_vWireframeColor (the name is in materialsystem2's per-view buffer field
-table, 0x18010d485) filled from the layer's "wireframecolor": no DLL reads 0xd8f8986e as an immediate, and the
-layer colour is the only per-layer colour SetupRenderLayers sets. So a reflective object's lines are its instance
-colour with red and blue zeroed.
+[D] The layer colour reaches the program through PerViewConstantBuffer_t +0x270: scenesystem 0x1800e9750 (the
+per-view constant fill) looks up hash 0xd8f8986e ("wireframecolor") in the layer's attribute set (layer +0xe0, where
+SetupRenderLayers' FUN_180120180(layer + 0x1c * 8, 0xd8f8986e, colour) stores it; an SSE match against the sorted
+token table at 0x1806011b0) and writes it, default (1, 1, 1, 1), to +0x270 / +0x278. The same function writes
+g_vFrameBufferCopyInvSizeAndUvScale at +0x210, and g_vWireframeColor is the field after it in materialsystem2's
+PerViewConstantBuffer_t name table (0x18010d485). csgo_tools_wireframe's vertex SPIR-V reads its colour factor
+(`_m2`) at member offset 0x270 (`_m0` 0x0 g_matWorldToProjection, `_m1` 0x180 g_vWorldToCameraOffset), solidcolor's
+(`_m3`) too. So a reflective object's lines are its instance colour with red and blue zeroed.
 
 ## 4. Browser
 
@@ -171,4 +175,14 @@ Live check of the Reflective layer and simple_water's program (same map, three m
 `materials/dev/mirrortest.vmat`): their 3 parts draw in Opaque and Reflective with the constant blue, stencil Always /
 DecrSat, depth test kept at overlay 2; the csgo batches NotEqual / Keep; 601 calls.
 
-[I] Tool-scene objects (entity helpers) are not map scene objects with these flags and draw no overlay.
+**Which objects reach the layers [D].** A layer copies its flag masks from its view when created (scenesystem
+0x180120440: layer +0x480..+0x4ac = view +0x3ce8..+0x3d14, set through the view's vf 0xf8 / 0x100 / 0x118 / 0x120 /
+0x140); the view constructor leaves them 0 except +0x3d00 = 0x100 (VIEWMODEL_LAYER excluded, layer +0x498, the field
+the Decal layer ORs 0x10000 into). Hammer's RenderView and SetupRenderLayers call none of those setters, so the
+wireframe layers exclude only view-model objects: every object of the view's world with the layer's flag draws, helpers
+included. What decides is the program: Hammer's own helper materials are tools_wireframe (wireframe_vertex_color*,
+fill_vertex_color*), tools_sprite (handle_*, the 124 materials/editor sprites), tools_selection_overlay and tools_grid,
+none with a ToolsWireframe mode, so lines, boxes, handles, sprites and the grid draw nothing; sky helpers (sky.vfx)
+neither. The helpers with a program are the model helpers (models/editor/*: generic → csgo_tools_wireframe; Hammer
+references only models/editor/cordon_helper.vmdl itself, the rest come from FGD editormodel / studio entries), which
+the browser draws through EditorModel and so feeds to the batches.

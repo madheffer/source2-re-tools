@@ -838,3 +838,9 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   `F_RENDER_BACKFACES ? 5 : 7`, so one state is exact. The csgo shaders' render state is in the Features table only.
   No shader writes stencil bit 2 (the decal test always passes). Base CS2 vmats on them: dev/glowproperty
   (solidcolor), core dev/mirrortest (simple_water); live-checked on cache_zoo.
+  Last two [I] closed: scenesystem 0x1800e9750 copies the layer's 0xd8f8986e (wireframecolor, default 1,1,1,1)
+  from layer +0xe0 to PerViewConstantBuffer_t +0x270 = g_vWireframeColor (csgo_tools_wireframe's SPIR-V member
+  offset 0x270). Layers copy their flag masks from the view (0x180120440, view +0x3ce8..+0x3d14, setters vf
+  0xf8..0x140); Hammer sets none, so the wireframe layers exclude only VIEWMODEL_LAYER (0x100). Helper materials
+  (tools_wireframe / tools_sprite / tools_selection_overlay / tools_grid) have no ToolsWireframe mode; model helpers
+  (generic) do and draw.
