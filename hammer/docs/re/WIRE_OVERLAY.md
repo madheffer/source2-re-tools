@@ -44,11 +44,41 @@ So the three object layers draw:
   flWaterStart for the reflection setup). Shaders: simple_water declares bNeedsDynamicReflectionMap true,
   csgo_water / csgo_water_fancy false (docs/re/MESH.md §4.23). Water draws white (Opaque) and then green.
 
-[I] IS_OPAQUE / IS_TRANSLUCENT follow the material's translucency (F_TRANSLUCENT): 0x1800d40f0 keeps bits 0..2 as
-they are, the setter was not traced. [I] The filter is per object; the browser applies it per draw (one draw =
-one material), which differs only for an object mixing opaque and translucent materials.
-[O] Which shaders declare bNeedsDynamicRefractionMap / bDisableDynamicRefractionMap: their `_features.vcs` blocks
-are compressed and the thumbsrv shader dump was not usable this session; a material's own attributes are honoured.
+**Who sets IS_OPAQUE / IS_TRANSLUCENT [D].** meshsystem builds each draw's flags from its material (0x180027160,
+material vf 0x50 IntAttribute / vf 0x48 BoolAttribute): IntAttribute `translucent` (0x4adb6806) → 4, else
+BoolAttribute `bShaderBlended` → 8, else 1; BoolAttribute `overlay` → `flags & ~5 | 0x10`; `alphatest`
+(0xf25a4e33) → |2 (draw-level). 0x180027830 ORs every draw's flags and 0x1800279d0 calls the object's vtable
+slot 0xd0 = 0x180012150, which maps `union & 5`: 4 → IS_TRANSLUCENT, 1 → IS_OPAQUE, 5 → both, 0 → unchanged (an
+object of only overlay or shader-blended draws is in neither set); bit 0x4000 clears the draw bits. Single-material
+scene objects (scenesystem 0x1800d5de0): translucent → 2, else 0xc000000001 (1 when bool 0xe0be7b6e is set).
+Projected decals are created with 0x300000000 (neither).
+
+**The filter is per draw [D].** After the object passes the layer's flags, each draw passes a draw mask
+(scenesystem 0x180078170 → 0x1800d2620 / 0x180076f80): required = layer +0x4a0 | (layer requires IS_TRANSLUCENT ?
+4 : layer requires IS_OPAQUE ? 1 : 0), drawn iff `(drawFlags & required) == required`. So Opaque draws the opaque
+draws, Translucent the translucent draws, and Reflective every draw (overlay ones too) of an object that has any
+reflective material. Two exceptions do not reach the editor's map objects (alpha 1): an object with flag
+0x20000000 and view alpha < 1 drops the 4 requirement; the view object's +0x65 clears both.
+
+**The attributes come from the shader [D].** IntAttribute / BoolAttribute read the material's own
+m_intAttributes, then its shader's: each pixel-program static combo carries an attribute list (VRF
+`VfxStaticComboData.Attributes`), constants or dynamic expressions over the features. `tools/re/shader_attrs`
+(VRF over shaders_vulkan_dir.vpk, csgo before core as the search path) dumps them for every CS2 shader and
+`compress.mjs` keeps the combos each value depends on → `web/src/data/shader_attributes.json`. Every such combo
+is a material feature (StaticCombo( S_X, F_X )). The attributes found: `translucent` (31 shaders: true under
+S_TRANSLUCENT, F_BLEND_MODE 1/3–6 for csgo_static_overlay / csgo_unlitgeneric, csgo_glass unless
+F_OPAQUE_CUBEMAP_REFRACTION, always for water, refract, effects, spritecard …; generic / visualize_*
+`F_TRANSLUCENT ? 1 : 0`), `overlay` (csgo_static_overlay true; csgo_decalmodulate, csgo_lightmappedgeneric,
+generic `F_OVERLAY ? 1 : 0`; csgo_vertexlitgeneric `(F_TRANSLUCENT && F_DEPTH_BIAS) ? 1 : 0`); no shader declares
+bShaderBlended. bNeedsDynamicReflectionMap: simple_water true, csgo_water / csgo_water_fancy false;
+bNeedsDynamicRefractionMap: csgo_water false; bDisableDynamicRefractionMap: csgo_water_fancy false. No other
+shader declares the three, so in CS2 only simple_water (or a material setting them itself) is reflective.
+
+**The program has to exist [D].** CMaterial2::GetMode (materialsystem2 0x18000b8d0) returns null for a mode the
+shader lacks ("is requesting a bad mode"), so a draw whose shader has no ToolsWireframe mode draws nothing. The
+MODES blocks (same dump): 33 csgo shaders and core generic / simple / luminaire use csgo_tools_wireframe; cables,
+grasstile, simple_water, solidcolor, spritecard, visualize_* and tools_modelviewer_wireframe /
+tools_visualize_tangent_frame have their own S_MODE_TOOLS_WIREFRAME combo; every other shader (csgo_skybox …) none.
 
 Static world overlays are not in these lists: scenesystem draws "Static World Overlays" through a layer callback
 (vf 0x58, 0x1800bc700), not by object flags [D]; the browser's static overlays draw no overlay wireframe.
@@ -58,7 +88,18 @@ Static world overlays are not in these lists: scenesystem draws "Static World Ov
 The csgo materials' ToolsWireframe mode (SHADERS.md: ToolsWireframe("csgo_tools_wireframe.vfx")). Render state
 (from `/shaderinfo` vars): FillMode 1 (wireframe), CullMode `F_RENDER_BACKFACES ? 0 : 1`, DepthEnable
 `exists(shadervar_wireframedepthenable) ? … : 1`, DepthWriteEnable `… : 0`, BlendEnable `… : 0`,
-SlopeScaleDepthBias −0.5, DepthBiasClamp −0.0005, StencilEnable 1, StencilFunc 5, StencilRef 1.
+SlopeScaleDepthBias −0.5, DepthBiasClamp −0.0005, StencilEnable 1, StencilFunc 5, StencilRef 1 (the raw var
+table; VRF's .vfx printer shows float states as 0).
+
+**Stencil [D].** Source 2 comparison enum 0 Never, 1 Less, 2 Equal, 3 LessEqual, 4 Greater, 5 NotEqual,
+6 GreaterEqual, 7 Always; op 0 Keep, 1 Zero, 2 Replace, 3 IncrSat, 4 DecrSat, 5 Invert, 6 Incr, 7 Decr; masks
+default 0xff, ops Keep. So a line draws where the stencil is not exactly 1. The wireframe layers run before
+SetupRenderLayers' ClearStencil (line 835; then the selection_stencil target and the selection stencils), so the
+scene's own stencil writes count. Writers among the CS2 shaders (all var tables): only csgo/solidcolor
+(StencilEnable `F_DISABLE_STENCIL_WRITE ? 0 : 1`, PassOp 2 Replace, Ref 1); core generic / solidcolor write too but
+are shadowed by the csgo shaders. Most csgo shaders test (StencilFunc 5, Ref 3, ReadMask 1, WriteMask 254) and
+write nothing. So the overlay skips the pixels of solidcolor surfaces. core generic's own wireframe program
+(blended, writes 1) is not used in CS2 (csgo/generic shadows it).
 
 Vertex program: instance colour from g_instanceBuffer `_m0` (RGBA8), RGB sRGB → linear, times
 `PerViewConstantBuffer_t._m2.xyz`, alpha kept; position through g_transformBuffer. Pixel program:
@@ -74,15 +115,23 @@ colour with red and blue zeroed.
 
 `web/src/features/wire-overlay/`:
 
-- `wire-layers.ts`: the layer table (colour, required flag, depth from +0xbc) and `wireClassOf` (material →
-  flags + cull); `wire-class-cache.ts` learns each material from thumbsrv `/material` once.
+- `wire-layers.ts`: the layer table (colour, required flag, depth from +0xbc), `drawFlags` / `reflectiveOf` /
+  `wireClassOf` (material → draw flags, reflective, cull, ToolsWireframe mode, stencil) through
+  `materials/shader-attributes.ts`, and `layersOf(class, objectReflective)`; `wire-class-cache.ts` learns each
+  material from thumbsrv `/material` once (and an own-mode shader's stencil from `/shaderinfo`).
 - `wire-batches.ts`: per view, one BatchedMesh per layer and cull mode (at most 6 draws whatever the map). A part is
   its render triangles (position only, unindexed; model draws unindexed once per model + body-group mask + draw and
-  shared by every placement), its transform and instance colour. Reservations are multiples of 3 vertices, so
+  shared by every placement), its transform and instance colour. Owner keys are `<object>:<part>`: an object counts
+  its reflective parts, and its first (last) one puts (takes) every part of it in (out of) Reflective. Reservations are multiples of 3 vertices, so
   `gl_VertexID % 3` is the corner.
 - `wire-material.ts`: csgo_tools_wireframe's state: barycentric edges within a pixel (≈ the rasteriser's lines, as
   decal-wire.ts), cull back unless F_RENDER_BACKFACES, depth test from the layer, no depth write, no blend, slope
-  bias −0.5 [I: sign], colour = instance colour × layer colour; drawn after the scene (render order 1e6 + layer).
+  bias −0.5 [I: sign], stencil NotEqual 1 (`CSGO_WIRE_STENCIL`), colour = instance colour × layer colour; drawn
+  after the scene (render order 1e6 + layer). An own-mode shader gets a batch with its own program's stencil
+  [I: drawn with the same line program; its colour terms were not compared].
+- `materials/stencil-state.ts`: a program's stencil state from its var table, applied to every CS2 material in
+  `cs2-material.ts` (solidcolor writes 1, the csgo shaders test bit 0); `models/selection-outline.ts` clears the
+  stencil first, as ClearStencil. [I] three.js has one stencil state for both faces (the Back* states are dropped).
 - `hooks/use-wire-parts.ts` + `WireOverlayContext`: MeshNode (its shown parts, any shaded mode) and EditorModel
   feed the batches only while the view's overlay draws (Scene.tsx: +0xbc != 0 and not Wireframe); off, they do
   no work. Changes re-place only the part that changed; a material's parts move when its class arrives.
@@ -91,5 +140,7 @@ Cost (cache_zoo, 1542 nodes, headless Edge, Fullbright): overlay on adds 3 draws
 73 two-sided + 3 translucent instances); the toggle's frame is ~280 ms the first time (programs link, ~970 parts
 placed, model draws unindexed), 1 → 2 is a depth-state flip (no frame over 17 ms), off ~150 ms (parts removed).
 
-Not ported [O]: the stencil test (StencilFunc 5, ref 1); the per-object (rather than per-draw) filter; tool-scene
-objects (entity helpers) are not map scene objects with these flags and draw no overlay [I].
+Cost after the per-draw / stencil port (same map): overlay 1 adds 3 draws (597 → 600 calls; 887 opaque + 73
+two-sided opaque + 8 translucent instances), 1 → 2 no frame over 33 ms; the class table is a 6 KB JSON read once.
+
+[I] Tool-scene objects (entity helpers) are not map scene objects with these flags and draw no overlay.

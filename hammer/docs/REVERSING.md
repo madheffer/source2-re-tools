@@ -821,3 +821,14 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   g_vWireframeColor in materialsystem2's table) unless g_flOverrideColor.w ≥ 0; slope bias −0.5, stencil func 5
   ref 1. Static world overlays draw through a layer callback (0x1800bc700), not object flags. Ported in
   cs2-hammer-browser web/src/features/wire-overlay (uncommitted there); checked in headless Edge on cache_zoo.
+- **Wireframe overlay open items closed (2026-12-10).** `docs/re/WIRE_OVERLAY.md` §2–3. Draw flags: meshsystem
+  20261124 0x180027160 (IntAttribute translucent → 4, else bShaderBlended → 8, else 1; overlay → `& ~5 | 0x10`;
+  alphatest |2), ORed by 0x180027830 and mapped to IS_OPAQUE / IS_TRANSLUCENT by vtable slot 0xd0 = 0x180012150
+  (`union & 5`); scenesystem 0x1800d5de0 for single-material objects. The layer filter is per draw (scenesystem
+  0x180078170 → 0x1800d2620 / 0x180076f80): required draw bits = layer +0x4a0 | 4 (needs IS_TRANSLUCENT) or 1
+  (needs IS_OPAQUE); Reflective has none, so every draw of a reflective object. Material attributes come from the
+  shader's per-static-combo attribute lists: new `tools/re/shader_attrs` (VRF over shaders_vulkan_dir.vpk) +
+  `compress.mjs`; only simple_water / csgo_water / csgo_water_fancy declare the reflection / refraction
+  attributes. CMaterial2::GetMode (materialsystem2 0x18000b8d0) gives null without a ToolsWireframe mode (MODES
+  block in the same dump). Stencil: Source 2 comparison / op enums; csgo_tools_wireframe NotEqual ref 1; only
+  csgo/solidcolor writes (Replace 1); the wire layers precede ClearStencil in SetupRenderLayers.

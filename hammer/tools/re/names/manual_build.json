@@ -304,7 +304,7 @@
    "addr": "0x180173d60",
    "name": "CMapView::SetupRenderLayers",
    "kind": "f",
-   "note": "[decompiled] 11.4 KB; layers SelectionStencil, PrefabSelectionStencil, SelectionOutline, HighlightOverlayLayer, BackBufferBlit, Wireframe Opaque/Translucent/Decal/Reflective, TraceRays, GpuCullToolsSelection, scratchcolor/scratchdepth. Wireframe layers (view +0xbc != 0, draw mode != 0; ToolsWireframe shader mode): wireframecolor 0xd8f8986e (1,1,1,1) / Reflective (0,1,0,1), shadervar_wireframedepthenable 0xe75c960c = (+0xbc == 1) for Opaque only; layer +0x480 required scene-object flags |= 1 IS_OPAQUE / 2 IS_TRANSLUCENT / 0x80000000 NEEDS_DYNAMIC_REFLECTION_OR_REFRACTION; Decal +0x490 |= 0x8000, +0x498 |= 0x10000 (docs/re/WIRE_OVERLAY.md)"
+   "note": "[decompiled] 11.4 KB; layers SelectionStencil, PrefabSelectionStencil, SelectionOutline, HighlightOverlayLayer, BackBufferBlit, Wireframe Opaque/Translucent/Decal/Reflective, TraceRays, GpuCullToolsSelection, scratchcolor/scratchdepth. Wireframe layers (view +0xbc != 0, draw mode != 0; ToolsWireframe shader mode): wireframecolor 0xd8f8986e (1,1,1,1) / Reflective (0,1,0,1), shadervar_wireframedepthenable 0xe75c960c = (+0xbc == 1) for Opaque only; layer +0x480 required scene-object flags |= 1 IS_OPAQUE / 2 IS_TRANSLUCENT / 0x80000000 NEEDS_DYNAMIC_REFLECTION_OR_REFRACTION; Decal +0x490 |= 0x8000, +0x498 |= 0x10000; the four wireframe layers run before ClearStencil (then selection_stencil and the selection stencils), so the scene's stencil writes (csgo/solidcolor ref 1) mask the csgo_tools_wireframe NotEqual-1 test; per-draw filter scenesystem 0x180078170 / 0x1800d2620, draw flags meshsystem 0x180027160 -> 0x180012150 (docs/re/WIRE_OVERLAY.md §2-3)"
   },
   {
    "addr": "0x180184810",
