@@ -1,0 +1,323 @@
+# ModelDoc editor: 3D preview viewport, camera, lighting, display, manipulation, timeline (RE)
+
+modeldoc_editor.dll build 20261124 (Ghidra `/modeldoc_editor_20261124.dll`, ReVa :8081). Every address below is
+in that binary. [D] = decompiled, [S] = read from strings / data only, [I] = inferred or not recovered (says what
+was tried).
+
+## 0. Classes and where they live
+
+- **CQModelDocEditorSceneWidget** (vt 0x18138dc60, QWidget + IBindTarget, bind context `ModelDocSceneWidget`,
+  commands registered in 0x180101b70) is the **container**: it holds the 3D view (a
+  **CQModelDocToolSceneWidget**, main QWidget vt 0x18138da28) and the view-controls strip. It is not itself a
+  tool scene.
+- **CQModelDocToolSceneWidget** → **CQModelDocToolSceneWidgetBase** (vt 0x18138d718) → **CQToolSceneWidget**
+  (shared toolscene code, `tools/toolscene/qtoolscenewidget.cpp`, ctor 0x180b45d70). So the 3D view **is the same
+  CQToolSceneWidget the Particle Editor uses** (docs/re/PET_LIGHTING.md): the ctor builds the CBindableCamera
+  (widget +0xf0, camera object +0x9a0, camera desc at +0x58 with fov +0xa0 / near +0xa8 / far +0xac / ortho flag
+  +0xb0) and a **CLightingControlRig at widget +0xfc0** (0x180b56a80(widget+0xfc0, **rig type 0 = DEFAULT**)).
+  All 28 `CToolScene*` RTTI classes (CToolScene, CToolSceneCamera, CToolSceneGrid(+Object), CToolSceneAxis(+Object),
+  CToolSceneSky, CToolSceneLight, CToolSceneLightRigTypeSystem, CToolSceneSkeleton, CToolSceneJointNames,
+  CToolSceneJointAxes, CToolSceneJointRotations, CToolSceneHitBox(es), CToolSceneAttachments,
+  CToolSceneAttachmentNames, CToolSceneModel(+Instance), CToolSceneParticleSystem, CToolSceneText, …) are the shared
+  toolscene library compiled in; PET's port of the rig list / sky / tonemap / bloom applies as is (see §3).
+- **CQModelDocEditorPreviewToolSceneWidget** (vt 0x18138d320, context `ModelDocPreviewToolSceneWidget`, commands
+  0x1800fea70) is the second, small view inside **CQModelDocEditorPreviewWindow** ("Preview Window",
+  "Attachment Camera: %1", 0x1800ff5b0 / 0x1800ffac0) — the first-person / attachment-camera window (§2.5).
+- Session = CModelDocEditorSession (commands 0x180220490). Session +0xd60 = the **viewport settings struct**
+  (`ModelDocEditorSettings`, ctor/defaults 0x1802440b0, load 0x1802498d0, save 0x180247e59). The 3D view is
+  reached as `session+0x110 → +0x1e0 → +0x90`. Session +0xbd8 = the compiled-model preview object.
+- Settings changes go through setters 0x18024xxxx that write the field, push to the widget, then
+  `FUN_180b9f470(DAT_181d19ea0)` (mark the shared settings file dirty).
+
+## 1. What the viewport shows; toolbars
+
+### 1.1 Model source
+- The view draws the **compiled model** (session +0xbd8 preview object; "Compiled Preview Outliner",
+  0x18013a940: "Needs Compiling" / "Compiled and Up-To-Date" / "Auto Compiling", 0x18013b5f0). Recompile on save
+  (Ctrl+Alt+S SaveAndCompileIfNeeded, F9 SaveAndForceCompile).
+- **ToggleDocumentPreview (F7)** = view-controls button "Source Content View" (icon `view_controls_source`, no
+  popup). Handler 0x180239f80 → 0x18024caa0(settings, !settings[+0x88]): flips settings +0x88 (**default 0**,
+  not persisted), then on the preview object: 0x1801f0100(prev,0,0,1,1) (rebuild), and if the preview was
+  simulating physics (+0x4a8) stops it (0x1801ea7a0(prev,0), clears +0x4a8, fires PhysicsSimulationState event);
+  fires ModelDocEvent_DocumentPreviewToggled_t. [I] What exactly the "source content" draw is (document meshes
+  before compile) was not traced past 0x1801f0100.
+
+### 1.2 View-controls strip (inside the scene widget), 0x180110040 → per button 0x180110fe0 [D]
+Horizontal layout, spacing 0. Each button: 32×32 flat QPushButton, icons
+`tools/images/modeldoc_editor/<name>.png`, `_hover`, and when it has a toggle command `_enabled`,
+`_enabled_hover`; container width 0x30 (+8 when it has a toggle). Buttons with a popup open a frameless popup
+(window flags 9, autofill). Buttons with a toggle command also get a 20×20 "vis toggle" sub-button at (0x1c,−3)
+(icon `view_controls_vis_toggle[_hover|_enabled|_enabled_hover].png`, icon size 20×16) bound to that command.
+In order (id, tooltip, icon, toggle command):
+
+| id | tooltip | icon | toggle | popup (build fn / refresh fn) |
+|---|---|---|---|---|
+| 1 | View Settings | view_controls_camera | – | 0x180111ec0 / 0x180113920 |
+| 2 | Lighting Mode | view_controls_lighting | – | 0x1801149a0 / 0x180114d60 |
+| 3 | Visualization Mode | view_controls_vismode | – | 0x1801152d0 / 0x180115640 |
+| 4 | Hud Settings | view_controls_hud | – | 0x180118830 / 0x180118c50 |
+| 6 | Mesh Display | view_controls_mesh | – | 0x180118ee0 / 0x1801196f0 |
+| 7 | Component Display | view_controls_components | – | 0x180119d90 / 0x18011b3d0 |
+| 11 | Source Content View | view_controls_source | ToggleDocumentPreview | none |
+| 9 | Cloth Settings | view_controls_cloth | ToggleClothDisplay ("Toggle Cloth Display") | 0x18011d8a0 / 0x18011f320 |
+| 5 | Ground Settings | view_controls_grid | ToggleGroundAndAxis ("Toggle Ground") | 0x180116990 / 0x180117b20 |
+| 8 | Skeleton Settings | view_controls_skeleton | ToggleSkeletonDisplay ("Toggle Skeleton") | 0x18011bc90 / 0x18011ccf0 |
+| 12 | UV Map View | view_controls_uvmap | ToggleUVMapView ("Toggle UV Map View") | 0x180121db0 / 0x1801237d0 |
+| 10 | Stream Visualizer | view_controls_streams | ToggleStreamVisualization | 0x18011f840 / 0x1801205e0 |
+
+Popup layouts: QVBoxLayout, spacing 1, align top, margins 8; section headers are QLabels with font size 12,
+margin 2; separators are QFrame style 4, height 20. All widget texts below are verbatim from the build functions.
+
+### 1.3 Session settings toolbar (CQModelDocEditorSessionSettingsToolbar, 0x180105f00) [S]
+Checkable buttons (icon / active icon in tools/images/modeldoc_editor unless noted), tooltip:
+- Manipulation mode group: "Selection" (manipulation_none), "Translate" (manipulation_translate), "Rotate"
+  (manipulation_rotate), "Scale" (manipulation_scale) → SetManipulationMode_* (Q/T/R/E).
+- Space: "Manipulate in world space" (manipulation_space_world, SetManipulationSpace_World), "Manipulate in local
+  space" (manipulation_space_local, SetManipulationSpace_Local).
+- "Enable lasso select partial intersection" (common/toggle_select_intersecting[_activated]) –
+  ToggleLassoSelectIntersecting; "Select SubObject" (common/toggle_select_subobjects[_activated]) –
+  ToggleSelectSubobjects.
+- Frame numbers (frame_numbers_relative / frame_numbers_absolute; status "Showing Absolute/Relative Frame
+  Numbers", 0x180106770) – ToggleAbsoluteFrameNumbers.
+- "Animation Event Preview" (preview_anim_events) – TogglePreviewAnimEvents.
+- "Limit Anim Playback to Timeline Viewport" (limit_playback) – ToggleLimitPlayback.
+- "Show/Hide Model Modifier Warnings" (show_modifier_warnings) – ToggleShowModifierWarnings.
+- "Force updates during gizmo manipulation [WARNING: SLOW]" (force_updates_during_manipulation) –
+  ToggleForceUpdatesDuringManipulation.
+
+### 1.4 Preview toolbar (CQModelDocEditorPreviewToolbar, 0x1800fd190) [S]
+"LOD:" combo "Preview LOD" (items "Auto LOD", "LOD %d", 0x1800fd69b) → OnSelectLOD; "Econ Preview" button
+(`econitem_preview.png`) with menu "Include Item Particles", "Enable Item Cloth", "No Set", bundle sets
+(0x1800fd9dd / 0x1800fdb66).
+
+### 1.5 Scene-widget mouse binds (context ModelDocSceneWidget, 0x180101b70) [D]
+ShowContextMenu RMouse (0x180102550); PropertyManipulation MMouse (Shift fast = 0, Ctrl slow = 1; begin
+0x1801025a0, drag 0x1801025d0, end 0x180102660); RotateModel Ctrl+RMouse / L+RMouse (drag 0x180102690);
+ResetModelRotation Ctrl+RMouseDoubleClick (0x1801027d0); FocusCameraOnCursor F (0x180102810). Camera binds come
+from shared_tool_key_bindings "Camera" context (CBindableCamera): Alt+LMouse orbit (RotateAboutTarget3D),
+Alt+MMouse pan, Alt+RMouse / wheel zoom, RMouse mouse-look + WASD, Shift+A SnapCameraToSelection, Ctrl+L lock
+height, Z toggle mouse-look; LightingControl: L+LMouse RotateLights, Ctrl+Shift+L ToggleLights, Alt+L reload rigs.
+
+- **RotateModel** (0x180102690): yaw += clamp(pow(|mouse dx|, …) × cvar(DAT_181ce4058 +0x58), ≤ cvar(DAT_181ce4068
+  +0x58)) with the sign of dx, wrapped to (−180, 180], stored at settings +0x20 ("Model Rotation" slider);
+  status "Rotation: %f". [I] cvar names not resolved (the two ConVarRefs at 0x181ce4058/68).
+- **FocusCameraOnCursor** (0x180102810): if the cursor is inside the view, trace the scene at the cursor
+  (0x180b4ae10, mask 0x10000) or the physics preview (when simulating; ray length 2·maxcoord·√3) and move the
+  orbit target to the hit. [I] tail of the function not read.
+
+## 2. Camera
+
+### 2.1 View modes [D]
+Table at 0x181721550, stride 0x20 {int id; name-enum; short name; label}: 0 Invalid, **1 Perspective**,
+2 Top ("2D Top"), 3 Bottom, 4 Front, 5 Back, 6 Right, 7 Left, 8 Attachment, 9 UVMap ("UV Map")
+(`ModelDocViewMode_t::PERSPECTIVE / ORTHO_TOP …`). Commands ViewMode_Perspective F5, _Top F2, _Bottom Shift+F2,
+_Front F3, _Back Shift+F3, _Right F4, _Left Shift+F4 (session handler 0x180239fa0 → 0x18024b9e0(settings, mode):
+writes settings +0x2c, calls view vf 0x1b8; leaving / entering mode 9 also rebuilds the preview (0x180233400 …)).
+ToggleUVMapView (0x180239fb0): if mode ≠ 9 remember mode at session +0xc10 and set 9, else restore.
+**Default mode 1** (settings +0x2c = 1).
+
+**SetViewMode** = CQModelDocToolSceneWidgetBase vf 0x1b8 = 0x1801033d0:
+- Before switching, the current mode's camera is saved per mode (widget +0x24·(0x127+mode): valid flag,
+  position, angles, orbit distance +0xe40, ortho scale cam+0xa4) and restored when the mode is entered again.
+- **Perspective / Attachment (1, 8)**: fov = settings cameraFOV (int, session +0xdc8); camera
+  0x180b1bae0(cam, fov, near 1, far 10000); if no saved state → **frame the model** 0x180b96ae0 (§2.2); then
+  far = max(10000, 2·orbitDistance), **near = far × 0.0001**, ortho off.
+- **Ortho (2–7, 9)**: ortho on (desc +0xb0 = 1), ortho size 100000 (0x180b97df0), near 1 far 20000
+  (0x180b1b9c0), basis from table 0x181723ee0 + mode·0x24 = {forward, left, up} (runtime init in the same fn):
+
+  | mode | forward | 2nd axis | up |
+  |---|---|---|---|
+  | Top | (0,0,−1) | (0,−1,0) | (−1,0,0) |
+  | Bottom | (0,0,1) | (0,−1,0) | (1,0,0) |
+  | Front | (−1,0,0) | (0,−1,0) | (0,0,1) |
+  | Back | (1,0,0) | (0,1,0) | (0,0,1) |
+  | Right | (0,−1,0) | (1,0,0) | (0,0,1) |
+  | Left | (0,1,0) | (−1,0,0) | (0,0,1) |
+  | UVMap | (0,0,1) | (−1,0,0) | (0,−1,0) |
+
+  position = −forward × 10000. No saved state → frame (0x180b96ae0), UVMap → 0x180103850 (fit 0..1).
+- 2D views list in the Camera menu (§2.4) without UVMap.
+
+### 2.2 Default framing, CBindableCamera frame-bounds 0x180b96ae0 [D]
+Bounds from the scene provider (camera +0xd20 vf 0x28 → centre, mins, maxs), **or ±100 when there is none**.
+If fov ≠ −1: d = |maxs − mins| (box diagonal); dist = d / tan(fov·π/360) (fallback: int at +0xd88 when d ≤ 0.001
+or inf); position = centre − forward·dist (keeps the current view direction), look-at = centre; orbit distance
+(+0xd50 / +0xd54) = min(|pos − centre|, 100000).
+
+### 2.3 View Settings popup (0x180111ec0 build, 0x180113920 refresh, slots 0x180043460) [D]
+- "View": one QCheckBox per view mode 1..7 in an exclusive group (labels from the table, right column shows the
+  key as "[ %s ]" from `ViewMode_%s`); clicking → OnViewModeChanged.
+- "Tone Mapping" section only when the app KeyValues has `tonemapping` = 1: radio None / Auto / Override
+  (settings +0x60 = 0/1/2), slider −3..6 (settings +0x64 tonemappingScale), Auto refreshes every 250 ms.
+- "Field Of View": slider **20..120**, **default 60** (settings +0x68 int; "Reset" = 0x1801144e0 → the default
+  struct's 60); applied to the camera desc +0xa0 (0x180b49e20).
+- "Lock Camera To Selection" (settings +0x6c, default off; on → 0x180b95fa0 frame selection).
+- "First-Person Camera Preview" (settings +0x6d, default off; tooltip "Activate a small window with a view from
+  an attachment"; on → 0x180b97e80, off → 0x180b96ae0) + "Preview Camera" combo / "Selection" option: "Only
+  activate preview camera if an AttachmentCamera or its parent Attachment is selected."
+- "Background": "Show Skybox" (settings +0x32 drawSkybox, **default on**; the sky draws when on and mode ≠ 9,
+  0x180b49f70), "Pick Global Background Color" (global colour via DAT_181aacee0 vf 0xd8/0xe0; fallback
+  0xffc0c0c0 when no service).
+- "Camera Motion": "Smooth Camera" (+0x33 smoothToolCamera, default off → camera +0xead),
+  "SpaceWalk Camera" (+0x34, default off; "Unlock camera and allow perspective to roll upside down" → +0xeaf).
+
+### 2.4 Camera menu (CQModelDocEditorCameraMenu 0x1800fe2d0, Preview Window) [D]
+QMenu "Camera", exclusive checkable actions from the view-mode table excluding Invalid and UVMap: Perspective,
+2D Top, 2D Bottom, 2D Front, 2D Back, 2D Right, 2D Left, separator, submenu **"Attachment Camera"** (filled on
+aboutToShow 0x1800fe760 with the model's attachments).
+
+### 2.5 Saved cameras (EditorCamera node, CModelDocEditorCamera) [D]
+Node fields: +0xb8 position, +0xc4 angles, +0xd4 bool (frame the model from these angles).
+- SetViewportFromEditorCamera 0x18022e4d0 → 0x18022e270: flag off → camera = (pos, angles); flag on → frame the
+  preview bounds at those angles for the viewport size (0x180b4cd50), then set (0x180b49dd0).
+- SetEditorCameraFromViewport 0x18022e3e0 (undo "Set EditorCamera from Viewport"): copies camera pos/angles.
+- SetEditorCameraPreset_n1n1 / p1n1 / p1p1 / n1p1 (0x18022e500/5b0/660/710, undo "Set EditorCamera Preset"):
+  angles = VectorAngles((−1,−1,−1) / (1,−1,−1) / (1,1,−1) / (−1,1,−1)), then apply as above. Need exactly one
+  EditorCamera selected ("%s - Please select one EditorCamera").
+- SetCameraDistanceBasedOnLODSwitchThreshold 0x18022dca0 / SetLODSwitchThresholdFromCameraDistance 0x18022df20
+  (one LODGroup selected; undo "Set LOD Threshold From Camera (%.2f)").
+
+## 3. Lighting, background, ground, axis
+
+### 3.1 Lighting modes [D]
+Same CLightingControlRig code as PET (`lightingcontrolrig.cpp`): list = static per-type table DAT_1816f2878
+[type·0x18] (count 0x180b58480, name 0x180b584a0), current index rig +0x1904 (0x180b583f0), ctor 0x180b56a80
+sets index 0 and type = 0 (**DEFAULT rigs of toolscenelightrigs.vdata, file order**, i.e. PET's list "Dark",
+"Dark + Headlight", "Light", …). Popup (0x1801149a0 / 0x180114d60): title "Lighting Mode", one exclusive
+checkbox per rig, current checked, hint "[%s] / [%s] to cycle modes" (L+Up / L+Down), disabled label.
+- DefaultLightingMode (L+Home, 0x18023b0b0): rig index 0 (name "Default" if the list is empty).
+- Next/PrevLightingMode (0x18023b240): (index ± 1) mod count.
+- Both store the name in settings `lightRig` (+0x50, default empty), apply via 0x180b49da0, status
+  "Lighting mode '%s' selected".
+- Tools vis modes: M+Up/Down/Home (0x18023b510 / 0x18023b3d0), popup "Visualization Mode" (0x1801152d0),
+  settings `toolsVisMode` (+0x58) — same ToolsVis system as Hammer (docs/re/TOOLS_VIS.md).
+
+### 3.2 Ground and axis (Ground Settings popup 0x180116990, refresh 0x180117b20) [D]
+Settings group `GroundPlane`, defaults from 0x1802440b0:
+
+| key | offset | default | widget |
+|---|---|---|---|
+| drawGroundAndAxis | +0x08 | **1** | ToggleGroundAndAxis F8 (handler 0x180239da0) |
+| groundPlaneEnabled | +0x09 | 1 | "Show Ground Plane" |
+| groundPlaneWireframe | +0x0a | 0 | "Wireframe Ground Plane" |
+| treadmillEnabled | +0x0b | 1 | "Treadmill" |
+| initialOffsetEnabled | +0x0c | 1 | "Initial Offset" |
+| axisOriginEnabled | +0x0d | 1 | "Show Axis Origin" |
+| groundSize | +0x10 | 200 | "Ground Size:" + reset |
+| groundGridScale | +0x14 | 10 | "Grid Scale:" + reset |
+| groundHeight | +0x18 | 0 | "Ground Height:" + reset |
+| axisOriginSize | +0x1c | 10 | "Axis Size:" + reset |
+| (model rotation) | +0x20 | 0 | "Model Rotation" slider, "[%s] to rotate model", "[%s] to reset rotation" |
+
+Ground material `materials/tools/hlmv_ground.vmat` (string in 0x18001f650). [I] The ground draw itself
+(size/scale use) was not decompiled; PET's CToolRenderableGroundPlane (200² quad, uv = pos/10 + 0.5) matches
+these defaults.
+
+**Axis origin** (CModelDocEditorAxisOrigin render 0x18020b9a0) [D]: axis length = axisOriginSize; drawn twice:
+depth-tested opaque (alpha 0xff, depth mode `(uVar1&0xff ^1)*2+3`) then pass mode 7 with **alpha 0x60** (shows
+through the model). Colours X 0xff0000ff, Y 0xff00ff00, Z 0xffff0000 (R,G,B,A byte order → red, green, blue).
+If the model has a non-identity root transform (+0x7c, 3×4) an extra axis at that transform uses X 0xff6666cd,
+Y 0xff66cd54, Z 0xffcd1e66 and the plain one is drawn at half length.
+
+## 4. Display toggles (settings struct; key = persisted name) [D]
+
+Rendering: renderWireframe +0x30 = 0; drawShadows +0x31 = **1**; drawSkybox +0x32 = **1**; smoothToolCamera
++0x33 = 0; spaceWalkCamera +0x34 = 0.
+HUD popup (0x180118830, "HUD Display"): showFPS "Framerate" +0x38 = 0, showRenderingInfo "Rendering Info"
++0x39 = 0, showPhysicsInfo "Physics Info" +0x3a = 0, "Animation Info" = showAnimationHUD +0x26 = 0.
+Mesh Display (0x180118ee0): "Show Wireframe" (+0x30), "Show Wireframe Backfaces" wireframeBackfaces +0x44 = 0,
+"Show Normals" +0x3b = 0, "Show Tangents" +0x3c = 0, "Show Bent Normals (if present)" +0x3d = 0, "Normal Size:"
+normalSize +0x40 = 1.0, "Pick Wireframe Color" wireframeColor +0x48 = 0xff00ff00 (green). Commands
+ToggleRenderNormals/Tangents/BentNormals 0x1802399e0.
+Component Display (0x180119d90): "Show Model" Default/Always/Never; showModelConfig "Show Config" +0x90 = **1**;
+showAllAttachments +0x91, showAllHitboxes +0x92, showAllConstraints +0x93, showAllJiggleBones +0x94,
+showAllClothShapes +0x95, showAllPhysicsJoints +0x96, showAllPhysicsShapes +0x97 = 0 each (when off only the
+selected node's helper draws); "Lock Visibility"; Physics Shapes: hilightSilhouette "Highlight Silhouette" +0x98,
+hideSourceMesh +0x99 = 0; Bounding Volumes: "Show Active Sequence Bounds", "Show Hull Bounds", "Show View Bounds"
+(CModelDocEditorModelBounds render 0x18020f960, [I] colours not read); Behavior: autoRecompileOnExternalChange
++0x150, autoPropertyEditorLabelColumnSize +0x151, showModelModifierWarnings +0x152,
+deltaAnimPreviewOverBindPose +0x153.
+Skeleton (0x18011bc90, group `Skeleton`): showSkeleton +0xf0 = **0** (F6, 0x18023b090 → 0x18024c2d0),
+showBoneLines +0xf1 = **1**, showBoneNames +0xf2 = 0, showClothBones +0xf3 = 0, showBonePositionsLabels +0xf4,
+showBoneOrientationLabels +0xf5, boneLabelsParentSpace +0xf6, showBoneEnds +0xf7, showAxisOnAllBones +0xf8 = 0;
+boneAxisSize +0xfc = 1.0; boneEndSize +0x100 = 0.3; boneLineThickness +0x104 = 1.0; "Bone Name Filter:" text.
+Cloth (0x18011d8a0, ToggleClothDisplay): showCloth +0x9b = 0 …, cloth colours +0xc0 0xffdcdcc8, +0xc4
+0xff508ce6, +0xc8 0xff2864aa.
+UV map (0x180121db0, group `UVMap`): drawGrid 1, drawTileGuides 1, drawTextureBackdrop 1, textureTiling 0,
+textureOnUVs 0, shadeReversedFaces 1, gridSubdivisions 16, wireframeOpacity 255, snapshotImageSize 1024,
+interiorLineColor 0xffdcdcdc, borderLineColor 0xff00ff00, reversedFaceColor 0xff00dcdc.
+Selection/Animation: lassoSelectIntersecting +0x24 = **1**, showAbsoluteFrameNumbers +0x25 = 0,
+previewAnimationEvents +0x27 = **1**, limitPlayback +0x28 = **1**.
+
+### 4.1 Helpers (CModelDocHelperManager, one CModelDocHelper_* per node type) [D/S]
+Render entry for every helper = IToolRenderCallbacks slot 2 = 0x180050230: skipped in UV-map mode (9) unless the
+pass belongs to the preview; pass type 4 → helper vf 0x90, else vf 0x88.
+- **Attachment** (vf 0x88 = 0x180054320): size = world size of **24 px** (60 px when selected, state bit 2) at the
+  attachment (0x180b1af50); matrix scaled by +0x20c; three axis arrows along X/Y/Z of that length, head radius
+  size·0.25 (0x180b10630, tint 0xffffffff); name label, font 12, colour 0xffc8c8c8 normal / 0xffe0e0e0 hover
+  (bit 0x20) / white selected. [I] Per-axis arrow colours come from 0x180b10630's mode 3 (not decompiled).
+- Bone vf 0x88 = 0x1800562a0, Box 0x180051440 — not decompiled.
+- Types (CModelDocHelperType_*): Anim, AnimFileReference, Attachment, BodyLocations, Bone, Box,
+  BreakPieceExternal, Capsule, Cloth{Chain, ChainHinge, EffectWind, Element, MorphLayer, NodeBase, NodeDynamics,
+  NodeStatics, NodeTrajectory, Particle, Plane, ShapeSDF, SimdRod, VertexMap}, Cylinder, FoliageVertexNormals,
+  Foot, FootCycleOverride, HandPose, IKChain, IKChainJoint, IKJointConstraint_Hinge/Plane, JiggleBone,
+  KeychainMarkup, Line, LocatorAxis, LocatorPhysicsHullPoint, Mesh, MeshFileReference, MeshOpSelectByLasso,
+  MeshOpSelectFaceByTrace, MeshOpSelection, MeshOpVertexTransform, MeshStreams, MirrorPlane, NPCPhysicsHull,
+  NodeName, PhysicsJoint{Conical, Null, Prismatic, Revolute, Spherical, Weld, Wheel}, PhysicsPreview,
+  PhysicsPreviewRenderMesh, PrimitiveList, SkeletonFileReference, Slice, Sphere, StickerMarkup, TextureGenerator,
+  UVMapCylinder, UnitQueryCapsule, WeightList. Transform-carrying ones derive from
+  CBaseModelDocHelperWithTransform (IToolManipulatorTarget → gizmo); shapes from CBaseModelDocHelperShape.
+  [I] Per-helper shapes/colours beyond Attachment and the axis origin are not recovered (one vf 0x88 each; each
+  CModelDocHelper_X has a 23/25-slot main vtable in inv_modeldoc_editor.json RTTI; render = its slot +0x88).
+
+## 5. Manipulation [D]
+- Mode session +0xba8: **0 Selection, 1 Translate, 2 Rotate, 3 Scale** (0x180232680, bound values from
+  0x180220490); a mode ≠ 4 also ends a mesh-op mode (+0xcb0). Fires ModelDocEvent_ManipulationModeChanged_t.
+- Space session +0xbac: 0 world / 1 local (0x180232830); ToggleManipulationSpace Tab (0x1802327b0) flips.
+- Gizmo size: Shrink Ctrl+NumSub (0x180232710 → 0x1804b36e0): `hammer_gizmo_axis_length` = max(v·0.6, 10);
+  Enlarge Ctrl+NumAdd (0x1804b1e00): min(v·1.4, 400); then refresh the active gizmo.
+- Gizmo helpers: CTranslate/CRotate/CScale/CBoxScale/CPivotTranslateGizmoHelper (shared with Hammer; cvars
+  hammer_gizmo_axis_scale, hammer_gizmo_line_thickness, hammer_gizmo_2dscale, gizmo_rot_max_dist,
+  toolscene_gizmo_algorithm, hammer_gizmo_rot_inflate). Other manipulators: CToolManipulatorDegrees / Direction /
+  Radius / VectorMove / Weight / PoseParam (MMouse "PropertyManipulation", Shift fast, Ctrl slow).
+- Tool_Selection (0x180253070): LMouse Select / BoxSelect / MoveManipulator, MMouse LassoSelect, Shift add,
+  Ctrl remove (and Ctrl = MoveManipulatorModifier), Esc DeselectAll; cursors `cursor_lasso_box.png`,
+  `cursor_lasso.png`, `cursor_crosshair.png` (0x180251420). Tool_Picker: LMouse Pick / LassoPick, Esc cancel,
+  cursors `cursor_picker.png` / `cursor_picker_invalid.png`. Tool_VertexAttachment: LMouse CreateAtVertex.
+  [I] pick ranking / helper hit tests (IHitTestable) not decompiled.
+
+## 6. Timeline and animation preview [S/D]
+- Animation Controls dock (CQModelDocPreviewAnimControls, 0x180130140): buttons Jump To Start
+  (common/control_first_sm), Step Back (control_step_rev_sm), Play/Pause (control_play_sm / control_pause_sm),
+  Step Forward (control_step_fwd_sm), Jump To End (control_last_sm), Loop (common/control_loop,
+  ToggleLoopAnimation), Force Bind Pose (bind_pose), Simulate All Physics (physics_simulation, Shift+P),
+  Simulate Selected Physics (physics_simulation_selected, Ctrl+Shift+P), Toggle Cloth Sim (cloth_simulation,
+  Shift+C), Delta-anim-over-bind-pose (delta_anim_over_bind_pose); "Pose Parameters" with "Reset Pose Params";
+  animation rows with radio "controls which animation is active on the timeline", "Show on timeline",
+  "Current frame", weight.
+- Keys: Space toggle, Shift+Left/Right step (handlers 0x180237620 / 0x180237740, registered for two input
+  phases), Ctrl+Shift+Left/Home start, Ctrl+Shift+Right/End end; Playback_Play 0x180237460, Pause 0x1802374f0,
+  Toggle 0x180237570, Restart 0x180237940, Faster/Slower (no handler in this build: `_guard_check_icall`).
+- **Speed** (CQModelDocPreviewAnimSpeedControl 0x180133d50): label "Speed ", editable combo **.1, .25, .5, 1.0
+  (default index 3), 1.5, 2.0**, QDoubleValidator 0..100, 2 decimals; slider range [0, 2].
+- Timeline dock (CQModelDocEditorTimeline 0x18010c0f0, QMultiTimeline): zoom_in/zoom_out buttons; Left/Right
+  scrub one frame, Home/End; MultiTimeline LMouse drag, RMouse pan / context menu, Ctrl+wheel zoom, Shift
+  multi-select, Ctrl toggle, header LMouse scrub; "Animation: %1"/"(None)"; add AnimEvent / LocalHierarchy /
+  IKLock.
+- Clip browser ("Clip Preview", "Filter on Skeleton"), Morph Explorer ("Enable Manual Slider Control",
+  Random / Zero / One, "Show Advanced Options", morph rules, 0x180136990).
+
+## 7. Game preview tools (brief) [S]
+CQModelDocEditorGameControls (0x1800d7db0): "Preview Map:" from presets `game_preview_maps`
+(editor/toolscene_lighting_de_dust_day), "Entity:" from `game_preview_entities` (prop_physics, prop_dynamic,
+prop_ragdoll, npc_furniture, generic_actor), Launch / Stop Game Preview, Quicksave / Quickload; tools Grab
+(LMouse, Shift rigid), Shoot (weapons from `available_weapons`, "Custom:"), Spawn (refuses prop_static). It runs
+the real game with map `modeldoc_editor_preview_model` (0x180257bf8) — no browser counterpart.
+
+## Open gaps
+- Per-helper draw shapes/colours (only Attachment and the axis origin read); bone/skeleton line drawing (the
+  CToolSceneSkeleton code) not decompiled.
+- Ground plane draw with groundSize / groundGridScale / groundHeight / treadmill.
+- What "Source Content View" draws exactly (the 0x1801f0100 rebuild path).
+- RotateModel cvars; FocusCameraOnCursor tail; selection pick ranking.
+- Model bounds colours (0x18020f960 / 0x18020fcc0), SceneHUD text layout (0x18025ad10 / 0x18025a800).

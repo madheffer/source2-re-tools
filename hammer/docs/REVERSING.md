@@ -84,6 +84,8 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
 | `keybindings.py` | the three key-binding files Hammer loads, macros applied → `docs/data/keybindings.json` |
 | `schema_dump.py <dll> --out` | a module's schema from its CSchemaRegistration tables: classes, fields, enums, metadata; types and defaults by emulating the module's own code (`schema_types.py`, `schema_defaults.py`, unicorn) |
 | `particle_schema.py` | particles.dll's schema + function names + pet.dll's commands and keys → `docs/data/particle_schema.json` (`docs/re/PARTICLES.md`) |
+| `modeldoc_attrs.py` | runs modeldoc_editor.dll's node attribute builders (vtable slot 7) and type-descriptor getters (slot 31 + every caller of the descriptor ctor 0x1807511e0) under unicorn → `out/modeldoc_attrs.json` (`docs/re/MODELDOC.md` §3) |
+| `modeldoc_nodes.py` | compacts that into `docs/data/modeldoc_nodes.json`: 425 classes and abstract bases, 1,307 attributes, inherited allowed parents (FUN_180751c40), CS2's feature-mask registry filter, modeldoc_editor_key_bindings.txt |
 
 ## Established mechanisms
 

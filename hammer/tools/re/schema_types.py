@@ -314,6 +314,10 @@ def find_registration(im):
                     r["class_table"] = regv.get(X.X86_REG_RDX)
             if ins.mnemonic == "ret" and "class_table" in r:
                 break
+        if "phase_fn" not in r:
+            # phase 0 inlined into the virtual (modeldoc_editor 0x18029da40): `test r8d; jne` falls
+            # through into the builder, so the virtual itself (called with phase 0) is the builder
+            r["phase_fn"] = fn
         # the builder loads the schema system from .data first
         body = im.img[r["phase_fn"] - im.base: r["phase_fn"] - im.base + 0x40]
         for ins in md.disasm(body, r["phase_fn"]):
