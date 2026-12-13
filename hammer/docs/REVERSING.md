@@ -86,6 +86,11 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
 | `particle_schema.py` | particles.dll's schema + function names + pet.dll's commands and keys → `docs/data/particle_schema.json` (`docs/re/PARTICLES.md`) |
 | `modeldoc_attrs.py` | runs modeldoc_editor.dll's node attribute builders (vtable slot 7) and type-descriptor getters (slot 31 + every caller of the descriptor ctor 0x1807511e0) under unicorn → `out/modeldoc_attrs.json` (`docs/re/MODELDOC.md` §3) |
 | `modeldoc_nodes.py` | compacts that into `docs/data/modeldoc_nodes.json`: 425 classes and abstract bases, 1,307 attributes, inherited allowed parents (FUN_180751c40), CS2's feature-mask registry filter, modeldoc_editor_key_bindings.txt |
+| `modeldoc_defaults.py` | every attribute default as modeldoc_editor.dll captures it (registry FUN_1805e1930, capture vf35 per attribute) under unicorn (`docs/re/MODELDOC.md` §8) |
+| `modeldoc_enums.py` | the choice list of every edit-kind-3 attribute (value slot 9 → GetChoices, array slot 10 → element GetChoices), run in the emulator → `out/modeldoc_enums.json` (`docs/re/MODELDOC.md` §7) |
+| `modeldoc_extras.py` | the keys each node class's own save (vf 52) writes for a fresh node, by running the dll's save code |
+| `modeldoc_namespaces.py` | each node class's name namespace (vf 0x108 → descriptor +0x48) for the name rule FUN_1805e1060 |
+| `modeldoc_structs.py` | struct attribute tables (CDefaultToolAttrTableForStruct<T> slot 0), their members' choices and new array elements → `out/modeldoc_structs.json` |
 
 ## Established mechanisms
 

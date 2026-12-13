@@ -296,10 +296,25 @@ Replace (FUN_1800e2fe0, OnReplaceNode):
 1. Collect the distinct descriptors of the selection.
 2. Intersect their FUN_18025cf00 candidate lists.
 3. Narrow further with FUN_18025fae0(nodes, candidates, out). When that result is non-empty it is used instead.
-4. Pick the type with FUN_18025e3e0(editor, list, &name). [open] The dialog body was not read; it is probably the same picker as Add Node.
+4. Pick the type with FUN_18025e3e0(editor, list, &name): the rich-choice dialog FUN_180a85510(dlg, 1, 0, 0) titled "Replacement Node Type", one row per type (name desc+8, description desc+0x50, icon FUN_1807517b0); nothing picked → status 4 "No choice picked". Port: `replace-node-dialog.ts`.
 5. Open undo "Replace nodes with %s".
 6. Batch: FUN_1805e1440(doc) → FUN_1805e6d00(batch, 1).
-7. For each node, FUN_1805e47a0(doc, node, typeToken) makes the replacement.
+7. For each node, FUN_1805e47a0(doc, node, typeToken) makes the replacement (port `modeldoc-replace.ts`): null for a
+   singleton (vf 0x110 == 1), a node of another document or one with no parent; else FUN_1805de1b0(doc, type, "", parent, 0),
+   the old name saved and cleared, new vf 0x228(new, old), FUN_1805f73b0 moves the new node to the old index, every child
+   (IsA "Node", FUN_1805f51b0) appended with FUN_1805f25f0, the old node deleted (FUN_1805dee20), the name set on the new one.
+   Base vf 0x228 FUN_1805f8260: old saved (vf 0x1a0), node_name set to new's name, "children" removed, loaded into new
+   (vf 0x1a8). Overrides (each calls the base first; port `replace-overrides.ts`, float32):
+   - Hitbox 0x180809cb0: from HitboxCapsule (FUN_180809650) mins/maxs = min/max(p0, p1) ∓ 0.75 r; from HitboxSphere
+     (FUN_1808099c0) centre ∓ 0.75 r.
+   - HitboxCapsule 0x180809ed0 / HitboxSphere 0x18080a1c0, from Hitbox (FUN_180809430): d = maxs − mins, centre = (mins +
+     maxs)·0.5, long axis (y when |x| <= |y| and |z| < |y|; x when |x| > |y| and |z| < |x|; else z); radius =
+     (|d without the axis|·0.5 + min|d|·0.5)·0.5 (sphere: the full |d|); points = centre ± axis·max(|d_axis| − r, 0.1)·0.5.
+   - PhysicsDetailLayer 0x18079dc20 / PhysicsDetailLayerOverride 0x18079dcd0, from PhysicsDetailLayerBase (FUN_18079d6f0):
+     vf 0x290 (detail_layer when set / included_detail_layers) and vf 0x298 (none / missing_detail_layers); the override
+     takes both lists only when its own are empty.
+   - PhysicsHullFromPoints 0x180724840 from PhysicsHullFile (FUN_1807fab90): one "Point_%i" PhysicsHullPoint per point of
+     the imported hull (FUN_1807faf40). [I: the hull file import is not in the browser; base copy only.]
 8. Select the new nodes: thunk_FUN_180144530(selection, newNodes, n, 1).
 9. FUN_1805e81d0 ends the batch.
 
@@ -312,7 +327,22 @@ FUN_18025f130(editor):
 4. Otherwise the type is looked up in the registry by name.
 5. For CommandCall, GenericGameData, AnimEvent and BreakCommand with no subtype picked yet, the dialog is shown again, filtered to that type (filterToken = that type, includeWizards = 0).
 6. Undo "Add Node". FUN_18025d6c0(editor, doc, desc) creates the node under the auto-placed parent (preferred parents +0xb8 / FUN_18025d760).
-7. A non-empty subtype is applied with FUN_18025d160(node).
+7. A non-empty subtype is applied with FUN_18025d160(node): IsA GenericGameData → FUN_1805d98e0, else IsA AnimEvent →
+   FUN_1807c0270 (port `node-subtype.ts`).
+
+Change Subtype (FUN_18025f940(editor, node), both the Node Editor button and OnChangeNodeSubtype): FUN_18025e7a0(editor,
+node vf 0xf8, 0, out) (the "Type" dialog with only that type's subtype rows); on a pick, undo "Change node subtype to %s"
+(the subtype name), the writer as above, FUN_1805e9580 (selection refresh) and FUN_1805ea3b0(selection, node, 1).
+Writers: GenericGameData (and BreakCommand) FUN_1805d98e0 stores game_class (+0xb8) when it differs (case-sensitive)
+and calls FUN_180bc1710(game_keys +0xc0, FindClass(old), FindClass(new)); AnimEvent FUN_1807c0270 stores event_class
+(+0xc0) and calls it on event_keys (+0xc8) only when the new class exists. FUN_180bc1710: with both classes, each key
+(last first) the new class has no variable for (FUN_1804ac710, case-blind) whose old variable's FUN_180ed0b10 compare
+finds it at the default is removed; then FUN_180ed06d0(table, new, 0) adds each missing variable's default (+0x68 set:
+FUN_180ed14a0 of the default text, else the KV3 default +0x48).
+Subtype lists: GenericGameData FUN_1805d8e00 (GD type 0xf), AnimEvent FUN_1807bfa50 (0x11; a class with a helper named
+"deprecated" is left out), BreakCommand FUN_18064e980 (0x10); entry name +0x18, display FUN_1804a9f40 (+0x20 else the
+name; the FGD reader FUN_1804aa020 / FUN_1804abb90 stores `: "text"` at +0x28 and never writes +0x20), description +0x28
+else the name.
 8. FUN_18025d200(editor, node, parent, 1) selects it.
 
 Dialog (FUN_18025e7a0):
@@ -357,11 +387,95 @@ Not the outliner: FUN_1800e4080 is CQModelDocEditorNodeWorksheetEditor.
 
 ## 7. Wizards (CModelDocWizard_*)
 
-About 70 RTTI classes, AddAnimations … StopClothEffect.
-- Triggers: node menu step 6 (FUN_180256860 filters by selection, FUN_1800e2530 adds the item) and the Add Node dialog (FUN_180256c50 lists all, picked rows run wizard vf 0).
-- Wizard fields used: +0x08 name, +0x18 icon, +0x20 description, +0x29 "no auto undo" byte, vf 0 = run(editor, doc, ctx).
-- [open] The per-wizard applicability test (FUN_180256860's per-class predicate) and each wizard's effect are not mapped.
+Port: `web/src/features/modeldoc/wizards/` (registry, applies-to, runs, hooks).
+
+- Registry DAT_181d19f60: 73 entries (not 77), added by static constructors in address order (.CRT$XCU 0x1810012a8). Base
+  constructor FUN_180256fd0: +0x08 label "Unnamed", +0x10 internal name (lookup key, V_stricmp_fast; FUN_180256780),
+  +0x18 icon `tools/images/modeldoc_editor/wizard_sm.png`, +0x20 description, +0x28 listed in Add Node (FUN_180256c50),
+  +0x29 caller opens no undo step, +0x30/+0x38 table of 0x18-byte (class token, match mode) entries, +0x48/+0x50 class
+  list (FUN_180256a50). `wizard-registry.ts` holds every entry.
+- Vtable: vf 0 Add Node run (wizard, editor, doc, editor+0xbd8, ctx); vf 8 run (wizard, editor, doc, nodes, KV3
+  params) for the node menu and the hooks; vf 0x10 (FUN_180256df0 from 0x180049380); vf 0x18 applies-to (base
+  FUN_180257420: count > 0 and every node passes vf 0x20); vf 0x20 node match (base FUN_180257490: IsA class; mode 1
+  a descendant, 2 an ancestor, 3 a Folder with such an ancestor). 0x1801261b0 = `return 1`, 0x18004ff40 = `return 0`.
+- Node menu (FUN_1800df630 step d): FUN_180256860 → one FUN_1800e2530 item per wizard: "%1..." (+0x08), icon +0x18,
+  enabled when not read-only, status tip +0x20. OnRunWizard (FUN_180042900 case 2): undo "%s" unless +0x29, vf 8 with
+  the menu nodes and an empty table, FUN_1805e3ae0 (drops an empty step). OnRunTopLevelWizard (FUN_1800407a0 case 2)
+  and Add Node (FUN_18025f130 step 3) call vf 0 the same way.
+- Post-create hooks (FUN_18025d200(editor, node, parent, mode)): node vf 0x268 lists (wizard name, KV3 params), built
+  with FUN_180818c70 (wizard_prompt), FUN_180818b60 (attribute_picker), FUN_180818880 (file_browse), FUN_180818980
+  (frame_range), FUN_180818ac0 (parent_picker); `wizard-hooks.ts` has all 54 overriding classes. Per hook: the wizard
+  by name; a Bone parent adds `preselected_bone`; vf 8 on [node]; a result of 1 asks "Cancel creation?" /
+  "Abandon and delete newly created node?" Delete (FUN_1805dee20, nothing selected) / Keep (remaining hooks skipped).
+  Then FUN_1805ea3b0(selection, node, mode) when mode != 0. OnAddChild passes the menu node as the parent even when
+  the new node went under the default parent.
+- Ported runs: name_prompt 0x1802965a0; Sort Nodes In Folder 0x180291750 / 0x180291840 (std::sort by V_stricmp_fast,
+  then FUN_1805f7470 / FUN_1805f73b0 each after sorted[0]: Hammer leaves s0, s(n-1), ..., s1); cloth / physics capsule
+  Mirror Position Vectors (0x18027c670 / 0x180289d00) and Copy Values From To (0x18027c7d0 / 0x180289e60, physics
+  radius clamp FUN_18075a650); Create ladder 0x180296230; Add 'Leaf Only' BoneMarkupList 0x180296450 → 0x1802964f0.
+- [I] The other 65 entries' runs are not ported, so the menu, the Add Node dialog and the hooks leave them out (no
+  stub rows). Most need what the port lacks: the pick dialogs of props (attribute_picker 0x180277ce0 through vf 0x198
+  0x180276280 and the compiled-name lists FUN_180252070; multi_attribute_picker 0x180279340; parent_picker
+  0x1802796d0; cloth_chain_picker 0x18027b090; set_array_attr_from_pick_type; set_initial_value), compiled model data
+  (hitboxes / snapshot particles 0x180285250, distance fields 0x18028c3f0, ragdoll, motion analysis, AO proxies,
+  transmission bake), source-file imports (Add Meshes / Animations / Gestures / Postures, import skeleton, legacy
+  cloth, cloth-as-nodes), file dialogs (file_browse, export anim) and cloth tooling (Add Cloth * 0x180268ee0 ...
+  0x180272ae0, bake / explode / stop cloth). Rigid-cloud / self-collision cluster (0x18026ab00 / 0x18026abf0) needs the
+  skeleton list FUN_1805e88c0 and node vf 0xb0(0x17); Flatten All Prefabs 0x180291730 needs FUN_18074edd0.
+
+## 3a. Outliner port, round 2 (branch md-outliner, 2026-12-13)
+
+Read and ported (addresses in the code comments):
+- Row labels: vf 0x238 of every class that overrides it (~100 classes, `node-row-label*.ts`), the member each one
+  reads taken from its attribute getter (`[rcx+off]` of the attribute's get function, scratchpad `olv/offsets2.json`).
+  FUN_1800f3ef0 fallback: vf 0x238 false → a list (+0x134 kind 1) shows "%s (%d)", an empty label the class name; a
+  true return keeps its text, even "". The overrides dispatch by the C++ class (descriptor `cpp`), not the KV3
+  `_class` (133 classes differ: PhysicsShape_Box is "PhysicsShapeBox", MeshModifier_MeshOpDelete "Delete Selection").
+  The label cache is per document root, view mode and game-data version.
+- vf 0x148 (the bone a node hangs on: FUN_18007d510 parent_bone family, FUN_1807aab40, FUN_180297170, …),
+  `node-bone-attach.ts`.
+- Skeleton view (OnSetViewMode 1, tree+0x1c1): the input skeleton (FUN_18020e380 / FUN_1805f0930), bones mapped to the
+  document's by FUN_1805e0b10, nodes under their vf 0x148 bone, bone pens 'cur' / 'other' (FUN_1800f4940), the
+  input-skeleton selection (FUN_1800f5ea0 → FUN_18020ef20, `outliner-skeleton-selection.ts`), node menu ctx 1
+  (+0x30 = 1: no Enable / Disable on bones, no folder / prefab items, group e = the bone child types).
+- Node Type Filter (OnNodeClassFilterToggled FUN_1800f1490, dialog FUN_18012dd30): `node-type-filter*.ts`.
+- OnFilterChanged / OnFilterTextChanged: role texts "%s:%s", name, label, 0x103; QRegExp RegExp / Wildcard ported
+  from Qt 5.15.2 (`lib/qt/qregexp*.ts`).
+- Icons: FUN_18025c910 per-subtype tint, FUN_18025cc80 recolour (+0x360 `color`), the dynamic icon callback +0x128;
+  DebugRefreshOutliner FUN_1800f0f70 (Shift+F5) clears the icon cache (vf 0x28, FUN_180a48970) and rebuilds.
+- Archetype / Default Entity / Graph rows (ctor lines 95-352, refresh FUN_1800f0a30, slots FUN_1800407a0 cases 7 / 8,
+  OnGraphPickerChanged FUN_1800f1790): `model-archetypes.ts`, `components/OutlinerArchetype.tsx`. The list:
+  FUN_18020a280 loads tools/model_archetypes.txt (GAME path; `sync-game.mjs` copies it to public/game/tools); an
+  entry with a base is added only when the base id is already listed (FUN_18020a630 takes its default_entity as the
+  default and its wizards first); "default"/"DEFAULT" is added when missing. FUN_180209e80 falls back to "default".
+  Entities: FUN_180209f50 (model-kind classes, types 4/6/7/8/9/0xd/0xe, whose metadata model_archetypes names the id,
+  sorted case-blind), else FUN_1800d7700 (every model-kind class with a "model" variable). Archetype change: one undo
+  step "Change Archetype: %s" sets model_archetype (FUN_1800352a0, +0xb8) and primary_associated_entity (FUN_180604610,
+  +0xc0) to the archetype's default_entity. Edit / New... are the actions ShowAnimGraphEditor (0x70c22e5a) and
+  CreateNewAnimGraph (0xd868199c) (MurmurHash2 seed 0x31415926 of the lowercased name).
+- Favourites menu (OnAddFavoritesAboutToShow FUN_1800f1bb0): "%1..." per archetype wizard (registry DAT_181d19f60,
+  constructors FUN_180005160 / FUN_180004700 / FUN_1800048c0).
+- Browser-only: the rows are windowed to the scroll box (`hooks/use-row-window.ts`), memoized and keyed by node.
+
+Left open (with reasons):
+- [I] AnimConstraintPoseSpaceBone label: the KV key of CBoneConstraintPoseSpaceBone's input name is not in the dll
+  (the schema serializer is vf 8); the label falls back to the class.
+- [I] Role 0x103 (per-node compile messages) is empty: the compile output is not split per node.
+- [I] Suppressed nodes (FUN_1805e1f10) never show: the port has no prefab proxies.
+- [I] Go-to states 1/2 (node vf 0xb0) never show: no pick controller in the preview port.
+- [I] FBX / DMX input skeletons are not built (only document Bone nodes and `vnmskel`-less documents).
+- [I] The entity combo's placeholder (FUN_180b8b8d0: prop_static / dynamic / physics / ragdoll from the compiled
+  model's model_key "prop_data" and "anim" blocks, when session +0xbf8 is set) needs those blocks in the compiled
+  preview (modeldoc-preview-data.ts).
+- [I] Favourites menu items are disabled: running a wizard needs the wizard registry (add-node.ts); a wizard's
+  tooltip (+0x20) has no place in the shared menu.
+- The clip browser filter FUN_180a41370 (clip-preview-model.ts, not this branch's file): it returns when the skeleton
+  is unchanged, else rebuilds FUN_180a40cf0 and expands all. The rebuild lists, for a non-empty skeleton, the
+  `vnmclip` assets among the asset system's dependents of the skeleton asset (vf 0xb8 FindAsset, then asset vf 0xf8
+  (list, 1)); for an empty one, only when the browser flag +0x1d9 is set, every asset (vf 0x98 → vf 0x48). Each item:
+  folder = ExtractFilePath, name = the unqualified file name without extension, +0xe8 = asset vf 0x98. The port's
+  case-blind skeleton string compare differs (dependents, not a stored skeleton field; empty → nothing without
+  +0x1d9, whose writer was not read).
 
 ## Other open items
-- FUN_1800f5ea0 (outliner selection → doc selection), FUN_180129b30 ("Node Outliner", the Copy/Rename items of the extra outliner widget), FUN_1800cc2b0 (Find & Replace UI), FUN_18012dd30 (OnFilterTextChanged) and the regexp/wildcard matching rules: addresses known, bodies not read.
 - Descriptor +0x28 has no reader.

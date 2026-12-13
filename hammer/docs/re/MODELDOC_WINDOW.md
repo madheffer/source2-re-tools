@@ -134,10 +134,14 @@ the base rebuild). Menu items bound to commands are `CQBindableAction` (0x180a4b
 key binding of the command in the given bind context; the context for File items is the app (app+0x30)).
 
 Items (command hash -> name): &New FileNew 0xe6163f8c; &Open FileOpen 0x507944f4; &Reload From Disk FileReload
-0x124521cf; &Recent Files submenu (wnd+0x88, filled on aboutToShow by 0x180b9beaf: entries `"&%1 - %2"`, or
-`"<No recent files>"`; plus "Clear Recent File List" ClearRecentFiles 0x3be0a4e0, icon
-`game:tools/images/common/clear_list_sm.png`); optional "Asset" submenu (only when wnd vf 0x1c0 returns true;
-preceded by a separator); &Save FileSave 0xda0b9a3f; Save &As... FileSaveAs 0x28b041d8; &Close FileClose 0x627a5c10;
+0x124521cf; &Recent Files submenu (wnd+0x88, rebuilt on aboutToShow by wnd vf 0x1b0 = 0x180b9bd10: entries whose
+file no longer exists (QFileInfo::exists) are dropped, then the first 10 as `"&%1 - %2"` (%2 = the path after the
+content root + "\", V_StringAfterPrefix), then "Clear Recent File List" (ClearRecentFiles 0x3be0a4e0, wnd+0x98, icon
+`game:tools/images/common/clear_list_sm.png`) only when the list is not empty; an empty list gives one disabled
+`"<No recent files>"`; the list itself (app+0x98) keeps max(app vf 0x178 = 0x180209bd0 → 100, 10) = 100 entries,
+Add FUN_180bb4210 moves a path to the front (case-blind match FUN_180bb4800) and skips `*_autosave` extensions);
+optional "Asset" submenu (only when wnd vf 0x1c0 returns true; ModelDoc's window vtable 0x1813956e8 keeps the base
+0x18004ff40, which returns 0, so the File menu has **no** Asset submenu); &Save FileSave 0xda0b9a3f; Save &As... FileSaveAs 0x28b041d8; &Close FileClose 0x627a5c10;
 &Version Control submenu (only with P4: Check Out / Check In... / Check In All... / Status... / Add); E&xit
 (`close()` slot, no shortcut). ModelDoc adds: Save And Compile SaveAndCompileIfNeeded 0xb9d432dd; Save And
 Force-Compile SaveAndForceCompile 0x493e469d; Import submenu; Export As... ExportAs 0x2d8ffa53.
@@ -151,8 +155,7 @@ Save And Force-Compile, &Close`. Then `sep = insertSeparator(before = E&xit)`, `
 &New                         Ctrl+N
 &Open                        Ctrl+O
 &Reload From Disk
-&Recent Files              ▸ (… , Clear Recent File List)
-[Asset ▸]                    (only when the wnd vf 0x1c0 says so)
+&Recent Files              ▸ (&1 - … &10 - …, Clear Recent File List)
 ------------------------------
 &Save                        Ctrl+S
 Save &As...                  Ctrl+Shift+S
@@ -198,15 +201,16 @@ UpdateEditMenu 0x18012a690: undo stack = session doc (session+0x120, else +0x118
 "Repeat Command" are built but unused in this build.)
 
 **Asset** (base 0x180b9a2e0, title "Asset", `aboutToShow` -> `UpdateAssetMenu(QObject*)`) — added right after Edit.
-`[I: contents filled by the base CQBaseEditorWnd::UpdateAssetMenu 0x180b9b5d0 region (asset-browser actions for the
-active session's asset); not decompiled in detail]`.
+UpdateAssetMenu FUN_180b9d4c0: the session's asset (AssetSystem vf 0xb8 by the session's name) gets the Asset
+Browser's asset menu (AssetBrowserSystem vf 0x70(menu, [asset], 0)); no asset → one disabled "(No Asset)". The
+browser keeps Copy Asset Name of it (ASSETBROWSER.md "browser subset").
 
 **Tools** (title "Tools"):
 | text | target |
 | --- | --- |
-| Show Error List | slot `ShowErrorList()` (shows the CQModelDocEditorErrorListPopup, wnd+0x208) |
-| Debug Compile Steps... | slot `ShowCompileDebugger()` (CQModelDocEditorCompileDebugger, wnd+0x210) |
-| Copy/Rename... | slot `ShowRenameDialog()` |
+| Show Error List | slot 10 `ShowErrorList()` FUN_18012ad00: popup wnd+0x208 visible → refresh FUN_1800c82f0, else show; then raise + activate (never hides) |
+| Debug Compile Steps... | slot 0xb `ShowCompileDebugger()`: wnd+0x210 show / raise / activate + FUN_1800c2810 |
+| Copy/Rename... | slot 9 `ShowRenameDialog()`: active session (app+0x50) path → AssetSystem vf 0xb8 → AssetRenameSystem_001 (DAT_181aaced8) vf 0x68([asset]); no asset → QApplication::beep |
 | ---- | |
 | Create Attachment from Vertex | `CreateAttachmentFromVertex()`; tooltip "Create an attachment from a picked mesh vertex, using the last-used options." |
 | Create Attachment from Vertex (Options...) | `CreateAttachmentFromVertexOptions()`; tooltip "Create an attachment from a picked mesh vertex, with options (name, alignment, influences, preview)." |
@@ -249,7 +253,16 @@ global hotkey/CQMainWindow helper, not added here).
   (creates the viewport and the in-viewport game controls toolbar 0x1800d7b70 and view controls). One viewport,
   no document tabs. Bind context `ModelDocSceneWidget`.
 - Error list popup `CQModelDocEditorErrorListPopup` (wnd+0x208): QWidget with window flags 0xb (Qt::Tool),
-  800 x 1000 at (400,400); shown by Tools > Show Error List / ShowErrors.
+  800 x 1000 at (400,400), popup+0x60 = session; shown by Tools > Show Error List / ShowErrors (0x180238840; the
+  Compiled Preview Outliner's errors button, hash 0xa02dc382). UI FUN_1800c8030: QTableWidget, 5 columns "Category",
+  "Message", "Node", "", "" (150 / stretch / 150 / 44 / 44), no vertical header, no edit triggers, NoSelection.
+  Refresh FUN_1800c82f0: title "Error List: <base file name>"; per message of every issue block (session +0xff8 /
+  +0x1000): Category "Warning" (icon_warning_sm.png, Qt::yellow) when byte 0 is 0 else "Error" (icon_error_sm.png,
+  Qt::red); Message (role 0x100 id, 0x101 fixed); with a node: Node `"%s: %s"` (class: name; no name → class; no
+  class → "<UNKNOWN>"), "Go To" (FUN_18022af70(session, node, 0): undo step "Go To Node: %s", node selected; a node
+  not in the document → beep) and, with a fix, "Fix" (FUN_1800c8e50; "Re-Apply Fix?" when already fixed); fixed ids
+  (+0x70 / +0x78) drawn lightGray, struck out, no icon (FUN_1800c8cc0). Browser: `modeldoc-error-list.ts`,
+  `ErrorListPopup.tsx` (MODELDOC.md §8 "Error list").
 - Compile debugger `CQModelDocEditorCompileDebugger` (wnd+0x210): QScrollArea 300 x 500 (title "Compile Debugger"),
   bind context `ModelDocEditorDebugger` (ToggleDebugging Ctrl+Shift+F11, StepForward F11, StepBack Shift+F11,
   StartDebugging, EndDebugging).
@@ -264,7 +277,7 @@ global hotkey/CQMainWindow helper, not added here).
 | +0x168 | CQModelDocEditorOutliner_DockWidget (0x1800ee530) | `ModelDocOutliner` + suffix | `Source Content Outliner ` + suffix | shown |
 | +0x178 | CQModelDocEditorNodeEditor (0x1800dada0) | `ModelDocNodeEditor` + suffix | `Node Editor ` + suffix | shown |
 | +0x180 | CQModelDocEditorNodeWorksheetEditor (0x1800e4080) | `ModelDocNodeWorksheet` + suffix | `Node Worksheet ` + suffix | `hide()` |
-| +0x188 | CQModelDocEditorFindAndReplaceEditor (0x1800cc2b0) | `ModelDocFindAndReplace` | `Find & Replace` | `hide()` |
+| +0x188 | CQModelDocEditorFindAndReplaceEditor (0x1800cc2b0) | `ModelDocFindAndReplace` + suffix | `Find & Replace` (no suffix) | `hide()` |
 | +0x190 | QDockWidget + CQModelDocEditorUndoHistory | `ModelDocUndoHistory` | `Undo History` | |
 | +0x1a0 | CQModelDocPreviewAnimControls_DockWidget | `ModelDocPreviewSequenceList` | `Animation Controls` | 500x400 |
 | +0x1a8 | CQModelDocPreviewAnimDetails_DockWidget | `ModelDocPreviewSequenceList` (**same name as Animation Controls — Valve's**) | `Animation Details` | 500x400 |
@@ -281,6 +294,33 @@ Dock base `CQModelDocEditorDockWindowBase` 0x1800c77e0: has a "Prevent Docking" 
 "new window" action at +0x38 (Node Editor's is "Open New Editor..." with
 `tools/images/modeldoc_editor/outliner_icon_duplicatedockwindow.png`; Node Editor also has "Lock Selection";
 Worksheet has "Track Selection", "Track with children", "Node Type Filter").
+
+Corrections from the secondary-dock port (re2_docks.md, 2026-12-12; port in web/src/features/modeldoc):
+- Find & Replace ctor 0x1800cc2b0 appends the suffix to the **objectName only**; the window title stays
+  `Find & Replace` for every instance (the table said otherwise before).
+- The dock base actions: +0x30 "Prevent Docking" (checkable, `game:tools/images/modeldoc_editor/outliner_icon_floatingdockwindow.png`)
+  and +0x38 "Make New Instance" (`game:tools/images/modeldoc_editor/outliner_icon_duplicatedockwindow.png`); the icons
+  are `game:` paths. Node Editor relabels +0x38 "Open New Editor...".
+- View > New counters on the window: +0x1d0 outliner, +0x1d8 worksheet (0x18012b660), +0x1dc Find & Replace (window
+  metacall 0x180046fe0). Each is pre-incremented and passed as the suffix; 0x18012be50 floats and shows the new dock,
+  adds its toggleViewAction and sets WA_DeleteOnClose.
+- Session +0xde8, which the docks test (Compiled Preview Outliner disables its tree on Base (64,64,64), Animation Controls
+  checks Force Bind Pose and disables every action), is **Source Content View** (re2_pipeline.md §7.3), not "compiling"
+  as re2_docks.md first read it.
+- Worksheet value types (IBaseToolAttr slot 5, vf 0x28): bool 0x180032100 → 0; int / uint 0x1801261b0 → 1; float
+  0x180135ad0 → 3; Vector / DegreeEuler 0x1801953b0 → 4; Vector2D → 5; QAngle 0x180194930 → 7; Color 0x1804732c0 → 9;
+  CUtlString and every enum 0x180198480 → 0xb; CUtlVector 0x1801bd9f0 → 0xd; structs 0x1801ce440 → 0xe;
+  CPiecewiseCurve 0x180814410 → 0x12. Extra KV3 keys: null 0x13, bool 0, int 1, double 3, else 0xb.
+- Worksheet number edits (FUN_1800ecf50 float, FUN_1800ed110 int with floor(x + 0.5)) match the QRegExp
+  `\s*([+-*/])\s*=\s*([\-0-9.e]*)`. Qt 5.15.2 `QRegExpCharClass::addRange` swaps a reversed range, so `+-*` is the
+  range `*`..`+` and the class is {`*`, `+`, `/`}: `-= n` never matches (Valve's). `/` applies only when |n| > 1.1920929e-07.
+- Bone Merge Tool enables (0x1800bbcc0): no document or no compiled preview (session +0xbd8) → list cleared and
+  read-only (+0x4c0 = 1), all six buttons disabled; otherwise Remove iff a selection, Clear and Save iff items. Attach
+  type names: `MODEL_CONFIG_ATTACHMENT_INVALID`, `_BONE_OR_ATTACHMENT`, `_ROOT_RELATIVE`, `_BONEMERGE` (2), `_COUNT`.
+- Sound Event Preview filter 0x180107ed0: words split on `\s+` (empty parts skipped); every word must occur
+  (QString::contains, Qt::CaseInsensitive) in the text or the UserRole data (r8d = 0x100) of column 1, 0 or 2
+  (DAT_18138ed20 = {1, 0, 2}); the list is sorted with V_stricmp_fast (0x180108e40). Animation Controls sequence combos
+  sort with V_stricmp_fast too (0x1801329d0); the speed combo starts at index 3 ("1.0", 0x180133d50).
 
 Toolbars (created after the docks):
 | wnd field | class | objectName | title |

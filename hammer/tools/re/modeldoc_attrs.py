@@ -183,6 +183,38 @@ def read_descriptor(rec, addr):
     }
 
 
+REGISTRY_HEAD = 0x1819552a0   # the registry list head the .CRT$XCU stubs push onto
+CRT_PROBE = 0x180ffcc38       # an entry inside the .CRT$XCU initializer table
+
+
+def registry_getters(img, base):
+    """The node registry's getters in registry order (docs/re/MODELDOC.md §3.2): each of the 425 .CRT$XCU
+    static-init stubs pushes {getter, next} at the head of DAT_1819552a0 (e.g. stub 0x180012c00), so the list runs
+    in reverse table order; FUN_1805e1930 walks it from the head."""
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
+    q = lambda a: struct.unpack_from("<Q", img, a - base)[0]
+    rip = lambda i: i.address + i.size + int(i.op_str.split("rip + ")[1].rstrip("]"), 16)
+
+    def stub_node(a):
+        ins = list(md.disasm(bytes(img[a - base: a - base + 0x20]), a))
+        if len(ins) < 5 or ins[3].mnemonic != "mov":
+            return None
+        try:
+            return rip(ins[2]) if rip(ins[0]) == REGISTRY_HEAD else None
+        except (IndexError, ValueError):
+            return None
+
+    code = lambda p: base + 0x1000 <= p < base + 0xfc0000
+    lo = hi = CRT_PROBE
+    while code(q(lo - 8)):
+        lo -= 8
+    while code(q(hi + 8)):
+        hi += 8
+    out = [q(node) for node in (stub_node(q(a)) for a in range(lo, hi + 8, 8)) if node]
+    return out[::-1]
+
+
 def getter_fns(im, path):
     """Start addresses (.pdata) of every function with an E8 call to DESC_CTOR."""
     import bisect, pefile
@@ -198,6 +230,37 @@ def getter_fns(im, path):
             if k >= 0 and fs[k][0] <= im.base + i < fs[k][1]:
                 out.add(fs[k][0])
     return sorted(out)
+
+
+def attr_record(im, rec, p):
+    """One attribute object as JSON: vtable, RTTI, the strings the property editor reads, and the raw 0x300 bytes."""
+    raw = bytes(rec.u.mem_read(p, ATTR_DUMP))
+    q = lambda o: struct.unpack_from("<Q", raw, o)[0]
+    vtab = q(0)
+    col = im.q(vtab - 8) if im.ok(vtab - 8) else 0
+    tname, bases = None, []
+    if col and im.ok(col):
+        td = im.base + struct.unpack_from("<I", im.img, col - im.base + 12)[0]
+        tname = im.s(td + 16)
+        # class hierarchy: COL+0x10 -> CHD {sig, attrs, nBases, base array RVA}; base[1] is the
+        # CConcreteToolAttr*<T, Owner> template the local CAttr_<member> struct derives from
+        chd = im.base + struct.unpack_from("<I", im.img, col - im.base + 16)[0]
+        nb, arr = struct.unpack_from("<II", im.img, chd - im.base + 8)
+        bases = []
+        for k in range(nb):
+            bcd = im.base + struct.unpack_from("<I", im.img, im.base + arr - im.base + 4 * k)[0]
+            btd = im.base + struct.unpack_from("<I", im.img, bcd - im.base)[0]
+            bases.append(im.s(btd + 16))
+    return {
+        "vtable": hex(vtab), "local": tname, "bases": bases[1:],
+        "key": rec.cstr(q(8)), "owner": rec.cstr(q(0x10)), "lib": rec.cstr(q(0x18)),
+        "help": rec.cstr(q(0x20)), "display": rec.cstr(q(0x38)),
+        # +0x30 group (slot 21), +0x40 description (slot 24), +0x48 edit-kind argument (slot 7), +0x78 icon
+        # (slot 41); docs/re/MODELDOC_PROPERTIES.md §0
+        "group": rec.cstr(q(0x30)) if q(0x30) else None, "description": rec.cstr(q(0x40)) if q(0x40) else None,
+        "arg": rec.cstr(q(0x48)) if q(0x48) else None, "icon": rec.cstr(q(0x78)) if q(0x78) else None,
+        "raw": raw.hex(),
+    }
 
 
 def rtti_types(inv):
@@ -241,29 +304,7 @@ def main():
         for p in ptrs:
             if hex(p) in attrs:
                 continue
-            raw = bytes(rec.u.mem_read(p, ATTR_DUMP))
-            q = lambda o: struct.unpack_from("<Q", raw, o)[0]
-            vtab = q(0)
-            col = im.q(vtab - 8) if im.ok(vtab - 8) else 0
-            tname, bases = None, []
-            if col and im.ok(col):
-                td = im.base + struct.unpack_from("<I", im.img, col - im.base + 12)[0]
-                tname = im.s(td + 16)
-                # class hierarchy: COL+0x10 -> CHD {sig, attrs, nBases, base array RVA}; base[1] is the
-                # CConcreteToolAttr*<T, Owner> template the local CAttr_<member> struct derives from
-                chd = im.base + struct.unpack_from("<I", im.img, col - im.base + 16)[0]
-                nb, arr = struct.unpack_from("<II", im.img, chd - im.base + 8)
-                bases = []
-                for k in range(nb):
-                    bcd = im.base + struct.unpack_from("<I", im.img, im.base + arr - im.base + 4 * k)[0]
-                    btd = im.base + struct.unpack_from("<I", im.img, bcd - im.base)[0]
-                    bases.append(im.s(btd + 16))
-            attrs[hex(p)] = {
-                "vtable": hex(vtab), "local": tname, "bases": bases[1:],
-                "key": rec.cstr(q(8)), "owner": rec.cstr(q(0x10)), "lib": rec.cstr(q(0x18)),
-                "help": rec.cstr(q(0x20)), "display": rec.cstr(q(0x38)),
-                "raw": raw.hex(),
-            }
+            attrs[hex(p)] = attr_record(im, rec, p)
         # slot 31: the class's static type descriptor (CModelDocRenderMeshFile 0x18061ce10 -> 0x18061e8a0,
         # built once behind a guard; 0x1818efda0). Dumped raw with every string pointer resolved.
         tfn = im.q(vt + 8 * SLOT_TYPE_INFO)
@@ -281,10 +322,19 @@ def main():
     # it with FUN_1805ce5c0)
     # Base descriptors are found by name at run time (+0x20 stays null in the statics), so run every getter that
     # builds one: each function that calls the descriptor ctor (callers.py 0x1807511e0), with no arguments
+    getter_of = {}   # static descriptor -> the getter that returns it (the function the registry stubs push)
     for fn in getter_fns(im, a.dll):
-        rec.run(fn, 0, 0)
+        if not rec.run(fn, 0, 0):
+            getter_of.setdefault(rec.u.reg_read(UC_X86_REG_RAX), fn)
     seen = {c["type_info"]["addr"] for c in out["classes"].values()}
     out["base_descriptors"] = {hex(d): read_descriptor(rec, d) for d in sorted(rec.ctor_outs) if hex(d) not in seen}
+    # registry getters that build their descriptor without a direct ctor call (inlined): run them too
+    for fn in registry_getters(im.img, im.base):
+        if fn not in getter_of.values() and not rec.run(fn, 0, 0):
+            getter_of.setdefault(rec.u.reg_read(UC_X86_REG_RAX), fn)
+    for d, info in out["base_descriptors"].items():
+        if int(d, 16) in getter_of:
+            info["fn"] = hex(getter_of[int(d, 16)])
     # and every descriptor reached through a +0x20 base pointer (GameDataNode, AnimMarkupBase …: built by the
     # derived getter's call into the base getter, sometimes inlined, so not always through a ctor call we saw)
     todo = [c["type_info"] for c in out["classes"].values() if "raw" in c["type_info"]] + list(out["base_descriptors"].values())

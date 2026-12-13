@@ -37,7 +37,8 @@ was tried).
   (Ctrl+Alt+S SaveAndCompileIfNeeded, F9 SaveAndForceCompile).
 - **ToggleDocumentPreview (F7)** = view-controls button "Source Content View" (icon `view_controls_source`, no
   popup). Handler 0x180239f80 → 0x18024caa0(settings, !settings[+0x88]): flips settings +0x88 (**default 0**,
-  not persisted), then on the preview object: 0x1801f0100(prev,0,0,1,1) (rebuild), and if the preview was
+  not persisted), then on the preview object: 0x1801f0100(prev,0,0,1,1) (clears the compiled-preview selection set,
+  not a rebuild; corrected in gap pass 2), and if the preview was
   simulating physics (+0x4a8) stops it (0x1801ea7a0(prev,0), clears +0x4a8, fires PhysicsSimulationState event);
   fires ModelDocEvent_DocumentPreviewToggled_t. [I] What exactly the "source content" draw is (document meshes
   before compile) was not traced past 0x1801f0100.
@@ -98,9 +99,10 @@ from shared_tool_key_bindings "Camera" context (CBindableCamera): Alt+LMouse orb
 Alt+MMouse pan, Alt+RMouse / wheel zoom, RMouse mouse-look + WASD, Shift+A SnapCameraToSelection, Ctrl+L lock
 height, Z toggle mouse-look; LightingControl: L+LMouse RotateLights, Ctrl+Shift+L ToggleLights, Alt+L reload rigs.
 
-- **RotateModel** (0x180102690): yaw += clamp(pow(|mouse dx|, …) × cvar(DAT_181ce4058 +0x58), ≤ cvar(DAT_181ce4068
-  +0x58)) with the sign of dx, wrapped to (−180, 180], stored at settings +0x20 ("Model Rotation" slider);
-  status "Rotation: %f". [I] cvar names not resolved (the two ConVarRefs at 0x181ce4058/68).
+- **RotateModel** (0x180102690): yaw += min(pow(|mouse dx|, `modeldoc_rotate_power` 1.25) × `modeldoc_rotate_scale`
+  0.075, `modeldoc_rotate_max` 30) with the sign of dx, wrapped to [−180, 180], stored at settings +0x20 ("Model
+  Rotation" slider); status "Rotation: %f" (port: preview/md-rotate-model.ts). ResetModelRotation 0x1801027d0 writes 0,
+  status only when it changed.
 - **FocusCameraOnCursor** (0x180102810): if the cursor is inside the view, trace the scene at the cursor
   (0x180b4ae10, mask 0x10000) or the physics preview (when simulating; ray length 2·maxcoord·√3) and move the
   orbit target to the hit. [I] tail of the function not read.
@@ -122,7 +124,8 @@ ToggleUVMapView (0x180239fb0): if mode ≠ 9 remember mode at session +0xc10 and
 - **Perspective / Attachment (1, 8)**: fov = settings cameraFOV (int, session +0xdc8); camera
   0x180b1bae0(cam, fov, near 1, far 10000); if no saved state → **frame the model** 0x180b96ae0 (§2.2); then
   far = max(10000, 2·orbitDistance), **near = far × 0.0001**, ortho off.
-- **Ortho (2–7, 9)**: ortho on (desc +0xb0 = 1), ortho size 100000 (0x180b97df0), near 1 far 20000
+- **Ortho (2–7, 9)**: ortho on (desc +0xb0 = 1), **maximum ortho scale** +0xd90 = 100000 (0x180b97df0; ctor default
+  256; it also lowers the current scale; ortho scale = pixels per world unit), scale 1, near 1 far 20000
   (0x180b1b9c0), basis from table 0x181723ee0 + mode·0x24 = {forward, left, up} (runtime init in the same fn):
 
   | mode | forward | 2nd axis | up |
@@ -138,11 +141,17 @@ ToggleUVMapView (0x180239fb0): if mode ≠ 9 remember mode at session +0xc10 and
   position = −forward × 10000. No saved state → frame (0x180b96ae0), UVMap → 0x180103850 (fit 0..1).
 - 2D views list in the Camera menu (§2.4) without UVMap.
 
-### 2.2 Default framing, CBindableCamera frame-bounds 0x180b96ae0 [D]
-Bounds from the scene provider (camera +0xd20 vf 0x28 → centre, mins, maxs), **or ±100 when there is none**.
+### 2.2 Default framing = SnapCameraToSelection (Shift+A) 0x180b96ae0 [D]
+0x180b96ae0 is the **SnapCameraToSelection** command handler (descriptor 0x180b922d0), reused as the default framing.
+Bounds from the scene provider (camera +0xd20 vf 0x28 → centre, mins, maxs; ModelDoc's is 0x180103270: the selection
+bounds 0x18022acf0, else the compiled model's 0x1801f0b00), **or ±100 when there is no provider**; vf 0x28 false →
+no change.
 If fov ≠ −1: d = |maxs − mins| (box diagonal); dist = d / tan(fov·π/360) (fallback: int at +0xd88 when d ≤ 0.001
 or inf); position = centre − forward·dist (keeps the current view direction), look-at = centre; orbit distance
-(+0xd50 / +0xd54) = min(|pos − centre|, 100000).
+(+0xd50 / +0xd54) = min(|pos − centre|, 100000); ortho scale = 1.
+**Ortho fit** (fov = −1): sx = max(1, 0.9·w) / max(|L·ext|, 1e‑6), sy = max(1, 0.9·h) / max(|U·ext|, 1e‑6), ext =
+max − min; scale = min(sx, sy) written raw (0x180b1c0c0, not clamped); then recentre on the centre (0x180b94df0).
+Port: preview/md-camera.ts (camera, SetViewMode, frame, UV fit), md-camera-drag.ts (drags, wheel).
 
 ### 2.3 View Settings popup (0x180111ec0 build, 0x180113920 refresh, slots 0x180043460) [D]
 - "View": one QCheckBox per view mode 1..7 in an exclusive group (labels from the table, right column shows the
@@ -241,8 +250,17 @@ Skeleton (0x18011bc90, group `Skeleton`): showSkeleton +0xf0 = **0** (F6, 0x1802
 showBoneLines +0xf1 = **1**, showBoneNames +0xf2 = 0, showClothBones +0xf3 = 0, showBonePositionsLabels +0xf4,
 showBoneOrientationLabels +0xf5, boneLabelsParentSpace +0xf6, showBoneEnds +0xf7, showAxisOnAllBones +0xf8 = 0;
 boneAxisSize +0xfc = 1.0; boneEndSize +0x100 = 0.3; boneLineThickness +0x104 = 1.0; "Bone Name Filter:" text.
-Cloth (0x18011d8a0, ToggleClothDisplay): showCloth +0x9b = 0 …, cloth colours +0xc0 0xffdcdcc8, +0xc4
-0xff508ce6, +0xc8 0xff2864aa.
+Cloth (0x18011d8a0, ToggleClothDisplay): showCloth +0x9b = 0 … (the refresh 0x18011f320 sets it to 1 when the popup
+opens). clothColor +0xc0 0xffdcdcc8 is the cloth colour; +0xc4 0xff508ce6 / +0xc8 0xff2864aa are clothCollider0Color /
+clothCollider1Color, the range a cloth-collider shape's hashed colour is picked from (not "cloth colours").
+Widget → setting (from the build's slots): Self Collision +0x9a, Simulated Cloth +0x9c + combo +0xa0 ("-----------------",
+"Enabled", "Goal Strength v2", "Goal Damping v2", "Vertex Set"), Particle Collision Spheres +0xa4, Stray Radii +0xa5,
+Animated Goal +0xa6, Trajectory Trails +0xa7, Goal Tween: +0xb4 (0..1), Secondary Constraints +0xa8, Surface Normals
++0xb8, Volumetric Clusters +0xb9, Wireframe +0xa9, Reset Sim on Loop +0xba, Sim on Pause +0xbb, Hide Cloth Render
+Tris +0xbc, Ignore Treadmill Motion +0xcc, Collide with Ground +0xcd, "∇SDF" +0xce (same row as "...Debug" =
+OnClothOtherDebugViz, no setting found), Wobble Preview +0xd0, Preview Pane Realtime Update +0xd1, Restore Sim State
+After Reload +0xd2, X-Ray: +0xac (0..1), Pressure: +0xb0 (0..1), colours Cloth +0xc0, Color 0 / Color 1 (Collider)
++0xc4 / +0xc8.
 UV map (0x180121db0, group `UVMap`): drawGrid 1, drawTileGuides 1, drawTextureBackdrop 1, textureTiling 0,
 textureOnUVs 0, shadeReversedFaces 1, gridSubdivisions 16, wireframeOpacity 255, snapshotImageSize 1024,
 interiorLineColor 0xffdcdcdc, borderLineColor 0xff00ff00, reversedFaceColor 0xff00dcdc.
@@ -315,9 +333,79 @@ prop_ragdoll, npc_furniture, generic_actor), Launch / Stop Game Preview, Quicksa
 the real game with map `modeldoc_editor_preview_model` (0x180257bf8) — no browser counterpart.
 
 ## Open gaps
-- Per-helper draw shapes/colours (only Attachment and the axis origin read); bone/skeleton line drawing (the
-  CToolSceneSkeleton code) not decompiled.
-- Ground plane draw with groundSize / groundGridScale / groundHeight / treadmill.
-- What "Source Content View" draws exactly (the 0x1801f0100 rebuild path).
-- RotateModel cvars; FocusCameraOnCursor tail; selection pick ranking.
+(Closed in the preview-drawing pass, see "Preview drawing pass" below: helper shapes and colours, Smooth camera,
+CameraLookAtSelection, the bounds with no model, the model-bounds colours.)
+- Bone/skeleton line drawing (the CToolSceneSkeleton code) not decompiled.
+- Ground plane draw: closed in gap pass 2 (CToolRenderableGroundPlane 0x180b37640 / grid 0x180b37130 / treadmill
+  0x180b37f40; port preview/md-ground.ts). Open: the treadmill velocity source 0x1802277f0, the ortho pass matrix.
+- What "Source Content View" draws exactly (classes with info +0x99; 0x1801f0100 only clears the preview selection).
+- FocusCameraOnCursor tail; CameraLookAtSelection 0x180b95fa0; Smooth camera 0x180b4b5e0; selection pick ranking.
+- The model instance's bounds with no compiled model (0x1801f0b00 → vf 0x18 0x180b431e0 → 0x180b300b0: the scene
+  object's +0x18 / +0x24, writer for a null model not found).
 - Model bounds colours (0x18020f960 / 0x18020fcc0), SceneHUD text layout (0x18025ad10 / 0x18025a800).
+
+## Helper table (gap pass 2, builders calling 0x1805eb980 with a KeyValues block) [D]
+Helper ctors default draw_surface = 1, draw_wireframe = 1, is_cloth_collider = 0. Per class (builder): CModelDocHitbox
+(0x180806a90, box hitbox_mins / hitbox_maxs), HitboxCapsule, HitboxSphere, PhysicsShape_Sphere / Capsule / Box /
+Cylinder, ClothShapeBox / Capsule / Sphere, RenderPrimitiveBox / Sphere, BoundsView / Hull, Attachment (0x1805d0180).
+The full key table is in web/src/features/modeldoc/preview/md-helper-table.ts. Shape colours 0x180051520 (bytes R,G,B,A):
+hovered fill 0x4080ff80 / wireB 0xc080ff80 / wireA 0x6080ff80; selected 0x4040e0e0 / 0xc040ffff / 0x6040ffff; default
+white fill at α·16/255, wireB (ff,ff,ff,0x80), wireA (ff,ff,ff,0x18). Passes: wireA mode 7 (shows through), wireB
+mode 8 / 0x16, fill mode 0x13; attachment axes 24 px (60 px selected), pass 1 mode 7 α 0x30, pass 2 mode 3 α 0xff.
+
+## Preview drawing pass (branch md-preview-draw, 2026-12-13) [D]
+Ported 1:1 in web/src/features/modeldoc (address next to each piece in the code):
+- **Compiled model**: the preview draws the compile's `.vmdl_c` through thumbsrv `compiled=` (the compile writes the
+  document's materials and textures loose into `game/csgo`, served by CompiledModels.cs's loose fallback) and
+  `/modelparts` (skeleton bind pose, bone spheres, PermModelInfo_t, LOD 0 attachments / hitbox sets). Bone-parented
+  helpers (parent_bone, translation_only) are placed from the bind pose through the instance matrix (Model Rotation).
+- **Framing bounds 0x1801f0b00**: bone spheres, else the render meshes' union through the instance; no model → a
+  point at the origin (the scene object's +0x18 / +0x24 stay zero: rebuild 0x180b311e0, ctor 0x180b29500).
+- **Helper tessellation**: wire sphere 0x180b15330, solid sphere 0x180b14ce0, capsule frame 0x180b0dad0, wire capsule
+  0x180b15790, solid capsule 0x180b0cfc0 (hemispheres 0x180b0c790 / 0x180b0cc30), rings / wire cylinder 0x180b167c0,
+  shaded tube 0x180b10630 mode 0, wire box 0x180b0eef0, solid box 0x180b14940 (preview/md-debug-primitives.ts).
+- **Helper state 0x18022f980** (md-helper-state.ts): bit 1 visible (Show All class keys +0xc18, Lock Visibility set,
+  not disabled), 2 selected, 4 parent selected, 8 ancestor selected, 0x10 a descendant selected, 0x200 Source Content
+  View class (info +0x99). Show All toggles: Attachment, HitboxBase, the three constraint keys, JiggleBone, ClothShape,
+  BasePhysicsJoint, BasePhysicsShape. Lock Visibility 0x18022d9a0.
+- **Attachments**: width 2 when selected or hovered, else 1 (pixel-wide lines); 60 / 24 px through 0x180b1af50;
+  labels " name" 12 px, colours c8c8c8 / e0e0e0 hovered / white selected.
+- **Bounding Volumes** (CModelDocEditorModelBounds render 0x18020f960): hull m_vHullMin/Max 0xff6496ff, view
+  m_vViewMin/Max 0xffff6464 (untransformed), active sequence white (sequence bounds, else the meshes' union, through
+  the instance); wire box in mode 0x14; drawn when set and the mode is not 9.
+- **Smooth Camera** 0x180b4b5e0: per-frame quaternion blend with the polynomial weight, pivot lerp at the orbit
+  distance scaled by 0x180528d00, t = clamp(avgDt·5, 0.05, 0.5) (0x180b47b90, last ≤ 10 paint times); a view-mode
+  change snaps (+0xeae); off in view kind 9.
+- **Tone Mapping** (gameinfo `tonemapping` 1): None / Auto / Override → +0x60, slider −3..6 → +0x64 = powf(2, v);
+  exposure 0x180b47bc0 on the tool scene view's CTonemapSystem with {0.25, 4, 1, −1, −1, 100} (ctor 0x180b4d7f0);
+  the popup's 250 ms timer follows Auto. Settings ctor 0x1802440b0 zeroes +0x60 / +0x64; the save 0x180247e30
+  writes both.
+- **Background**: AssetPreviewSystem `background_color` (default 60, 60, 60, 0; vf 0xd8 / 0xe0) → SetClearColor
+  0x180b542f0 each paint; "Pick Global Background Color" keeps the alpha; Show Skybox (+0x32 → widget +0x296a) is the
+  render attribute 0x987b4595 (off in the inset).
+- **Attachment camera inset**: pick 0x1801043f0 (selection: an Attachment's first camera child (0x180105650 flags 2),
+  or a selected camera and its Attachment parent; else combo mode 1's handle), 0x180b4a010 (fov +0xb8, aspect
+  max(w,1)/max(h,1), preview_scale +0xc4, background_color +0xc8), paint 0x180b493c0 (w = W·scale, h = w/aspect, at the
+  bottom-left, only when both > 10 px). Preview Camera combo 0x1801141e0; +0x70 / +0x78 are not saved.
+- **First-Person Camera Preview** (+0x6d): the tick 0x180103c30 puts the camera at the origin facing +X each frame
+  (0x180b97e80) and sets 16:9 content margins (0x180102b90); turning it off frames (0x180b96ae0).
+- **+0xd50 / +0xd48** (0x1802349f0): the selected node's vf 0xb8 or an ancestor's vf 0xc0 asks for a source-content
+  view (RenderMeshFile, RenderMeshList, RenderPrimitive*, Physics*File / *FromRender, SkeletonFile, Anim, texture
+  generators, break pieces, sticker / keychain markup, PrecomputedTransmission*, DistanceFieldFromFile …; table in
+  preview/md-selection-view.ts). With showModel 0 the model hides (0x1801ebc40). The HUD shows +0xd48, and only
+  otherwise "ScaleSet %s Active For Preview" (0x18025ad10). +0xd51 is set only by the legacy VMDL import 0x180229c90.
+- **Cloth popup**: "...Debug" is a checkbox on +0xcf; the colour row is one HBox "Cloth" [Color] "Collider" [Color 0]
+  [Color 1].
+- **TogglePhysics / TogglePhysicsSelected** (0x1802379d0) and ToggleCloth are simulation toggles, not drawing toggles
+  (no browser simulation); ToggleClothDisplay is the +0x9b flag (ported earlier).
+
+Still open (exact reasons):
+- [I] Skeleton draw and the Skeleton popup's IK Display widgets: the CToolSceneSkeleton draw and the IK widgets'
+  readers were not decompiled in this pass.
+- [I] Stream Visualizer / UV Map combos, their draws and Copy UV Snapshot: need per-vertex streams and UVs of the
+  compiled meshes, which `/modelparts` does not serve yet (the combo text and draw rules are in the RE notes above).
+- [I] Auto exposure's luminance: the engine's measure was not reversed; the preview measures a 32 × 32 draw every
+  250 ms in Auto (as the map views do).
+- [I] Pan trace 0x180b95160 against the model: the tool-scene ray structure (0x180b547d0) per-node test was not read;
+  the trace falls back to the z = 0 plane as the function does on a miss.
+- [I] The attachment's white prism tubes in mode 0x1f (likely the pick pass) and the influence lines 0x180055280.

@@ -177,6 +177,26 @@ Editor's (camera, light rigs, sky, tone mapping), so the PET ports apply. View m
 (SetViewMode 0x1801033d0, framing 0x180b96ae0), the view-controls strip (0x180110040), ground and axis, every display
 setting with its default, helpers, manipulation, timeline. Game preview launches the real game: not portable.
 
+Preview perf (2026-12-13, vector.vmdl compiled, headless Edge against the worktree's own vite, dev build, cs_office_d
+open behind; 25 runs each after 3 warm-ups; main-thread time of the change, its queued tasks and the next frame's
+animation callbacks, without the idle wait for vsync):
+
+| operation | p50 ms | p95 ms |
+| --- | --- | --- |
+| popup open (View Settings) | 12.1 | 14.4 |
+| popup open (Cloth Settings) | 14.3 | 16.3 |
+| toggle Show All Hitboxes | 8.1 | 9.8 |
+| view mode change (Perspective / Front) | 8.9 | 10.4 |
+| tone mapping Override scale change | 2.4 | 3.2 |
+| a frame while orbiting | 3.8 | 4.5 |
+| selection change (attachment) | 17.0 | 52.4 |
+| append 12 capsule copies, selected (Mirrored Duplicate's append path) | 28.6 | 59.4 |
+
+The preview's own share of the last two (profiled, 10 runs): selection change ~3 ms, append ~6 ms (tessellating the
+12 new helpers; the rest of the doc keeps its resolved helpers and tessellation by identity). The rest is the outliner
+(OutlinerPane / OutlinerRow / greyedIds ~25 ms on an append), the menu bar and property editor re-renders, and the
+background map's sliced program linking (program-keep.ts) landing in the window; those are outside the preview.
+
 ## 7. Browser port (web/src/features/modeldoc)
 
 | piece | file | state |
@@ -186,24 +206,273 @@ setting with its default, helpers, manipulation, timeline. Game preview launches
 | sessions, selection, undo | `modeldoc-store.ts`, `modeldoc-edit.ts` | basis; [I] Valve's undo labels and merge keys |
 | window, menus, docks, keys, status bar | `ModelDocEditor.tsx`, `ModelDocMenuBar.tsx`, `ModelDocDocks.tsx`, `modeldoc-layout.ts`, `hooks/use-modeldoc-keys.ts`, `modeldoc-status.ts` | done as reversed; unported commands show disabled |
 | commands | `modeldoc-actions.ts` | File New/Open/Save/Save As/Close, Undo/Redo, Copy (0x180230090), Cut, Delete, view modes, F6/F7/F8, lighting modes, Default/Toggle Layout |
-| Source Content Outliner, Node Editor, Undo History | `OutlinerPane.tsx`, `NodePropertiesPane.tsx`, `AttrEditor.tsx`, `UndoHistoryPane.tsx` | basis; property widgets per type [I] (§5 open) |
+| Source Content Outliner, Undo History | `OutlinerPane.tsx`, `UndoHistoryPane.tsx` | see the rows below |
+| Node Editor dock (re2_props §3) | `NodeEditorDock.tsx`, `NodeNameEditor.tsx`, `props/node-editor-model.ts`, `props/node-editor-lock.ts`, `modeldoc-dock-base.ts` (`nodeEditor` instance) | toolbar only while floating (dock actions + Lock Selection, FUN_1800dbd70), FUN_1800dbf30 node list, name editor FUN_1800dd7e0 (class label, (Multiple) / (Anonymous), subtype row, Add Note / note box "Edit note", Add Child menu "Add %1" mode 2, Replace With... visibility FUN_18025cf00, Open New Editor...), Make New Instance FUN_18012b560 ("Node Editor N", locked, Prevent Docking); Replace With FUN_180260120 (`replace-node-dialog.ts`, `modeldoc-replace.ts`, `replace-overrides.ts`); Change Subtype FUN_18025f940 (`change-subtype.ts`, writers `node-subtype.ts`), the 25 custom node widgets (names only, `nodeWidgetNames`), the issues box, editor+0xbd8 extra roots |
+| property editor (re2_props §1, §2, §4–§7) | `ModelDocPropertyEditor.tsx`, `MdValueEditor.tsx`, `MdTreeRow.tsx`, `props/prop-values.ts`, `props/prop-rows.ts`, `props/prop-widget.ts`, `props/prop-choices.ts`, `props/prop-edit.ts`, `props/prop-tree.ts`, `props/prop-array.ts`, `props/prop-row-menu.ts`; catalog ranges and choices from `tools/re/modeldoc_enums.py` / `modeldoc_nodes.py`, struct tables, member choices and new array elements from `tools/re/modeldoc_structs.py` | flags 6 (filter, help panel); value strings per type (tier0 parsers in `lib/strtools`), dynamic attributes, array rows (CPropItem_Array: `[i]` element rows when every path's count agrees, Add to Array / Remove Item buttons, menu Add / Remove / Move Up / Move Down / Insert Before / After / Expand All / Collapse All / Default, slot 14 ops with the dll's new elements) and struct rows (the struct table's members, slot 18 callbacks, flattened members), suppressed / hidden rows, sort priority, groups (`+` expanded), union over the selection with mixed values, one "Set %s" step, Reset to Default, sliders with step, enum combos, edit-kind widgets (0x180aa3bc0), hit groups, cloth shape / proxy / LOD group lists, Activity "", VSNAP Output; [I] array drag-and-drop reorder, sub-row reset / IsDefault, GenericGameData / BreakCommand FGD rows, pick lists (vf 0xb0 per class), Pick / Browse / Go To, VPhysics surface props, soundevents, gradient, VData, model-derived lists (attachments, streams, mesh IDs), framerate source rate, help-system text |
+| Source Content Outliner (re2 §1) | `OutlinerPane.tsx`, `OutlinerRow.tsx`, `OutlinerToolbar.tsx`, `outliner-tree.ts`, `outliner-filter.ts`, `outliner-view.ts` | no RootNode row, empty-list skip (vf 0x248 overrides), singletonOrder / expandedTypes defaults, flat list, Show Empty Categories, plain / regexp / wildcard filter with flag 1, expand / restore, highlight, delegate pens, Shift+expand, ExtendedSelection, inline edit; [I] skeleton view, Node Type Filter dialog, archetype rows, go-to, suppressed nodes, notes, compile-message roles, "Select From Outliner" undo step (the store keeps no selection-only step) |
+| F2 rename (re2 §1.5) | `node-rename.ts`, `node-rename-dialog.ts`, `RenameNodeDialog.tsx`, `node-names.ts` | dialog, [0-9A-Za-z@_] sanitiser (UTF-8 bytes), scope uniquing, undo "Rename node %s", messages; reference updates (`node-rename-refs.ts`): the Bone fixup through vf 0x138 (base 0x1805f2930: scalar attributes of edit kind 13 / 14, lowercased lookup FUN_1805f78d0; AggregateRenderMesh 0x18004ff40 none) and the renamed class's vf 0x140 kind (`refKind`, extracted by `tools/re/modeldoc_nodes.py`) over every node's scalar string atoms (V_stricmp_fast); [I] the vf 0x138 overrides that rewrite private members (`UNPORTED_138`: mesh skin bone lists, cloth "joint_name" tables, VSNAP bone arrays, game-data atoms, anim / weight-list / scale-set tables), FUN_1805dc220 name-table update taken as succeeding |
+| node context menu (re2 §2) | `node-menu-model.ts`, `node-menu-actions.ts`, `node-ops.ts`, `NodeContextMenu.tsx` | every item, icon, show / enable rule; Enable, Disable, Select Nodes In Set, Rename, Duplicate (FUN_1805e0180; vf 0x220 copy: every key but `name` and the uncopied flag-2 attributes of classes without a copying override, `modeldoc-copy.ts` copyFields), Delete (FUN_1805defa0: kind-1 nodes skipped), Delete All Children, Add..., Add %1, Add Folder, Group Into Folder; Replace With (OnReplaceNode FUN_1800e2fe0); Add Attribute (vf 0x260 lists as `addAttrs`, slot 16 → vf 0x258 writes `dynamic_attributes`); Mirrored Duplicate FUN_1800e2c10 (`mirror-duplicate.ts`, `mirror-shapes.ts`, `mirror-xform.ts`: name / bone-reference / hit-group mirror tables 0x1816dae00 and 0x1816daec0, per-class vf 0x128 for Attachment(Influence), Hitbox, HitboxCapsule / Sphere, PhysicsShapeBox / Capsule / Cylinder / Sphere, float32 SIMD maths from the disassembly: 0x180526cd0, 0x180526f40, 0x180532b80, 0x180532590, 0x180532980, bone transforms 0x18063b4a0); PhysicsShapeHull / PhysicsShapeMesh through the offset frame FUN_180693d10 (`mirror-hull.ts`: 0x180528270, 0x180532360, 0x180529d10, 0x18052aab0, 0x18052ea30 / 0x18052c710; the mesh +0x160 is not saved); wizards (`wizards/`, MODELDOC_OUTLINER.md §7); [I] file submenus, prefab commands (reported through runModelDoc) |
+| Add Node dialog (re2 §3) | `add-node.ts`, `add-node-rows.ts`, `node-create.ts`, `node-placement.ts`, `pick-parent-dialog.tsx`; picker options in `components/dialogs/browse-choices.tsx` | rows, unnamed_%s, FUN_1805de370 create, FUN_18025d760 placement, "Pick parent for %s" with "(New %1)" rows, post-create selection; [I] subtype rows (model FGD classes not in fgd.json), wizards and their hooks |
 | preview | `PreviewPane.tsx`, `ViewControlsStrip.tsx`, `ModelDocAxisOrigin.tsx`, `modeldoc-view-settings.ts` | ground, axis origin, light rigs, post, perspective camera rules, strip buttons |
 | the other 9 docks | `NotPortedPane.tsx` | placeholders in their reversed places |
 
+### 7.1 Custom node widgets, batch A (branch md-widgets-a, 2026-12-13)
+
+Shown in registry order (`NodeWidgets.tsx` `WIDGET_ORDER`, the 28 `_initterm` stubs 0x180003720..0x1800038e0).
+Components in `components/node-widgets/`, logic in `node-widgets/`.
+
+| widget | files | ported / open |
+| --- | --- | --- |
+| AnimFileReferenceEditor (FUN_18014c850) | `AnimFileReferenceEditor.tsx`, `TimelineSliceEditor.tsx`, `MiniTimelineSlice.tsx`, `TimeHoldRow.tsx`, `anim-file-ref.ts` | slice editor, mini timeline (hit test, drag clamp, paint), holds, the four undo labels, "Adjust Event Timing?" with FUN_18062f290 over the edit-kind-10 attributes; [I] no IModelDocLoaderUtils in the browser, so the "IModelDocLoaderUtils unavailable" error shows |
+| AnimOrder (FUN_1807683a0 buttons) | `AnimOrder.tsx`, `ButtonStrip.tsx`, `anim-order.ts` | Clear, Populate (compiled sequences, else pick type 8 names) |
+| ChildDocumentViewer (0x18014e340) | `ChildDocumentViewer.tsx` | button text per class; [I] ChildDocument nodes exist only in a finalized document and the finalize is not ported: button disabled |
+| ClothChainAttrEditor (0x18014eec0) | `ClothChainAttrEditor.tsx`, `ClothChainTable.tsx`, `cloth-chain.ts`, `cloth-chain-attrs.ts`, `pick-nodes-dialog.tsx` | row editors per class, columns / cells / edit rules, Remove Joint, Clear edited data, version update, Add Joint ("Pick nodes", "Duplicate Joint"); [I] Settings dialog, Replace text, presets, Extract sub-ClothChain, shared UI settings, spring-attr migrations FUN_1809c8da0 |
+| ClothNodeListEditor (0x180150e20) | `ClothNodeListEditor.tsx`, `cloth-node-list.ts` | combo (pick type 23, never cleared), Add / Remove / rename / Track Selection, unknown names light red; [I] outliner drop (no outliner drag source), FUN_1805e0b70 lookup rule |
+| ExtractMotionEditor (FUN_180153ac0) | `ExtractMotionEditor.tsx`, `extract-motion.ts` | Specified Motion Frames grid, Change / Remove / Add Motion Frame, timeline frame, "already exists" box |
+| GenericButtons (MeshOpAddBone) | `GenericButtons.tsx`, `generic-buttons.ts` | strip and fit rule; [I] the preview's mesh-op vertex selection (node+0x2e0) is not ported, so the click writes nothing; the other mesh ops' entries not read |
+| PhysicsShapeEditor (FUN_180164a00) | `PhysicsShapeEditor.tsx`, `physics-shape.ts` | messages, Collision Info, surface text, shape lines, summary, budgets; [I] the one-node physics compile (resourcecompiler vf 0x68) → status-2 branch; surface data needs a backend (inputs `surfaces`) |
+| PhysicsDetailLayerEditor wizards | `detail-layer-wizards.ts`, `detail-layer-dialogs.tsx`, `detail-layers.ts` | Add / Remove / Copy-Paste Run, the three pick dialogs, apply rules, layer label; [I] the collision dictionary's detail layers: base CS2 has none (csgo / core pak01 checked), so the list is empty |
+
+Perf on vector.vmdl (headless Edge, dev build, own vite, 20 runs; cs2.exe was running on the machine). "widget" is
+the React Profiler's actualDuration summed over the widget's own subtree; "total" is select → widget text in the DOM
+(host Node Editor, property grid, outliner and views included), and click → return for edits.
+
+| widget (node) | mount widget p50 / p95 ms | mount total p50 / p95 | edit widget p50 / p95 | edit total p50 / p95 |
+| --- | --- | --- | --- | --- |
+| AnimOrder | 0.2 / 0.5 | 19.0 / 43.8 | 0.1 / 0.3 (Populate) | 0.6 / 0.8 |
+| ExtractMotionEditor | 0.1 / 0.4 | 22.7 / 54.5 | 0.0 / 0.4 (remove) | 0.2 / 0.9 |
+| GenericButtons (Bindpose Bone) | 0.2 / 0.4 | 33.9 / 66.6 | 0 / 0 (no-op click) | 0.3 / 0.6 |
+| ChildDocumentViewer (BreakPieceEmbedded) | 0.1 / 0.3 | 34.8 / 77.8 | – | – |
+| ClothChainAttrEditor (30 joints) | 3.3 / 10.9 | 26.8 / 57.2 | 1.6 / 10.1 (check box) | 15.0 / 45.8 |
+| ClothNodeListEditor (30 names) | 1.0 / 2.7 | 23.0 / 49.1 | 0 / 0 (Add, empty text) | 0.4 / 0.7 |
+| PhysicsShapeEditor (capsule) | 0.6 / 1.8 | 34.5 / 72.8 | – | – |
+| AnimFileReferenceEditor | 0.2 / 0.3 | 31.8 / 60.3 | 0.0 / 0.2 (add hold) | 0.5 / 0.7 |
+| PhysicsDetailLayerEditor | 0.1 / 0.4 | 20.8 / 48.2 | – | – |
+
+Every widget's own render is under 11 ms p95. The total mount is over 40 ms at p95 for every node, including the
+one-button ChildDocumentViewer, so the excess is the host's selection change (Node Editor, property grid, outliner,
+preview), not a widget: open in §8.
+
+### 7.1b Custom node widgets, batch B (branch md-widgets-b, 2026-12-13)
+
+| widget | files | ported / open |
+| --- | --- | --- |
+| GenericButtons: DuplicateFaces (FUN_1806c9150), VertexTranslate (FUN_1806c9550), UVMapBox (FUN_1806c9320), VertexTransform (FUN_1806c9420), SelectByLasso (FUN_1806c9230, only with > 2 lasso points); MeshDrawOrder → AnimOrder's strip (vf 0x168 FUN_1807683a0) | `generic-buttons.ts`, `mesh-op-buttons.ts`, `GenericButtons.tsx` | entries, icons, tooltips; VertexTransform with a VertexTransform ancestor copies angle / position / box_dimensions under "Fit Vertex Transform Bounds to Parent" (FUN_1806f2a20 / FUN_1806c7390); [I] the other clicks (Duplicate Faces / Vertex Translate "… Reset Pivot", UV Map Box "Fit bounds to selection", Vertex Transform "… to Model", Lasso camera FUN_1806f2300) read the preview's op input mesh (+0xc0) and vertex selection (+0x2e0), not ported: no change |
+| MeshDrawOrder (ctor FUN_180793a40) | `MeshDrawOrder.tsx`, `mesh-draw-order.ts` | Clear (FUN_1807940e0), Populate (pick type 13 names = CModelPreviewMaterial vf 0xb0: every material group's materials, de-duplicated, from the compiled model `previewMaterials`) |
+| GenericPicker (FUN_1800fadc0, pick 0x1a) / LassoPicker (pick 0x1b) | `GenericPicker.tsx`, `LassoPicker.tsx`, `mesh-op-picks.ts` | the pick buttons; the node side of a finished pick: SelectByLasso vf 0x178 FUN_1806f2ce0 (`applyLassoPick`), SelectByMeshID FUN_1806f3060 ("Pick MeshID '%s'", `pickMeshId`); [I] the preview's pick tool (BeginPick FUN_180250df0) is not ported: buttons disabled; SelectFaceByTrace / StickerMarkupPolygon vf 0x178 not read |
+| GroomInfo | `GroomInfo.tsx` | "Groom Stats" header, table; [I] the node's groom data (+0x170) writer was not found and there is no alembic reader: empty table |
+| ImpostorEditor | `ImpostorEditor.tsx` | "Generate Impostor"; [I] FUN_18078a990 needs IModelDocLoaderUtils (vf 0x60 finalize) and a render: disabled |
+| PrecomputedTransmissionEditor | `PrecomputedTransmissionEditor.tsx` | "Bake Textures"; [I] wizard Run FUN_18029acc0 (loader + SH bake): disabled |
+| TextureGenerator | `TextureGenerator.tsx` | "Open output file..."; [I] OnClickedBrowse FUN_18016a3a0 opens the content file in the shell: disabled; snooper/reopenfile.png is not in the CS2 install |
+| ScaleSetEditor (FUN_1801681a0, metacall 0x18004f800) | `ScaleSetEditor.tsx`, `ScaleBoneRow.tsx`, `scale-row-style.ts`, `LiteEdit.tsx`, `scale-set.ts` | filter (FUN_1805ef950 mask), Root Offset row ("Modify Root Offset"), bone tree (FUN_180169480), inherited scale (FUN_1807a1f50), look (FUN_180169180), "Modify Scale (%s)" (SetScale FUN_1807a2bb0 clamps ≥ 0), Clear Scale / "Clear Scales"; `scales` saved sorted by strcmp (FUN_1807a2890). OnItemChanged ("Modify Scale List") is unreachable (items not editable) |
+| MovementSettingsEditor (FUN_180161090, metacall 0x18004e190) | `MovementSettingsEditor.tsx`, `MovementSpeedRow.tsx`, `CapabilitiesField.tsx`, `movement-settings.ts`, `movement-settings-edits.ts`, `movement-settings-step.ts` | the struct as the load FUN_18093c7e0 fills it from the ctor FUN_18093bbe0 (gait table DAT_1816de3b0: 75 / 75 / 150 / 150) and the save FUN_18093d4a0 / FUN_18093d000 writes it (ranges FUN_180afe2c0: equal → one float); enums SharedMovementGait_t / MovementCapability_t from the static schema (DAT_1816de550 / DAT_1816de4b0); rows (FUN_180162dc0), slots 0..23 with their compare / clamp rules and labels; [I] the range reader FUN_180afe510's non-number / non-array forms read as 0; the capabilities list's SelectionChanged / EditorClosed slots and the number edit's UpdateSliderFromEdit (0x8123fed0) were not read (the browser emits per check and commits typed text only) |
+
+Perf on vector.vmdl (headless Edge, dev build, own vite :5438, 20 runs, cs2.exe running; widget inputs from
+models/chicken/chicken.vmdl as a stand-in compiled model: 117 bones, 13 materials, because vector.vmdl has no compiled
+model in the game). Columns as in §7.1.
+
+| widget (node) | mount widget p50 / p95 ms | mount total p50 / p95 | edit widget p50 / p95 | edit total p50 / p95 |
+| --- | --- | --- | --- | --- |
+| ScaleSetEditor (117 bones) | 10.9 / 33.3 | 41.5 / 93.8 | 4.8 / 18.5 (Modify Scale) | 2.5 / 2.9 |
+| MovementSettingsEditor (vector's 4 gait rows) | 2.6 / 8.1 | 23.9 / 58.4 | 0.2 / 1.4 (Smooth Paths) | 8.9 / 34.1 |
+| MeshDrawOrder | 0.2 / 0.5 | 20.5 / 49.6 | 0.1 / 0.3 (Populate) | 0.5 / 0.9 |
+| GenericButtons (Duplicate Faces) | 0.1 / 0.4 | 20.7 / 50.1 | – | – |
+| LassoPicker + GenericButtons (Select by Lasso) | 0.2 / 0.5 | 20.9 / 50.5 | – | – |
+| GenericPicker (Select by MeshID) | 0.1 / 0.2 | 21.6 / 47.8 | – | – |
+| GroomInfo | 0.1 / 0.3 | 21.9 / 54.2 | – | – |
+| ImpostorEditor | 0.1 / 0.2 | 22.3 / 48.5 | – | – |
+| PrecomputedTransmissionEditor | 0.1 / 0.3 | 17.2 / 40.7 | – | – |
+| TextureGenerator (CavityMap) | 0.1 / 0.1 | 19.2 / 40.8 | – | – |
+
+Every widget's own mount and edit is under 40 ms at p95; the total over 40 ms at p95 is the host's selection change, as
+in §7.1. Open: with 24 movement rows (Add Speed ×20 during the run) the movement widget's own mount was 10.7 / 44.9 ms,
+over 40 ms at p95 (rows memoized on `rowSig`, cells `LiteEdit`); a table that size needs a cheaper row.
+
+### 7.2 Property editor pass (branch md-props, 2026-12-13)
+
+Ported 1:1:
+- SoundPicker (edit kind 7, FGD type 0xd): ctor FUN_180bae0a0, Set 0x180bb35b0, PickSound 0x180bb22a0, the second line
+  FUN_180bb3820 ("vo." + "%u_%u"), SoundSelected 0x180bb2180 (`SoundPicker.tsx`). The Sound Event Picker dialog
+  FUN_180bae380 with rows FUN_180bb2590, filter FUN_180bb38f0, Select FUN_180bb1df0 / Reference FUN_180bb3420 (the
+  not-in-mod note), double click FUN_180bb1820, Cancel FUN_180bafc20 (`props/sound-event-picker-dialog.tsx`,
+  `sound-picker-model.ts`). Data from the game files: thumbsrv `--modeldoc-data` writes
+  `public/game/modeldoc/modeldoc_soundevents.json` (21,261 events, 186 files), the toolhelp files and VData
+  (`web/scripts/sync-modeldoc-data.mjs`, run by sync-game).
+- Gradient (edit 5) and VDataChoice (edit 8) are unreachable in CS2 ModelDoc: no catalog attribute has those edit kinds,
+  FGD type → edit kind maps nothing to 5, and no CS2 model FGD var is `vdata_choice`.
+- FindAndReplaceStringAttrVals 0x180230620 (Ctrl+F): show + raise the Find & Replace dock, focus its Find combo.
+- Help panel: helpsystem.dll vf 0xd8 register / vf 0xd0 lookup / page 0x180009a20, toolhelp loader FUN_180005530
+  (`lib/helpsystem/toolhelp-file.ts`, `props/help-system.ts`).
+- KV3 text FUN_180ae3040 flags 0 (blob / array / table ""), dynamic 0xb GetString FUN_180ae2ed0, cvttsd2si of
+  non-finite doubles, the colour compare FUN_180ae5020 / FUN_180ae5670 with DAT_1816f0cc0, FUN_180aea190's array /
+  table / double branches, "%g" inf / -inf / nan (tier0's CRT).
+- invisible_func / writable_func: the function registry FUN_180b86330 is never registered into, so FUN_180b86550 gives
+  the empty entry: such a row is not suppressed and not editable.
+- Dynamic attributes FUN_1805f39f0 are named "$<key>" (display = the key, no help id). The domain's +0x11 is 1
+  (FUN_180b86fa0), so 0x180b875a0 asks vf 0xe8 first: dynamic rows (0x1805f5bc0) and variable-less FGD rows
+  (0x180bc54e0) are spurious: colour 0xff3c3cff, sort -10000, no Reset, "remove_attr" (0x180b88fe0 → vf 0xf0: FGD
+  0x180bc61d0 removes the key, dynamic 0x18004ff40 does nothing).
+
+Perf on vector.vmdl (dev server, headless Edge, 25 runs after 3 warm-up, after the start-up warm work went quiet;
+cs2.exe was running on the machine). "flush" = until React committed, "paint" = until the next frame.
+
+| op | flush p50 / p95 ms | paint p50 / p95 ms |
+| --- | --- | --- |
+| select node → property editor fills | 35.9 / 43.5 | 39.2 / 51.6 |
+| focus a row → help page | 6.6 / 9.5 | 18.3 / 20.2 |
+| value edit commit (Enter) | 31.8 / 36.0 | 36.7 / 42.8 |
+| open the Sound Event Picker (21,261 events) | 15.1 / 18.7 | 22.0 / 25.3 |
+| type in the picker filter | 10.4 / 14.0 | 22.1 / 27.0 |
+| Ctrl+F → Find field focused | 0.3 / 1.6 | 2.7 / 17.2 |
+
+The property editor itself takes about 0.5 ms of a select (CPU profile); the rest is the other docks re-rendering on
+every selection (ModelDocMenuBar ~3.2 ms, every OutlinerRow ~2.7 ms, NodeNameEditor, ViewControlsStrip,
+AnimationControls, FindReplacePane) and React's dev-mode cost. On a commit the main map's views and Object
+Properties also render (SelectionOutlinePass, entities PropertyRow).
+
+Left [I] in this pass: sound playback (soundsystem.dll), the Duplicate path (a vsndevts write), the soundevent mod test
+(soundsystem vf 0x38), the help crumb list, the FGD help context per class (sync-model-fgd.mjs keeps no file per
+class), typed KV3 arrays' text, a spurious FGD row's display text, the remove_attr undo name, and the older [I] items
+in `props/*.ts` (row-merge key FUN_180020830, IsEditable callbacks, required drawing, indent, value types 6 / 8,
+pick lists vf 0xb0). Pass 2 (§7.3) closed all of them but sound (partly), typed arrays and indent, and has the second
+perf table.
+
+### 7.3 Property editor pass 2 (branch md-props2, 2026-12-13)
+
+Closed, 1:1 (the addresses sit next to the code):
+- Row merge (PE:0x180013000 key = case-blind name + item kind; FUN_1800106d0 info merge: sort max unless 0, important
+  OR, read-only OR, required differing → off, required-and-empty differing → dropped, help id / context differing →
+  ""); rows sort important, priority, order. Struct members over several paths keep only the paths that have them
+  (FUN_180020830). `props/prop-rows.ts`, `prop-tree.ts`.
+- IsEditable (attr vf 0x80): the setter-less attributes and the conditional rules (AnimBaseParams, AnimAlign,
+  AnimMarkupCurveBase, AnimFrame / Subtract, BreakPieceEmbedded, AttachedModel 0x18074c2a0 / 0x18074c220);
+  `props/attr-editable.ts`. Required-and-empty drawing (FUN_180032140: red label, the tooltip line), info +0x60.
+- Help: label from the help file (FUN_180015ec0 / FUN_180015bc0, `helpLabel`), crumbs (FUN_1800095e0 mode 0), the FGD
+  help context per class (FUN_1804a5fd0: the defining .fgd's path, `override_help_context_name`, slot 22 0x180bc3690);
+  `sync-model-fgd.mjs` writes `helpContext` per class.
+- Spurious FGD row display (slot 19 writes nothing → the name), value types 6 / 8 unreachable (0x180b886e0).
+- Pick lists (picker vf 0xb0 per class, table 0x181721180, sort FUN_1800b1ad0) and the picker colour (FUN_180251af0 /
+  FUN_1800fb780: red "Invalid pick", yellow "Picked node is disabled"); `props/pick-lists.ts`.
+- remove_attr / Reset undo name: PE FUN_1800186e0 → FUN_180037790 → FUN_1800397b0 → FUN_1800365c0 mode 0 → domain
+  vf 0x38 0x180b88930 → listener 0x180aa5750 "Set %s" (a spurious row: "Set ").
+- Enum fallbacks: every enum's string setter starts from a fallback before its V_stricmp_fast walk; all 53 setters
+  and tables read (values 0..n-1 in the catalog's order), `props/enum-fallbacks.ts`; parseValue and IsEditable's
+  enum reads use them.
+- Sound play: SoundPicker PlayOrStopSound 0x180bb2480 / UpdatePlayStopButton 0x180bb3d00 (100 ms poll, stop icon),
+  the picker dialog's press FUN_180bb1c40; SoundOp vf 0x68 / 0x178 / 0x98 as `props/sound-play.ts`, the file decoded
+  by thumbsrv `GET /sound` (`SoundData.cs`: ValveResourceFormat's sound stream, WAV or MP3).
+
+Left [I]:
+- Pick roots 1 and 2 (the compiled preview's +0xbd8 tree and the "Skeleton" tree) are not walked; the extra-names
+  list has no writer. Pick / Browse / Go To stay disabled (viewport pick tool and outliner: other files).
+- Typed KV3 arrays print "": tier0's KV3 text reader decides which arrays come back typed, and tier0 is not in the
+  Ghidra project.
+- Sound: only one-file events play, at full volume (soundsystem.dll's operator stack, vf 0x68 0x1801dac20, not read);
+  the Mod column's test vf 0x38 0x1801dad30 was disassembled (asset vf 0x210 search-path index 0) but its global
+  not followed; Duplicate writes the addon's vsndevts (no browser counterpart).
+- MdTreeRow indent and flattened spacing (propertyeditor layout), sub-row Reset (element / member vf 33).
+- FGD `suppress_expr` (5 vars in the model FGDs) is not evaluated (FUN_180bcee80).
+- Colour (value type 9) has no alpha in Hammer; the port's color255alpha widget shows one.
+
+Perf (vector.vmdl, own vite :5439, one headless Edge, 24 runs after 3 warm-up, dev build; cs2.exe running, CPU
+67–76 % busy before the runs, empty frame p50 / p95 16.7 / 17.2 ms). flush = until the rows are in the DOM, paint =
+until the next frame. Unprofiled run:
+
+| op | flush p50 / p95 ms | paint p50 / p95 ms | property editor's own JS per op (profiled run) |
+| --- | --- | --- | --- |
+| select an Attachment (picker rows, pick list) | 16.5 / 37.3 | 26.9 / 44.2 | 4.0 ms of 51 |
+| select a GenericGameData (FGD rows, help labels) | 21.9 / 36.7 | 29.6 / 45.6 | 3.3 ms of 67 |
+| select 17 Attachments (row merge) | 15.1 / 38.7 | 27.3 / 47.2 | 3.3 ms of 54 |
+| select 12 PhysicsShapeCapsules (row merge) | 38.7 / 44.2 | 60.2 / 68.5 | 3.9 ms of 68 |
+| value commit (Enter, parent_bone) | 28.2 / 37.3 | 35.8 / 43.5 | 3.3 ms of 42 |
+
+The property editor's share (inclusive CPU samples under `props/`, the editor components, PropertyRow / GroupRow and
+the ui editors; 100 µs sampling) is 3–4 ms per op. The rest of a selection is the host: the other docks and the
+preview (capsules draw helper geometry), which is over the 40 ms p95 to paint on this busy machine and belongs to the
+outliner / preview work (§8 "Node Editor selection change").
+
 ## 8. Open items
 
-- [O] The compiled model is not drawn: the editor shows the resource compiler's output (session +0xbd8); the
-  browser has no model compiler. Source Content View (F7) would draw the document meshes before compile.
-- [O] Paste (0x1802306b0), Duplicate (0x180230260), Add Node dialog, rename, node context menu: reversed in
-  MODELDOC_OUTLINER.md / MODELDOC_WINDOW.md, not ported.
-- [I] Delete's undo text, the copy list's handling of nested selected nodes (0x18022c430), the initial camera
-  direction before the first frame, Qt dock sizes.
-- [I] FileNew shows the Open dialog with one "Generic Model Document" file type; the dialog is not built, a new
-  document is created directly, holding a bare RootNode (the new-document contents are in MODELDOC_DOCUMENT.md).
-- [I] Singletons: 0x1805ddf80 creates every missing singleton list node (+0x134 == 1: the *List nodes, ScratchArea,
-  Skeleton, Softbody, IKData, PrimarySelectionSet …) after a load and for a new document, and the save skips them
-  while empty (MODELDOC_DOCUMENT.md §3–4). The port does not create them yet: its order (registry walk 0x1805de370)
-  and which parent each goes under are to be read before coding.
-- [I] The Asset menu (base CQBaseEditorWnd::UpdateAssetMenu) was not decompiled.
-- [O] View-controls popups, ortho view modes, helpers, timeline, animation docks, compile, game preview.
+Status 2026-12-14. Branch modeldoc-editor was merged into master on 2026-12-14 at the user's request, with the items
+below still open (the earlier rule was "no merge until open items = 0"; the user chose to merge the basis now). Each
+open item is marked [O] (portable, not done yet) or [I] (cannot be recovered or has no browser counterpart, with the
+reason). Later ModelDoc work continues on its own branches from master.
 
+Summary of what is open (details in the lines below and in the sub-documents):
+- Wizards: 65 of 73 wizard runs (they need attribute_picker 0x180277ce0, multi_attribute_picker, parent_picker,
+  cloth_chain_picker, compiled data, source-file imports and the cloth tools); Flatten All Prefabs FUN_18074edd0; the
+  three favourites wizards (Add Meshes, Add Simple Animations, Add Break Pieces From Mesh) need source-file imports, so
+  their menu items stay disabled.
+- File submenus (modeldoc_utils resolver; source loaders FUN_1800621e0 / FUN_180062620; Open / Open Containing Folder /
+  Checkout).
+- Preview: pick / selection tools (BeginPick FUN_180250df0, vertex selection +0x2e0, op mesh +0xc0, Tool_Selection,
+  Picker, VertexAttachment, gizmo commands, Create Attachment From Vertex), and through them the mesh-op widget picks,
+  the picker Pick / Browse / Go To buttons, the NodePicker eyedropper and outliner go-to states 1 / 2; skeleton draw and
+  IK display, Stream Visualizer / UV Map / Copy UV Snapshot, auto exposure, pan trace, prism tubes, sequence bounds,
+  Source Content View bones, the Default Entity placeholder.
+- Animation: AnimationControls Playback_* commands, TimelinePane / MultiTimeline, SequenceSlot, BoneMergeTool,
+  SoundEventPreview, the Animation Details and Morph Explorer docks, the clip filter FUN_180a41370.
+- Widgets and props: §7.1 / §7.1b / §7.2 / §7.3 left items (GroomInfo, Impostor / Transmission / TextureGenerator,
+  movement ranges, ClothChain tools, typed KV3 arrays, multi-file sound events, pick-list roots 1 / 2, FGD
+  suppress_expr, colour alpha …).
+- Error list: 30 vf 0x120 validators and their Fix buttons; compiler messages; `needsCompile` CRC route.
+- Seven vf 0x138 rename overrides; the document node array order after edits (FUN_1805e0ce0).
+- Perf: Mirrored Duplicate of 12 capsules p95 43.9–48.5 ms (goal < 40); the MovementSettings 24-row mount p95 44.9 ms.
+
+Done:
+- Singletons (0x1805ddf80): registry order, default parent (FUN_1805e0540: the first allowed-parent entry over the base chain that is a registered singleton type, looked up as that singleton's node by FUN_1805e0f40, one made earlier in the pass included; none → the root; a parent type with no node → FUN_1805de370 registers the node unattached, so the tree and the save never see it). Every CS2 singleton's parent is RootNode; the other cases are tested on a made-up catalog (`modeldoc-singletons.test.ts`). Empty singletons are left out on save (vf74 +0x250: AnimationList 0x180604690, BoneMarkupList 0x1806046d0, PhysicsShapeList 0x180604700, Softbody 0x180604740, SoundeventList 0x18091b080 → base 0x1805f8b10; `savedChild`).
+- Attribute defaults: every one of the 1,307 distinct attributes carries its captured `default` (`modeldoc_defaults.py --per-class`: no class constructor differs); `makeNode` uses them.
+- Copy (0x180230090), Cut, Paste (0x1802306b0), Duplicate (0x180230260).
+- Recent Files (app +0x98): 100 kept (init 0x180bb69a0: max(app vf 0x178 0x180209bd0 = 100, 10)); Add FUN_180bb4210 (case-blind match FUN_180bb4800, `*_autosave` skipped); the submenu (wnd vf 0x1b0 0x180b9bd10) lists the first 10 as "&N - path", then "Clear Recent File List" only when the list is not empty, else one disabled "<No recent files>".
+- Menus: File (ModelDoc's override 0x180129690 at vf 0x1b8; the File menu has no Asset submenu: wnd vf 0x1c0 is the base 0x18004ff40 → 0), Edit (UpdateEditMenu 0x18012a690: "Undo"/"Redo", "&Undo: %s"/"&Redo: %s" with mnemonics), Asset (UpdateAssetMenu FUN_180b9d4c0), Tools slots (moc FUN_180046fe0: 9 ShowRenameDialog, 10 ShowErrorList FUN_18012ad00, 0xb ShowCompileDebugger), View > New / Toolbars.
+- Error list (session sink +0xf98, vtable 0x1813ec8a0; popup wnd +0x208): `modeldoc-error-list.ts`, `ErrorListPopup.tsx`. Flat list +0x1010 (Add FUN_1801fd980, deduplicated); the compile (FUN_1802268a0) empties it and adds "Compile Failed" (FUN_1800911a0) on failure; every document event (ActiveDocumentChanged, NodeRenamed, NodesModified, NodeAddedToDocument, NodeRemovedFromDocument, NodesChildListChanged; listeners in FUN_180224160 → 0x1801fde70) marks it dirty, and session think FUN_180228410 rebuilds (FUN_1801fcbe0): validation FUN_1801fcfd0 (warnings "Bad parent node: %s" from vf 0x180 base 0x1805f91f0 — "Parent node type is not a valid node type for this node", "Child cannot be an ancestor of its parent", "Folders must be the child of another node" — and "Node requires a name" for name rule 1), then the flat list (FUN_1801fe0a0), blocks sorted by document index + 1 (FUN_1801fcb20). FUN_1801fdcb0: type byte 1 (FUN_1801fdbd0) = Error, 0 (FUN_1801fdc40) = Warning. The popup (UI FUN_1800c8030, refresh FUN_1800c82f0): "Error List: <base name>", Category / Message / Node / Go To (FUN_18022af70: "Go To Node: %s"). ShowErrors 0x180238840 and the Compiled Preview Outliner's errors button (hash 0xa02dc382) open it; the button counts the blocks. No vmdl in the base content (1,737 files) gives an issue.
+- OpenFile FUN_180ba0290 → FUN_180ba0360: an unreadable file → "Error opening file" / "Cannot open '%1':\nThe file does not exist!"; session Load (vf 0x30 0x180225970) 2 = ok (recents), a failed read → the session becomes a new untitled document (vf 0x18 0x1802257e0), returns 1 → "Error opening file" / "Failed to load '%1':\nError while loading the file:\n%2", session kept. Save As FUN_180ba13c0: default name without its extension.
+- SessionCycleWidget KeepActive read from the binding table ("Ctrl"), as 0x180b990d0 looks it up.
+- ModelDocOutliner DebugRefreshOutliner FUN_1800f0f70 (Shift+F5): the image cache cleared and the tree rebuilt from the document (FUN_1800f2d50). The browser's tree is drawn from the store, so the action clears the outliner's icon cache (`clearNodeIconCache`, `hooks/use-node-icon.ts`) and the store redraw does the rest.
+- Favourites menu (FUN_1800f1bb0): each item is a wizard registry entry (+8 label, +0x10 name, +0x18 icon, +0x20 tooltip); its mapped(void*) runs OnRunTopLevelWizard (FUN_1800407a0 case 2 → FUN_18025f130 step 3): one undo step "%s" unless entry +0x29, vf 0 run with the top-level flag, commit (`add-node.ts` runTopLevelWizard). An item is enabled only when its wizard's run is ported.
+- Compiled Preview Outliner filter: FUN_18013bad0 → FUN_180a5b5d0(tree, roles 0x101/0x102/0x103, flags 0): the CQFilteredTreeWidget walk of `outliner-filter.ts` without keep-children; texts from FUN_18013c6f0 (0x101 name, 0x102 vf 0x100 text or prefix).
+- EditorSettings +0x218 (= session +0xf78, "editor +0xf78"): NodeEditor.weightListEditorShowValues (writer 0x180247e30, enum table 0x181721808 None / Always / Slider / Editable, default 0 from the ctor 0x1802440b0; setter 0x18016ad90 marks the app tool settings dirty when the session is active).
+- Delete and Cut's delete (0x180230f60).
+- Undo depth 100.
+- Open and Save As filters, and the Save As path clash warning.
+- The Open dialog and the MRU list.
+- One window per document, the Ctrl+Tab cycle, query-close, the status widget, Undo History.
+- Compile (FUN_1802268a0): runs the installed resourcecompiler.exe on the server, and thumbsrv serves the output (`docs/BACKEND.md`).
+- Open dialog's "Model" row: FUN_180ba8860 reads +0x18, which FUN_180201e00 never writes. Valve's result is heap-dependent (3 = new document, 2 = nothing); the port takes 3.
+
+Open:
+- [O] Outliner, rename, node menu, Add Node: ported (§7 rows; the outliner pass, MODELDOC_OUTLINER.md §3a "Outliner port, round 2", closed the skeleton view, Node Type Filter dialog, per-subtype icon tint FUN_18025c910, labels, archetype rows and favourites; its own left items are listed there); open: PhysicsHullFromPoints replace from a hull file, selection-only undo step. Wizards (MODELDOC_OUTLINER.md §7): registry (73), applies-to, menu items, Add Node rows, OnRunWizard and all node vf 0x268 hooks ported with 8 runs; [I] the other 65 runs. File submenus [I]: FUN_1800e10a0 → ModelDocUtils001 (modeldoc_utils.dll, imported into the Ghidra project: interface 0x1800010b0 → factory FUN_180069690, object vtable 0x180c49c58, vf 0x58 0x180069800 = this+0x28, the resolver made in FUN_1800696a0, vtable 0x180c49868: load FUN_180061ad0 (kind 1 mesh FUN_1800621e0, 2 anim FUN_180062620; "Absolute paths forbidden: %s", "Bad content path: %s", ".nocompile."), release FUN_180060cb0, full path FUN_180060d10, dependency count / name FUN_1800613c0 / FUN_1800613e0); the submenu FUN_1800e1450 (title, header "<b>%1</b>" or the yellow mod :: path form, Open, Open Containing Folder, Checkout, Copy Path To Clipboard) is mapped but not ported: the dependency lists come from the source-file loaders, and Open / Open Containing Folder / Checkout are shell and VCS actions with no browser or backend counterpart yet.
+- [O] Rename fixups (node vf 0x138; `node-rename-refs.ts`, `node-rename-members.ts`): base 0x1805f2930; ported overrides ClothRigidCloudCluster / ClothSelfCollisionCluster 0x180651790 (chain.joints joint_name), WeightList 0x180615c10 / ScaleSet 0x1807a1430 (bone tables rebuilt, saved sorted by strcmp), GenericGameData / BreakCommand 0x1805d5710 (game-data atoms of edit kind 0xd, written back); AggregateRenderMesh 0x18004ff40 none; IKJointConstraint_Plane 0x180683340 (+0xb8, not saved). [I] Mesh / RenderMesh / ClothProxyMorphLayer 0x180785db0, Anim / AnimCrossfade 0x180629520, ClothProxyMesh 0x1807ea180, VSNAPFile 0x18069f6e0: members loaded from source files, not in the .vmdl. FUN_1805dc220 (name table) succeeds for scope-unique names. The doc node array (+0x68/+0x70) is registration order (FUN_1805dc550 appends, FUN_1805dbca0 then registers the children): [I] the port uses tree pre-order, equal after a load.
+- Mirrored Duplicate note (0x180627220 `test r15d, r15d; jle`): the first suffix pair "_l" / "_r" is never swapped, so lowercase `_l` / `_r` names and bone references stay as they are (vector.vmdl: `leg_upper_r` stays). The mirror parameters are FUN_180532340(p, 1.0, 1, 1, 1, 0): all three axes flip (a point reflection), as the call at 0x1800e2c82 passes them.
+- Node-op timings (2026-12-13, vector.vmdl, 233 nodes, headless Edge, dev build, op + React commit to the next macrotask, 25 runs, p50 / p95 ms): node menu build 2.9 / 4.1; Duplicate 14.4 / 35.7; Mirrored Duplicate of 17 Attachments 14.3 / 35.8; of 12 PhysicsShapeCapsules 31.1 / 65.9 (the op itself ~4 ms in node; the rest is the preview's helper geometry (`preview/md-helper-geometry.ts`) and outliner re-render, over the 40 ms goal: open); Add Attribute 10.2 / 12.6; Bone rename with fixup 11.1 / 31.2.
+- Wizard timings (2026-12-13, vector.vmdl, headless Edge, dev build, op + commit to the next macrotask, 22 runs, p50 / p95 ms; cs2.exe was running, machine busy): node menu with wizard items (12 capsules) 1.4 / 2.5; Mirror Position Vectors (12 capsules) 26.9 / 50.7; Copy Values From To (12 capsules) 33.0 / 77.0; Sort Nodes In Folder (17 children) 15.3 / 43.1; Add Bone + post-create hooks (name_prompt answered) 16.9 / 41.6; Add 'Leaf Only' BoneMarkupList 0.0 / 0.1 (no change: vector's list is None); Mirrored Duplicate of a 256-vertex PhysicsShapeHull 10.3 / 13.5. The wizard runs alone take 0.7-0.9 / 1.2-1.6; a one-field commit alone is 11.9 / 31.6, so the p95s over 40 ms are the shared commit / re-render path (preview, outliner), as for Mirrored Duplicate of capsules above.
+- Outliner timings (2026-12-13, branch md-outliner, vector.vmdl, 233 nodes, headless Edge, dev build, action to the
+  next animation frame + macrotask, ≥24 runs, p50 / p95 ms; cs2.exe was running on the machine): filter keystroke
+  16.2 / 22.2 (regexp 16.4 / 21.2); Expand All 16.7 / 19.5 (was 47.6 / 91.9 before the rows were windowed);
+  Collapse All 15.4 / 16.6; view mode switch to Skeleton View 14.0 / 15.5, back 17.7 / 18.4; select from the outliner
+  16.5 / 32.8; Mirrored Duplicate of 12 capsules (op + every dock) 41.9 / 63.2, of which the Outliner is ~3.5 ms per
+  run (profile); the rest is native style / layout and `ModelDocHelpers` rebuilding capsule geometry (~9.6 ms,
+  preview/md-helper-geometry.ts).
+- FUN_1805defa0's skipped nodes are those whose vf 0x110 is 1: vf 0x110 returns descriptor +0x134 (e.g. 0x180761250, 0x180896640), so singletons are never deleted by it (`node-ops.ts` deleteNodes; `modeldoc-delete.ts` still notes it as [I]).
+- [O] Property editor: edit kinds, pickers, custom widgets, enum lists. Batch A widgets: §7.1 (their [I] items there); pass 2: §7.3 (closed and left items there).
+- [x] Node Editor selection change (host pass, 2026-12-13): docks read only the session fields they draw
+  (`useWindowSessionPick`: AnimationControls, BoneMergeTool, ClipPreview, CompiledPreviewOutliner, TimelinePane, Undo
+  History), the Edit menu subscribes on its own (the bar no longer re-renders per edit), helper tessellation is kept per
+  resolved helper and a state change only recolours (`StatedHelper.base`), and `findNode` indexes a root on its second
+  lookup. vector.vmdl, dev build, own vite, headless Edge, 25 runs, action to the next frame, p50 / p95 ms (cs2.exe
+  running): select from the outliner 21.5 / 29.6 (was 18.8 / 42.8, agents saw up to 78); select 12 capsules 21.1 / 30.2;
+  commit one field 19.7 / 28.4; Copy Values From To on 12 capsules 14.1 / 29.0 (was 33.0 / 77.0); Mirrored Duplicate of
+  12 capsules 27.7–29.0 / 43.9–48.5 (was 39.4 / 74). What is left in the duplicate: tessellating the 12 new capsules
+  (~3.5 ms), the outliner append (~2 ms), dockview scrollbar layout and React dev-mode element cost.
+- [O] Secondary docks: Animation Details and Morph Explorer (preview).
+- [O] Preview (drawing pass: `MODELDOC_PREVIEW.md` "Preview drawing pass"): open are the skeleton draw and the Skeleton popup's IK Display widgets (CToolSceneSkeleton, session +0xc0c bits), the Stream Visualizer / UV Map combos, their draws and Copy UV Snapshot (need the compiled meshes' vertex streams, not served by `/modelparts`), auto exposure's luminance measure, the pan trace 0x180b95160 against the model, the attachment prism tubes (mode 0x1f), sequence bounds 0x18091df20, Source Content View bone transforms (+0x6d0), treadmill velocity and ground ortho matrix. Session +0xd50 is "the selection asks for a source-content view" (+0xd48 its text from node vf 0xb8 / 0xc0, written by FUN_1802349f0); the HUD FUN_18025ad10 shows +0xd48 when set and only otherwise "ScaleSet %s Active For Preview"; with showModel 0 it hides the model (0x1801ebc40). Session +0xd51 is set only by the legacy import FUN_180229c90 and cleared by a successful compile.
+- [O] Create Attachment From Vertex tool (Tools menu, moc slots 0xc / 0xd): hover pick and right-click finish not read. The scene-widget commands are left to the preview port.
+- [I] Error list: the node class checks (vf 0x120: 30 overrides of the default 0x1800320f0, e.g. 0x18087bfa0 AnimAddLayer…, 0x1805eaeb0 Attachment / Hitbox…, 0x1806118e0 IKChain, 0x180750a20 Prefab) and the compiled preview nodes' vf 0x1b0 are not ported, so no message has a fix ("Fix" FUN_1800c8e50); Prefab's vf 0x180 override 0x180750f00 (clone rules, node +0x60) is not checked (the browser does not instance prefab sources); the compiler's own messages (asset vf 0x88 writing into the sink in-process) never reach the browser, whose resourcecompiler runs out of process; +0xba4 (the preview's playback state, 0x180255860 family) is not modeled, so the list rebuilds at every change as with +0xba4 == 0; FUN_1801fcdd0's Prefab mod check never fires (one game).
+- [I] Debug Compile Steps... (CQModelDocEditorCompileDebugger FUN_1800c2260, bind context ModelDocEditorDebugger FUN_1800c1ce0: ToggleDebugging Ctrl+Shift+F11, StepForward F11, StepBack Shift+F11, StartDebugging, EndDebugging): steps through the in-process CModelDocCompileDebugger; the browser compiles with resourcecompiler.exe out of process, so there is nothing to step. Not portable.
+- [I] Copy/Rename... (ShowRenameDialog): AssetRenameSystem_001 (assetrename.dll) is not reversed or ported; with no asset the item beeps (silent), with one it does nothing.
+- [I] `needsCompile`: asset vf 0x98 is CResourceAsset (vtable 0x1804987f0, assetsystem 20261124) 0x180052b30 → FUN_18006f6f0(asset, 1, 0), the compiled-state check (type IgnoreCompiledState, "Resource Compile Failed" bit 0x20, the compiled file's dependencies against the content files' CRCs, "No Game File", missing special dependencies). Needs the .vmdl_c dependency table and the content CRCs from the server; the browser's stand-in is "no successful compile of the document as it is now".
+- [I] Qt dock sizes: DefaultLayout resizes the window to 1920 x 1200; CreateWidgets sizes only setMinimumSize(10,10) on dock contents and resize(500,400) on the animation docks; QDockAreaLayout splits the rest by every child widget's sizeHint, not computed. 300 px sides and a 28 % bottom stand in.
+- [I] Save dialogs: "Save Session" caption, the outside-content-folder questions ("Save File", "Open File") and Save's allowed-path check (FUN_180bb9580) have no browser counterpart; the vmodel warning "Old .VMODEL File Loaded" never fires (the Open filter has no .vmodel).
+- Other files (reported): the Bone Merge Tool's prefab load box is QMessageBox::warning (FUN_1800bd400, "Load Failed", "Failed to load ModelDoc prefab\n\n%s\n\n%s", Ok): the icon in `BoneMergeTool.tsx`'s [I] is the warning icon. `node-widgets/weight-show-values.ts`'s [I] closes with the EditorSettings +0x218 line above. DebugRefreshOutliner (Shift+F5) is routed from `OutlinerPane.tsx` through `modeldoc-actions.ts`.
+
+Perf (2026-12-13, vector.vmdl, two sessions open, headless Edge on an own vite, 25 runs per op, dev build, p95 to the next painted frame). cs2.exe, Fusion 360 and other agents' Edges were running (CPU ~87 %), so the empty-frame floor moved between runs (p95 16–196 ms) and no run was quiet. The sync part of opening File / Edit / Tools / View is 0.7 / 0.6 / 0.6 / 0.6 ms (p95 ≤ 1.7 ms). Run A (empty frame p95 15.9 ms): File 53.9, Edit 36.2, Tools 34.0, View 29.3, undo 57.9, redo 39.0, Show Error List 22.9, edit with the list open 28.5, redo with the list open 31.9, Go To 50.0, session switch 23.5. Run B (empty frame p95 39.6 ms): File 29.7, Edit 19.3, Tools 22.0, View 23.9, File > Recent Files (submenu alone) 22.3, undo 33.0, redo 34.0, Show Error List 29.9, session switch 36.2. Over 40 ms in one run but not the other: File menu, undo, Go To; Go To is a selection change, whose cost is the docks' selection path (outliner rows), not the list. Profiled per redo with the list open: ErrorListPopup ~3 ms before its rows were memoized, the menu bar ~2 ms before it subscribed field by field (both fixed). issueBlocks on vector.vmdl (263 nodes): p50 0.16, p95 0.79 ms (node). To re-measure on a quiet machine. Save serialisation unchanged.
