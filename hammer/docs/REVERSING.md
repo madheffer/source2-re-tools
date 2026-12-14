@@ -875,3 +875,12 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   0x180d1eb70). vf 0x808 = 10 is the CMapLocator pick-sphere radius; vf117 is read only by the Pinned To attribute's
   hidden callback. Open [I]: the tube quads' diagonal, the faceIndex saved for a dead handle. Ported in
   cs2-hammer-browser web/src/features/locator + lib/mesh (uncommitted there); checked in headless Edge on cache_zoo.
+- **ModelDoc error list node class checks (2026-12-14, modeldoc_editor.dll 20261124).** FUN_1801fcfd0 calls node vf
+  0x120(node, &collection, 0) after the parent / name checks; the collection (vtable 0x1810541f0) keeps errors (vf 0x10
+  FUN_180624610) and warnings (vf 0x18 FUN_180624770), deduplicated on node + case-blind text, errors sunk first. All 31
+  overrides of the empty 0x1800320f0 read: anim base FUN_180756a60 (Delta/WorldSpace, animgraph_incompatible metadata
+  token 0xa783c0f5 gated by FUN_18075d0b0 feature bits and FUN_18075d190 archetype "animgraph_attribute"), the AnimGraph
+  node warnings, mesh refs, bones, distance field, morph peaks, break pieces, destructible parts, events, VSNAP; which
+  branches are mode 1 only; no vf 0x120 message carries a fix (fixes come from the archetype checks: 15 registered
+  check_* entries, FUN_1801fe2f0, list DAT_181d19e88). Table with [I] / [O]: docs/re/MODELDOC.md §8 "Node class checks".
+  Ported in cs2-hammer-browser branch md-validators (c4a8588).
