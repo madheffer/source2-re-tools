@@ -883,4 +883,4 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   node warnings, mesh refs, bones, distance field, morph peaks, break pieces, destructible parts, events, VSNAP; which
   branches are mode 1 only; no vf 0x120 message carries a fix (fixes come from the archetype checks: 15 registered
   check_* entries, FUN_1801fe2f0, list DAT_181d19e88). Table with [I] / [O]: docs/re/MODELDOC.md §8 "Node class checks".
-  Ported in cs2-hammer-browser branch md-validators (c4a8588).
+  Ported in cs2-hammer-browser, merged to master 20c30df.
