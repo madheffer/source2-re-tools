@@ -27,6 +27,28 @@ interpolation, and back. The three classes differ only in how the lattice points
 - y and z (0x180c231f0): linear between rows, or a Bezier over the 3 or 4 rows when ny / nz is 2 or 3.
 - SetPoint 0x180c285c0 writes one point; Resize 0x180c286f0 takes a new size and, with flag 1, scales the points.
 
+### 1.1 A drawn model through the lattice [D] (2026-12-22)
+
+The view deforms a model's vertices on the GPU: `skinning_cs`, D_LATTICE_DEFORMER 1 (read from the compiled program with
+`ThumbSrv --shader-src`). scenesystem 20261124 0x180054400 fills its transforms: object → lattice (0x1804a1150), lattice → world
+(0x1804a0fc0), size and sign (−1 when the lattice is flipped, 0x1804a1330), then the segments' cubics (0x1804a0860).
+Per vertex, D0 = def(p), D1 = def(p + T), D2 = def(p + cross(N, T)·w), one unit along the model's own tangent frame:
+position D0, T' = norm(D1 − D0), N' = norm(cross(T', norm(D2 − D0))·w)·sign, V sign −1 when sign·w < 0. Port:
+`lib/deform/lattice-skin.ts`, shared by models under a deformer node and by smart prop parts. (Before, a Jacobian by finite
+differences stood in for it and tangents stayed undeformed.)
+
+A map compile and Bake use the CPU routine instead, 0x180c21270: def(p + u) and def(p + v) with u, v = VectorVectors
+0x180bfd030 of the normal, one unit in the model's space. The two differ where segments meet: median 0.03°, p99 1.0°, at most 3.1° over
+the 18,455 deformed vertices of the test map.
+
+### 1.2 Compared with Valve's compiler (2026-12-22)
+
+`tools/re/smartprops/deform_map/`: `make.ts` writes a map of 24 smart props (Bend, Midpoint, spline and nested deformers, rigid
+parts, turned / scaled props, props under map deformers, an instance, Valve's pipe kits); Valve's resourcecompiler (the
+same map code as hammer.dll) compiles it; `world_dump` reads the compiled geometry; `compare.ts` compares vertex by vertex.
+All 91 of our meshes match Valve's 50, both ways: positions within 0.0008 units, normals within 0.22° (the compiled normals'
+packing). This found the swapped bend axis (§3) and parts drawn at the map's origin. The Hammer window itself was not compared.
+
 ## 2. Frame, scope and the active deformer [D]
 
 - Frame (CMapDeformer vf16 0x1809db660): rotation from the node angles; position = node origin, less R·size/2 when
@@ -61,8 +83,8 @@ interpolation, and back. The three classes differ only in how the lattice points
 
 ## 3. Bend (CMapDeformerSimple) 0x180c24c20 [D]
 
-- Attributes: `size`, `bendAxis` "Z" (0) / "Y" (1), `bendAngle`, `bendPoint`, `bendRadius`.
-- Axis tables: Z → a = (0,0,1), b = (1,0,0), c = (0,1,0); Y → a = (0,1,0), b = (1,0,0), c = (0,0,1).
+- Attributes: `size`, `bendAxis` "Y" (0) / "Z" (1) (the rows at 0x1821e0cd0 are {value, name, label, description}; read the other way round until 2026-12-22, Valve's compile of a bend settled it), `bendAngle`, `bendPoint`, `bendRadius`.
+- Axis tables: Y → a = (0,0,1), b = (1,0,0), c = (0,1,0); Z → a = (0,1,0), b = (1,0,0), c = (0,0,1).
 - seg = max(1, ceil(|angle| / 90)); the lattice is rebuilt with nx = seg.
 - Auto radius (bendRadius 0): R = sx / rad(|angle|); a negative angle adds |size·a|.
 - Centre C = bendPoint·sx·X − s·R·a. Each segment's arc is a Bezier with the 4/3·tan(θ/4) rule, turned to the

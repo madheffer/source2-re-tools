@@ -873,8 +873,10 @@ changes nothing. pk01_postcardholder_standing_01's black markers are its own m_H
 is under 40 ms p95 beside a running CS2 but for one of five train_zoo passes (docs/PERFORMANCE.md "With CS2 running").
 Also there: cordon hiding, a map of 835 smart props placed as a prefab, and a save right after moving all 835 (every prop saved in
 its new place; the only other differences to the live data are what vf245 leaves out: configuration entries no evaluation
-read, paint of parts that are gone). Checked by node tests only: deformed parts (no zoo map evaluates one). None of it was
-compared side by side with a running Hammer.
+read, paint of parts that are gone). Deformed parts: a map of
+24 props made for it matches the output of Valve's map compiler (DEFORMERS.md §1.2), and the browser's scene matches that too: all
+91 parts, within 0.043 units (the view's draw path 0x1809e8810 takes the node's angles where the compile takes the
+decomposed matrix). None of it was compared side by side with a running Hammer window.
 
 Port choices to know: a browser loads definitions and models asynchronously, so a job runs again when they arrive;
 Hammer's crashes are avoided, not ported (each named at its place); isEditorView is the default launch's false (§8.1);
