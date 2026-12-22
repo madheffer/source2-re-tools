@@ -136,7 +136,8 @@ open; mesh → nothing; other nodes → Object Properties) and HammerEditorSessi
 
 [D, build 20261112, reached through tools/re/reva_call.py] CMapDoc_PasteFromClipboard 0x18088a9f3's callee
 **CMapDoc_PasteNodes 0x18088ad30** (0x18088ad20 in 20261124; string xref 0x18088b0ff). Callers: Paste
-(CMapDoc::Paste) and Paste Special (once per copy, the copy's group as the parent, made by 0x1808794d0 first).
+(CMapDoc::Paste) and Paste Special (once per copy; with grouping every copy's parent is the one group made before the loop and added by 0x1808794d0,
+TOOLBAR.md App. G §4).
 - Parent = the caller's node, else the active instance's target (stack top 0x180931a60(doc+0x98), vf1), else the
   world (doc+0x88).
 - For each clipboard root: if it IsA CMapInstance (vf 0x770 "CMapInstance", so CMapPrefab too), target =
@@ -247,7 +248,8 @@ that value as above; the ring shader is unchanged (its B/A ring = prefab).
 - So: a selected instance or prefab node itself → SelectionStencil; **everything drawn through it →
   PrefabSelectionStencil**. Port: `overlay-layers.ts` (the earlier [I] "copies in the selection layer" was
   wrong and is fixed).
-- **Highlight**: mechanism only, no producers in the browser. Object-mode hover (CToolSelection::vf44
+- **Highlight**: ported for smart props (SMART_PROPS_HAMMER.md §3.5: the draw description's +0xc puts a part's scene
+  object on this layer, 0x181437b00 → g_pSceneSystem vf 0x450). Object-mode hover (CToolSelection::vf44
   0x1803a0270) calls node vf154 (0x4d0) / vf155 (0x4d8), which only CMapDeformerLattice / CMapSmartProp /
   CMapLatticeControlPointLocator implement. The token 0x1d001cd8 is the render-layer id that
   **toolscenenodes.dll** FUN_1804b5c40 (a tool-scene model node's draw, "detailObject" /

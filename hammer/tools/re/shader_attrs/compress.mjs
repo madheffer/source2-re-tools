@@ -20,7 +20,7 @@ for (const l of lines.slice(1)) {
   else if (k === 'R') shaders.get(name).rows.push({ combo: rest[0].split(',').map(Number), vals: rest.slice(1) })
 }
 
-const value = (v) => (v === '-' ? null : v === 'True' ? true : v === 'False' ? false : v.startsWith('=') ? v.slice(1) : (() => { throw new Error(`value ${v}`) })())
+const value = (v) => (v === '-' ? null : v === 'True' ? true : v === 'False' ? false : v.startsWith('=') ? v.slice(1) : /^-?\d+$/.test(v) ? Number(v) : (() => { throw new Error(`value ${v}`) })())
 
 function* subsets(n, k, from = 0) {
   if (k === 0) { yield []; return }

@@ -294,7 +294,7 @@ def find_registration(im):
     regs = []
     for nm, vt in vts:
         fn = im.q(vt)
-        code = im.img[fn - im.base: fn - im.base + 0x200]
+        code = im.img[fn - im.base: fn - im.base + 0x400]   # smartprops 0x18006d9b0 reaches phase 3 at +0x29a
         regv, stackv, r = {}, {}, {"name": nm, "vtbl": hex(vt), "fn": hex(fn)}
         for ins in md.disasm(code, fn):
             ops = ins.operands
@@ -313,6 +313,8 @@ def find_registration(im):
                 elif d == 0x118:
                     r["class_table"] = regv.get(X.X86_REG_RDX)
             if ins.mnemonic == "ret" and "class_table" in r:
+                break
+            if ins.mnemonic == "int3":
                 break
         if "phase_fn" not in r:
             # phase 0 inlined into the virtual (modeldoc_editor 0x18029da40): `test r8d; jne` falls

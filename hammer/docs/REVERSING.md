@@ -884,3 +884,7 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   branches are mode 1 only; no vf 0x120 message carries a fix (fixes come from the archetype checks: 15 registered
   check_* entries, FUN_1801fe2f0, list DAT_181d19e88). Table with [I] / [O]: docs/re/MODELDOC.md §8 "Node class checks".
   Ported in cs2-hammer-browser, merged to master 20c30df.
+- 2026-12-22 Smart Prop system closed, no [I] / [O] left: the runtime (smartprops.dll: elements, operators, choices, expressions,
+  traces; docs/re/SMART_PROPS_RUNTIME.md, GENERIC_EXPR.md) and Hammer's side (hammer.dll 20261112: CMapSmartProp, update job,
+  drawing, locators, configuration helper, Collapse, bounds, trace providers; docs/re/SMART_PROPS_HAMMER.md). Emulation
+  harnesses and vector generators in tools/re/smartprops/. Ported in cs2-hammer-browser, branch claude/smart-props.

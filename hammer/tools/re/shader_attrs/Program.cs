@@ -7,7 +7,27 @@
 using SteamDatabase.ValvePak;
 using ValveResourceFormat.CompiledShader;
 
-string[] want = ["translucent", "overlay", "bShaderBlended", "bNeedsDynamicReflectionMap", "bNeedsDynamicRefractionMap", "bDisableDynamicRefractionMap"];
+// every Bool / Int attribute any shader declares: IMaterial2 GetBoolAttribute / GetIntAttribute (vf 0x48 / 0x50, the
+// int table +0x180 then its parent chain) can be asked for any name (the smart prop MaterialAttributes filter takes
+// names from the .vsmart, docs/re/SMART_PROPS_HAMMER.md §4.7)
+var wantSet = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+foreach (var mod in new[] { "csgo", "core" })
+{
+    using var p0 = new Package();
+    p0.Read(Path.Combine(args[0], mod, "shaders_vulkan_dir.vpk"));
+    foreach (var (_, dirs) in p0.Entries)
+        foreach (var e in dirs)
+        {
+            var full = e.GetFullPath().Replace("\\", "/");
+            if (!full.EndsWith("_features.vcs")) continue;
+            using var c0 = ShaderCollection.GetShaderCollection(full, p0);
+            if (c0.Pixel == null) continue;
+            foreach (var id in c0.Pixel.StaticComboEntries.Keys)
+                foreach (var a in c0.Pixel.GetStaticCombo(id).Attributes)
+                    if (a.VfxType.ToString() is "Bool" or "Int") wantSet.Add(a.Name0);
+        }
+}
+string[] want = [.. wantSet];
 Console.WriteLine("A\t" + string.Join("\t", want));
 var seen = new HashSet<string>();
 foreach (var mod in new[] { "csgo", "core" })

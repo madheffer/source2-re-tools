@@ -280,7 +280,15 @@ Keyvalue attribute rules (D):
   plug records are a vector at +0x4b8.
 - `DmeConnectionData` (0x1809841a0, D): `outputName` str, `targetType` int (default 2), `targetName`
   str, `inputName` str, `overrideParam` str, `delay` float, `timesToFire` int (no explicit
-  default, so the DM default 0 [I]), plus a dynamic `paramMap` attribute (not declared).
+  default, so the DM default 0 [D] 2026-12-10), plus a dynamic `paramMap` attribute (not declared).
+  The DM default, read in build 20261112: `CDmElement::AddExternalAttribute` 0x1805c5f60 → 0x1805dddf0
+  calls the type's attribute op vf 0x10 (Construct) on the member's memory, from the table
+  0x1824bc1d0[type & 0x3f]. Int (slot 2, set by 0x1800501f0, vtable 0x1816c6180) and float (slot 3,
+  0x1800501b0, vtable 0x1816c6238) both use 0x1800ba430 `mov dword [rdx], 0`; string (slot 5, 0x18004fe50,
+  vtable 0x1816c65d0) uses 0x1805ca350 `mov qword [rdx], 0` (null CUtlString = ""). Only targetType then
+  gets 2 (0x1805ce7f0). So an element without `timesToFire` loads as 0, delay 0.0, strings "". Port already
+  matched: `readConnections` (lib/vmap/connections.ts); test "reads missing attributes as the element
+  defaults" in connections.test.ts.
 
 ### 4.1 `EntityIOConnection_t` (0x50, D)
 
@@ -304,8 +312,11 @@ element load 0x180987350 / save 0x1809876a0, destructor sequence in RemoveConnec
 
 - `CEntityIOTargetType_t` (value table 0x1816d17c0, D): INVALID -1, ENTITYNAME 2, EHANDLE 6,
   ENTITYNAME_OR_CLASSNAME 7.
-- **Elements exist only around save and load.** These slots are D; their purposes are inferred
-  from behaviour [I]:
+- **Elements exist only around save and load.** These slots are D, and so are their roles [D 2026-12-11, Ghidra
+  build: CMapDoc vtable slot 0 (0x18088d120) stores mapVersion 400 and the build number on the root, then calls vf125
+  (+0x3e8) on the world and the other roots: before a save; slot 1 (0x18088c250) calls vf126 (+0x3f0) on them: after it;
+  the load setup 0x18088bf20 (it resolves `defaultcamera`) calls vf127 (+0x3f8); CMapNode::vf126 0x180852150 passes
+  vf126 on to every child]:
   - `vf125` PreSerialize (0x180984b20) writes the plugs to `relayPlugData`. It then destroys any
     old `connectionsData` elements and creates one `DmeConnectionData` per runtime connection, in
     vector order (0x1809876a0).
@@ -329,7 +340,7 @@ element load 0x180987350 / save 0x1809876a0, destructor sequence in RemoveConnec
 
   - Origin-2 copies come from `EntityIO_CollectRelayedPulseIO` 0x1809287f0. It reads
     `pulse_inparams` / `pulse_outparams` and `relay_origin_entity`, with description
-    `"%s (from '%s')"` [I purpose].
+    `"%s (from '%s')"` [D 2026-12-11, Ghidra build 0x180928800: for each relayed input/output of the origin's class the copy gets plugType 4 (+0x24), the source's name, origin 2, the description = the source's description + " (from '<origin entity name>')" (name from the origin node's vf 0x7e0), metadata `relay_origin_entity` = that name, and the source's `pulse_inparams` / `pulse_outparams` copied: the description is the plug's own +0x30, which the I/O UI shows as for any FGD input/output. Its only caller is CMapWorld::vf265 0x180926a6b: for a world with a name (vf 0x7e0) it walks the world's entities (0x180988820) and, for each that passes 0x18083b0a0, copies its class's relayed I/O (class +0x550) and then its own plug list (+0x570 / +0x578), so a prefab map's relay entities become the prefab's inputs and outputs. The entity test 0x18083b0a0: classname `point_pulse` and key `prefab_relay_interface` true. Sources per such entity: its GD class (+0x550), each component (+0x570 / +0x578; skipped when 0x180837220 and 0x18083eb10 are both true, else its class from 0x180839220), and its pulse graph (+0x1788). The +0x570 entries are the entity's asset-gamedata references (the same list the procedural I/O index walks); one is skipped when its byte +0xd8 (0x180837220) is set and 0x18083eb10 is true (no map doc from vf159 GetMapDoc(0), or 0x180879650(doc) false: doc +0x67c bit 0 set and bit 6 clear); otherwise its class comes from g_pToolFramework2 vf 0x2f0 on the reference's name (0x180839390). [O] port: prefab relay I/O needs asset-gamedata I/O and the pulse-graph class (+0x1788, .vpulse in/out params) first, and the port has neither; still to read: who calls vf265 and how the outer CMapPrefab lists the result].
   - `CMapEntityIONode::AddPlug` (0x180986570, D), arguments (name|null, desc, plugType):
     - an existing name (case-blind) returns the existing record;
     - a null name becomes `V_MakeUniqueName("relayPlug")` (0x1814bb160). The base name is used if
@@ -345,13 +356,15 @@ element load 0x180987350 / save 0x1809876a0, destructor sequence in RemoveConnec
     | kind | meaning |
     |---|---|
     | 0 | connection |
-    | 1 | class **input** declaration |
-    | 2 | class **output** declaration |
+    | 1 | procedural **outgoing** connection record (class +0x108 / +0x110) |
+    | 2 | procedural **incoming** connection record (class +0xf0 / +0xf8) |
     | 3 | invalid (`{3,-1}`) |
 
   - For kinds 1/2 Resolve calls node vf 0x800 `GetIOEntry`, then vf 0x820 `HashIOEntry`; on a
     hash mismatch it re-finds the entry through vf 0x808 `FindIOEntryByHash`.
   - `CMapGameDataNode` implements them: 0x18082bc60 / 0x18082bf20 / 0x18082be20.
+  - [D 2026-12-11, I_CLOSED_G21_ENTITIES.md §3b: kinds 1 / 2 are not the FGD declarations (those are class +0x48 /
+    +0x60) but 0x28-byte connection records {source, output, target, input, param} built only into node+0x1788.]
   - The index runs over the GDclass I/O lists, then each asset-gamedata class in node+0x570
     (through `g_pToolFramework2` vf 0x2f0), then the extra class at node+0x1788.
   - The base `CMapEntityIONode` (and instances, prefabs) return null / 0 / `{3,-1}` (0x18080d7c0).
@@ -360,8 +373,11 @@ element load 0x180987350 / save 0x1809876a0, destructor sequence in RemoveConnec
   - AddConnection returns `{0, index}`.
   - Accessors 0x18099f7a0 / 0x1809a0230 / 0x1809a0340 / 0x18099f9f0 / 0x1809a04e0.
 - Clipboard LoadKV3 (0x1802072d0): every member is optional. A missing one is read from the
-  null KV (0x182738680), so it becomes 0 / false / "", **not** the ctor defaults [I on the
-  converter].
+  null KV (0x182738680), so it becomes 0 / false / "", **not** the ctor defaults [D 2026-12-11: the static
+  initializer 0x18006c7d0 sets the null KV's word to (w & 0x7ffffc0002) | 0x2405, type (w >> 2) & 0xf = 1 (null); the
+  converters' type-1 branches give "" (0x1813edba0, no text), 0 (timesToFire 0x1802163a0, ioTargetType 0x180215940),
+  0.0 (delay 0x180216690) and false (0x1813efd40 → 0x180655840 jump-table entry 0x1806558c8 `xor eax,eax`);
+  m_paramMap copies the null KV (0x1813ec180). Port `io-clipboard.ts` matched; test `io-clipboard.test.ts`].
 - Name fixup details (0x180984e90, D):
   - The prefix format is `"%s%s"`.
   - `EntityIO_IsFixupableName` 0x180989f40: non-empty, the first character is not `! * ? @`, and
@@ -370,7 +386,8 @@ element load 0x180987350 / save 0x1809876a0, destructor sequence in RemoveConnec
     0x1809a0c90. String values inside m_paramMap get the same treatment.
   - The warning fires when the target input's I/O type is not 6 (target_destination).
 - **Validation** (Check for Problems, `CMapCheck_InvalidOutputs` 0x180bbb8a0, issue vtable
-  0x1817fc4a0; D at the top level, I in the details of 0x180aaa520):
+  0x1817fc4a0; D, details read 2026-12-11 in 0x180aaa530: table records all carry 0..4, so the five names pass with no
+  input check; port `map-check/map-check-outputs.ts`, test `map-check-outputs.test.ts`):
   - A target is OK when it matches (case-blind) a special name in 0x1821e1240: `!self`,
     `!activator`, `!caller`, `!player`, `!game_mode` (0x24-byte records, index at +0x20 = 0..4).
     `!self` from a CMapPrefab source is OK only when 0x18099a0c0 holds (next bullet).
@@ -1283,7 +1300,7 @@ after which every notifier's bits are reset to 0 and its queue slot to -1:
 - **bit 1 clear (bit 2 only): partial refresh.** `RenderableBinding_ReleaseSceneObjects`
   (0x1814473d0) releases only the top-level list. The build callback gets mode **2**, and a
   returned part whose byte +7 ("changed") is 0 is skipped, so its existing objects are kept.
-- The callback is skipped when 0x1800ba410(scene) returns 4 (the view type, per APP.md [I]), and
+- The callback is skipped when the binding's scene-object list is of kind 4 [D 2026-12-11: 0x1800ba410 is a folded `return *(int*)(p+8)` getter (162 callers); here p is the list (binding +0x10, ctor 0x1814482e0: +0 owner, +8 kind, +0x10 scene world from g_pSceneSystem vf 0x160). Kinds by their names: 0 "SceneWorld AllViews", 1 AllViewsDirectLight, 2 AllViewsIndirectLight, 3 AllViewsParticles (0x181442ff8); 4 "View ScreenSpace", 5 WorldSpace, 6 ActiveView, 7 Lights (per view, 0x1814421f0). So 4 = a view's screen-space world, not a view type], and
   also when the renderable record's flag +0x18 bit 0 is clear. In that case the record's vf4
   (+0x20) runs instead of the emit sequence.
 
@@ -1298,7 +1315,17 @@ changed.
   - node+0x37c: 0 idle, 1 queued, 2 updating.
 - `CMapDoc::UpdateDirtyProceduralObjects` (0x180892d70):
   1. with arg2 = 0, first runs `PreProceduralUpdate` (0x18088d370);
-  2. takes each pass set in turn (0x18088f3e0; passes 0..3 in index order [I]);
+  2. takes each pass set in turn (0x18088f3e0; passes 0..3 in index order [D] 2026-12-10, build 20261112
+     0x180892d80 / 0x18088f3f0: the loop counter local_200 starts at 0, calls 0x18088f3f0(doc, pass, &list) and
+     ends after pass 3 (`if (3 < ++pass) return`). Within a pass the nodes come in the hash set's slot order:
+     0x18088f3f0 walks the 0x10-byte slots of doc+0x5d8 + pass·0x20 from 0 up to the capacity (+0x5e4), taking
+     the value (+8) of every slot whose key is ≥ 0, then empties the set (used keys → 0x80000000, count +0x5e0 = 0).
+     With arg2 = 0, after each pass it also runs doc+0x88's 0x18085eb20(…, 1) and PreProceduralUpdate again, and
+     hands the pass's nodes to the doc listeners (0x180870ae0). With arg2 ≠ 0 the progress bar advances by
+     count / (sum of the four set counts) · 0.25 after vf1, · 0.5 after vf2 and · 0.25 after vf3. So terrain world
+     height (0) runs before cables (1), smart props (2) and static overlays (3). The browser port has no procedural
+     queue (no MarkProceduralDirty / UpdateDirtyProceduralObjects counterpart in web/src), so there is no port
+     code to change for this order yet);
   3. for each node: sets +0x37c = 2, runs vf103 `CreateProceduralUpdateJobs`, job vf1 on every
      job, then job vf2 (serially, or on the thread pool `UpdateDirtyProceduralObjects` when there
      are 2+ jobs and the threaded flag is set), then job vf3, then resets +0x37c = 0.
@@ -1480,7 +1507,10 @@ Helpers (D):
 - `RemoveAttribute` 0x1805c93e0
 - `HasAttribute(name, type; 0 = any)` 0x1805c7db0
 - `AddAttribute` 0x1805c70e0 (prepends)
-- `DmxUpdate_GetKeyFloat` 0x1806424f0 [I]
+- `DmxUpdate_GetKeyFloat(elem, key, default)` 0x1806424f0 [D] (2026-12-11, 20261112 0x180642500; was [I]): the key
+  symbol (datamodel vf 0x1a8), FindAttribute; a missing attribute reads a static null string, else the attribute's
+  value string (0x180156c00); a non-null string → `V_StringToFloat32(str, default)` (the default on a parse failure),
+  else the default. No port counterpart: the browser loads only current (v40) maps, so no update step runs
 
 | step | fn | what it does | ev |
 |---|---|---|---|
@@ -1792,7 +1822,8 @@ Build 20261124 addresses. One factory, `0x1807e46d0`, serves all four FGD helper
 - **Model name.** If the helper's KV3 block has `preview_modelname` (naming an entity key) and the node
   has game data, that key's value wins; a block `model_from_key` with `source_key` / `value_to_vmdl`
   maps a key's value to a model. No model helper in CS2's FGD has a block with these keys (only
-  `prop_static`'s `model()` has a block: `static`, `extra_vertex_data`), so the browser ports neither. Otherwise
+  `prop_static`'s `model()` has a block: `static`, `extra_vertex_data`), so the browser ports neither. An entity's
+  `extra_vertex_data` element draws whatever the argument (SMART_PROPS_HAMMER.md §5, `extra-streams.ts` `entityStreams`). Otherwise
   the first helper argument is the model name, unless it is empty or one of the six keywords in table
   `0x1821deb30` (`static`, `fixedbounds`, `castshadows`, `nobounds`, `posable`, `postocclusionquery`); then
   the model comes from the entity's `model` key and the keyword scan starts at argument 0 instead of 1.
@@ -2004,7 +2035,11 @@ Returns a bit set per node:
 Session part (0x180141450):
 1. Walk the selection. The **first** node that is a `CMapEntity` with a GD class of type 5 triggers
    one Yes/No question through the message-box hook `g_pfnHammerMessageBox` (0x1824ccb50, called by
-   0x18089c2b0 with type 2 [I: 2 = Yes/No]):
+   0x18089c2c0 with flags 2 at 0x180141547 [D]). The hook is 0x180127420 (set in AppInit by 0x18089c2d0):
+   title `Hammer`; bits 0xa00 → `QMessageBox::critical`, else 0x400 → `warning`, else 0x1000 →
+   `question`, else `information`; bit 2 → buttons Yes|No (0x14000) and the result is `pressed == Yes`,
+   otherwise Ok (0x400) and true. So flags 2 is an **information** box with Yes / No [D]
+   (port `utils/hammer-message-box.ts`, test `hammer-message-box.test.ts`):
    `You have selected an existing entity (a '%s'.)\nWould you like to add the selected objects to the existing entity?\nIf you select 'No', a new entity will be created.`
    (`%s` = that entity's classname, `entity_properties`+0x98). Yes: that entity is the target. No:
    a new one is made. Only that first solid entity is asked about.
@@ -2014,8 +2049,9 @@ Session part (0x180141450):
 `CMapDoc_TieToEntity` 0x1808889a0:
 1. Keep the selected nodes whose eligibility (§9.2) is non-zero; `kinds` = OR of their results.
    With **kinds == 1** (meshes only), `TieToEntity_ExpandGroups` 0x180883b20 replaces every selected
-   CMapGroup and solid entity by its children (through 0x180878c20 [I that it recurses]).
-2. Nothing eligible: message `There are no eligible selected objects.` (hook type 1 [I: OK box]),
+   CMapGroup and solid entity by its children (through 0x180878c20, which recurses over `children` +0x1f8 / +0x200 until a node is neither [D 2026-12-11; Ghidra 0x180878c30, this section's addresses are 0x10 lower]; port `expandTieGroups`, test).
+2. Nothing eligible: message `There are no eligible selected objects.` (hook flags 1 at 0x180888e9e:
+   an information box with OK, 0x180127420 [D]),
    return false. No undo is opened.
 3. Undo group **`To Entity`** (`UndoRecordStateWithDesc`).
 4. No existing entity, so create one:
@@ -2036,7 +2072,14 @@ Session part (0x180141450):
 5. Record the state of the moved nodes (0x18086dea0). Then, for each node that is not the entity and
    whose parent is not already the entity: `entity->AddChild(node)` (vf57). If the node's old parent
    is a solid `CMapEntity` that now has **no children** (+0x1f8 == 0), that old entity is deleted
-   (`CMapDoc_RemoveNode(old, 3)` 0x18088efa0; bit 1 records undo [I on the bit meanings]).
+   (`CMapDoc_RemoveNode(old, 3)` 0x18088efa0). Flag bits [D 2026-12-11, Ghidra 0x18088efb0]: 1 records the removal
+   (marks the world's element, undo vf 8 on node+200; a recorded node is not destroyed); 2 then removes the parent too
+   when the removal leaves it with no children (a solid CMapEntity, or a parent whose vf 0x118 is true and
+   0x180866bc0(parent, 0) false), recursively with the same flags; 4 keeps the node in its parent (skips vf 0x1d0);
+   8 skips the removal events (0x180870950 / 0x18086f500); an unrecorded node without 4 / 0x10 is destroyed
+   (element system vf 0xa0). vf 0x118 is IsGroup (CMapGroup 0x180089680 returns 1, the base 0x18009db60 0) and
+   0x180866bc0 = 0x180864c00(p, 0) > 0, the instance referrer count (DEFORMERS.md §path). Port `tieRemovals`
+   (tie-eligibility.ts), test.
 6. Select the entity, replacing the selection (`CSelection::SelectNode(entity, op 1, notify)`).
 7. Fire `EventMeshesTiedToEntity_t {nodes, entity, bCreatedNew}` to the document listeners (S for
    the name, D for the payload). Return true.
@@ -2059,8 +2102,11 @@ lists **only SolidClass** classes (§9.6).
    - re-parent each to the **entity's parent** (`parent->AddChild(child)`) and add it to the
      selection (`SelectNode(child, op 2 add, no notify)`);
    - delete the entity (`CMapDoc_RemoveNode(entity, 3)`), even when it had no children.
-3. Finally `SelectNode(null, op 1 replace, notify)`. Op 1 clears the set before adding
-   (SELECTION.md §1 table), so the selection ends empty [I: assumes ModifyItems skips the null item].
+3. Finally `SelectNode(null, op 1 replace, notify)` (0x1808a2f10, from 0x1808874be's tail). The set's vf7
+   0x1809378a0 calls 0x1801e0540 with flags 2: op 1 clears the set (vf 0xb8) and continues as op 2, and the
+   add 0x1801e15e0 (flags bit 0 clear) asks vf89 0x1809369b0 about each item, which returns false for a
+   null node, so nothing is added and the selection ends empty [D] (port `move-to-world.ts`, test
+   `move-to-world.test.ts`).
 
 So Ctrl+Shift+W deletes a selected point entity. The UI offers "Untie From entity" only for solid
 entities (§9.6).
@@ -2115,8 +2161,9 @@ names from the store order of the Custom2DColors loader 0x180848440 (D).
 Helper counts over all classes: iconsprite 102, line 86, studio 56, sphere 54, editormodel 45,
 box_oriented 11, model 10, drawangles_local 7, selected_line 4, vecline_local 3, drawangles 2,
 wirebox 1, cylinder 1, keyframe 2, animator 2. The last three are not registered helpers (§2), so
-Hammer warns `Can't find helper` once and draws nothing for them [I from the registry list].
-**door_helper, door_handle, axis, localaxis and axisrotator are used by no CS2 FGD class.**
+Hammer warns `Can't find helper` once and draws nothing for them [D 2026-12-11, Ghidra build: none of the 194 HelperRegistry_Register calls (0x18080c820) names cylinder, keyframe or animator; HelperRegistry_Create 0x18080c5f0 then returns 0, and in mode 3 keeps a 256-name seen list (0x1824c72d0) so the Warning prints once per name. The entity paths pass doc+0x680 as the mode (0x18085fed0, 0x18089932a), and CMapDocSession's CMapDoc ctor call 0x180163152 sets it to 3].
+**door_helper, door_handle, axis, localaxis and axisrotator are used by no CS2 FGD class.** (Smart prop locators use the
+rotator: HELPERS_LIGHTS.md §2.12.)
 
 | class | helpers in CS2's FGD |
 |---|---|
@@ -2152,7 +2199,10 @@ Positional params (tokens): `r g b, findKey, myValueKey [, unused, mySourceValue
   ((220,220,220), or the outermost group colour; 0x180865590). Selected: **Selection (255,255,0)
   with one target, (255,183,45) with several**. `selected_line` always uses the FGD colour bytes
   (alpha byte 0 [D]; whether the line draw uses that alpha was not read). In the pick pass the line
-  gets the helper's pick id, render mode 3 and a 2.0 parameter (0x18141ff10) [I on its meaning].
+  gets the helper's pick id, render mode 3 and line width 2.0 [D 2026-12-11: the setter is 0x18141ff20
+  (Ghidra's 0x18141ff10 is mid-function); it stores ctx+0xc0, which the batch key FUN_18141cf60 reads, and on a wire
+  mode (flags bit 1) a non-zero width adds material flag 0x100 (FUN_181440ce0's wide-line variant)]. Port: `LineHelperPick.tsx`,
+  a width-2 pick-layer line of every CLineHelper segment with its entity per segment (`HelperSet.pick`); test.
 
 ### 10.3 `point` / `vecline` / `vecline_local`: `CPointHelper` (factory 0x18019dba0, D)
 
@@ -2171,7 +2221,7 @@ to vf72's position with the frame vf0x230 gives (identity: world axes) and the s
 ticks 0x1800c5db0 → vf73 0x18019e620: +0xec = the point in entity space; the key gets "%g %g %g" of it carried
 back to world space, or of +0xec itself for `vecline_local`, then 0x1808670d0. Port: `features/helpers/
 point-handle.ts`, `point-handle-store.ts`, `components/PointHandles.tsx` (the browser's TranslateGizmo on a
-world-axes target; [I] the marker's hit square is taken as 2·10 px), with alpha
+world-axes target; the hit square is 2·10 px [D 2026-12-11: the marker builder 0x181415550 draws the sprite at size + size and then, unless the context is 4, a render-mode 0x1f pick quad of (size + size)² at the point through 0x18141eb70; size 10 from vf2's 0x181415920 call]), with alpha
 255 when the entity is selected else 128. `hideifzero` applies only to `vecline_local` (+0xf9). Plus a line from the
 entity origin to the point in the FGD colour (depth modes 3 and 10 when selected, mode 6 otherwise).
 
@@ -2209,8 +2259,7 @@ Positional: `radiusKey` (default `radius`), `r g b` (each 255 when missing, so w
 Image = the first positional param, or KV3 `image`. KV3 `tintKey` names a colour key. The name is
 lower-cased; a name starting `editor/` gets `materials/` prepended; the extension is forced to
 `.vmat` (`SetMaterialByName` 0x1807d7e30). Draw (vf2 0x1807d7c30, pass 5, needs a material): a
-sprite at the origin through 0x181418de0, with the size field +0xc0 initialised to NaN [I: the
-renderer's default size]. When selected, a first sprite pass uses the selection sprite material set
+sprite at the origin through 0x181418de0 with the per-vertex colour +0xc0 [D 2026-12-11, Ghidra build: +0xc0 is a Color, not a size; the ctor 0x1807d7320 sets it from 0x181de9d84 = 0xffffffff (white, NaN when read as a float), vf15 0x1807d7a30 stores the tintKey colour there, and the draw 0x181418df0 copies it into the vertex's last field; the size is +0xb4, from SetMaterialByName (material float, <= 0 → 1.0)]. When selected, a first sprite pass uses the selection sprite material set
 (0x1824c58a0 / 0x1824c4dc0); then the sprite is drawn tinted by the node display colour
 (0x18085f590). With `tintKey`, the key's colour is converted to HSV, V is raised to at least 0.3,
 and converted back (vf15 0x1807d7a20). Visibility: vf46 (hidden with game-objects-only unless
@@ -2225,9 +2274,14 @@ Draw (vf2 0x1807f9830): a forward arrow **16** units long with a cone head (0x18
 
 ### 10.7 `wirebox` / `wirebox_local`: `CAlignedBoxHelper` (factory 0x1807d1ae0, D)
 
-Params `minsKey, maxsKey` (other helper names on this factory take six numbers). Draw (vf2
-0x1807d1e90): a wire box (0x181412b50) in the node render colour (SelectionWireframe when selected);
-`_local` turns it with the entity angles. vf46 visibility.
+Params `minsKey, maxsKey` (other helper names on this factory take six numbers). [D 2026-12-11, Ghidra build]
+The factory 0x1807d1af0 copies the key names to +0xa2 / +0xc2, sets +0xa0 = 1 (wire) and +0xa1 = (name is exactly
+`wirebox`); vf15 0x1807d1e90 parses the keys into +0xe4 / +0xf0. Draw (vf2 0x1807d1ea0, pass 5): with +0xa1 the keys
+are world points, else (`wirebox_local`) the origin is added; there is **no rotation**. The wire box goes out in render
+mode 3 through 0x181412b60 in FUN_1808655a0's colour (selected → the selection colour, unselectable 0x646464) with
+alpha forced to 0xff. Bounds (vf61 0x1807d23e0) follow +0xa1 the same way. When FUN_18141e220 holds (the render
+context's view +0x68 == −1) vf2 calls 0x1807d20c0 instead (a shaded box FUN_180820480 plus a 0x13-mode box in
+0x0000ff00, and in pass 6 a centre marker): not ported. No CS2 FGD class uses wirebox. vf46 visibility.
 
 ### 10.8 Helpers CS2 does not use (S/I, brief)
 
@@ -2320,15 +2374,35 @@ world and `PasteFixupEntityNames` 0x18088f660 runs:
 
 ### 12.3 Clone fixups (D unless marked)
 
-`CMapEntity::vf77 CloneFixupPass1` 0x180897170 (called by CMapDoc_CloneObjects on clones, e.g.
-Shift-drag; DOCUMENT.md vf77):
+`CMapEntity::vf77 CloneFixupPass1` 0x180897180 (vtable 0x18175bd00 slot 77; called by
+CMapDoc_CloneObjects 0x18087cf50, e.g. Shift-drag; DOCUMENT.md vf77) [D]:
+- CloneObjects calls it as `source->vf77(clone, parent, &ctx)` (0x18087d36a: rcx = the filtered input
+  node, rdx = the clone 0x18085ff20 made from it), before the clones join the world. ctx (rbp-0x70):
+  +0 the source's world, +8 the source → clone hash table the cloner fills with one entry per cloned
+  node, children included (0x18085ff20 param 5), +0x30 the flags. ctx **+0x18 is that table's used
+  count** (0x1800f7560 resets and recounts `[4]`), so "mode 1" = **exactly one node was cloned**.
 - For `path_corner`, `path_track`, `info_blob_spit_path`, `zip_line_node`, `payload_path_marker` and
-  `snd_event_box_helper`, when the clone context's mode (+0x18) is 1: a unique name is made from the
-  clone's targetname (or `path` when empty) with the generator above (bUnique = 1) and set through
-  `SetTargetName` (vf 0x7e8, 0x1808295e0) on the node passed as the source [I: which of the two
-  ends up renamed, and how the path chain is re-linked].
-- Classes starting with `info_node` (except `info_node_link`) get `nodeid` = the world's next node
-  id (++world+0x2b8c).
+  `snd_event_box_helper`, when ctx +0x18 is 1: N = `World_MakeUniqueEntityName(world, source's
+  targetname (vf 0x7e0) or "path", bUnique 1)` (0x18092c310); the **clone** gets it:
+  `clone->SetTargetName(N, 1)` (vf 0x7e8 0x1808295f0, flag 1 = SetKeyValue "targetname").
+- Classes starting with `info_node` (except `info_node_link`) get `nodeid` on the clone = the world's
+  counter world+0x2b8c, which is then incremented (any clone count; the CMapNode base vf77 0x1808502e0 runs the
+  hook on every child pair first, through the source → clone table) [D]. The counter: 1 from the world ctor
+  (0x180925ad1), raised after a load by FUN_18092a810 (0x18092acc5: max with V_atoi("nodeId") + 1 of every
+  CMapEntity, FUN_18089b040), taken post-increment by vf77 (0x1808974b3), vf78 0x180897500 and vf69
+  OnAddedToWorld 0x180896bf0 (an info_node* without "nodeid"); a C++ member, so undo leaves it. Port
+  `info-node-id.ts` (per session and world, seeded in `load-session.ts` addLoaded), `info-node-clone.ts`,
+  `info-node-hooks.ts`, test `info-node-clone.test.ts`. No CS2 class (csgo.fgd and includes, 354 classes)
+  starts with info_node and none has a node_dest variable [F], so in CS2 none of this fires; vf78 / vf69 are not
+  wired into the browser's create and paste paths.
+
+Port: `features/entities/clone-fixups.ts` (from `cloneObjects` in `features/viewport/gizmo-shift.ts`),
+`features/entities/unique-entity-name.ts` (0x18092c310 with the world's lookup: a name holding `*`
+scans every entity I/O node (+0x1828), others the bucket MurmurHash2_Bind(lower-cased, 0x3501a674) %
+200 that 0x18092dfd0 adds named nodes to and 0x18092b0b0 moves them to on a rename; match =
+V_CompareNameWithWildcards(name, targetname) via 0x180989fb0). Test `clone-fixups.test.ts`. Cost: one
+O(nodes) pass, only when one path entity is cloned (20k nodes: median 4.4 ms, p95 10 ms over 25 runs,
+node micro-benchmark); any other clone returns at once.
 
 Open: whether AddChild keeps a tied mesh's world position by rewriting its origin (§9.5); the
 Entity Report dialog; the exact hidden-target rule of §11.1.
@@ -2355,7 +2429,7 @@ code, but the re-parenting does.
   `CMapMeshBase::ConvertMeshForBuilder` 0x1808ef630).
 - `CMapWorld` is itself a `CMapGameDataNode` (RTTI), so Move to World re-applies the worldspawn
   class's value (none), which clears the override. A mesh moved into a plain `CMapGroup` keeps its
-  override, because vf82 only acts for game-data parents [I from the vf82 test].
+  override, because vf82 only acts for game-data parents [D 2026-12-11: CMapMesh::vf82 0x1809a2100 (Ghidra build) tests parent vf 0x770 IsKindOf("CMapGameDataNode"); CMapNode's vf82 0x180070df0 is a shared no-op; CMapGroup's RTTI bases have no CMapGameDataNode, the game-data classes are CMapCable, CMapChoreoAnchor, CMapEntity, CMapNavLink, CMapPath, CMapPathNode, CMapWorld. Port fix: `auto-material.ts` isGameDataParent; it used to clear the override under a group].
 - CS2's FGDs (D, data): the base class `TriggerOnce` (`base(Targetname, Parentname, EnableDisable,
   Global)`, the base of `Trigger`, so trigger_multiple, trigger_teleport, trigger_push …) has
   `metadata { auto_apply_material = "materials/tools/toolstrigger.vmat" collision_group = "trigger"
@@ -2363,8 +2437,17 @@ code, but the re-parenting does.
   trigger_autosave / trigger_changelevel / trigger_transition `toolstrigger.vmat`,
   markup_volumes.fgd `toolsmarkupvolumeai.vmat` and `toolsnavattribute.vmat`, postprocess volumes
   `materials/tools_postprocess_volume.vmat`, env_cs_place `tools/tools_cs_place.vmat` and
-  `toolsnavattribute.vmat`. Whether metadata is inherited from base classes was not read in the FGD
-  loader [I: needed for Trigger-derived classes to get it].
+  `toolsnavattribute.vmat`.
+- **Metadata is inherited** [D]: after the FGDs load (`LoadFromGameInfo` 0x1806ac5d0 / 0x1806ad050),
+  0x1806a5920 runs on every class in parse order and calls `GDclass::AddBase` 0x1806a55f0 for each
+  `base(...)` entry in order (list +0xd0/+0xd8, filled by `GDclass::ParseBase` 0x1806a8230, which
+  rejects a base not defined yet, so a base is already flat). AddBase ends with
+  `FUN_1813f43b0(class+0xc0, base+0xc0, 0, 0)`: with flags 0 / 0 a key the class already has is left
+  alone (any type; tables are not merged deeper), a missing key is copied. So the class's own
+  metadata wins, then the first base's, and `GetAutoApplyMaterial` 0x1808363a0 (own +0xc0 only)
+  sees TriggerOnce's value on trigger_multiple. Port: `web/scripts/sync-game.mjs` flatMeta through
+  `lib/kv3/kv3-merge-absent.ts` (the old merge let a later base override an earlier one; CS2's FGDs
+  have no such conflict, so only key order changed for 4 classes), test `kv3-merge-absent.test.ts`.
 
 So Ctrl+T on meshes in CS2 gives a trigger_multiple whose meshes **display and compile with
 toolstrigger.vmat** while their stored face materials are unchanged.
@@ -2379,24 +2462,28 @@ OnChildAdded. Neither touches origin, angles or scales. A node's transform is bu
 fields only: `CMapPoint::GetLocalTransform` 0x1809eb270 = `AngleMatrixWithOrigin(+0xac, +0xa0)`,
 with no parent term. So stored origins are world-space and a tied mesh stays where it was.
 
-### 13.3 Clone fixups of path entities (D for the operations, I for which pointer is which)
+### 13.3 Clone fixups of path entities (D)
 
 `CMapDoc_CloneObjects` (0x18087cf50) calls, for every (source, clone) pair, node vf77
-`CloneFixupPass1` and later vf76 `CloneFixupPass2`, both only when the clone context's mode
-(+0x18) is 1. For `path_corner`, `path_track`, `info_blob_spit_path`, `zip_line_node`,
+`CloneFixupPass1` (0x18087d36a, before the clones are added) and later vf76 `CloneFixupPass2`
+(0x18087d5a2, `source->vf76(clone, clones, &ctx)` right after that clone is parented), the path parts
+only when ctx +0x18 (the clone table's count) is 1, i.e. one node cloned (§12.3). For `path_corner`, `path_track`, `info_blob_spit_path`, `zip_line_node`,
 `payload_path_marker`, `snd_event_box_helper`:
-- Pass 1 (`CMapEntity::vf77` 0x180897170): name N = `World_MakeUniqueEntityName(world,
+- Pass 1 (`CMapEntity::vf77` 0x180897180): name N = `World_MakeUniqueEntityName(world,
   this.targetname or "path", bUnique = 1)`; `other->SetTargetName(N)` (vf 0x7e8 0x1808295e0).
-- Pass 2 (`CMapEntity::vf76` 0x180896d20): key K = `NextPath` for info_blob_spit_path, `target`
+- Pass 2 (`CMapEntity::vf76` 0x180896d30): key K = `NextPath` for info_blob_spit_path, `target`
   for the others; zip_line_node instead sets `other.connection_1 = this.targetname`. Otherwise:
   v = this.K; if present, `other.K = v`, or "" when v equals other's or this's own targetname; then
   `this.K = other.targetname`.
 
-Read with `this` = the original and `other` = the clone, this inserts the clone into the chain:
-the clone gets a new unique name (`path_track_1` → `path_track_2`), takes over the original's next
-link, and the original now points at the clone (A → A' → B). That reading is the only one under
-which pass 2 makes sense [I]; DOCUMENT.md's vf76/vf77 rows call the receiver the clone, which this
-contradicts. info_node* classes (not info_node_link) get `nodeid` = ++world+0x2b8c in pass 1.
+`this` is the original and `other` the clone at both call sites (0x18087d36a / 0x18087d5a2: rcx from
+the input list `local_230`, rdx from the clone list `local_240`) [D], so the clone is inserted into the
+chain: it gets a new unique name (`path_track_1` → `path_track_2`), takes over the original's next
+link, and the original now points at the clone (A → A' → B). info_node* classes (not info_node_link)
+get `nodeid` = world+0x2b8c (post-increment) in pass 1; pass 2 then calls 0x18089b5b0(clones, source
++0x300, clone +0x300) for them, any clone count [D]: unless the two ids are equal, in each top-level clone a
+CMapEntity sets every key of a `node_dest` variable (GD type 0x18) whose V_atoi is the source's node id to the
+clone's id, another node passes it to its children (FUN_18089b430). Port `info-node-clone.ts`.
 
 ### 13.4 Hidden targets in the I/O pane (D)
 
@@ -2487,10 +2574,13 @@ Opened by `ShowEntityReport` (`CHammerApp::Cmd_ShowEntityReport` 0x180126ad0; Ma
 
 - **Results**: `QTreeWidget`, 12 columns: `Class`, `Name`, `Key`, `Value`, `Output`, `Target`,
   `Input`, `Param`, `Anim Event`, `Event Value`, `Source File`, `Map Name`; sorting enabled,
-  uniform row heights; columns 2–9 (Key … Event Value) start hidden [I: shown when the matching
-  filter is used]. `itemSelectionChanged` → `OnListSelectionChanged`; `itemDoubleClicked` →
-  `SelectAndGotoEntity`. A `QTimer` drives `OnTimerUpdate` [I: incremental refresh]; `finished`
-  → `OnClose`.
+  uniform row heights, alternating row colours; columns 2–9 (Key … Event Value) start hidden
+  (eight `setColumnHidden(i, true)` after `setHeaderLabels` in 0x180107e90) and each fill shows them
+  while the matching filter is set (§16.4, 0x18010c190) [D]. `itemSelectionChanged` →
+  `OnListSelectionChanged`; `itemDoubleClicked` → `SelectAndGotoEntity`. A `QTimer` (+0x108) →
+  `OnTimerUpdate` is the typing debounce of §16.1 (restarted by the text fields, interval
+  `hammer_entity_report_refresh`, then the full refresh) [D]; `finished` → `OnClose`. Port
+  `entity-report.ts` `visibleColumns`, `REPORT_REFRESH_MS`; test `entity-report.test.ts`.
 - **Filter** groups (all fire on edit, no Apply button):
   - `Objects To Include`: radio buttons `E&verything`, `Entities`, `&Brush entities`,
     `&Point entities`, `Class:` + an entity class combo (min width 240; `SetFilterClass`)
@@ -2527,7 +2617,7 @@ semantics; FGD metadata inheritance for `auto_apply_material`.
   the eight `CFilterString`s (key, value, output, target, input, param, anim type, anim value; §16.3),
   runs `EntityReport_MatchNode` 0x18010cfc0 on each node, then fills the tree
   (`EntityReport_FillList` 0x18010c190: clear, sorting off, `insertTopLevelItems`, sorting on, so
-  Qt re-sorts by the header's current sort column [I: default column and order not read]).
+  Qt re-sorts by the header's current sort column; the first one is column 0, descending (§16.5) [D]).
 - **One row per matching node**, not per key or connection.
 
 ### 16.2 What a node must pass (`EntityReport_MatchNode` 0x18010cfc0, D)
@@ -2549,7 +2639,8 @@ semantics; FGD metadata inheritance for `auto_apply_material`.
 4. **Entity I/O** (applied when any of Output / Target / Input / Param is non-empty): walk the
    node's outputs (0x180987a60); a connection matches when all four filters match its output name,
    target name, input name and parameter. The row's Output/Target/Input/Param columns take the last
-   matching connection [I: the loop overwrites]. No match → excluded.
+   matching connection: the loop over 0x180987a70's list has no break and every match overwrites the
+   four strings (row +0x30..+0x48) [D] (test `entity-report.test.ts`). No match → excluded.
 5. **Animation Events** (either field non-empty): `EntityReport_MatchAnimEvent` 0x18010cbf0 looks
    through the node's model helper's model (0x1807e89e0) for an animation event whose type matches
    and whose `name` value matches; fills Anim Event / Event Value [D calls, I detail].
@@ -2568,7 +2659,8 @@ index**; all other fields use op 0. `DoesMatchString` (tier0 0x18009c150):
   spaces into terms; a term starting `-` must be absent; an alternative matches when all its terms
   hold (substring test, ASCII case-insensitive); any alternative → match;
 - op 1 **Is** / op 3 **Is not**: whole-string equality / inequality, ASCII case-insensitive;
-- op 2 **Does not contain**: the negation of op 0 [I: tail not read];
+- op 2 **Does not contain**: the negation of op 0 (tail 0x18009c7fc: `al ^= 1` when the op is not 0,
+  §16.5) [D];
 - ops 4–7 **< > <= >=**: the filter is parsed once as a double (leading whitespace and `+`
   allowed, the whole string must parse, else the filter never matches); the subject is parsed the
   same way per call; non-numeric subjects fail; compared as float32: `<` subject < filter, `>`
@@ -2592,7 +2684,7 @@ index**; all other fields use op 0. `DoesMatchString` (tier0 0x18009c150):
 - Selecting rows: undo **`Modify Selection`**, then `CSelection::ApplyToActiveSet(nodes, op 1
   replace)` — the map selection follows the list.
 - Double-click (`SelectAndGotoEntity` 0x18010f130): wait cursor; if the node is inside a prefab the
-  prefab context is entered first (0x180890cc0, 0x18092bfb0) [I]; then select the node (replace)
+  prefab context is entered first [D 2026-12-11, Ghidra build 0x18010f130: the row (0x1801112c0) carries its node's edit-scope path (the int list at +0x330); when that differs from the document's scope stack doc+0x98 (compare 0x1808a3c70) 0x180890cd0 sets the stack to it (0x180932710); the node is then looked up by handle in the active scope's world (0x18092bfc0: handle 1 = the world, else the +0x2b28 handle table). The rows come from 0x1808607c0: CMapNode::vf171 0x180853990 appends each child no instance targets, with the current path, and walks it; CMapInstance::vf171 0x18098c650 (instances and prefabs) then appends its target with path + itself and walks it. Map Name for a node under a prefab is the innermost prefab's file + '#' + its id path joined by '.' (0x1800ae000). Port (2026-12-11): entity-report-collect.ts (closed prefabs walk their prefab-maps.ts map), report-goto.ts (close the steps that differ, open the rest, select); tested, and checked in the browser on an in-map instance and on a prefab (enter on a nested row, select its materialized entity, exit on a top-level row); the report refreshes when a prefab map finishes loading (usePrefabMaps version)]; then select the node (replace)
   and frame the views on it (0x180147140, the same call as Find Entities).
 - **No buttons**: the dialog has no OK/Close/Go buttons; `finished(int)` → `OnClose`.
 
@@ -2627,8 +2719,11 @@ index**; all other fields use op 0. `DoesMatchString` (tier0 0x18009c150):
 
 - **Default sort.** Hammer never calls `sortByColumn` / `setSortIndicator` on the report tree; it only
   toggles `setSortingEnabled` around the fill (0x18010c190). Qt 5's `QTreeView::setSortingEnabled(true)`
-  sorts by the header's indicator, whose library default is **column 0 (Class), descending** [I: Qt 5
-  default, not in hammer.dll]; a header click changes it and it then persists across refreshes.
+  sorts by the header's indicator (`sortByColumn(header()->sortIndicatorSection(), …Order())`), whose
+  library default is **column 0 (Class), descending** (qtbase v5.15.2 `qheaderview_p.h`
+  QHeaderViewPrivate: `sortIndicatorOrder(Qt::DescendingOrder), sortIndicatorSection(0)`; Hammer ships
+  Qt5Widgets 5.15.2) [D]; a header click changes it and it then persists across refreshes. Port
+  `DEFAULT_SORT`.
 - **Does not contain** (tier0 0x18009c3c0 tail 0x18009c7fc): the Contains result is computed, then
   inverted when the op is not 0. So op 2 = NOT Contains, with the same `|` / space / `-` syntax.
 - **Animation events** (`EntityReport_MatchAnimEvent` 0x18010cbf0): the first helper of the entity

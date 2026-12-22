@@ -102,12 +102,20 @@ Layout: a QVBoxLayout of three rows, then the property editor.
   The Properties page uses mask 0x1f, so **point and solid classes are both offered, whatever the
   selection**.
 - **Order.** Names are sorted with `V_stricmp_fast(a,b) < 0` (`0x1801ba7c0`, case-blind ascending). The
-  combo is cleared and filled with item text = data = class name. Signals are blocked while it fills.
+  combo is cleared and filled with item text = data = class name. Signals are blocked while it fills. The
+  combo's recent list (+0x78 / +0x80) would come first, with no separator or header, but nothing fills it, so
+  no recent section is ever shown [D] ([I_CLOSED_G21_BACKUPS.md](I_CLOSED_G21_BACKUPS.md) §1).
 - **Current item.** It is picked by a case-blind compare with the selection's class. With a mixed selection
   the combo shows `<multiple>` (string at `0x1801dbc1f`) [D string, I placement].
 - **Autocomplete.** This is `CQSmartComboBox` behaviour (ENTITIES.md §5.5): editable, `NoInsert`, case-blind
   completion, and Return falls back to the completer's current completion or the first row of the filter
-  model. The popup lists classes containing the typed text [I: the completer filter mode was not read].
+  model. The popup lists the classes containing every space-separated word of the typed text, case-blind [D]:
+  0x1801da717 builds the combo (0x181313950) with Qt::CaseInsensitive and smart filtering (proxy +0x10 = 1);
+  textEdited → `UpdateFilterModel` (moc method 6 → vf48 0x181314400, also CQEntityClassComboBox's slot 48:
+  `setFilterRegExp(text)`); the completer is UnfilteredPopupCompletion (1) over the proxy; the proxy's
+  filterAcceptsRow 0x181314560 splits the pattern on " " (SkipEmptyParts; no word keeps the row) and needs every
+  word in column 0's text (QString::indexOf with the filter case sensitivity). Port `class-filter.ts`, test
+  `class-filter.test.ts`.
 - **Commit** (`SetClassFromCombo`, the code at `0x1801db6ed`; D):
   - the value comes from `QComboBox::currentText()`;
   - the selected nodes that are entities are collected;
@@ -124,7 +132,10 @@ Layout: a QVBoxLayout of three rows, then the property editor.
   - a row with a stretch, then `&Ok` / `&Cancel` QPushButtons (`OkClicked` / `CancelClicked`).
 - **On accept.** It reads the line-edit text (UTF-8) and the combo's `itemData(UserRole)`. An empty name does
   nothing. Otherwise it opens one undo named **`Add new key '%s'`**, then calls `0x180832150(entity, name,
-  type)` for every selected entity [D]. The value starts empty [I].
+  type)` for every selected entity [D]. The value starts empty [D]: the callee (0x180832160 in the file;
+  call at 0x180140aef) returns for an empty name or a key the element already has (0x1805c7dc0), else adds
+  the key (0x180831eb0) and calls `SetKeyValue(entity, name, "")` (0x1808321e6, r8 = the empty string
+  0x181dce98c). Port `key-copy.ts` `withNewKey`, test `key-copy.test.ts`.
 
 ### 2.3 Copy Keys / Paste Keys
 
@@ -150,7 +161,13 @@ Layout: a QVBoxLayout of three rows, then the property editor.
        (`vf 0x4f8`, `0x180154d70`) [D call, I purpose].
 
     Origin, angles and scale are node transform attributes, not keyvalues (ENTITIES.md §5.1), so they stay
-    [I]. Targetname is a keyvalue and **is** overwritten [I from the key loop having no exception].
+    [D]: 0x180833fc0 writes only the keyvalue element (SetClass, the type table, SetKeyValue per source
+    attribute, the removals) and the KV3 block, and none of the 158 `EditGameClassProps` elements in Valve's
+    `maps/editor/*.vmap` (game/csgo) has an `origin`, `angles` or `scales` key [F]. Targetname is a keyvalue
+    and **is** overwritten [D]: the value loop (0x180833fc0, after the type table) calls
+    `SetKeyValue(dst, name, value)` (0x18083e430) for every source attribute with a non-empty name except
+    the `ELEM_NAME__ENT_ATTR_TYPES` table, with no name test. Port `key-copy.ts` `copyKeysFrom`, test
+    `key-copy.test.ts`.
 
 ## 3. Property editor (propertyeditor.dll `CQPropertyEditor`)
 
@@ -249,7 +266,13 @@ token list.
   All / Default Expand/Collapse override it.
 - **`@EntityGroup "X" { start_expanded = true }` is a different thing.** The FGD parser stores it in a
   name→bool map (`0x1806ae495`, `0x1803d42e0`). csgo.fgd declares Player, Lighting, "Fog & Sky" and Content;
-  these are Entity tool / gallery categories, and their consumer lives in the tool code (`0x1803d4…`) [I].
+  these are Entity tool / gallery categories. [D 2026-12-11] (was [I]: "their consumer lives in the tool code
+  (`0x1803d4…`)"): CGameData::ParseEntityGroup 0x1806ae450 appends {name, KV3 GetBool(start_expanded, false)
+  (0x1813ef2a0)} at +0x58 with no dedupe; the consumer is FUN_18027f420, called from CQToolEntityUI 0x18027f680: one
+  box per group in declaration order, names matched case-blind (the last entry's flag wins), gallery items go to the
+  first matching box, a box is shown only when it gets buttons, and it starts expanded by its flag. Port:
+  `features/entity-tool/entity-tool-groups.ts` (EntityToolPanel), `kv3GetBool` in lib/kv3/kv3-scalar.ts, sync-game
+  keeps every @EntityGroup. Test: entity-tool-groups.test.ts. Perf (real fgd.json, 40 runs): p95 0.09 / max 0.37 ms.
 - **Expander icons** (`PE:0x180031ef0`): `propertyeditor/hierarchy_expanded.png`, `hierarchy_collapsed.png`,
   their `_hover` variants, and `hierarchy_force_expanded.png` (a forced-open group). The tree gutter
   (`CQPropHierarchyGutter`) draws `hierarchy_child.png` / `hierarchy_lastchild.png` (`PE:0x180035cfb`).
@@ -347,7 +370,7 @@ token list.
 | 1 | `My Output` | output name |
 | 2 | `Target Entity` | target name; font, colour and tooltip from `EntityIO_GetTargetNameStyle` (§4.4) |
 | 3 | `Target Input` | input name |
-| 4 | `Parameter` | `0x1809a00e0(handle, true)` → `0x18099fee0`, the parameter display string [I: may include paramMap] |
+| 4 | `Parameter` | `0x1809a00f0(handle, true)` (call `0x18020fa71`) → `0x18099fef0` [D]: a null m_paramMap (KV3 type 1) shows the plain parameter; else each table member's `value` text (`0x1813ed540`, `0x18128e0a0` → `0x1813edba0`: null "", bool true / false, int64 %lld, uint64 %llu, double %g, string, blob → "") joined by ", " (`0x181df5bdc`), a member without `value` adds `(data)` once. Arrays: all int64 / all uint64 (`0x1813f35b0(a, t, -1, 8)`, empty passes) → `0x1813ee750` joined by " " (%llu / %lld), all doubles → `0x1813ee540` as floats in %g, else ""; flags 0xc make blob / table / unknown ""; tier0 V_vsnprintf prints inf / -inf / nan (LoadKV3Text stores nan as 0x7ff8000000000000), measured under unicorn. The column sorts on this text. Port `entity-io/io-param-display.ts` (%g: `lib/printf/printf-g.ts`; tier0 word typing through `kv3-parse.ts` `word`), tests `io-param-display.test.ts`, `io-rows.test.ts` |
 | 5 | `Delay` | `"%.2f"` of `delay`, in a numeric-sort item (vtable `0x181e14f18`, own `operator<` `0x180207b60`) |
 | 6 | `Only Once` | **`No` when `timesToFire == -1`, else `Yes`** |
 
@@ -589,7 +612,9 @@ data [D shape, I colours].
   - #6 = (182,182,183), with (120,120,121) and (152,152,153) in sets 1 and 2;
   - #47 = **(191,119,59)**, an orange, with (158,104,59) in sets 1 and 2.
 
-  The Valve tabbed style fills `style+0x130` with the same initialiser [I].
+  The Valve tabbed style fills `style+0x130` from `core/tools/stylesheets/qtabbedstyle_colors.vsc` (Active colours
+  in set 0; #6 is the `Text` entry, #47 `ToolButtonActiveBorder`): [D 2026-12-11]
+  [I_CLOSED_G21_ENTITIES.md](I_CLOSED_G21_ENTITIES.md) §3c.
 - **Rules.** Applied in order; *return* stops; tooltip lines are joined with `<br>`:
 
   1. FGD class name (`0x1806ab1e0` finds it): colour **rgb(147,112,219)**, bold, tooltip `This is a class name
@@ -626,6 +651,15 @@ data [D shape, I colours].
 - **Rows.** Each row is a connection *from another entity* whose target resolves to the selected entity
   (record type `CInputConnectionRecord*`). Delay is `%.2f`, Only Once `Yes`/`No` (strings at `0x18020482f`),
   icons per ENTITIES.md §4 (`0x180203d80`) [D strings, I same rule as Outputs].
+  [D 2026-12-11] The fill (0x180204760) lists a row whose source entity is hidden (+0x370 clear) only with Show
+  hidden, every cell italic; no exception for selected rows ([I_CLOSED_G21_ENTITIES.md](I_CLOSED_G21_ENTITIES.md) item 3).
+  [D 2026-12-11] The target's own records (vf 0x7f8 kind 2, procedural relay connections; a row with no source shows
+  the record's source name) exist only for a relay point_pulse with asset-gamedata classes: none with base CS2 game
+  data (item 3b). Only Once reads "No" only for timesToFire -1; Source is the source's targetname.
+  [D 2026-12-11] Source styled by 0x1801bb520, Output in ToolsStyle colour 6 = QPalette::Text, Delay tier0 "%.2f" of
+  the float, rows 18 px, records grouped per selected entity and matched by V_CompareNameWithWildcards(target, name),
+  every column sorted on its text, default indicator section 0 descending (record order)
+  ([I_CLOSED_G21_ENTITIES.md](I_CLOSED_G21_ENTITIES.md) §3c; prefab target worlds still open there).
 - **No edit form.** The bottom row is a `QPushButton("Mark")` (`MarkSelectedConnections()`, which selects the
   source entities under the undo label **`Mark Input Sources`**), a stretch, and `QCheckBox("Show hidden")`
   (the shared global `0x1824c9483`, `OnShowHiddenClicked`). There is no "as broken" here and no
@@ -638,14 +672,39 @@ data [D shape, I colours].
 - **Structure.** A `QWidget` (vtables `0x181e154c0`/`0x181e154d8`, `IMarkupAttributeEditorListener`
   `0x181e15688`) with a QVBoxLayout holding a `CQMarkupAttributeEditor` (0x80 bytes, ctor `0x1814c7e60`, a
   QScrollArea of `CQMarkupAttributeItemList` / `CQMarkupAttributeItem`).
-- **What it edits.** The selected node's free-form **`markupAttributes`** KV3 table. That table is saved and
+- **What it edits.** The selected node's free-form **`markupAttributes`** KV3 table. [D 2026-12-11] The node is the
+  current mode's selection set's vf13: element 0 of a CObjectSelectionSet (modes 0–2), none in the component,
+  mixed and tile modes ([I_CLOSED_G21_ENTITIES.md](I_CLOSED_G21_ENTITIES.md) item 1). That table is saved and
   loaded for every CMapNode by `CMapNode::SaveMarkupAttributes` / `LoadMarkupAttributes` (0x1808568a0 /
   0x180856a40, DOCUMENT.md).
-- **Items.** Each item has a name, a value (booleans show `True`/`False`) and a remove button
-  (`propertyeditor/item_remove.png`, hover `item_remove_hover.png`, text `Remove`).
-- **Undo labels.** `Add markup attribute`, `Rename markup attribute`, `Remove markup attribute`, `Modify markup
-  value` (0x1814c996a / 0x1814c9ce8 / 0x1814c9890). Operations run from a menu (`CQMenuOperationAction`,
-  `ExecuteOperation()`) [S].
+- **Saved form** [D 2026-12-21] (vf245 0x1808568b0 / vf246 0x180856a50, build 20261112): `markupAttributes =
+  { m_Attributes: [ { m_Name, m_DataType, m_Data } ] }`, nothing when the list is empty. m_DataType is saved as its
+  name (table 0x182207440: INVALID, STRING, BOOL, INTEGER, FLOAT, VECTOR2, VECTOR3, VECTOR4, COLOR, ANGLES) and read
+  by 0x1813b4840 (names case-insensitively, an unknown name STRING, numbers truncated, null 0); m_Data is the KV3 value
+  as it is. Port: `lib/vmap/markup.ts` (the earlier flat-scalar form was not Hammer's; files the browser saved in it
+  load with no markup, as in Hammer).
+- **Rows** (CQMarkupAttributeEditor 0x1814c7e70 → CQMarkupAttributeItemList; CQMarkupAttributeItem 0x1814c8040 = a
+  CQMarkupAttributeWidget 0x1814c8a50 with flags 7 plus a Remove button shown when named). The list is rebuilt
+  (0x1814ca160) as one row per entry plus an empty row. Widget: the name (editable combo, min width 120), a type
+  combo (STRING … ANGLES, data = type, width 60), the type's CQSmartLineEdits (0x182218080: count and mode — STRING
+  1 text, INTEGER 1 int, FLOAT 1 float, VECTOR2/3/4 2/3/4 float, ANGLES 3 float, BOOL / COLOR none), a False / True
+  combo for BOOL (flag bit 4 clear), a colour button for COLOR; all but the name enabled only when named.
+- **Edits** (CQMarkupAttributeItem 0x1814c9910 and the widget slots), each one undo record:
+  - the empty row named: a name that is non-empty and not in the list (case-insensitive, 0x1813add90) adds
+    {STRING, null} (`Add markup attribute`); else QApplication::beep;
+  - a named row renamed: 0x1813ae9e0 under the same test (`Rename markup attribute`), else beep and the old name;
+  - Remove (0x1813ae900, `Remove markup attribute`);
+  - type combo 0x1814c9e40 → 0x1813b58f0 (a different type clears the data); line edits (editingFinished and the
+    scrub tick) → 0x1814c9f70 → 0x1813b54c0 per edit (STRING text; INTEGER sscanf %i; FLOAT and vectors sscanf %f
+    into a float, vectors as packed float arrays; COLOR %i bytes); bool combo → 0x1813b5920; colour button →
+    0x1813b5990 (SetColor: 3 bytes when alpha is 255). Each change: 0x1814c9eb0 sets {type, data} by name as
+    `Modify markup value`; a middle-button scrub opens one record (0x1814c98a0) for its ticks.
+  - Shown text 0x1813b4b90: STRING the string, INTEGER %i, FLOAT / vectors %g, COLOR %i bytes; empty when the type is
+    0 or the data null.
+  Port: `features/entities/markup-value.ts`, `markup-edit.ts`, `components/MarkupRow.tsx` / `MarkupPage.tsx`. Open
+  (UI only): the CQSmartLineEdit middle-button scrub in the numeric markup edits (int mode not reversed; float mode
+  is `texture-projection/components/SmartLineEdit.tsx`), and the colour button's dialog (a browser colour input
+  keeps the alpha).
 
 ---
 

@@ -76,6 +76,14 @@ With `S_MODE_TOOLS_VIS=1,S_SHADER_QUALITY=1,D_BAKED_LIGHTING_FROM_PROBE=1`:
   probe combo), csgo_weapon (`layout(early_fragment_tests)`: no WebGL2 equivalent; a discard there keeps
   the depth write).
 
+### 5.1 Added with the smart props (2026-12-22)
+
+- `nInstanceIdx` is `gl_InstanceID`: equal draws go out as one, their transforms and tints in the instance and transform buffers
+  (`lib/cs2-shader/translate.ts`, docs/PERFORMANCE.md "Instanced CS2 draws").
+- The vfx expression MatrixColorTint2 is ported (`lib/vfx/color-matrix.ts`), as are the pivot and foliage vertex streams.
+- Open, on master too: csgo_water_fancy reads named textures (g_tZerothMoment, g_tBlueNoise, g_tMoitFinal) of passes the editor
+  does not draw (refraction, scene depth, MBOIT); alpha-tested csgo_environment casters have no shadow program.
+
 ## 6. Open [O]
 
 - What Hammer's view puts in the engine buffers (unbuilt map: dynamic combo, ambient / probes / cubemaps,
@@ -135,7 +143,7 @@ A member at buffer offset o is Ghidra's stack variable at -(0x17a68 - o). Offset
 | 0x190 | [_m16] | envmap records, 144 bytes, one per bit of the two envmap bitsets `param_1+0xe498` / `+0xe4b0` (FUN_1801b0fb0: [O]) |
 | 0x4990 | [_m17] | light probe volume boxes (≤ 128, `param_1+0xe520`): world-to-box mat4x3, min - 0.1, max + 0.1, 1 / fade edges, the volume's index into PerViewLightProbeVolumeConstantBuffer_t |
 | 0x7990 | [_m18] | sun (`[param_1+0xebd0]`): direction +0xa8..0xb0, max(0.04, +0x210); without a sun **(0, 0, -1, 0.04)** |
-| 0x79a0 | [_m19] | sun +0xcc..+0xd4, +0x1c4 (colour, [I]); 0 without one |
+| 0x79a0 | [_m19] | sun +0xcc..+0xd4, +0x1c4 (colour; w = +0x1c4, 0 unless the light has attribute 0x1776771, [D] 2026-12-16); 0 without one |
 | 0x79b0 | [_m20] | 16 bytes from table 0x1805fe770 by the sun's +0x1ea |
 | 0x7cc0 | [_m30] | bindless index: shadow atlas depth (`[param_1+0xef80]+0x10`, else default texture 0xb) |
 | 0x7cc4 | [_m31] | bindless index: a 3D texture (DAT_180925ba8, else default texture 2) |
@@ -203,6 +211,16 @@ reference in hammer.dll to the hashes].
   branches before it are overwritten; checked for csgo_complex only].
 - The same function sets, every frame, `HighlightDeprecated` (0x3a2b6e77) = view `+0xce`,
   `EnvironmentMaps` (0xae401481), `ClearColor` (0x3bd56002) and further unresolved flags.
+- [D] 2026-12-16, **how view attributes reach material variables**: a variable binds to the token of its own
+  `m_pSourceString` (materialsystem2 0x1800b0310: +0xc8 = MurmurHash2-lowercase(m_pSourceString); the lookup
+  0x18002b224 uses it), and csgo_complex's (vulkan and pc vcs alike) are the full names (`g_nToolsVisMode` 0x50e7f81d,
+  `g_bHighlightDeprecated` 0x1aafb06b). The CS2 pipeline copies them (client 0x18120508e .. 0x1812053d5, when gameinfo
+  Engine2/RenderingPipeline/ToolsVisModes is 1, as in CS2): g_nToolsVisMode = ToolsVisMode (0xc6767b23, default 0);
+  g_bHighlightDeprecated = (ToolsVisMode <= 1 and HighlightDeprecated != 0). HighlightDeprecated is
+  g_HammerSettings +0x102 "HighlightDeprecated", default 1 (0x180848e30), through view +0xce (ctor 0x18016d3b0). Views
+  that do not set it (ModelDoc, PET) get 0. The toolscenevismodes extra keys (0x18144abf0: attributes under
+  MurmurHash2-lowercase(key)) bind no variable: g_fToolsVisMaxLightingComplexity / g_fToolsVisMaxHeightRange /
+  g_fToolsVisHeightTint (0x740d2c5b / 0x34fef503 / 0xe2362faf) are written by no binary, so they keep 8 / 1 / 0.9.
 - **Worklight** (CMapView `0x180176c20`, called from SetupRenderLayers for 3D views): a scenesystem light
   (type 3; g_pSceneSystem vf 0x130 creates it, vf 0xe0 moves it) 128 units behind the camera, aimed along
   the view direction, colour = `hammer_worklight_brightness` (default **1000**) in all channels, range
@@ -244,7 +262,7 @@ reference in hammer.dll to the hashes].
   translate.
 - `material-values.ts`: each material constant from the variable table (artist value, the shader's or the
   material's expression via lib/vfx/vfx-expr.ts, attribute: `g_nToolsVisMode` 1, `g_bHighlightDeprecated`
-  0). Features the compiled material does not list are 0.
+  0 for a view without HighlightDeprecated; map views pass `mapViewToolsVis(mode)`, config/tools-vis-modes.ts). Features the compiled material does not list are 0.
 - `cs2-textures.ts` + thumbsrv `/texture` (TextureData.cs): every authored mip, raw texels
   (TextureCodec.None), an sRGB view where the variable says `srgb`.
 - `engine-buffers.ts`: the byte images (§7.2, §7.4, §7.6 values; instance tint RGBA8 from rendercolor /
@@ -270,7 +288,8 @@ reference in hammer.dll to the hashes].
   `_transparent_black_1x1` (0), 3 `_transparent_black_1x1x1`, 4 `_white_array_1x1x1`, 5 `_checker_2x2`,
   6 `_black_2x2x2` (0), 7 `_black_cube_1x1` (0), 8 `_black_cube_array_1x1x1` (0), 9
   `_transparent_black_array_1x1`, 10 `_opaque_black_2x2x2` (0,0,0,1), 11 `_one_16bit_1x1` (one 16-bit
-  channel = value * 65535, FUN_1800bff60), 12 `_one_array_16bit_1x1x1`, 13 `_white_1x1x1`, 14
+  channel = value * 65535, FUN_1800bff60: image format 40 = D16 by rendersystemdx11's table 0x18042d470, so depth
+  1.0; its reader, the DynamicAmbientOcclusionDepth slot +80, is gathered for red only, [D] 2026-12-16), 12 `_one_array_16bit_1x1x1`, 13 `_white_1x1x1`, 14
   `_zero_1x1_uint`, 16 `_depth_d32_black`, 20 `_grey_1x1` (0xff7f7f7f), 21 `_grey_1x1x1`.
 - **PerViewConstantBufferCsgo_t texture slots** [D] (client 20261015 FUN_1811fef80, word index * 4): +64
   BlueNoise, +68 BRDFLookup, +104 LowShaderQualityFallbackCubemap, +112 WetnessDroplets, +116 / +120 /
@@ -370,161 +389,6 @@ reference in hammer.dll to the hashes].
   - Its PNGs use zlib level 1. That is still lossless (pixel-identical to the float decode) and encodes
     about 2.5x faster; encoding was about 80% of a request's cost.
 
-### 7.10 The CsgoForward lit path (material thumbnails, 2026-11-29)
-
-Used by the material thumbnail renderer (ASSETBROWSER.md §4.1; `web/src/features/assets/thumbnail-*.ts`).
-
-- **Program** [D]: `S_MODE_TOOLS_VIS = 0`. Combo rules decide the rest:
-  - csgo_vertexlitgeneric's vertex program allows `S_SHADER_QUALITY = 1` only with ToolsVis (`Requires(
-    S_SHADER_QUALITY, S_MODE_TOOLS_VIS )`), so its lit draw is quality 0; lib/vfx/combos.ts drops an engine value
-    a Requires rule forbids [I: what the material system does];
-  - a set mode combo wins an `Allow1` rule (csgo_foliage's depth mode zeroes S_TRANSMISSIVE_BACKFACE_NDOTL and
-    S_SHADER_QUALITY) [I].
-- **Depth prepass** [D: the variable tables]: csgo_foliage's lit program has no discard; its render state is
-  DepthFunc 2 = EQUAL (RenderComparisonFunc NEVER 0, LESS 1, EQUAL 2 … ALWAYS 7, from ui_texture_on_model's
-  `F_DISABLE_DEPTH_TEST ? 7 : 1`) with depth writes off. The alpha test is the S_MODE_DEPTH program's
-  `if (a < g_flAlphaTestReference) discard;`. The browser draws the depth program first, then the lit one with
-  depth EQUAL.
-- **Sun** [D, scenesystem 20261124 FUN_1801a7fd0, 20261015 FUN_1801af7b0]: without a cascaded-shadow sun the first
-  directional light whose bounds cover ±262144 leaves the barn list and becomes the view's sun: 0x7990 =
-  direction (toward the light, as the desc holds it), w = max(0.04, source radius term); 0x79a0 = colour, no extra
-  scale. Sun shadows: cascade count 0x7a10; with 0 the programs take shadow 1.
-- **Barn records** [D, SS24 FUN_1804a3ce0 (point, type 1), SS15 FUN_1801b14b0]: 480 bytes.
-  - 0x00: world → light clip of an **axis-aligned** box of ±range around the light (identity rotation, desc +0x98
-    position; depth −range..range → z 0..1).
-  - 0x80 position, w 1.
-  - 0x90 (R'/(R'−0.75R'), 1/(0.75R'−R'), …): distance window `smoothstep(0, 1, x + y·d)`, R' =
-    max(range, FUN_1804e8e64()) [O: that minimum].
-  - 0xa0 colour × fade × 1.
-  - 0xb0 quaternion (0, 0, 0, 1); 0xc0 (1, 0, 0) spot terms.
-  - 0xe0 edge mask 0.9999998; 0x10c cookie −1; 0x140 centre and range.
-  - 0x110 (mat4x3, generic `_m15`) is a second box test; zero passes it.
-- **Binning** [D, SS24 0x1801b0972 and the programs]: lighting buffer 0x130 = (slice word base, tile word base,
-  words per tile) for the light list, 0x160 = (tile shift, tiles per row), 0x170 = (slice scale, slices − 1). The
-  view's words per list come from the light, envmap and probe-volume counts (view +0xf390 / +0xf394 / +0xf398,
-  SS24 0x1801a9b70). The browser puts every light in one word for one tile and slice [I: same lights visited].
-- **Gather filter** [D, SS24 0x18019f5f9, 0x18019faef]: a light joins the view only if its object flags (+0x78)
-  hold the layer's required mask (`view+0xe1f0` +0x490) and none of its excluded mask (+0x498).
-- **Ambient** [D]: 0x120 is view attribute 0x8310aef1 (0 without it); 0x70–0xa0 are attributes 0xe3e2f785 /
-  0xa9844f8b / 0xbf7a0f9a of the cascaded sun's light object. Neither assetpreview nor scenesystem writes them;
-  toolscenenodes (Hammer's map lights), hammer.dll and client.dll do.
-- **Thumbnail capture** [C, ASSETBROWSER.md §4.1]: the lights come from toolscene_thumbnail.vmap (sun 1.6 in the sun
-  slot; a 0.4 directional barn record with edge mask (1, 1), which the programs' `smoothstep(1, 1, |x|)` zeroes); the
-  binning is 8-pixel tiles (0x160 = (3, 32, 32, 8)), 0x130/0x140/0x150 = (0, 24576, 1) / (8192, 25600, 1) /
-  (16384, 26624, 1); the AO proxy is set by the view (0xb0 ± (0.5547, 0, 0.83205) …, cone 0.3, strength 1, ambient
-  0.2) with PerViewConstantBufferCsgo_t _m0.x = 1; one envmap (0x180 = (256, 5, 8)) and the probe-volume buffer.
-- **Post** [D, client CRenderingPipelineCsgo; gameinfo `RenderPipelineAliases { "Tools" "CSGO" }`]:
-  - HDR forward → resolve (c / (max + 1), undone later) → luminance histogram → bloom → post_process.vfx;
-  - post_process: c × g_flToneMapScalarLinear (PerViewConstantBuffer +0x120) × 2^ExposureBias;
-    y = min(2.8c, 2^W); t = f(y)/f(2^W) (Hable form);
-  - defaults (materialsystem2 0x180056df0, `Tonemapping_DefaultFilmicLinear 1`): A 0, B 0.001, C 0.001, D E F 1,
-    W 1.5, so t ≈ 0.99275c / (1 + 0.0028c);
-  - then sRGB encode in shader math (D_OUTPUT_LINEAR = 0 for 8-bit targets, client 0x181213a50), then
-    pow(g, g_flFullScreenGamma · 0.4545) [O: the gamma];
-  - the exposure controller (scenesystem CSceneUtils vf 0x98, histogram auto-exposure, target 0.18/lum) is reset to
-    1.0 before every tools-scene render that uses mode 0;
-  - layers may override it (`m_flTonemapScaleOveride`) [O: who sets it].
-
-### 7.11 Baked light, envmaps and combos for the lit path (2026-11-30)
-
-- **Dynamic combo D_BAKED_LIGHTING_FROM_PROBE** [C]: an object inside a probe volume draws with it (the captured
-  program reads the 57600-byte PerViewLightProbeVolumeConstantBuffer_t). The scene sets it (`Cs2Scene.dynamic`).
-- **Probe volume** [C, SPIR-V offsets]: lighting buffer 0x4990 boxes (stride 96): world → box rows, min − 0.1,
-  max + 0.1, 1 / edge_fade (0 → FLT_MAX), record index (+0x5c). Record (PerViewLightProbeVolumeConstantBuffer_t,
-  stride 144): world → [0, 1]³ rows (the box), clamp min / max half a texel in (z divided by 6), scale (1, 1, 1, 0),
-  atlas scale / offset. The texture holds six directions as six depth slabs; light = Σ N² · texture(t + slab(sign N))
-  · scale. generic reads it as `g_tLPV_Irradiance` / `g_tLPV_Shadows`; the csgo programs through the record's
-  bindless slots (+0x4c, +0x6c: `PerViewLightProbeVolumeConstantBuffer_t_76/_108`). Baked shadows:
-  wellknown_black_2x2x2.
-- **Envmap record** (lighting 0x190, stride 144; scenesystem `FUN_1801b0fb0` [D] for the layout): world → box rows,
-  min − 0.1 (+0x3c cube array layer), max + 0.1 (+0x4c bindless texture), 1 / fade, colour +0x70, +0x80 the
-  normalization term (−k·l3, −k·l1, k·l2, 0.282095·l0) from the cubemap's CUBEMAP_RADIANCE_SH (VTEX extra data,
-  9 coefficients per channel; l = Rec. 709 luminance × the cubemap tint; k = 0.325735 = Y1 · 2/3); then xyz ×
-  0.99·w / |v| with |v| the 4D length, which always applies (w ≤ 0: (0, 0, 0, 0.01)) [D: client.dll
-  `FUN_180230d50` writes the envmap object's +0x2d0, `FUN_180224750` the length; for a rotated envmap the l1..l3
-  vector goes through AngleMatrix(absAngles)]. Matches the capture to every digit. Lighting
-  0x180 = (size, log2 size − 3, log2 size). The programs divide the cube sample by dot((N, 1), +0x80) times the diffuse
-  luminance. The browser's cube array is a 2D array of 6 faces with every authored mip (`uploadArrayMips`).
-- **Barn edge mask** [C]: scenesystem writes 0.9999998 (0x3f7ffffe), never 1: `smoothstep(1, mask, |x|)` is then 1
-  inside the light's box. Writing 1 makes it 0 (D3D) and drops the light.
-- **Static combo rules are per program** [D: VCS static combo rules]: csgo_vertexlitgeneric's vertex program has
-  Requires(S_SHADER_QUALITY, S_MODE_TOOLS_VIS), its pixel program Requires(S_MODE_TOOLS_VIS, S_SHADER_QUALITY), so the
-  lit pixel program keeps quality 1. thumbsrv `/shaderinfo` gives each program's `rules`.
-- **Dynamic combo → shader file** [D: VRF data]: the static combo's DynamicCombos entry names the file (ShaderFileId);
-  several combos share one (generic's vertex program for PROBE 0 and 1). thumbsrv picked files by entry index before.
-
-### 7.12 The thumbnail pass in full (2026-11-30, captures of 21 materials)
-
-The whole record of the thumbnail work, with the open items: LIT_THUMBNAILS.md.
-
-- **Target** [C: foliage capture]: R16G16B16A16_FLOAT with 4× MSAA and a D24S8 4× depth target; the prepass and the
-  lit draw run with alpha to coverage; the resolve program (`ld_ms` 0..3 summed × 0.25) averages the samples in
-  linear HDR before the post chain.
-- **Row order** [C: event 360 ddx at (101, 106) = a(101, 106) − a(100, 106)]: coarse derivatives come from the 2 × 2
-  quad's top-left pixel (D3D / Vulkan). The browser draws in Vulkan's row order (`Cs2Scene.flipY`: gl_Position.y
-  kept, gl_FragCoord.y from the top, front face swapped) so the same pixel feeds dFdx / dFdy.
-- **View constants** [C]: PerViewConstantBufferCsgo_t's bools at +0, +24 (g_bOtherFxEnabled.z: the alpha-tested
-  prepass sharpens coverage by fwidth), +28, +36, +44; rain / puddle / wetness 1; wind direction (0.7071, 0.7071)
-  at +272 and strength (0.4, 0.03, 0.003, 0.4) at +288; PerViewConstantBuffer_t g_flInvMSAASampleCount 0.25 (+460),
-  g_nMSAASampleCount 4 (+476). g_flRealTime is the process uptime, so csgo_foliage's sway (its vertex program
-  reads PerView time × speed) differs from run to run in Hammer too.
-- **Plane vertices** [C]: COLOR (RGBA8) 255, normal (0, 0, 1), tangent (1, 0, 0, −1) (V sign −1), and TEXCOORD4 blend
-  weights (the blend shaders' vColorBlendValues) in five bands along y: rows 0-3 none, then (1,0,0,0), (0,1,0,0),
-  (0,0,1,0), (0,0,0,1) for rows 4-7, 8-11, 12-15, 16-20 [C: ancient blend wall, event 464].
-- **Modes** [D: the .vcs MODES block]: the Depth mode names the prepass shader (`Depth("csgo_depth_only.vfx")` for
-  csgo_complex and csgo_static_overlay, `Depth(S_MODE_DEPTH)` for foliage, glass, environment_blend, water). The
-  prepass takes D_ALPHA_TEST_PREPASS [C: its program is that combo's]. A shader without a CsgoForward mode draws
-  nothing in the lit layer: pano_alpha (panorama_alpha, `Default()` only) leaves the flat clear [C: no mesh draw].
-- **Composites are the ui layer** [C: aa_fade, vertigo event 1011]: a screen-space program whose shader sets
-  `BoolAttribute(ui, true)` (csgo_customweapon, customglove, composite_inputs) is drawn after the post pass into the
-  8-bit target; panorama_alpha's program is screen-space too but sets no ui attribute.
-- **PreviewModel** [C: chicken_silkie_purple]: any material with a `PreviewModel` .vmdl is drawn on that model's
-  default mesh group, lit by the rig, the camera fitted to the model; a composite goes through
-  ui_material_preview_on_model instead.
-- **Per-combo variable entries** [D: VRF VfxStaticComboData.VariablesFromStaticCombo]: a variable table lists a name
-  once per combo block (csgo_static_overlay's g_tColor four times; the first is S_BLEND_MODE 3's `SrgbRead(false)`).
-  The static combo's own variable indices pick the entry (thumbsrv `/shader` `vars`); the routeboard's colour is
-  then read through its sRGB view [C: the BC1_SRGB binding, albedo 0.198 at (20, 20)].
-- **Float4x4 constants** [C: ancient blend wall cb0 +576, +896]: the colour-adjust expressions build the binary's
-  row-major M (applied M·v, translation in m3, m7, m11); the constant buffer holds Mᵀ row by row, the program reading
-  it as `v · M`.
-- **Translucency** [C: glass_lvl1 events 534 / 568 / 599 / 629; decals/89 event 446]:
-  - a material whose shader allows D_MBOIT_PASS2 (csgo_complex / lightmappedgeneric / vertexlitgeneric / character
-    S_TRANSLUCENT, csgo_glass S_OPAQUE_CUBEMAP_REFRACTION 0, unlitgeneric blend modes 1 and 4) goes through
-    moment-based OIT: pass 1 adds the moments (R32 b0, RG32, RGBA32, blend One/One), pass 2 adds the lit colour
-    premultiplied by its coverage into its own single-sample target, the resolve composites
-    `rgb · (1 − e^−b0) / (a + 1e‑5)`, alpha `1 − e^−b0` (1 at ≥ 0.9999), blend One / InvSrcAlpha into the 4×
-    target. With one layer, b0 = −ln(1 − a) and pass 2 reads empty moments ahead (b0 < 0.0010005 → transmittance
-    1): the resolve equals pass 2's output composited premultiplied over the clear (the captured transmittance at the
-    layer's own depth, 0.9995, is below a byte);
-  - an overlay (S_OVERLAY) never takes OIT: its forward program draws straight into the HDR target, SrcAlpha /
-    InvSrcAlpha, colour writes only, LessEqual without depth writes;
-  - translucent draws take no depth prepass; the variable table's DepthFunc 2 (EQUAL) is the opaque block's.
-- **Dynamic Requires rules take any of their conditions** [D: the rule lines]: csgo_unlitgeneric's
-  `Requires( D_MBOIT_PASS1, S_BLEND_MODE==1, S_BLEND_MODE==4 )` (one combo, two values), csgo_glass's
-  `Requires( D_MBOIT_4_MOMENTS, D_MBOIT_PASS1, D_MBOIT_PASS2 )` with the passes Allow1-exclusive [C: mp3_detail,
-  F_BLEND_MODE 4, draws through OIT, events 532 / 599].
-- **Clocks** [C: every capture's PerViewConstantBuffer_t]: g_flRealTime (+296) is the process uptime; g_flGameTime
-  (+300) the real time of the render before. csgo_foliage's sway runs on g_flGameTime; its amplitude is a 3D noise
-  volume (g_tNoiseMap, perlin RGBA8, read by the vertex program through g_sTrilinearWrap).
-- **Object attributes** [C: chicken_silkie_purple cb0]: a dynamic expression on a `$attribute` the scene does not set
-  keeps the material's static value (g_flIridescentStrength 1.5, not `$ChickenIridescence*3` = 0).
-- **Composites** [C: aa_vertigo event 1011, motorcycle glove event 1011]: textures are sampled with their authored mips
-  (one-mip files are one mip); the pattern's dynamic sampler (Filter 21) is anisotropic at 4; the pattern coordinates
-  come from default_pos_pfm (RGBA16F) as half floats.
-- **Water** [C: overpass_fountain events 663, 709]: opaque, LessEqual, no blending, drawn after the OIT resolve. It
-  reads g_tRefractionMap (the resolved HDR scene: the clear), g_tSceneDepth (the full-screen pass 663 writes 0.95,
-  Hammer's viewport MaxZ: the far plane), g_tWaterEffectsMap (the half-size effects target, fill 32767/65535),
-  g_tZerothMoment / g_tMoitFinal (OIT targets, empty), g_tBlueNoise and the envmap array (g_tEnvironmentMap), all by
-  name. Hammer's view matrices are camera relative (g_matWorldToProjection's translation row (0, 0, −5, 0)) with
-  g_vWorldToCameraOffset = −eye; the browser's are absolute with the offset 0. Its depth conversions:
-  g_vInvProjLowerRight2x2 (0, −1, 1/B, A/B), g_vDepthPsToVsConversion (n·f, f−n, −f) with A = f/(n−f),
-  B = n·f/(n−f) (n 5, f 20000).
-- **Translator** [C]: a named texture read without a sampler (`texelFetch(g_tZerothMoment, …)`) is its own sampler
-  uniform; the water's program did not compile before.
-- **thumbsrv float textures**: `/texture f32` converts RGBA16161616F (half), RGBA8 / BGRA8 and 16-bit bitmaps itself;
-  Skia's CopyTo to RgbaF32 returned zeros for them (the position map, the noise volume).
-
 ### 7.8 Still to trace [O]
 
 The barn light record writer and the CsgoForward lit path (maps with lights, the worklight), envmap records
@@ -533,4 +397,5 @@ The barn light record writer and the CsgoForward lit path (maps with lights, the
 environment and foliage expressions), what the GPU process does at the weapon program's first draw (§7.9.1), S_SHADER_QUALITY in Hammer, the default of view `+0xc5` (worklight), render modes 1, 2, 5
 (the `FullBright` / `HighContrast` layer string at SetupRenderLayers), Hammer's post-processing after the
 forward pass, the 16-unit limit (character, weapon, environment), sampler states per texture use, and
-D_COMPRESSED_NORMALS_AND_TANGENTS=1 with the raw packed stream. Material thumbnails: §7.10-7.12 and ASSETBROWSER.md §4.1 (open: csgo_water_fancy's colour, 0.62 × Hammer's at the traced pixel).
+D_COMPRESSED_NORMALS_AND_TANGENTS=1 with the raw packed stream. Material thumbnails (ASSETBROWSER.md §4.1) need the lit path too: the material's program under the
+`MaterialThumbnail` rig, then the thumbnail's double sRGB encode.

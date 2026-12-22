@@ -150,7 +150,8 @@ The `Select` command uses only phases 4, 6 and 7. State is kept at tool+0x104: 0
 4. Invalidate.
 
 So **selection happens on release**, at the release position (the cursor moved less than 5 px),
-**or 200 ms after the press** if the button is still held. A drag that starts after those 200 ms
+**or 200 ms after the press** if the button is still held. Holding on (vf29, §9.5) steps through the pick candidates every
+500 ms. Port: `features/viewport/select-click.ts`. A drag that starts after those 200 ms
 cannot become a box, because the box drag needs state 0.
 
 `SelectObjectsAtPoint` (0x18016fd50):
@@ -162,6 +163,9 @@ cannot become a box, because the box drag needs state 0.
      (0x1803a8dd0) that is the gizmo manipulator's hit-testable, then the tool renderable. If it
      returns hits, only those are used.
    - Otherwise `HitTestMapObjects` runs (the helpers of the selected objects), then the world.
+     0x18016f1e0 [D 2026-12-22]: selected objects in selection order, each through 0x180861960 (its own helpers, then its
+     children depth first); the first helper hit wins with its nearest hit. No map geometry is tested before it, so a
+     mesh in front never hides a handle. Port: `viewport/manipulator-pick.ts`, `helper-order.ts`.
    - The results are sorted (see §4.1).
 3. For each hit, in sorted order:
    - If it is not a CMapNode (a gizmo or a manipulator), remember `sawNonNodeHit = true`.
@@ -187,8 +191,12 @@ cannot become a box, because the box drag needs state 0.
 - They move the candidate index by +1 or -1, **wrapping** at both ends.
 - They apply that candidate with op = Shift ? 2 : 1. The previous candidate is re-applied with the
   same op first, which is a no-op for 1 and 2.
-- The candidates are the roots under the cursor at the **last click**. PgUp is the next one (bound
-  arg true) [I: which of the two shared bindings passes true].
+- The candidates are the roots under the cursor at the **last click**. PgUp is the next one [D]
+  (20261124, 2026-12-06; was [I]): the ToolSelection descriptor registers SelectNext with the byte 1
+  (0x180398c16) and SelectPrev with 0 (0x180398ca1). 1 → 0x180888900 → SelectPickCandidate(-1, op): index + 1;
+  0 → 0x180888950 → (-2, op): index − 1. Past the end the index wraps to 0, below 0 to the last. The apply
+  (0x1808a3060) records no undo; op 1 clears then adds. ClearPickCandidates (0x18089e1b0) has one caller,
+  SelectObjectsAtPoint. Port: `features/viewport/pick-candidates.ts` (click and PgUp/PgDn).
 
 ### 2.3 What a hit resolves to: `CMapNode::GetSelectionRoot(mode)` (vf94, 0x180851050) [D]
 
@@ -299,9 +307,12 @@ moving, the session `ClearSelection`. Otherwise cancel the move.
 
 1. `HitTest(pos, flags 8, radius 1)`. Flag 8 means the tool's hit-testables are skipped.
 2. No hit: if the session is not in a prefab/instance edit context, the document handler 0x18088bc50
-   runs. [I: it leaves edit mode]
+   runs [D] (2026-12-11; was [I: it leaves edit mode]; 20261112 0x18088bc60): it pops the top of the active
+   edit-scope stack doc+0x98 (0x180931b80) and selects the closed scope node (0x180143e00); with an empty stack
+   nothing changes. Port: instances `deactivateInstance`; test active-instance.test.ts.
 3. Otherwise take the top hit node, and `root = GetSelectionRoot(mode == 0 ? 1 : mode)`.
-   **Double-click in Groups mode resolves as Objects.**
+   **Double-click in Groups mode resolves as Objects.** A top hit that is not a CMapNode, or a null root,
+   ends the command: later hits are not tried [D] (20261124). Port: view `pickActivate`.
 4. `root->OnActivate` (vf93) fills a list.
    - If the list is only `[root]`:
      - CMapWorkplaneMarker: aligns the workplane.
@@ -403,7 +414,7 @@ What the flag bits mean:
 | 0x20 | per mesh, stop at the **first ray that hits it**. The rays are ordered center, then (0,+k), (+k,0), (0,−k), (−k,0) for k = 1..radius−1 |
 | 0x40 | only meshes and instances are tested (world walk 0x18086ca80) |
 | 0x80 | include nodes whose +0x371 is clear |
-| 1 / 2 | the face cull mode passed to the tracer (0x1808e8c20): flags&1 → 0 = no culling; flags&2 → 1 [I: front faces culled]; neither → 2 = back faces culled |
+| 1 / 2 | the face cull mode passed to the tracer (0x1808e8c20): flags&1 → 0 = no culling; flags&2 → 1 = front faces culled; neither → 2 = back faces culled [D] (2026-12-11; was [I]): 0x1808e9520 maps the flags, 0x181386600 picks the leaf (0 → 0x181391560, 1 → 0x18138a210, 2 → 0x18138dc20). Every leaf drops \|n·d\| ≤ 1e-10 (0x182207060); mode 1 keeps n·d > 0 (0x18138a71f `cmpltps 0, n·d`), mode 2 keeps n·d < 0 (0x18138e12f); both skip the side test for a triangle whose flags (+0x2e) have bit 2, the face material's renderbackfaces (pm+0x34d8, filled by 0x1808eaac0 from 0x1808dbb20). Port: hit-test.ts `faceSideOk` + `meshTwoSided` (test hit-test.test.ts) |
 
 How the pick result is chosen:
 - The first sorted result that is a CMapMesh with a valid face is the face. With a mesh filter, it is
@@ -472,14 +483,23 @@ in the concave parts of a free-hand lasso.
 ### 3.6 Double-click [D]
 
 - **Faces, SelectContiguous** (0x180384350, LMouseDoubleClick):
-  1. If op ≠ 3 and the selection holds more than one face, it first calls 0x1809210b0 on the
-     selection. [I: it undoes the first click's addition]
+  1. If op ≠ 3 and the selection holds more than one face, it first calls set vf 0x1809210b0(set, 0,
+     mode 2, n − 2, n − 1) [D] (20261124, 2026-12-06; was [I] "undoes the first click's addition"): the
+     **face ring between the last two selected faces**, added. If that changed the face count the
+     double-click ends here. The two faces must be on one mesh. A work list [a, b] is popped from the top;
+     an even-sided face takes the first of its edges (loop order) whose neighbour is highest in the list
+     below it, else the first whose FindFaceRing holds the highest such face; that ring is trimmed to
+     [a, b] (MESH.md §4.15 5.3) and collected, trimmed rings before untrimmed ones (untrimmed only when no
+     ring was trimmed), and its faces leave the list. Port: `lib/mesh/face-ring-between.ts`.
   2. `PickMeshFace(radius 1, filter)`, undo "Select Contiguous Faces".
   3. If op == 2 and **ContigousSelectFloodFill** (settings+0x280, default **true**): flood fill
      (0x1809208f0). BFS from the face over adjacent faces, **never entering faces that are already
-     selected**. The result is added.
+     selected**: from [face], the edge one-ring (0x180cb7130) of the list, minus the selected faces, is
+     appended until nothing joins; the seed stays even when selected. The result is added (mode 2) [D].
   4. Otherwise a temporary set gets the face, then grows to the whole connected face island (set
-     vf37 0x18091fac0, adjacency 0x180cb62c0 [I: edge-adjacent]). It is merged with op.
+     vf37 0x18091fac0: per mesh, 0x180cb7130 → 0x180cb62c0(faces, n, 0, out) adds the faces across the
+     twins of every listed face's half-edges, repeated until none is new [D] (2026-12-06; was [I]): the
+     edge-connected island). It is merged with op.
 - **Faces, SelectContiguousFiltered** (Alt+double-click): as above, but the growth is filtered by
   "Use Material" (tool+0x4aa), "Use UV Island" (+0x4ab) and "Use Normal" (+0x4ac), with the angle
   threshold **SelectContiguousNormalThreshold** (settings+0x284, default **15°**). Then it is merged
@@ -492,7 +512,14 @@ in the concave parts of a free-hand lasso.
 - **Edges, SelectSingleLoop** (0x1800b4bf0), only when the edge selection is not empty:
   1. Undo "Select loop".
   2. `SelectComponentAtCursor(2 = add, pos, bAlways = 0)`, so it adds only when an edge is hit.
-  3. Edge set vf42 `SelectLoop(1, op)` (MESH.md §4.15). [I: argument 1 means "from the last edge only"]
+  3. Edge set vf42 `SelectLoop(1, op)` (MESH.md §4.15) [D] (20261124, 2026-12-06; was [I]): with 1 only the
+     mesh of the **last** selected edge is used; FindEdgeLoops runs on that mesh's selected edges and on
+     [last edge] alone, and only the first result's edges that are in the second's are selected with op
+     (0x180919900; walked from the end, a dropped edge's slot takes the list's last edge). With 0 every mesh's
+     FindEdgeLoops result is selected; that is `Cmd_SelectLoop` 0x1800b4b70 (op 2 = add). FindEdgeLoops (MESH.md
+     §4.15) returns the loop segments between separate selected pieces, or, when there are none, every loop it
+     walked: a lone edge gives its whole loop, two edges apart on one loop give the stretch between them. Port:
+     `lib/mesh/edge-loops-find.ts`, wired in `selection-commands.ts` (2026-12-06).
 
 ### 3.7 What clearing does [D]
 
@@ -690,7 +717,10 @@ vf53 0x1806bfbd0 is the drag update:
 
 So the **pivot** lands on the grid on the dragged axis or plane (absolute, not the delta), and the
 pivot's other coordinates never change: dragging a floor at z = −8 along X leaves it at z = −8.
-vf52 0x1806bf6c0 is the surface-drop variant (snaps to the trace hit, flag +0x100).
+vf52 0x1806bf6c0 is the surface variant (snaps to the trace hit, flag +0x100). vf44 0x1806bf3e0 picks it for the
+**centre handle** (handle 0, or when +0x268 is set) in every drag, not only drops; vf53 is for the axis and plane
+handles. Port (2026-12-07): `TranslateGizmo.tsx` drags the centre through `surfaceDrag` (drop-place.ts); before,
+it used the flat drag plane. See §8.2a.
 
 Port: `web/src/features/viewport/gizmo-snap.ts` (`constrainedSnap`), used by `Gizmo.tsx` and
 `CompGizmo.tsx`; the per-tick write replaces only the selected nodes (`editNodes`, docs/PERFORMANCE.md).
@@ -712,8 +742,8 @@ tints 3 red, 4 green, 5 blue, 2 white.
 
 - **Size.** The render and the drag read the ConVar `hammer_gizmo_axis_length` (80, object 0x1824c2040,
   registered at 0x180051560) as the ring/sphere radius and `hammer_gizmo_line_thickness` (3, 0x1824c2050)
-  as the line width. `gizmo_rot_max_dist` (8) and `hammer_gizmo_rot_inflate` (6) exist; their readers
-  were not traced (the port picks within 8 px).
+  as the line width. `hammer_gizmo_rot_inflate` (6) sizes the pick shapes (0x1806c8040 / 0x1806c87d0 read it,
+  "Gizmo pick winner" below); `gizmo_rot_max_dist` (8, 0x1824c2020) exists, its reader was not traced.
 - **Start** (vf43 0x1806c3190). Ring: if |dot(axis, normalize(pivot − eye))| <= 0.1 the ring is edge-on
   and the drag is a screen drag along the tangent of the projected axis (+0x270 = 1, tangent at
   +0x254); otherwise the start angle +0x274 is the cursor's angle on the ring plane (0x1806c26f0:
@@ -843,10 +873,67 @@ in local space the second box argument of CBaseGizmoHelper vf1 (+0x214), else th
 Port: `web/src/features/viewport/scale-drag.ts` (maths, readout), `scale-apply.ts` (nodes, bounds),
 `scale-typed.ts`, `components/ScaleGizmo.tsx`. The rotate and scale gizmos take a target (`gizmo-target.ts`:
 one object, or mesh components with the work plane axes) built by `hooks/use-gizmo-target.ts`. Undo "Scale
-selection" for objects. Entity `scales` load into the node props and save back (lib/vmap). [I]: the
-pick tests the pick pass's own shapes on screen, in its draw order: axes 3, 4, 5 (line, cube, strip), the uniform
-cube, then planes 6, 7, 8, drawn without depth so the last drawn under the cursor wins (the strip width read as a
-diameter).
+selection" for objects. Entity `scales` load into the node props and save back (lib/vmap). Read 2026-12-10
+(20261112) for the gizmo pick: hover 0x180178f90 → PickObjectsAtPoint 0x18016f600 → the tool's IHitTestable
+(CToolSelection vf0 0x1803a8dd0 → tool+0x3d0 CGizmoHelper +8 vf0 0x180820d00 → 0x181420ba0 → 0x1814478b0) runs
+each tool scene object's hit test; CVertexListSceneObject 0x18143cad0 tests **every triangle** of every batch
+against the pick segment (0x180c38280, t in [0, 1]) and **appends** each hit in batch order; batches are appended
+in submission order, one per pick id (vf7 0x18143d6f0 via 0x18140eba0). PickObjectsAtPoint then returns entry
+**[0]** of the tool's list without sorting (0x18017bbd0), so within one vertex list the *first* drawn handle under
+the cursor wins, whatever its depth. No back-face culling: the cull flag is render object +0x18 bit 5 (ctor
+0x18141fff0 sets +0x18 = 1; only CMapCable vf10 0x180a05eeb sets bit 5 through 0x181420990).
+
+**Gizmo pick winner [D]** (read 2026-12-10, build 20261112; port changed). Builders and lines:
+- A draw gets its builder from 0x18141cf60, keyed (0x18140e490) by the context's material state (+0x88..+0x9f,
+  set by PushRenderMode 0x18141e850 from the mode), the pick-mode flag (mode 0x1f), +0xc0, the layer hash and the
+  primitive type (5 triangles → +0x4e0 = 3, 1 lines → 2, 0 points → 1; 0x18143f990, one class for all). A new
+  builder is appended to the context's list (0x1814470d0 → list +0x98/+0xa0 of ctx+0x78).
+- **Only type-5 builders get pick batches.** A batch (vf7 0x18143d6f0: +0 the pick target, +0x18 the first
+  primitive) is added by 0x18140eba0 (begin pick id: vf7 on every tree entry whose +0x10 type == 5), by
+  0x18141cf60 for a builder created during a pick id (only when `local_128[0] == 5`) and by 0x18141ca40 (end pick
+  id: vf7(0) on every type-5 entry). The hit test 0x18143cad0 returns at once when the batch count +0x418 is 0 and
+  skips batches whose target +0 is null, so line and point builders are never hit-tested, and nothing drawn
+  outside a pick id is either.
+- **List order = creation order in this rebuild.** The render object's rebuild 0x181444220 clears the builders
+  (0x181447280 with dirty bit 1, else 0x1814473e0; both empty hit-test object +0xb8/+0xc0), builds a fresh
+  CToolRenderContext (0x18140e900) and points its +0x78 at hit object +0x20 (0x18141fe00 with 0x180946710 =
+  param + 0x20), so ctx+0x78's list +0x98/+0xa0 is hit object +0xb8/+0xc0, the list 0x1814478b0 walks first. So
+  the hits are: builder by builder in the order this rebuild created them, batch by batch, triangle by
+  triangle, and entry [0] wins.
+- **Plane square** 0x181416b70: `param_10` != 0 draws the outline (four type-1 lines), 0 the fill 0x181417290
+  (type 5, both windings). Translate 0x1806bab50 and scale 0x1806c79f0 draw the visible square (mode 0xb, or 3
+  with the outline) before 0x18140eba0 and the pick square in mode 0x1f with `param_10` = 0 after it: only the
+  pick fill is hit-tested.
+- **Translate** 0x1806ba530: axis h (0x1806bad10) begins pick id h, draws the line (type 1) and the cone
+  (0x181413f60: 8 sides, cap, triangles only, mode 0x1c / 0xb) then, unless dragging (+0x62), the strip
+  (0x181417c80 → 0x181417290, mode 0x1f); the centre (0x1806ba270, pick id 0) a point (type 0) and, in mode 0x1f,
+  the screen quad 0x18141eb70 → 0x181417290; planes 6, 7, 8 their pick fills. The cone builder is created at axis
+  3's cone, before the mode-0x1f builder (axis 3's strip), so the order is: **cones 3, 4, 5, then strips 3, 4, 5,
+  the centre quad, planes 6, 7, 8; the first under the cursor wins.** Cone vertices: 0x180bf5770 across tip −
+  base (u = +X, or +Y when |u·d| > 0.999; v = d × u; u = v × d), base + r(v cos a + u sin a), a = i·2π/8.
+- **Scale** 0x1806c7370: axis h (0x1806c7be0) draws its line, its cube (0x181412b10 → 0x181413140, 12 triangles,
+  mode 0xb) and, unless dragging, its strip in mode 0x1f; the uniform cube (pick id 1) only the mode-0xb cube;
+  planes their pick fills. **Cubes 3, 4, 5, the uniform cube, then strips 3, 4, 5, planes 6, 7, 8.**
+- **Rotate** 0x1806c8040: pick id 2 draws the trackball sphere 0x181419250 (20 × 20, vertex (sinθ cosφ, sinθ sinφ,
+  cosθ), θ = jπ/19, φ = 2πi/19) of radius +0x524 − 0.5·+0x528·inflate in mode 0x1f (0x13 while handle 2 is
+  active); rings 3, 4, 5 (0x1806c87d0) draw the visible ring before their pick id and the pick band (0x1814185b0,
+  32 segments, width inflate·+0x528, camera-facing: offset ±w/2 along normalize((pivot − eye) × tangent)) in mode
+  0x1f after it. +0x524 = the ring radius (hammer_gizmo_axis_length px, clamped 10..400, 0x1806b96d0), +0x528 =
+  hammer_gizmo_line_thickness px (+0x520, set with +0x51c by 0x1806c9170), inflate = `hammer_gizmo_rot_inflate`
+  (6, ConVar 0x1824c2088, value at its +8 → +0x58; registered 0x180051970). A ring is full (0x181418be0, 0..360)
+  in an orthographic view (+0x98 == −1) or when |axis · normalize(pivot − eye)| > 0.95, else its half facing the
+  eye, −90..90 about f = normalize(eye − pivot projected into the ring plane), g = normalize(axis × f). The first
+  section's tangent uses the point at (a0 − step) taken as radians with a0 in degrees (the binary's own mix-up).
+  **Trackball first, then rings 3, 4, 5.**
+- Port: `features/viewport/gizmo-pick.ts` (ray vs these triangles, two-sided), `TranslateGizmo.tsx` (cones, then
+  strips, centre, planes), `ScaleGizmo.tsx` (cubes as the box's triangles, then strips, planes), `RotateGizmo.tsx`
+  (trackball sphere, then the ring bands; this replaces the 8 px pick). The strip, centre and plane tests stay the
+  port's screen-space shapes (their sizes as read before). Cost per hover move with every shape tested (worst
+  case, node micro-benchmark): p50 0.033 ms, p95 0.11 ms. Visible rings [D] (2026-12-10, 0x1806c87d0): drawn before
+  the pick id with the line thickness +0x528 as width and 0x40 = 64 segments, the full ring (0x181418be0) in the same
+  cases as the pick, else the half arc (0x1814185b0 with −90 / 90, 0xc2b40000 / 0x42b40000) about the same f, g. Port
+  changed: `RotateGizmo.tsx` Ring draws a static 64-segment half arc turned about the axis each frame by
+  `gizmo-pick.ts visibleRing` (no allocation), the full circle otherwise; before, the rings were always full.
 
 
 ### 8.1c Several objects, groups, local space, transform lock [D] (build 20261112)
@@ -1068,6 +1155,48 @@ with whole-document snapshots the stamp opens its own group, the rest of the dra
 the end of the drag that group's snapshot takes everything as the drag left it minus the copies, so
 undoing the stamp removes only the copies and a second undo reverts the drag.
 
+### 8.2a Align To Surface (translate drags) [D] (build 20261112, same addresses in 20261124)
+
+- **The checkbox.** CQToolTransformUI's "Align To Surface" (Translate only) binds tool +0x3b6. The slot dispatcher
+  0x180088da0 case 0 writes +0x3b6 and the setting **TranslateToolAlignToSurface** (static 0x1824c96c8, default
+  off), saves the settings (0x181481320), refreshes the tool (vf 0x178) and the panel (0x1802a2cf0). The Translate
+  gizmo set-up 0x1803a9d80 reloads +0x3b6 from the setting.
+- **ToolSelection/ToggleAlignToSurface** (Alt, modifier tag 4): press / release only refresh (0x180362090); the
+  tick reads it.
+- **The tick.** CToolSelection's gizmo listener vf1 0x1803a7430 restores the node snapshots, runs CloneSelection
+  on the first tick (§8.2), then asks **0x1803aa330** for a mode: 0 → the plain apply 0x18039b9c0, else
+  **0x18039bb00**(tool, record, mode). 0x1803aa330:
+  1. 0 unless the gizmo manipulation mode (manager +0x64) is 1 and the record is a translate record (type 0).
+  2. drop = active view (vf18) → +0x17b8 drop target → +0xe8 (an asset drag in progress).
+  3. No drop and +0x3b6 off → 0. Alt alone does nothing.
+  4. Any selected node whose vf 0x488 CanSnapToGrid is false (CMapMeshLocator, CMapPathLocator) → 0.
+  5. drop → 1; Alt → 1; else 2.
+- **0x18039bb00.** align = (drop ? +0x3b7 : +0x3b6) XOR (drop ? +0x3b8 : Alt). n = the record's hit normal
+  (+0xf0, normalised) when align and the record has a hit (+0xe0), else the work plane normal (doc +0xe4c).
+  - Mode 1: each selected node SetAngles(DropAnglesFromNormal 0x1809392a0(n, work plane X, Z)) (node vf 0x90), then
+    selection set vf58(record translation, flags 0).
+  - Mode 2: axis = normalize(start × n) (start = record +0xe4); |axis|² > 0.25 → angle = acos(min(dot, 1)),
+    quaternion (sin ½a · axis, cos ½a); M = that rotation about the set's pivot (vf 0x238) plus the translation;
+    vf58(M, 0x40), then vf60(record).
+- **The record's surface fields.** 0x1806b87f0 resets the record (no hit, start = normal = 0) at every drag begin
+  (vf12), at the end and in typed values (vf34). CTranslateGizmoHelper vf43 0x1806beec0, centre handle in a
+  perspective view: start = the gizmo frame's Z column, replaced by the normal of the trace under the press (flags
+  0x8888). vf52 sets +0xe0 / +0xf0 from its perspective trace, except when the snapper's vertex wins (that branch
+  returns before touching them).
+- **Drops.** +0x3b7 = CreateDragObjects' out flag (FUN_180180170): 1, except asset type index 0 (the
+  FUN_180181100 branch, not dropped by the port). +0x3b8 = Alt: the CQMapView drag timer 0x18022b510 reads
+  QGuiApplication::keyboardModifiers() bit 27; on a change it sets the flag and re-ticks (0x180179330). A right
+  press during a drop adds 90 to tool +0x478 and re-ticks (0x180179660); a full byte scan finds no reader of +0x478.
+- CMapPoint vf25 applies increments, but the listener restores the snapshots each tick, so every record is relative
+  to the drag start (the port's TargetDrag).
+
+Port: `web/src/features/viewport/surface-align.ts` (store, mode, normal, turn), `surface-tick.ts` (the per-tick
+choice; canSnap computed once per drag), `surface-apply.ts` (the node writes), `gizmo-target.ts` objectsTarget
+`surface`, `TranslateGizmo.tsx` (record fields), `translate-typed.ts` (reset record), `ToolPanel.tsx` (checkbox),
+`asset-drop/drop-session.ts` (drop: mode 1 every tick). Tests: `surface-align.test.ts`. Checked in the browser on
+the sample map: floor → wall turns 90°, Alt with the checkbox on uses the work plane angles, checkbox off (with or
+without Alt) only moves.
+
 ### 8.3 Arrow-key nudges [D] (build 20261112)
 
 ToolSelection/Nudge{Up,Down,Left,Right} (arrows) and NudgeRotate* (Alt+arrows) are one handler,
@@ -1145,9 +1274,46 @@ quick-hide sets, one per set type** (type = set vf 0x250, compared by its first 
   ResetConfiguration); the arg maps through the table 0x181763ab0 ({0,1},{1,2},{2,4},{3,8},{4,8},{5,16}) to a
   mask, so arg 5 keeps nodes whose vf 0x598 has bit 16, then calls vf 0x5a0(arg) on each under one "Change
   Configuration" undo (arg 1 without undo, + FUN_180867240). It acts on configurable elements (smart props),
-  not on quick hide; not ported (the browser has no element configurations).
-- [I] in the port: a quick-hidden object hides its subtree; Ctrl+H with an open instance also keeps the
-  instance's target; select-all / invert skip quick-hidden objects and components.
+  not on quick hide; ported 2026-12-22 (`features/smart-props/configuration-commands.ts`).
+- [D] (2026-12-05, 20261112) A quick-hidden object hides its subtree: CMapDoc::IsNodeVisible 0x180891cd0 calls
+  itself on the parent first, then tests the quick-hide sets (0x1808a01b0).
+- **Which objects Ctrl+H hides [D]** (20261112, 2026-12-05; was [I]). 0x18088e500 → 0x1808a06b0: the kept list is
+  the set's objects (vf 0x70), or with an empty set the open-instance stack top only (0x180885620; its target is
+  not added); the component branches 0x18089c5d0 / c380 / c8a0 come first. A temporary CObjectSelectionSet
+  (0x180933040) is filled with the kept list (0x1809378a0) and inverted against the world (0x180935720):
+  - candidates L = the world's direct children (0x180860300(world, 0, flags 0x45, top level): flag 1 skips worlds,
+    flag 4 skips nodes with `target` referrers, i.e. instance targets);
+  - the invert 0x1809357e0, per old item k in order: X += k and the childless nodes under k (walk 0x180864a30);
+    then breadth first from parent(k), per ancestor a: X += a, parent(a) queued; each instance referencing a
+    (0x180861500): active (+0x55f) → X += it and its parent queued, inactive → Y += it; a's direct children that
+    are not instance targets (0x180860300(a, 0, 4, top level)) → Y. Then Y −= X; the set becomes L − X (op 3),
+    then Y is added (op 2).
+  - So the kept objects' groups stay visible while their other members hide, other inactive instances of a kept
+    object's target hide, and instance targets are never hidden. 0x18089dc60 adds the result to the quick-hide set.
+  Port: `quick-hide.ts othersOf`; tests in `quick-hide.test.ts`.
+
+### 8.4b Select All / Invert: which objects [D] (build 20261112, read 2026-12-05)
+
+- Cmd_SelectAll 0x1801391d0 ("Select All") → 0x1808a2ee0 → the mode's set vf 0x110; Cmd_InvertSelection
+  0x180139230 ("Invert Selection") → 0x1808a00c0 → vf 0x118. CObjectSelectionSet (vtable 0x181777258): vf34
+  0x180937720 (vf 0x110) clears a non-empty set and adds the list (0x1801e15e0 mode 2, repeats dropped) inside the
+  vf 0x220 / 0x228 bracket; vf35 0x1809356a0 (vf 0x118) inverts against the same list (0x1809357e0).
+- The list, 0x1809346c0: the root is the first selected item's world (vf 0x500), else the document's
+  (0x180885690: top of the edit-scope stack doc+0x98 that has a world, else doc+0x80). Its tree is walked depth
+  first (0x180864a30 / 0x180864f00, flags 0): a node with children is descended into and **not returned**, so only
+  childless nodes come out, in child order. Each gives GetSelectionRoot(mode) (vf94 0x2f0, null unless the node is
+  selectable), kept when 0x180866ba0 (node+0x371, selectable = visible && in the editing scope) is set on it.
+- So: Objects never takes a group (an empty group is a leaf whose root is null); Meshes keeps point entities and
+  takes a solid entity's meshes; Groups takes each capturing group once; anything hidden (quick-hidden, set-hidden,
+  filtered, cordoned out) or outside an open instance is skipped. Hide Unselected (Ctrl+Shift+R) uses vf 0x118, so
+  its set holds the same leaves' roots, not their non-capturing parents.
+- Components [D]: vertex Select All (CPolyVertexSelectionSet vf34 0x180910f30 → 0x180911dd0: GetAllElements, then
+  SelectVertices 0x1809119d0) and edge Select All (vf34 0x180918f60 → 0x180919cf0: 0x180913570, then SelectEdges
+  0x180919910) check only that each handle is live, so **hidden vertices and edges are selected too**; face Select
+  All (0x180922ee0) keeps a face only when 0x1808dfac0(face, 3, 1) passes: not quick-hidden, not hidden by a face
+  set, material slot not hidden by UpdateMaterialVisibility (MESH.md §4.29). Invert uses the same lists.
+- Port: `edit/selection.ts selectableObjects` / `compKeys`, `viewport/selectable-nodes.ts selectableTest` (+0x371,
+  shared with box / lasso). The port's documents hold one world, so the root choice reduces to it. Tests: `select-all.test.ts`.
 
 ### 8.5 Selection sets [D] (build 20261112; handler addresses are the same in 20261124)
 
@@ -1208,9 +1374,10 @@ the zoos) only have object sets. The current build writes no `setType`.
 **Quick hide ↔ sets** (for the Hide/unhide work):
 - SelectionSetFromQuickHide (Shift+R, 0x18013ecf0 → CMapDoc 0x18088e180): "Create selection set from quick
   hide"; for each quick-hide set: clone (vf 0x28), take its items (vf 0xf8 mode 1), keep those in the edited map
-  (vf 0x278), find-or-create the set named "Quick Hidden %s" with the type's name (vf 0x258: "Objects", "Mesh
+  (vf 0x278(W, 1): drops items whose world is not W, the open prefab's or the doc's; closed, [G21 §4](I_CLOSED_G21_MISC.md)), find-or-create the set named "Quick Hidden %s" with the type's name (vf 0x258: "Objects", "Mesh
   Faces", "Mesh Edges", "Mesh Vertices") via 0x180a23710, add (0x180ad3990 mode 2), hide it (0x180a25a20(set,
-  0)); then every quick-hide set is cleared (0x1808a37c0).
+  0)); then 0x1808a37c0(mgr, W): with a world it clears nothing, only posts the event, so the quick-hide sets stay
+  (corrected 2026-12-11, [G21 §4](I_CLOSED_G21_MISC.md)).
 - HideUnselected (Ctrl+Shift+R, 0x18013ec10): "Hide unselected"; 0x180a22d60(mgr, 0) inverts the active
   selection (vf 0x118), makes a set "SelectionSet<n>" (0x180a23c10) of it at the root (0x180a22bb0), inverts back,
   then hides that set (0x180a25a20(set, 0)).
@@ -1243,8 +1410,12 @@ clears it (20261124), so a deformer stops capturing while its edit scope is open
 A set of another type than the selection's ignores an add or remove, also when merging [D] (2026-12-05): 0x180ad3990
 calls the data's ModifyItems vf31 (objects 0x180933510, faces 0x18091be60, edges 0x1809140b0, vertices 0x18090d070),
 which returns false at once unless the source's vf 0x250 type hash is its own (`modifySet`).
-[I] in the port: the drop marker
-is the browser's; set-hidden objects drop out of picking, snapping and select-all as quick-hidden ones do.
+The drop marker [D 2026-12-16]: the tree has no style of its own, so the application style (CQSource2Style over
+QWindowsStyle) draws PE_IndicatorItemViewItemDrop as QCommonStyle does, with the viewport painter's initial pen
+(QWidget::initPainter: palette Text, 1 px): on a set a box round the hovered cell (left..right + 1, top..bottom + 1),
+above / below a line along that cell (QAbstractItemView::dragMoveEvent rects; margin qBound(2, qRound(h / 5.5), 12)).
+CQHighlightDropProxyStyle 0x18022c1e0 (white whole-row boxes, no lines) belongs to the Outliner's tree only
+(0x18022da10). Port: `selection-sets/drop-indicator.ts`. In the port: set-hidden objects drop out of picking, snapping and select-all as quick-hidden ones do.
 
 ### 8.6 The selection's bounds (status bar ' %dw %dl %dh @(...)') [D] (build 20261112, addresses 20261124)
 
@@ -1311,15 +1482,25 @@ The tool's vf59 (slot 0x1d8) gives the answer:
   0x180370f80) flips it. The same callback is bound to CmdCb4 (held 0.2 s) and CmdCb6 (release), so a tap flips
   it once and a hold shows the bounds until release. The toggle also checks the panel's "Display Selection
   Bounds [Tap or hold '/' key to toggle]" box (tool+0x4b8 → +400).
+A selected smart prop also draws its own box from its vf2 (0x1809bc061), a different one: SMART_PROPS_HAMMER.md §3.6.
 The mask at +0x18: the object tool's 2, | 1 with ShowSelectionDimensions (vf21 0x1800cd4f0, into +0x140); the
 mesh tools' 7 (vf21 0x1800b1d60, toggles 0x1800b5e20, into +0x278).
 
 Render (vf2 0x1802b9e50; nothing when the set is empty, nor in a view looking through the one selected node):
 - The box is the set's box in the manipulator's frame (+8 → +0xda8, matrix +0xdcc; set vf 0x168 there, or the
   world box vf 0x158 when the frame is world), cached until the box or frame changes, and grown by +0x104 / +0x110
-  (0 from the constructor; no writer found [I]).
-- Bit 2: the box's 12 edges through the frame (FUN_181412b60) in the Selection colour, not in the screen pass,
-  render mode 4. Bit 4 makes it mode 10, which is mode 4's flags plus 0x80, unidentified [I].
+  (min −= +0x104, max += +0x110). Both stay 0 [D 2026-12-10]: the constructor 0x1802b9d60 zeroes them, the 6-slot
+  vtable 0x181e2ed78 has no setter, and a scan of every instruction in build 20261112 finds no store to +0x104..+0x118
+  through a CSelectionBoundsRenderable (the ctor's only callers embed it at CBaseSelectionTool +0x128 (ctor
+  0x180339b30) and CBaseMeshSelectionTool +0x260 (ctor 0x1800b1620); no store to tool +0x22c / +0x238 or +0x364 /
+  +0x370 in those classes, the CBaseSelectionTool ctor's own +0x364 = 0 being another field). So the box is the
+  set's box.
+- Bit 1 first (FUN_1814125e0, below), then bit 2 (`pass != 4`): the box's 12 edges through the frame
+  (FUN_181412b60) in the Selection colour, render mode 4, or 10 with bit 4 (vf2 0x1802ba0e8..). The render mode
+  table 0x181a3e230 (8-byte entries, flags at +4) gives mode 4 0x11 (wire, D_NO_ZTEST) and mode 10 0x91 = 0x11 |
+  0x80, the line pattern: PatternType 1, 16 px dashes and 16 px gaps from each edge's first point, over everything
+  (BLOCK_TOOL.md §5.1) [D 2026-12-10]. Only the mesh tools' mask (7) has bit 4: their box is dashed, the object
+  tool's (2 | 1) solid.
 - Bit 1, FUN_1814125e0: in an orthographic view (camera +0x68 == −1), the min corner and the two axes across
   the view direction, taken into the frame (ties to the later axis). Otherwise the nearest of the 8 corners
   (x·4 + y·2 + z) whose point is in the frustum (FUN_180bf9d60; none → 0), and all three axes. Per axis,
@@ -1330,27 +1511,51 @@ Render (vf2 0x1802b9e50; nothing when the set is empty, nor in a view looking th
   midpoint is in the frustum. Under 0.01 there is no number; within 0.01 of an integer it is "%i" (DAT_181ddf47c,
   (int)(len + 0.5)); otherwise "%.2f".
 
-Port: `features/selection-bounds/` (`show-bounds.ts` when and the mask, `bounds-dims.ts` corners / axes / text,
+Port: `features/selection-bounds/` (`show-bounds.ts` when and the mask, `MASK_PATTERN` for the mesh tools; the box
+and the dimension lines without depth test, the mesh tools' box through `PatternLines` pattern 1 (its material made
+once per mount, uniforms set only on a view resize: nothing per frame; the object tool's box one shared
+LineBasicMaterial), `bounds-dims.ts` corners / axes / text,
 tested, `components/SelectionBounds.tsx`, `components/SelectionBoundsLayer.tsx` mounted in every view by Scene,
 `selection-bounds-commands.ts` ToggleShowBounds), the panel checkbox through ToolPanel.
 
 ## 9. Not settled
 
-1. **Command order on LMouse release.** For a box to apply, BoxSelect's end (or MoveSelected's)
-   must run before Select's end, which resets the state. The loop that releases the active commands
-   (around 0x18130d2e0) was not read. The port rule below enforces the order that makes the
-   decompiled code work. [I]
+1. (settled 2026-12-11; was [I]) **Command order on LMouse release.** The release loop 0x18130f260 ends the
+   released input's active commands in begin order (+0xa8; the CToolSelection descriptor registers Select before
+   BoxSelect, so Select begins first). The box still applies because Select is gone before the release: on every mouse
+   move 0x18130cc70 asks each active command's OnMouseMove 0x181306560, which returns 1 for a drag move of a command
+   with a phase-2 callback; then 0x181312310 deactivates (0x181306db0) every other active held, non-modifier command
+   that is not of the drag kind (cmd+0x30 == 1 or no phase-2 callback), last first, logging "Binding removed due to
+   active drag" and sending phase 7. Select's cancel (0x1800ceab0) only moves state 1 to 0, so BoxSelect's end sees
+   state 2. Port `lib/keybind/drag-drop.ts` (called from BindManager.move), tested; polled commands stay, as
+   Hammer's MoveCamera* keep working beside MouseControlCamera3D's drag.
 2. **CMapView byte +0xd7**, which gates `CLasso::Begin` in object modes. Its writer was not found.
 3. **World layers in Groups mode.** CMapWorldLayer shares the group vf95. Whether layers have
    referrers, which would stop them capturing, was not checked.
 4. **Instance flag +0x55f**, used in GetSelectionRoot step 3 and in 0x180894c90.
-5. **The consumer of tool+0x108** (now + 500 ms, set by the held click).
-6. **SelectNext vs SelectPrev**: which one passes `true`.
+5. (settled 2026-12-11; was open) **The consumer of tool+0x108**: CBaseSelectionTool::vf29 0x1800ce830 (tool Think).
+   While state == 1 (the click held 0.2 s) and Plat_MSTime() > +0x108, with a hot view (view vf 0x18) it steps to the
+   next pick candidate, 0x180888910(doc, modifier 1) → 0x1808a3580(sel, −1, op = Shift ? 2 : 1) (at least 2
+   candidates), then +0x108 = now + 500. So holding the click cycles through the objects under the cursor every
+   500 ms. The 0.2 s held phase is the bind manager's: the CActiveCommand ctor 0x181305ad0 arms +0x3c = now + 0.2
+   (state 5) for a command that is not of the drag kind, OnMouseMove 0x181306560 does the same at a drag start, and
+   the per-frame CQInputBindManager::vf2 0x181310ddb fires phase 4 ("EXEC-HELD") once the time passes. Port: the held timer is
+   `lib/keybind/held-timer.ts` (BindManager.tick, driven per frame from features/commands/bind.ts while armed),
+   tested (2026-12-11). Ported 2026-12-11 (Ghidra build 20261112: vf29 0x1800ce830, phase 4 0x1800cea30, phase 6
+   0x1800cea70, SelectAtCursor 0x1800ce930): `features/viewport/select-click.ts` (state +0x104, +0x108, the think as
+   a frame loop while state is 1, BoxSelect / LassoSelect's state gate of §2.4), wired in `commands/selection-commands.ts`
+   (Select = phases 4 / 6 / 7 through `pick-candidates.ts`; SelectNext / SelectPrev); SelectAtCursor reads the cursor
+   from `BindManager.cursor` (the last press / move position, standing in for view vf 0x50). A region the gate opens
+   on a later move starts at the press point (CLasso::Begin is in phase 0). Tested (`select-click.test.ts`) and checked
+   in the app: a held click over three stacked objects selected the front one, then 6 → 15 → 1 → 6. The wiring was
+   ported from the decompile; claude/beautiful-merkle-3c7aee was not merged (its other changes conflict with this
+   branch in 40 files, among them two different reworks of undo and edit trails).
+6. (settled 2026-12-06, see §2.3) SelectNext passes `true` (0x180398c16).
 7. The face filtered-contiguous predicate (0x18091feb0) and the face-island adjacency
    (0x180cb62c0). Only their inputs are settled.
-8. **The node hover visuals** (node vf 0x4d0/0x4d8), the edge line width, and the vertex marker
-   shape (0x181415910).
-9. **0x1809210b0** at the start of a face double-click.
+8. The edge line width and the vertex marker shape (0x181415910). (The node hover, vf 0x4d0/0x4d8, is settled
+   2026-12-21: CToolSelection vf44 / vf23, SMART_PROPS_HAMMER.md §3.5; only smart props draw it.)
+9. (settled 2026-12-06, see §2.5 Faces) 0x1809210b0 = the face ring between the last two selected faces.
 
 ## Browser port rules
 

@@ -173,23 +173,79 @@ blue 16-unit axes. Colour: helper +0xb8 if +0xbe, else **the colour table's +0x7
 - **CFrustumHelper** (frustum / wirefrustum; factory 0x1807d5de0, vf15 0x1807d64e0, CFrustumHelperBase::vf2
   0x1807d66e0) [D]: keyvalue names from the args (defaults `_fov`, `_NearPlane`, `_FarPlane`, `_color`, arg 5
   `aspectRatio`), values 90 / 10 / 10000 / 0x80808080 / 1; a `VerticalFOV` first arg converts by the aspect.
-  Drawn unless the view's camera is this helper: near and far quads and 4 sides, each by FUN_1807d6100 (layer
-  0x13): the helper colour (vf 0x250, `_color`) with its alpha × 0.5 (+0.5), filled (FUN_1814175c0) and outlined
-  white; for `wirefrustum` (vf 0x258) the outline only, in the colour. Then a white line from the origin to
-  (near, 0, 0). [I] the corner layout of FUN_1807d5cb0 (horizontal fov). Port: `helper-shapes-extra.ts frustum`
-  (fills and outlines).
+  Fields (vf15 / getters 0x1800e4c00..50 in CFrustumHelper's vtable 0x18174e468, slots 70–75): +0x110 fov (vf
+  0x230), +0x114 near (0x238), +0x118 far (0x240), +0x11c aspect (0x248), +0x108 colour (0x250), +0x10c wire (0x258).
+  Drawn unless the view's camera is this helper, under render layer 7 (SetRenderLayer 0x1812194d0 → ctx+0xa0) and
+  **render mode 0x13** (PushRenderMode, not a layer): near quad (n0, n1, n2, n3), far quad (f3, f2, f1, f0), sides
+  (nᵢ, fᵢ, fᵢ₊₁, nᵢ₊₁), each by FUN_1807d6100: the helper colour with alpha `(int)(a·0.5 + 0.5)`, a polygon fill
+  (FUN_1814175c0: triangles (0,1,2), (0,2,3), single-sided) and the outline in render mode 3 (white; for
+  `wirefrustum` the outline only, in the colour). Then a white line from the origin to **(far, 0, 0)** (vf 0x240,
+  not the near plane).
+  - **FUN_1807d5cb0 corners [D 2026-12-10], port changed to match**: half = fov·0.5 clamped to [0.01, 89] (below 0.01
+    or NaN → 0.01), t = tan(half·0.017453292); for d = near and far: (d, −t·d, −t·d/aspect), (d, −t·d, t·d/aspect),
+    (d, t·d, t·d/aspect), (d, t·d, −t·d/aspect) (x forward, y left, z up). So the fov is horizontal (across y) and the
+    vertical half-size is that / aspect, as the port had; the port's corner order was the reverse orientation, the
+    half fov unclamped, the alpha rounding missing and the origin line went to the near plane.
+  - Culling [D]: mode 0x13's flags are 0x02 (no D_NO_CULLING, bit 8), so back faces are culled; with this order every
+    face winds outward (near normal −x, far +x, sides outward), so only the faces towards the camera show. The port
+    drew both sides (two layers of alpha where Hammer has one).
+  - Port: `helper-shapes-extra.ts` `frustumCorners`, `frustum` (fills through `LineWriter.quadFront`, drawn by
+    EntityHelpers' FrontSide fill mesh; front = counter-clockwise from the viewer as ASSET_SPRAY.md's disc winding).
+    An aspect of 0 stays 1 in the port (Hammer divides by it).
 - **CCapsuleHelper** (vf15 0x1807d5750, vf2 0x1807d5820) [D]: only while selected; `capsule_radius`,
   `capsule_height`; capsule from the origin to (height, 0, 0) in the entity frame, 8 sides, colour (0,255,255).
 - **CRectangleHelper** (factory 0x1802b5fa0, vf15 0x1802b7270, vf2 0x1802b6ad0) [D]: KV3 widthKey ("width"),
   heightKey ("height"), plane "xy" / "xz" / "yz" (axis tables 0x181e2e378 / 0x181e2e350); a full width x height
-  rectangle centred on the entity; unselected only while Show helpers (+0x37), in the entity colour; selected:
-  translucent fills (alpha 8 in layer 0x14, 0x20 in layer 0x13) plus outline. Port: both fills, one over the
-  other, + outline ([I] whether layer 0x14 ignores depth).
-- **CArcRangeHelper** (factory 0x18009fa50, vf15 0x1800a0a30, vf2 0x18009fe60) [D]: enabled-key bool +0xc8, min /
-  max angle keys, a total-angle key (fov >= 0 gives ±fov/2, else 180 ∓ fov/2), an axis key (vector, or two points
-  "%f %f %f, %f %f %f" with the local flag), radius +0xf4 (default 20); drawn only when Show helpers and (not
-  ShowGameObjectsOnly or selected), not when the range is 360 or min > max. [I] the plane construction past
-  line 150 of vf2, the colour (entity colour; selection colour when selected), 10° arc steps.
+  rectangle centred on the entity (the box ±(w/2·W + h/2·H), drawn as a flat box). Colour: the node's render colour
+  FUN_1808655a0 (selected → SelectionWireframe (80,200,255); else (220,220,220) or the group colour), alpha 0xff.
+  **0x13 / 0x14 are render modes, not layers [D 2026-12-10]**: vf2 calls PushRenderMode 0x18141e850, whose table
+  0x181a3e230 (`{mode, flags}`, read from the binary) gives 3 = 0x01, 5 = 0x21, 7 = 0x13, 0x13 = **0x02**, 0x14 =
+  **0x12**, 0x1f = 0x10 (flags: 1 wire material, 2 translucent, 0x10 D_NO_ZTEST, 0x20 D_DEPTH_BIAS, 8 D_NO_CULLING;
+  BLOCK_TOOL.md §5.1). The layer (ctx+0xa0) only picks the ToolsRenderLayer hash in 0x18141cf60.
+  - Unselected (FUN_18081fe90 == 0): with Show helpers (FUN_180847a60) the wire box (FUN_181412b60) in mode 3
+    (depth tested).
+  - Selected: the pick box in mode 0x1f (pick pass only), then the faces (FUN_181418eb0, flat box: one of its two
+    coincident faces survives culling) in **mode 0x14 at alpha 8: no depth test** and in **mode 0x13 at alpha 0x20:
+    depth tested, no bias**; the outline in mode 5 (2 px, alpha 0xff, depth tested with bias) and mode 7 (alpha
+    0x40, no depth test). Then, when +0xc4 (cleared by the factory, set elsewhere), the edge handles (FUN_1802b6240,
+    0xff00ffff for the active one, else table 0x181e2e0d0): not ported.
+  - Port changed to match: unselected `helper-shapes-extra.ts rectangle` (render colour, was the entity colour);
+    selected `components/RectangleBody.tsx` (the four passes with EditBoxBody's materials and order: layers 4, 6,
+    9), mounted by `components/SelectedHelperBodies.tsx`. Before, both fills were depth tested in the shared fill
+    mesh and the outline was a 1 px depth-tested line in the entity colour.
+- **CArcRangeHelper** (factory 0x18009fa50, KV3 FUN_18009fc10, vf15 0x1800a0a30, vf2 0x18009fe60) [D 2026-12-10]:
+  - KV3: is_enabled_key ("is_enabled"), axis_key ("axis"), min_angle_key ("min_angle"), max_angle_key
+    ("max_angle"), fov_key ("fov") by GetString 0x1813efa40 (a non-string value gives the default, so base.fgd's
+    `is_enabled_key = true` keeps "is_enabled"); is_local_axis +0xc9 (1), align_pie_to_local_forward +0xcb (0),
+    align_pie_to_local_up +0xcc (0), draw_triangle +0xcd (1) by GetBool 0x1813ef2a0; radius +0xf4 (20) by GetFloat
+    0x1813ef6d0 (strings through V_StringToFloat32). Factory defaults: enabled +0xc8 = 1, A = (0,0,0), B = (0,0,1).
+  - vf15 (per keyvalue): the enabled key by V_StringToBool (default: current), min / max / fov by V_StringToFloat32;
+    a fov ≠ 0 sets min / max (fov ≥ 0: ∓fov/2; else 180 + fov/2, 180 − fov/2) on every keyvalue, so it wins; fov 0
+    leaves the min / max keys. The axis key: is_local_axis → sscanf "%f %f %f, %f %f %f" into A, B; else
+    V_StringToVector into A (a world point).
+  - vf2: returns unless enabled, pass 5, Show helpers, (not Show game objects only, or selected), fov ≠ 360 and
+    max ≥ min. Under the entity matrix (FUN_18141e840). Centre / axis d: is_local_axis → A, normalize(B − A); else
+    0, normalize(Rᵀ(A − origin)). Pie axes (u, v), point(θ) = c + (u cos θ + v sin θ)·r:
+    align_pie_to_local_forward: e = (1,0,0) (or (0,0,1) when d.x > 0.99), u = normalize(e − (e·d)d), v = d × u;
+    else align_pie_to_local_up: u = (0,0,1), v = (0,−1,0), d := (1,0,0); else p = FUN_180bfcec0(d) (p₀ = normalize(
+    (1 − d.z)·d.y² + d.z, 0, −d.x), p = normalize(p₀ − (p₀·d)d)), u = p × d, v = p.
+  - Arcs (FUN_181416480(ctx, c, u, v, r, **64**, a0, a1, colour, lines, faces)): **64 steps** across the span
+    (step (a1 − a0)/64 in degrees · 0.017453292, not 10° steps); lines: the segments, then centre → first and
+    centre → last; else a fan (c, prev, next), faces 1 = both windings (under culling: one face from either side).
+  - **Colours are fixed, not the entity's**: unselected, mode 0x13 (translucent, depth tested), the pie min..max at
+    **half the radius**, filled, 0x10ffffff = (255,255,255,16). Selected: mode 4 (opaque wire, no depth test) at
+    width 2.0: the arc max(0, min)..max(0, max) in 0x2080ffff (255,255,128), a line c → c + u·1.2r and the arc
+    min(min, 0)..min(max, 0) in 0x2080c8ff (255,200,128), each with its radii; then mode 0x14 (translucent, no depth
+    test): the same two pies filled at alpha 0x20, and with draw_triangle the triangle (c + d·r/2, c + u·r,
+    c − d·r/2) in 0x40c8c840 (64,200,200,64) (FUN_18141b2f0 mode 1, both sides). The port draws the mode-4 lines
+    opaque: mode 4 has no translucent bit, so the colour's 0x20 alpha does not blend [D 2026-12-11: csgo_tools_wireframe
+    has no alpha test: its pixel program (ShaderDump, the only static/dynamic combo s0_d0) writes g_flOverrideColor
+    when .w >= 0, else the vertex colour, with no discard; with BlendEnable 0 in every dynamic state (§7) the alpha
+    has no effect. Port already matched (opaque RGB `Line`s); test `arc-range-helper.test.ts`].
+  - Port changed to match: `arc-range-helper.ts` (keys, frame, 64-step arcs; unselected fill into the helper batch),
+    `components/ArcRangeBody.tsx` (selected: 2 px no-depth-test lines, no-depth-test fills). Before: lines only, 10°
+    steps, the entity / selection colour, a plane from the entity's forward axis, the KV3 booleans never read
+    (compared as strings), no default key names, and draw_triangle drew the two radii.
 - **CTextHelper** (text / text_local; factory 0x1802c3ef0, vf2 0x1802c4320, visibility FUN_18019e240) [D]: args
   key, label, r, g, b, flags (hideifzero, draw_unselected, requires_breakable_model); white screen text at the
   point; visible when selected or draw_unselected; hideifzero hides a zero point; requires_breakable_model needs
@@ -200,9 +256,10 @@ blue 16-unit axes. Colour: helper +0xb8 if +0xbe, else **the colour table's +0x7
   compiled, takes effect when thumbsrv is next rebuilt and restarted; until then the flag is absent and the label
   shows). `lib/vmdl/model-json.ts` carries it.
 - **CLightConeHelper** (factory 0x1807d8590, vf15 0x1807d8800, vf2 0x1807d8a50) [D]: only when selected; keys
-  innerconeangle (45), outerconeangle, range (+0xac, default -1), attenuation0/1/2, falloff, `color`; translucent
-  (alpha 0xb4) fans every 24° and 6° rings. Port: the cone's side fans at 0xb4 plus outline, nothing for range
-  <= 0. No CS2 FGD class uses it.
+  innerconeangle (45), outerconeangle, range (+0xac, default -1), attenuation0/1/2, falloff, `color`; fans every 24°
+  and 6° rings in render mode 3 (flags 0x01: opaque, so the colour's 0xb4 alpha has no effect), no range test; tanf /
+  powf are tier0's CRT routines (crt-tanf.ts / crt-powf.ts). Port: `light-cone-helper.ts`, 1:1 (I_CLOSED_G21_FOG_HELPERS.md
+  §5b). No CS2 FGD class uses it. CFrustumHelper's colour key: V_StringToColor (§5a there).
 - **COrientedWidthHeightHelper** (orientedwidthheight / orientedwidthheightfixed; factory 0x180192380, vf15
   0x180192b00, vf2 0x1801928f0) [D]: args = the width and height key names (values default 8); a box from
   (0, 0, -0.1) to (width, height, 0) in the entity frame drawn by FUN_180820480: its 6 faces in the entity colour
@@ -246,10 +303,92 @@ DAT_1824c9600 / DAT_1824c95bc / DAT_1824c95c4 are not run-time indices: they are
 
 ### 2.6 Light helpers' own drawing (vf77 / vf78)
 `CBarnLightHelper::vf2` 0x180805960 (shared by the three CS2 lights): pass 1 → vf 0x270, else vf 0x268 (vf77)
-with flag 0x200000 set unless the view is in a special state. vf77/vf78 draw only when
-`ShowHelpers && !ShowGameObjectsOnly`, or the entity is selected (TOOLBAR.md B §4). [I] what they draw: the port
-draws the luminaire (omni sphere radius size_params.x, barn / rect rectangle) and, when selected, the influence
-volume (`map-lights/light-shapes.ts`).
+with flag 0x200000 set unless the view is in a special state. vf78 is the scene light.
+
+**What vf77 draws [D 2026-12-11]** (was [I]: "what they draw: the port draws the luminaire (omni sphere radius
+size_params.x, barn / rect rectangle) and, when selected, the influence volume"; and the gate was written as
+`ShowHelpers && !ShowGameObjectsOnly`, *or* selected). vf77 of CBarnLightHelper 0x180805a60, CRectLightHelper
+0x180808110 and COmniLightHelper 0x18080ab80 returns unless the entity is a CMapEntity, not held by the undo history
+(+0x37a) and **selected** (FUN_18081fe90); the lines then need ShowHelpers (FUN_180847a60) **and** not Show game
+objects only (FUN_180847a30). An unselected light draws nothing of its own. Modes (0x181a3e230): 3 opaque wire, 6
+translucent wire depth tested, 7 translucent wire without depth test; colour words A B G R.
+- Primitives: FUN_1808040a0 superellipse (t += 0.1308997 while t < 2π, point (c.x, c.y + sgn(sin)|sin|^e·sx,
+  c.z + sgn(cos)|cos|^e·sy), closed); FUN_180804420 lines between two superellipses (start, step); FUN_18141c250
+  sphere band (rows φ0..φ1, slices + 1 columns, meridians and rings of every row but the last; FUN_18141c210 = 0..π);
+  FUN_181413be0 ellipse (n segments from c − X); FUN_1814170f0 polyline (open / closed).
+- Omni (fields +0x1a4 shape int, +0x1a8 inner, +0x1ac outer from vf15 0x18080a8e0): modes 3 and 7 in 0x20ffffc0 —
+  shape 0 / 3 a 12 × 12 sphere of radius size.x; else two 12-point rings (step 0.571199) at y = ±size.y and 12
+  lines, shape 2 adds 6 diameters on each ring. Mode 6: outer [1, 180], inner [0, outer]; with the rows (0,0,−1),
+  (0,1,0), (1,0,0) pushed, bands of the range sphere (16 slices, max(2, ceilf(angle / 15°)) rows) from π − inner to π
+  (0xff0080ff) and π − outer to π − inner (0xffffff00); then FUN_18080a9f0 16 spokes at the inner (0xff0080ff /
+  0xff0000ff) and outer (0xffffff00 / 0xffff0000) angle, split at skirt·range.
+- Rect (+0x1a4 = the shape key rounded, vf15 0x180808030): modes 3 and 7 the superellipse of size (e = shape 1 ? 1 :
+  0) in 0x20ffffc0; mode 7 three lobe sets in the light colour (FUN_1807dca20 / max channel → FUN_180bfda50) at alpha
+  0x40 / 0x20 / 0x10: four planes about x at 45° steps (+22.5° for the second set), 128 points (s R, 0, cos t·R·k),
+  s = max(0, sin t), k = s^(1/3) (1 for the second set), radius range ((1 − skirt)·range for the third); the second
+  set adds each plane's diameter and the 128-point circle in the yz plane; shape 1 adds the bounding rectangle
+  (0x1000ffff).
+- Barn: modes 3 and 7: without a cookie the soft-edge rectangles (size × desc +0xa0 / +0xa4, 0x20ffff00) near and at
+  (range, shear) × (range·size.z + 1) with 4 corner lines (from 45°, step 90°); the same for the size (0x20ffffc0);
+  skirt_near (0x184000ff) and skirt (0x180040ff) rectangles with lines every 20°; shape > 0 adds the bounding
+  rectangles (mode 7, 0x1000ffff); desc D ≠ 0 the luminaire (mode 7, 0x8000ffff): FUN_1807d9a60 with flags 2 makes
+  luminaire_shape 0 a 1; 1 → FUN_180c2db90 (type 2: the 32-segment ellipse at the apex, axes (0, x, 0), (0, 0, y)),
+  2 → FUN_180c2dd60 (type 1: the rectangle, 0x2000ffff), else a 6 × 6 sphere of radius 3; x, y from FUN_180c2fa70
+  (luminaire_size clamped [1, 90]°, anisotropy, × (√D + 100) for D > 0).
+- Port: `map-lights/light-helper-prims.ts`, `light-helper-lines.ts`, `barn-helper-lines.ts`,
+  `components/LightHelperBody.tsx` (from SelectedHelperBodies; materials `light-helper-materials.ts`, linked ahead in
+  `gizmo-line-prewarm.ts`); `light-shapes.ts` and the batch's unselected luminaire are gone. Test:
+  `light-helper-lines.test.ts`. Perf (train_zoo, own dev server, 20 runs): the lines of one light p95 0.7 ms (max
+  0.7); select a light to two frames p95 142 ms against 142 ms for a prop (baseline two frames 33-53 ms).
+- The handles: **[D 2026-12-11]**, §2.6a (was [O]: "The handles (+0x158, set by vf32 0x180805170 in the Select
+  manipulation mode: barn 22 via FUN_180804760, omni 10 via FUN_18080b250, rect via FUN_1808088f0; 6 px and 10 px
+  squares, hot 0xff00ffff, pick mode 0x1f) are not ported: they belong with the light handle drags.").
+
+### 2.6a Light handles (CBarnLightManipulator, vf71–vf77) [D 2026-12-11]
+Vtables CBarnLightHelper 0x181759280, CRectLightHelper 0x1817598c8, COmniLightHelper 0x181759e08; one manipulator
+for all three, CBarnLightManipulator (vtable 0x181ddeb98, bindings context `BarnLightManipulator`: Drag LMouse,
+ToggleSnapping Ctrl, ResizeNear Shift, ConstrainProportions Alt).
+- **Shown**: vf32 0x180805170 sets +0x158 = (manipulation mode == 0). vf77 draws them when the light is selected,
+  +0x158, and ctx+0x80 is null or its byte 3 is set (the real node, not an instance copy). ShowHelpers does not gate
+  them. Each handle: FUN_181415920(ctx, 6.0, square, colour, p, no z-test, border) in white, 0xff00ffff when it is
+  the hot handle (+0x154, FUN_180806de0); the pick is a 10 px square in mode 0x1f with id (helper + 8, handle k).
+- **Hover / cursor**: vf13 0x1800b0600 picks the handle under the cursor (hot), vf12 0x1800b0450 sets OpenHand over a
+  handle, ClosedHand while dragging.
+- **Layout** (light frame x forward, y left, z up; vf71 position, vf72 direction, vf73 1 = drags in a plane):
+  - Barn 22 (FUN_180804760): 0 far centre (R, shear); 1–4 far edges ±y / ±z at shear + (R·size.z + 1)·size;
+    5–8 shear handles at ±min(sx, sy)·(R·sz + 1)·0.25; 9–12 far corners (FUN_180805850, e 0: π/4 (+,+), 3π/4 (+,−),
+    5π/4 (−,−), 7π/4 (−,+)), direction (0, ±.707, ±.707); 13 origin, direction normalize(R, shear); 14–17 near edges
+    (0, ±sx, 0), (0, 0, ±sy); 18–21 near corners, plane drag, normal (1, 0, 0).
+  - Rect 10 (FUN_180807b90): 0–3 edges (+y, −y, +z, −z), 4–7 corners (plane drag), 8 (range, 0, 0), 9
+    ((1 − skirt)·range, 0, 16); directions 4–9 +x.
+  - Omni 10 (FUN_18080a400, draw FUN_18080b250): 0 / 1 (0, ±r, 0) with r = size.x for shape 0 / 3, else size.y; 2 / 3
+    (0, 0, ±size.x); 4 / 5 (∓size.x, 0, 0); 6 range; 7 skirt ((1 − skirt)·range, 0, 16); 8 (cos(outer)·100 − 15, 0,
+    100); 9 (cos(inner)·95 + 15, 0, 95). Directions 0 +y, 1 −y, 2 +z, 3 −z, 4 −x, 5–9 +x; vf73 always 0.
+- **Drag** (LMouse): begin FUN_1800afc30 (undo "Modify Barn Light" + MarkElement, start = vf71, vf74 keeps the
+  begin state); tick FUN_1800afd20: line handles ray vs line FUN_180bf6800 (none when the ray parameter < 0), snapped
+  when session snapping XOR ToggleSnapping (parameter rounded to the grid, or the grid crossing FUN_1808af460 if
+  nearer, as CEditBoxHelper); plane handles ray-plane FUN_180bfe2e0 (none when t < 0) then
+  CWorkPlane::SnapPointToGrid FUN_1808af860; then vf76(handle, point, ResizeNear, ConstrainProportions); end
+  FUN_1800afcf0 (vf75).
+- **vf76** (barn 0x180803120, rect 0x180806fc0, omni 0x180809b00), point taken into the begin frame (0x180bfde00):
+  sizes clamp to ≥ 1; range = FUN_1807dc6e0(r, lo) = min(max(r, lo), 2·16384·√3), lo 1.0 for the barn (0x181e51bb4),
+  2.0 for rect and omni (0x181e51c70); skirts [0, 1]; rect / omni skirt = (R0 − x) / R0; omni cone angles from acos
+  (× 57.295776), the inner angle scaled with the outer one; edges one-sided with ResizeNear (the origin moves by half
+  the change); rect corners keep the begin aspect with ConstrainProportions; the barn reads no 5th parameter. Barn 0
+  scales shear and keeps the skirt distances; 13 slides the light along the frustum axis keeping the far rectangle.
+  Keys written: vectors "%f %f %f" (FUN_18086b9c0), floats "%g" (FUN_18086b760), origin through vf 0x88; only the
+  keys that change.
+- Port: `map-lights/light-handle-layout.ts`, `light-handle-math.ts`, `barn-handle-apply.ts`, `light-handle-apply.ts`,
+  `light-handle-drag.ts`, `components/LightHandles.tsx` (one THREE.Points per view, mounted from SelectedHelperBodies in
+  Select mode; hot colour written in place; one `editNodesPinned` chain per gesture; the material is linked ahead in
+  `gizmo-line-prewarm.ts`). Test: `light-handle.test.ts`. Perf (train_zoo, own vite, headless Edge; barn handle 13
+  and rect handle 2, 44 hovers / 240 ticks / 20 ends and undos each): hover to the next frame p95 18.1 / 19.2 ms (max
+  18.8 / 22.9; base frame 17.5); the occlusion ray stops at the handle (bounded `traceRay`: hover p95 104 → 18 ms on
+  the barn). Drag tick to the next frame p95 125 / 141 ms (max 466 / 619), drag end p95 19 / 13 ms, undo p95 112 /
+  163 ms. The tick is the cost of any light edit on train_zoo (a plain `editNodes` origin nudge of the same light:
+  p95 188 / 100 ms; entity helpers, helper set, shadow casters); the handle code is ~5 ms of it.
+- [O] Whether the 10 px pick square also draws in the normal pass: read as pick-only (as §2.9); the ortho-view pick
+  distance follows `pointHit` (its own open item).
 
 ### 2.9 CEditBoxHelper (box_world_aligned / box_oriented / centered_box_* / size_box_*) [D]
 - **Factory** HelperFactory_box_oriented 0x180100c70 → constructor 0x180101280 (+0x10c hot face −1, +0x114 /
@@ -323,12 +462,25 @@ volume (`map-lights/light-shapes.ts`).
   nothing under 0.0625.
 - Port: `features/box-helper/` (`edit-box.ts`, `box-fades.ts`, `grid-crossing.ts`, pure and tested; `box-snap.ts`;
   `components/EditBoxBody.tsx` the selected box, `EditBoxHandles.tsx`, `EditBoxLayer.tsx`); helper-shapes.ts draws
-  the unselected box. `features/viewport/tool-depth-bias.ts` is D_DEPTH_BIAS (modes 5 and 0x16). The pick pass's
-  solid box is an undrawn pick-layer box, front faces only, that the view's object pick takes before any
-  depth-tested hit (`userData.pickOver`: mode 0x1f has no depth test and draws in a later layer than the world);
-  surface traces ignore it. [I] the handles' picking is their screen projection (nearest wins); a no-depth-test pick
-  drawn after the box (none known) would beat it in Hammer; the outermost group's colour is cached with the
-  entity's helper lines.
+  the unselected box. `features/viewport/tool-depth-bias.ts` is D_DEPTH_BIAS (modes 5 and 0x16). The body's pick
+  box (mode 0x1f, target node+0xd8) is drawn only when IsOrtho FUN_18141e220 (camera +0x68 == −1) is true: vf2
+  0x180104a10 lines 145–152 [D]. The port's `userData.pickOver` box applies in every view (not changed here); the
+  outermost group's colour is cached with the entity's helper lines.
+- **Handle picking [D], port changed to a ray test** (2026-12-10). FUN_18081f810 draws each handle's pick geometry:
+  FUN_18140eba0(ctx, helper+8 (the IHitTestable, set in FUN_180104f50 line 102), sub-id k, 0), mode 0x1f, then
+  FUN_181414700(p, p + n·s, radius 0.5s, 8 sides, caps 1): a capped octagonal prism. Ring basis FUN_180bf5770(n):
+  a = (1,0,0), or (0,1,0) when |a·n| > 0.999; u = normalize(n × a), w = normalize(u × n); vertex i =
+  c + r·(cos(i·2π/8)·u + sin(i·2π/8)·w) (2π at 0x181e51d30); caps are fans from vertex 0. The test is CPU
+  ray-vs-triangle: CVertexListSceneObject::vf0 0x18143cad0 → FUN_180c38280, hit +0x14 = t, +0x10 = the target's
+  vf0x30. CBaseHelper's IHitTestable (vtable 0x181dee048) has vf0x30 = 0x18009db60 (`xor al,al`) and vf0x38 =
+  0x180070e00 (`xor eax,eax`), the same pair as every map node's +0xd8 vtable (87 checked), so FUN_18017ecf0's sort
+  (vf0x38 desc, +0x10 asc, t asc) orders by t alone. The hover: CMapView::vf1 0x180178f90 → vf 0x68 =
+  PickObjectsAtPoint 0x18016f600(pos, list, 0, 1, 0) (one ray) → UpdateHoverManipulator 0x180178db0 takes the first
+  hit. So a handle is hot only when no map object is nearer along the ray. Port: `box-helper/handle-pick.ts`
+  (prism, ring basis, ray test, `pickHandle` against the nearest other hit; tested in `handle-pick.test.ts`);
+  `EditBoxHandles.tsx` passes the view's trace (`vc.trace`, the node itself skipped) and, in ortho, the body box's
+  entry t. Perf (node, 30 runs × 1000 calls, 6 handles): pickHandle p95 0.021 ms per pointer move, plus the view's
+  existing trace.
 
 ### 2.10 CCubemapFogHelper (cubemap_fog) / CGradientFogHelper (gradientfog) [D] (20261124)
 - RTTI: CCubemapFogHelper main vtable 0x181deafc0 (ctor 0x1800f8380), CGradientFogHelper 0x181df1f98
@@ -375,6 +527,25 @@ volume (`map-lights/light-shapes.ts`).
   stand-in mesh, and picks at its origin (200.0 from 200 units) and just beside it; a ray 40 units off misses. While
   the editor model is still loading, or thumbsrv is down, NodeObject's placeholder octahedron stands in for it
   (a browser extension for the model family, not this helper).
+
+### 2.12 CAxisRotatorHelper (`axisrotator`) [D, ported 2026-12-22] (20261112)
+No CS2 FGD class names it: only smart prop rotator locators make one (SMART_PROPS_HAMMER.md §5.1). vf47 / vf48 true: it
+shows only for a node that is selected and has +0x380 (`helpers/highlight-enabled.ts`). Port: `features/axis-rotator/`.
+- Factory 0x1800a22d0, ctor 0x1800a2310: `radius`, `snapAngle`, `hasLimits` and the keys `angle_key`, `radius_key`,
+  `color_key`, `snapangle_key`, `limit_min_key`, `limit_max_key`; vf15 0x1800a2760 reads the keys' values.
+- Frame 0x1800a2cc0: x = node · (0,0,1), axis z = node · (1,0,0), y = z × x, at the origin. R = node scale (+0xb8) · radius,
+  ring width w = max(R / 10, 0.125), half height w / 8.
+- Draw vf2 0x1800a3410. Manipulation mode Select (+0x114 == 0): ring 0x1814159b0 (64 segments, pick id 1) in modes 0xb and
+  0x14, helper colour at alpha 0x20 (hot: channels × 1.3, alpha 0x60); the pointer line at the angle (3 and 7) and the box
+  at its end (0xb, 0x14; pick id 0, ×1.3) in (200,200,0) alpha 0x40, hot (255,255,40) alpha 0x60; the limits 0x1800a3250
+  in 3D views (5 and 7, 3 px, (28,215,224) alpha 0x20); the zero mark R ± w (4). In a drag: the start line, ticks per snap
+  step from 5 degrees up (6), the pie (0x14, 0x181416480), angle and turn as "%0.2f", a cross and a 3 px dashed line to
+  the point on the plane (0xa). Other modes, Show Helpers on: circle, zero mark and pointer in (78,189,240) alpha 0x40.
+- Triangle order: 0x181414700, 0x181417710 and 0x181413140 all emit counter-clockwise from outside, so that is the front
+  face. The shade normal is (c − a) × (b − a): outward for the box, inward for the ring's outer wall.
+- Manipulator: begin 0x1800a55c0, tick 0x1800a5990, angle under a ray 0x1800a4f60 (none when |axis · d| < 0.01), edge-on
+  test 0x1800a2b00 (|axis · view| < 0.175: half a degree per pixel across the axis, and no undo record), limits 0x180bfde50.
+  The ring keeps the grab offset, the box follows the cursor. Undo "Rotate Axis".
 
 ## 3. Force all lights on (+0x40)
 
@@ -442,13 +613,20 @@ size_params x, y are clamped to >= 1 (z >= 0) first.
 - **Apex and D [D]** (FUN_180c2f8f0(size, range, shear), stored at desc+0x90..0x9c): with z = size_params.z > 0,
   +0x90 = −(1/z)·(1, shear.x/range, shear.y/range) in light space (x forward) — the apex 1/z behind the near
   plane, shifted by the shear — and D = +0x9c = its squared length, (1/z)²(1 + (shear/range)²); with z <= 0 the
-  normalised direction and D = 0 (then P = 1). Port: `light-units.ts barnApexOffset / barnD`; the three.js spot
-  sits at the apex including the shear's sideways shift (light-space y, z taken as left, up [I]) and aims through
-  the near-plane centre.
+  normalised direction and D = 0 (then P = 1). **Light space [D]:** CBarnLightHelper::vf2 0x180805960 pushes the
+  node's vf 0xa0 = CMapPoint::GetLocalTransform 0x1809eb280 = FUN_180bf51f0(angles +0xac, origin +0xa0), i.e.
+  AngleMatrix 0x180bf5070 (columns forward, left, up), through 0x18141e940 (concatenated with the stack top), and
+  vf78 0x1808063d0 copies the stack top (ctx+0xcc+(n−1)·0x30) into the scene light's transform (FUN_180806e10).
+  So light-space x, y, z = forward, left, up. Port already matched: the lit path (`lib/lights/barn-record.ts`
+  `descToWorld` with `lightTransform` = angleMatrix columns + origin). `light-units.ts barnApexOffset` keeps the
+  same frame (comment fixed).
 - **The D factor in the renderer.** One look at csgo_complex's compiled pixel program (thumbsrv `/shader`): the
   barn loop over `g_BarnLights[i]` scales the light by `_m2.w / max(dot(v, v), _m2.w)` (v the vector to the light's
-  point), i.e. D / max(d², D): 1 within the apex distance, D/d² beyond [D shader]. That `_m2` is the description's
-  +0x90 (apex, D) is inferred from the layout [I]. The port uses D/d² from the apex (without the max clamp).
+  point), i.e. D / max(d², D): 1 within the apex distance, D/d² beyond [D shader]. `_m2` is the description's
+  +0x90 (apex, D) [D]: scenesystem_20261124 FUN_1801b14b0 transforms the description (FUN_1804a65f0(desc rdi+0x18,
+  out rbp−0xb0, transform)) and copies the 16 bytes at out+0x90..+0x9c (apex xyz, D) to record +0x80 (m2). Port
+  already matched: the lit views run CsgoForward with this clamp from the record `barn-record.ts gpuRecord`
+  writes; `light-units.ts sceneScale`'s S·D is a preview scale no render path reads (comment fixed).
   Then EV 0 lights 100 units in front of the near plane to 2^0.
 - **Why 224 lm ≠ EV 0 [D].** Only the EV and Legacy branches of FUN_1807dc910 carry P = (√D + 100)²/D; the
   lumens branch is lm / F with no D term. For the defaults (16, 16, 0.0625; D = 256): EV 0 gives S = 116²/256 =
@@ -477,29 +655,211 @@ With these, the FGD defaults agree for omni2 (1000 lm = 80 cd = 9816 nit = EV 0)
   take the first, move the last into its slot; lowest free channel of 0..3 (`0x01010101` byte mask), else −1
   and the warning "Unable to assign light (%s) <%i> [%s @ %.1f %.1f %.1f] a baked shadow index: has %i overlaps
   (%i without slots), no available shadow slots". Summary "Assigned %d Light Shadow Slots, %i failed (max slot %i)."
-- Port: `map-lights/shadow-assignment.ts` (exact algorithm; stable sort, so exact up to 32 lights),
-  `gjk.ts` (hull distance ≤ 1 by GJK with a 1-unit margin), `light-volumes.ts` [I: omni icosahedron scaled by
-  range, barn frustum, rect half-space box], `use-shadow-assignment.ts` (shared by the views, re-run at most
-  every 0.5 s while the overlay is on, dropped when off). Open: `castshadows` as the shadow flag [I], the exact
-  hull shapes (FUN_180a3de10 returns the cached +0x2a8 mesh and +0x2d0 frame, built elsewhere).
+- Port: `map-lights/shadow-assignment.ts` (exact algorithm; the sort is MSVC std::sort ported as `lib/tier0/msvc-sort.ts`, order bit-exact with FUN_180a36bd0 run in unicorn on 600 tie-heavy inputs up to 598 lights [D 2026-12-11; was exact only up to 32]),
+  `gjk.ts` (hull distance ≤ 1 by GJK with a 1-unit margin), `light-volumes.ts` + `lib/lights/volume-meshes.ts`
+  (every volume as FUN_180a3d3c0 builds it, "Volume builders" below), `use-shadow-assignment.ts` (shared by the views, re-run
+  at most every 0.5 s while the overlay is on, dropped when off).
+- **Who takes part [D], port changed** (2026-12-10). FUN_1807dc3b0 (light info) reads `directlight` default 2 → +0,
+  `bouncelight` −1 → +1, `bouncescale` 1.0 → +4, `castshadows` default 0 → +8, `bakedshadowindex` −1 → +9,
+  `shadowpriority` −1 → +0xc; gameinfo WorldRenderer/DirectLightBaking (DAT_1821dea90, starts 1) < 1 would rewrite
+  directlight ≠ 0 to 2, but CS2's gameinfo.gi has no such key. FUN_180a40e30 / FUN_180a417e0 (via FUN_180bb6a50,
+  FUN_180a3d3c0): barn path (FUN_1807dd530 false: light_omni2, light_barn, light_rect) requires info directlight
+  == 3 and info+8 (castshadows) ≠ 0 (FUN_180a40e30 lines 81–91); legacy path (FUN_1807dcac0 true for light_omni,
+  light_capsule, light_spot, light_directional, light_environment, light_ortho) requires the rewritten directlight
+  == 3 and desc+0x3d ≠ 0 (lines 94–99), +0x3d = castshadows, 0 for light_capsule (FUN_1807dcac0 lines 120–205).
+  The legacy rewrite (0x1807dd1d7..0x1807dd247): when the `directlight` key (default −1) is not 3 and
+  `baked_light_indexing` (default −1) is set, directlight 1 with indexing 1 → 3, directlight 3 with indexing ≠ 1 → 1.
+  Port: `light-params.ts bakeInfo` (Hammer's defaults 2 / 0, the legacy rewrite for light_environment) feeds
+  `shadow-assignment.ts isShadowed`; before, the port defaulted directlight 1 (3 for light_environment) and
+  castshadows 2 (1). Tests: `shadow-assignment.test.ts` "bake info".
+- **Precomputed box and spheres [D], port changed** (2026-12-11). FUN_1807dc3b0 reads `precomputedfieldsvalid` (int,
+  default 0) into info+0x10; when set it reads `precomputedobbangles` (→ AngleQuaternion FUN_180c01a00, V_sincosf),
+  `precomputedobborigin`, `precomputedobbextent` (+0x20 quat, +0x30 centre, +0x3c half extents) and the bounds / ranges.
+  FUN_180a3d3c0 line 322 copies the flag and box to the light shape (+0x2c8, +0x2d0..+0x2ff) when the assignment's +8
+  is set; the per-view update 0x1801834b0 stores 1 in +8 and +9 (r15d = 1 at 0x1801834d7, stores 0x180183616/21).
+  FUN_180a3c870, after the sphere test: with either box, box vs the other's sphere (FUN_180c0d070: closest point
+  FUN_180c0bea0 within the radius) or box vs box (FUN_180c0c1e0: 15 axes in b's frame, eps 0) must hit, else no edge.
+  FUN_180a3de10 hands FUN_180a9ecf0 that box (identity and zero extent without +0x2c8); a non-zero extent draws the wire
+  box FUN_181412b60 in the outline colour (for directional lights too); there is no other outline box. Spheres
+  (+0x228/+0x234): FUN_180a40ae0 = (light origin, radius); FUN_180a403b0 and FUN_180a3b140 (frustum) = the centroid
+  of the frame-transformed vertices and the farthest vertex from it. Port: `map-lights/light-obb.ts` +
+  `light-obb-sat.ts` (float32 in the binary's order; the centre rotation is q×t + (v + w·t), 0x180c0c2db..2e6),
+  bit-exact against unicorn on 200 quaternions, 4000 box pairs and 2500 box/sphere cases bisected to the touching
+  distance (`light-obb.test.ts` + vectors); `light-params.ts obb`, `shadow-assignment.ts overlaps`, `light-volumes.ts
+  shadowLights` (was the AABB centre for every volume), `light-overlap.ts` (was a box around every volume [I]).
+  Tests `shadow-obb.test.ts`. 9 corpus vmaps carry the keys. Perf (node, 25 runs, fresh light objects, half with boxes): assignment
+  p95 8.7 / 34.7 / 138.5 ms for 100 / 300 / 600 stationary shadowed lights, overlay build ≤ 1.1 ms; it runs only with Show Light Overlap on.
+- **Omni hull [D], port changed** (2026-12-10). The constructor 0x180a376b0 builds the 12 icosahedron vertices and
+  the 20 triangles of DAT_1817a6f00 (60 shorts, all wound outward, right-handed), then subdivides once: per
+  triangle (a, b, c) the midpoints ab, bc, ca (normalised onto the unit sphere; looked up among the vertices so far
+  with squared distance < 1e-6, else appended by FUN_1800ba990) give (a, ab, ca) (b, bc, ab) (c, ca, bc)
+  (ab, bc, ca), keeping the winding; then every vertex is divided by the length of the first triangle's centroid,
+  the triangles are stored at mesh +0x30/+0x38 and FUN_180a412b0 builds the edges (+0x18). 42 vertices, 80
+  triangles, 120 edges. Port: `light-volumes.ts OMNI_MESH` (was the 12-vertex icosahedron); tests in
+  `light-overlap.test.ts`.
+- **Volume builders [D], port changed** (2026-12-10, hammer.dll 20261112; every mesh below also checked by running
+  the functions in unicorn: `lib/lights/volume-meshes.test.ts` against `volume-meshes.vectors.json`, which holds the
+  constructor's cap table and FUN_180a3d3c0's dispatch run on 15 descriptions from `barnLightDesc`).
+  - **Dispatch** FUN_180a3d3c0 lines 141-198 (barn path: light_omni2, light_barn, light_rect): FUN_1807d9a60(desc, 1,
+    info, entity, node, flags 0) (the 6th argument is the literal 0 at 0x180a3d81d and 0x180a3d873), then on the
+    description: desc+0xa8 (the rounded-rectangle exponent: 0 for omni2 / rect, `shape` → 0x180c310c0 for barns,
+    default `shape` 1.0 at 0x1807da87d) > 0.05 → **FUN_180a3e050** (rounded frustum). Else radius = FUN_180c2b570 =
+    (D +0x9c ≠ 0 and the range fade's b +0xcc ≠ 0) ? −a/b (+0xc8 / +0xcc: the fade's end, max(range,
+    nextUp((1 − skirt)·range))) : FLT_MAX. FLT_MAX (every barn: its fade is (1, 0)) → FUN_180c31f50 + FUN_180c30f70 +
+    **FUN_180a403b0** (box); finite (omni2 and rect: D = 1) → **FUN_180a40ae0**(this, frame, radius, entry, cut) with
+    cut = FUN_180c2ad10 = (+0xe4 = 0 ? (+0xe0 > 0 ? −1.1 : 1.1) : +0xe0 / +0xe4) (the cone's cos(outer); −1.1 with no
+    cone), set to 0 when the tube length +0xe8 > 0 and cut ≥ 0. So light_rect takes FUN_180a40ae0 with cos 90°, not
+    the box: the earlier "single-matrix rect lights" in the box paragraph below was wrong. FUN_180c2fb90's param_3 is
+    FUN_1807d9a60's `param_6 & 1` (bVar31 at 0x1807d9aa5; the calls at 0x1807da4fc / 0x1807da54c / 0x1807da735 /
+    0x1807da780 pass it), so with flags 0 its **param_3 != 0 branch is never reached from the volume builder** (closed:
+    nothing to port there for this path).
+  - **FUN_180a40ae0** (omni2, rect): entry +0x20c = 0, sphere +0x228 = (frame origin, radius), bounds ±radius, frame
+    +0x274 = the light frame with its three axes × radius, mesh +0x2a8 = the omni mesh (this+0x30), then walks the
+    cap table (this+0x48 count, +0x50 entries of 0x78 bytes): for each entry, return if cut < entry threshold, else
+    take its mesh. The table (constructor 0x180a376b0, 0x180a38dd8..0x180a39088 and 0x180a3908e): FUN_180a392b0 for
+    3°, 6° … 180° (k · 0.017453292 as float32) and for π/2 (0x3fc90fdb), sorted ascending by threshold
+    (FUN_180a371b0): 61 entries, two at cos 90° = −4.371139e-08. (this+0x40 holds one more FUN_180a392b0 built with
+    90.0 as the angle, 0x180a39121; FUN_180a40ae0 does not read it.)
+  - **Cap FUN_180a392b0**(entry, angle): threshold = cos(angle) at +0; step = min(angle · 0.3, 0.17453292); ring k at
+    polar min(k · step, angle) (minss order), 24 points at φ = (j/24) · 2π (0x40c90fdb), point (cos p, cos φ · sin p,
+    sin φ · sin p), each looked up among all points by exact float equality (ring 0 is the single point (1,0,0));
+    consecutive rings a, b (closed by their first index) give triangles (a[q], b[q], b[q+1]) (a[q], b[q+1], a[q+1]) and
+    edges (a[q], b[q]) (b[q], b[q+1]); stop after the ring whose polar ≥ angle − 1.1920929e-07; then the apex (0,0,0)
+    (FUN_1800ba990 with DAT_181dced00), triangles (apex, last[q+1], last[q]), edges (apex, last[q]); triangles to mesh
+    +0x30, edges to +0x18, +0x58 = 1. 98 vertices at 3° up to 434 at 180°; ring 0's second triangles are degenerate.
+  - **Rounded frustum FUN_180a3e050**(this, desc, frame, entry): 12 points P[i] = 1.01 · (sgn s · |s|^e, sgn c · |c|^e)
+    with (s, c) = V_sincosf(i/12 · 2π), e = desc+0xa8 (V_powf exponent xmm10 = [rbx+0xa8], 0x180a3e1c0); tangents
+    FUN_180a3ae20 = (P(t + 0.01) − P(t − 0.01)) · 50, normalised; Q[i] = the meet of the tangent lines at P[i−1] and
+    P[i] (i−1 = 11 for i = 0; lines 157-181); 24 vertices: (Q.x, Q.y, z, 1) for z = 0 then 1 through desc+0x40 (the
+    inverse projection, rows, ÷ w; lines 190-217); triangles (p, j, j+12) (j+12, p+12, p) and edges (j, p)
+    (j+12, p+12) (j, j+12) for j = 0..11, p = j−1: the side walls only, no near or far cap (72 + 72 shorts, lines
+    234-453). Sphere +0x228 from FUN_180a3b140, frame +0x274 = the light frame (unscaled), mesh +0x2a8 (+0x58 = 1).
+  - **Box FUN_180a403b0**: corner k = clip (k&1 ? 1 : −1, k&2 ? 1 : −1, k&4 ? 1 : 0) through the description's
+    inverse projection (the unicorn run of FUN_180c31f50 + FUN_180c30f70 + FUN_180a403b0 gives exactly desc.inv of
+    those corners, shear included), triangles DAT_1817a6f80, edges DAT_1817a6fc8 (below), frame unscaled.
+  - **Winding**: in light space every stored triangle of all four builders faces out of the volume (checked for the
+    omni mesh, caps, rounded frustum, box; degenerate cap triangles aside), and the frames are a rotation (× a
+    positive radius), so the overlay draws the stored order. Port: `lib/lights/volume-meshes.ts` (capMesh, capFor,
+    frustumMesh, boxMesh, volumeRadius, volumeCut, lightVolume), `light-params.ts` (`desc` = barnLightDesc),
+    `light-volumes.ts worldVolume` (frame: forward, left, up, origin; axes × the radius), `light-overlap.ts` draws the
+    volume's edges and stored triangles. **Port changed:** omni2 was the omni mesh × range for every cone (now ×
+    radius, and the cap for outer < 180°: a 45° light gets the 48° cap), barns were a straight frustum box without
+    shear (now the rounded frustum for shape > 0.05, the shear-correct box for shape ≤ 0.05), light_rect was a
+    half-space box (now the 90° cap). The helper's own selected lines (was [I]: "`light-shapes.ts` (the helper's own
+    selected-volume lines, still [I]) keeps its old box") are [D 2026-12-11]: §2.6 (vf77; `light-helper-lines.ts`). Tests: `volume-meshes.test.ts`, `light-overlap.test.ts`.
+  - **The legacy spot builder FUN_180a3f2c0 [D], no port consumer** (2026-12-11, hammer.dll 20261112, read whole, 755
+    lines, and run in unicorn: `docs/data/light_spot_volume.vectors.json`, 12 cone angles 1° .. 120°). Called from
+    FUN_180a3d3c0 line 293 (legacy path, `light_spot`) as (this, cone degrees · 0.017453292, range, frame, entry).
+    The angle is clamped to 1.5707954 (line 77). **From 0.2617994 (15°) up** (lines 95-435): walk the cap table
+    (this+0x50, count +0x48, 0x78-byte entries) `while thr <= cos(angle)` and take the last entry passed (so 15.1°
+    takes the 18° entry, as omni2 does); copy its inline arrays: vertices (entry+0x18, 12 bytes), triangles
+    (entry+0x30, shorts) and edges (entry+0x48, shorts) — these hold the cap without its apex (the 15° entry: 97
+    vertices, 192 triangles, 192 edges; the refcounted mesh at entry+8 is the one with the apex that FUN_180a40ae0
+    uses); scale every vertex by range · 1.01 (line 184); append the apex (0,0,0) at index = vertex count (lines
+    227-231); then for every index of the entry's rim list (entry+0x60 count, +0x68 shorts; 25 entries, the last
+    repeating the first) with prev starting at the list's last index (line 232): triangle (apex, rim[q], prev)
+    (line 277 / 314 / 355) and edge (apex, rim[q]) (lines 389 / 428), prev = rim[q]. So the first apex triangle is
+    degenerate and edge (apex, rim[0]) is stored twice: 15° gives 98 vertices, 217 triangles, 217 edges.
+    **Below 15°** (lines 436-588): r = tan(angle) · range, widened to r · r / |chord midpoint| = r / cos(π/32)
+    (V_cosf / V_sinf of 0 and 0x3e490fdb = π/16, lines 448-462) so the 32-gon circumscribes the cone's circle;
+    vertex 0 = apex (0,0,0) and vertex 1 = (range, 0, 0) through FUN_1800ba990 (lookup-or-append); then 33 ring
+    points k = 0..32 at φ = k · 0.03125 · 2π (lines 470-471), (range, cos φ · r', sin φ · r') appended without lookup
+    (k = 32 repeats k = 0); for k > 0 triangles (apex, cur, prev) (centre, prev, cur) and edges (apex, cur)
+    (centre, cur) (lines 489-574): 35 vertices, 64 triangles, 64 edges; no 1.01 here. **Both** (lines 591-686):
+    entry +0x20c = 0, sphere +0x228 = FUN_180a3b140(vertices, frame), bounds +0x210 = min / max of the vertices
+    through the frame (FUN_180bfde00), frame +0x274 = the frame unscaled (lines 647-659), a new refcounted mesh
+    (FUN_1803d42e0, vtable 0x1817a7198, scale +0x58 = 1.0) at +0x2a8 / +0x2b0 with the vertices, edges (+0x18) and
+    triangles (+0x30). **No port consumer**: the port has no light_spot (CS2's FGD has the barn-path lights and
+    light_environment), so nothing is ported; the vectors stay for when one appears.
+  Box builder read 2026-12-10 (20261112): FUN_180a3d3c0 calls FUN_180a403b0 with the light's frustum (FUN_180c30f70
+  → FUN_180c32850 from a view and a projection matrix). The 8 corners come from FUN_180bf9580, each the meet of three
+  frustum planes (FUN_180c010b0): corner k = (plane 0 if k&1 else 1, plane 2 if k&2 else 3, plane 5 if k&4 else 4).
+  Triangles: the 36 shorts at DAT_1817a6f80, (0,3,2)(0,1,3)(4,6,7)(4,7,5)(4,2,6)(4,0,2)(1,7,3)(1,5,7)(2,7,6)(2,3,7)
+  (0,5,1)(0,4,5), a consistently oriented closed mesh; edges: the 24 shorts at DAT_1817a6fc8, (0,1)(1,3)(3,2)(0,2)
+  (4,5)(5,7)(7,6)(4,6)(0,4)(1,5)(2,6)(3,7).
+  **Box winding [D] (2026-12-10, 20261112), for barn lights with shape ≤ 0.05 (light_rect takes FUN_180a40ae0, see
+  "Volume builders").**
+  The planes: FUN_180c32850 ends with M = proj (+0x208) x view (+0x1d8, param_1[0x3b]) x a translation
+  (FUN_180c001b0), FUN_180bff670(M, planes, 1) with M row-major, clip = M p: plane 0 = row3 - row0 (x <= w),
+  1 = row3 + row0 (x >= -w), 2 = row3 - row1, 3 = row3 + row1, 4 = row2 (z >= 0, the flag-1 near plane),
+  5 = row3 - row2 (z <= w), normals inward, then normalized; FUN_180bfc120 stores planes 0..3 as columns at
+  [0..0xf] and planes 4, 5 at [0x28 / 0x2c / 0x30 / 0x34] (+1 for plane 5), exactly the slots FUN_180bf9580 reads.
+  So corner k sits at clip (x, y) = (k&1 ? +1 : -1, k&2 ? +1 : -1), z = k&4 ? far : near, and every one of the 12
+  DAT_1817a6f80 triangles has its (b-a)x(c-a) normal pointing into the box in clip space (checked for all 12).
+  Since p -> (Mp)_xyz / w has Jacobian det(M) / w^4, the faces point out of the volume in world space exactly when
+  det(M) < 0. det(M): view = FUN_180bfa9b0(rigid inverse) of DAT_181dcecd0 = identity (det 1); FUN_180c30f70's scale
+  is DAT_181e271c8 = (1, 1) with the rotate flag clear (FUN_180a3d3c0 passes uVar12 & ~0xff); the translation has
+  det 1; proj = that diag x the light matrix (light +0x00..+0x3c, from FUN_1807d9a60):
+  - light_barn (FUN_1807d9a60's else branch, 0x1807da937): FUN_180c31270 = A x B x C with C the transpose
+    (FUN_180c00fe0) of rows (0,0,1)(-1,0,0)(0,1,0) (det -1), B a shear of the z column (det 1), A diag(1/size_x,
+    1/size_y, skirt_z + 1/range) with (0,0,skirt_z,1) as row 3 (det (skirt_z + 1/range) / (size_x size_y) > 0; size
+    clamped >= 1, size_params z clamped >= 0, range >= 1). det(M) < 0.
+  So Hammer's box faces face out of the volume, the side back-face culling hides from inside; the light-space
+  vertices of the unicorn run confirm it (all 12 outward).
 
 ## 6. CLightOverlapRenderable [D]
 
 - `Cmd_ToggleShowLightOverlap` 0x18013ff30: invalidates every node, flips +0x44, no status text (the browser's
   plain flip is equivalent).
-- vf2 0x180a9f640, layer 0x13. **No selection:** `FUN_180a41230` walks every light and calls lambda_1 of
+- vf2 0x180a9f640, render mode 0x13 (PushRenderMode at 0x180a9f640 lines 88 and 347, popped after each branch). **No selection:** `FUN_180a41230` walks every light and calls lambda_1 of
   DebugDrawFailedLights 0x180aa0340: only channel −1 lights, `FUN_180a9ecf0(light, focus = +0x320, fill
   0xff0000ff, outline 0xffe22b8a, faces 0)`. **Selection:** selected entities whose classname starts with
   `light_` (state 1) and their overlaps (state 2), fill = table 0x1817c0618 by channel (0 cyan, 1 (152,251,152),
-  2 (128,0,128), 3 (255,192,203)), −1 red; outline (138,43,226) / (69,21,113). [I] focus 1 for state 1, 0 for
-  state 2; faces on; overlaps taken from the assignment's graph.
+  2 (128,0,128), 3 (255,192,203)), −1 red; outline (138,43,226) / (69,21,113); faces on; overlaps taken from the
+  assignment's graph. **Focus [D], port changed** (2026-12-10): the selection branch's FUN_180a41230 runs the
+  lambda (vtable 0x1817c0688, slot 2 0x180aa0380 → FUN_180a9e900), which passes each light's entry byte +0x320 as
+  focus and int +0x328 as the channel to FUN_180a9ecf0 (lines 347–370). +0x320 is 0 at construction (FUN_180a3a2c0
+  line 55), set to 1 only by the colouring FUN_180a3ccd0 (line 108) for the first three directional lights
+  (+0x20c), and copied when the cache is kept. So focus is 1 only for those lights, in both states. Port:
+  `light-overlap.ts` focus = `a.fixed.has(id)` (was state 1); test "focus is the +0x320 byte".
+- **Hull faces [D] for omni.** FUN_180a9ecf0 draws the volume mesh's triangles (+0x30 count, +0x38 shorts) in stored
+  order through FUN_18141b620 at alpha 0x40 in mode 0x13 (back faces culled). The omni mesh's order is outward,
+  right-handed (§5); port changed to draw OMNI_MESH's triangles in that order (`light-overlap.ts writeOverlap`).
+  [O] which side the GPU culls (the render system's front-face convention, in rendersystemvulkan, not read) and the
+  box hulls' index order (builders above); the port keeps three.js FrontSide (counter-clockwise front) and winds
+  box faces outward. Perf (node, 30 runs, 200 omni lights with faces): writeOverlap p95 13.5 ms, once per overlay
+  rebuild (the assignment re-runs at most every 0.5 s).
 - `FUN_180a9ecf0`: focus 0 → fill lightened halfway to white; an oriented box in the outline colour when the
   volume has a frame offset; the volume mesh edges in the fill colour (`FUN_181415c40`); faces at alpha 0x40
   when asked; no volume → a 12-unit, 16-side sphere and lines of 480 / 240 units.
-- Port: `map-lights/light-overlap.ts`, `components/LightOverlap.tsx` (lines drawn without depth test [I]). The GPU
+- **Depth [D 2026-12-10], port changed to match**: every line (FUN_181415c40, the box FUN_181412b60, FUN_181415d50)
+  and the faces (FUN_18141b620) are drawn inside that mode-0x13 push, flags 0x02 (table 0x181a3e230): translucent,
+  **depth tested**, no bias, no depth writes, back faces culled (no D_NO_CULLING); FUN_180a9ecf0 pushes no mode of its
+  own. So the overlay lines are hidden behind geometry, and the faces show only towards the camera. Port: the lines'
+  LineBasicMaterial now depth tests (was `depthTest: false`), the faces are FrontSide (were DoubleSide) with each hull
+  triangle wound outward in `writeOverlap` (omni: 0x180a376b0's outward icosphere [D]; box hulls: §5 "Box
+  winding", outward for barn and single-matrix rect lights [D]), lines submitted before the faces (renderOrder 9 /
+  10, one translucent layer).
+- Port: `map-lights/light-overlap.ts`, `components/LightOverlap.tsx`. The GPU
   view-mode trigger (+0x88 == 9) is not ported (no GPU modes in the browser).
 
 ## 7. Not ported / not settled
 - Light rendering: see docs/re/LIGHTS.md (the forward programs; shadows, cookies and fog as listed there).
 - area_footprint (unused by CS2), nav-link lines (no CMapNavLink nodes), path lines until CMapPath nodes exist
   (builder ready, §2.8; the particles agent hooks it up).
+- CRectangleHelper: the +0xc4 edge handles and the mode-0x1f pick box (§2.5).
+- CArcRangeHelper's selected mode-4 lines at alpha 0x20: **alpha test / alpha-to-coverage [D], port already matched**
+  (drawn, opaque). Mode 4 = flags 0x11 (table 0x181a3e230: wire + D_NO_ZTEST) → material wireframe_vertex_color,
+  whose compiled ints are only {F_WIREFRAME: 1}, so S_ALPHA_TEST = 0. Its pixel programs for static combo 0 (dynamic
+  ids 0 and 1, the only ones present) hold only the line-pattern discard (g_flPatternType); the alpha test exists
+  only in static combo 2 (S_ALPHA_TEST). AlphaToCoverageEnable is False in all 16 pixel dynamic states of static 0
+  (static 0 dynamic 1: DepthTestEnable False, DepthWriteEnable True). So the 0x20 alpha is not tested away. Blend
+  enable [D 2026-12-10, port already matched]: the null lines are VRF's per-target `Item` views; the raw words the
+  same dump prints (`--shader-src tools_wireframe --combo S_TRANSLUCENT=0 --states`) are BlendEnable word 0 (one bit
+  per target, none on) in all 16 pixel dynamic states of static 0, against 0xff with SrcBlend 0x44444444 (SrcAlpha)
+  / DestBlend 0x55555555 (InvSrcAlpha) in the translucent static 8. So mode 4 does not blend: the 0x20 alpha has no
+  effect and the lines draw opaque, as the port does.
+- CFrustumHelper: vf15 converts a
+  VerticalFOV with the aspect parsed so far (key order), the port with the final aspect.
+
+### Perf of the 2026-12-10 helper changes (node, this PC, 6000 helpers: 2000 each of arc_range, frustum, rectangle)
+- `HelperSet.build` with one node changed (a drag tick), 40 runs: p50 6.0 ms, p95 10.8, max 12.3 (before: p50 13.4,
+  p95 22.0, max 22.1). The per-node writer output is now packed into Float32Arrays once and the build copies them
+  with `TypedArray.set` instead of pushing every value (docs/PERFORMANCE.md "Helper batch").
+- Cold build (load / toggle), 20 runs: none selected p50 65 ms, p95 87, max 87 (before 29 / 48 / 48: each unselected
+  arc_range now draws Hammer's 64-triangle pie instead of ~12 lines); all selected p50 42, p95 69, max 69 (before
+  65 / 93 / 93).
+- Selected bodies: arc geometry (arcRangeOf, lines, fans) p50 0.02 ms, p95 0.03, max 1.05 (200 runs); rectangle
+  corners < 0.1 ms. `writeOverlap`, 300 lights with faces, 20 runs: p50 4.7 ms, p95 8.3, max 8.3 (before p95 13.6).
+- No per-frame work: the bodies build on selection / node change; materials are module-level and shared. No headless
+  Edge check this pass: CS2 was running (docs rule), so the views were not measured or looked at.
