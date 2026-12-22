@@ -18,7 +18,7 @@ open file  0x1805e2810  fs->ReadFile (vf 0xc8) into CUtlBuffer, stores file time
        "Failed to unserialize document data from kv3 data:\n%s" (all logged errors joined), doc cleared,
        0x1805ddf80 (fresh singletons), new undo histories -> the document opens EMPTY.
 save       0x1805e51c0 (to file) / 0x1805e50b0 (to buffer)
-  -> 0x1805e4db0  builds KV3: { rootNode = <root node>, (rootNode.document_sub_type), [extra_data] }
+  -> 0x1805e4db0  builds KV3: { rootNode = <root node>, (rootNode.document_sub_type) } (extra_data: §3, never written)
   -> SaveKV3(encoding=text e21c7f3c-8a33-41c5-9977-a76d3a32aa0d (0x181054100),
              format=modeldoc41 {12fc9d44-453a-4ae4-b4d9-7e2ac0bbd4e0} (0x181054130), kv, &err, buf, flags=0)
      buf: CUtlBuffer::SetBufferType(text=true, CRLF=false); then fs->WriteFile (vf 0xd0); doc+0x420 = new file time.
@@ -48,7 +48,13 @@ save       0x1805e51c0 (to file) / 0x1805e50b0 (to buffer)
   dkr_remix boomer.vmdl, differs before any float). Dotted keys are written bare (1,269 in the files); the one file
   that quotes them (workshop breakable_glass_01.vmdl) also has a non-shortest float (79.223099) and was not written
   by this editor build.
-  [I] The tier0 KV3 text-writer function itself was not decompiled (rule is from the files; no counter-example in 131k values).
+  [D 2026-12-23] The writer is tier0 FUN_1800d7b10 (header line FUN_1800d9470, keys FUN_1800d79d0 / FUN_180225020,
+  strings FUN_180225330), ported in `web/src/features/modeldoc/kv3-text.ts`. A double that is a float32 value goes
+  through V_FloatToString_NoExponent (0x18001f4a0), any other through V_DoubleToString_NoExponent (0x18001f570), both
+  shortest round trip; nan / inf / -inf as words. So the float32 rule holds for float members only: a member kept as
+  KV3 (`game_keys`, `event_keys`, `dynamic_attributes`, `chain`) keeps its double's digits (79.223099). Scalar arrays
+  stay on one line up to 4 elements, longer ones are written 4 to a line. Strings escape only \t \n \" \\; the """ form
+  needs KV3 format metadata, which the save arena (FUN_180ade8d0(…, 0)) does not have.
 
 ## 2. Load: format upgrades (tier0)
 
@@ -80,7 +86,7 @@ Steps that matter for real files (modeldoc28 x2, modeldoc36 x1 in content/):
 | 33→34 | 0x1800f8090 | AnimForceBoneScaleLerp / AnimForceBoneScaleSet: start/peak/tail/end_frame (ints, each clamped ≥ previous, start ≥0) + start_scale (def 0) + peak_scale (def 1.0) → new `curve` table {m_spline:[{x,y}...], m_tangents:[{m_nIncomingTangent,m_nOutgoingTangent}="CURVE_TANGENT_LINEAR"...], m_vDomainMins=[start, min(start_scale,0)], m_vDomainMaxs=[end, max(1, peak_scale)]}; points: if start_scale==peak_scale or start==end → (start,start_scale),(end,peak_scale); else (start==peak ? (peak,peak_scale) : (start,start_scale),(peak,peak_scale)), then (tail,peak_scale) if tail≠peak, then (end,start_scale) if end≠tail or only one point so far. Removes start_frame, peak_frame, tail_frame, end_frame, start_scale, peak_scale, lerp_curve (only when all four frames exist is the curve built; the keys are removed anyway) |
 | 34→35 | 0x1800f8dc0 | morph lists: MorphCombinationShapeList / MorphDominanceList nodes → `_class="Folder"`, name = old class if empty; MorphStereoControlList / MorphControlPairList / MorphIncrementalControlList under MorphRuleList are copied into MorphControlList.children as `Folder` (name = old class if empty; `disabled=true` if MorphRuleList.disabled) and removed from MorphRuleList; every MorphIncrementalControl gets `incremental_shapes` array of its MorphIncrementalShape children (copy, `_class` removed) and those children are removed; every MorphDominator gets `suppressed_shapes` from its MorphSuppressedShape children likewise. MorphControlList/MorphRuleList are created under root if missing (0x1800ef360 create=1) |
 | 35→36 | 0x1800f9c90 | BreakPieceExternal/BreakPieceEmbedded: `spawn_entity` = "ragdoll" if `is_ragdoll` else "prop_physics"; `ragdoll_applies_bind_pose_root = false` |
-| 36→37 | 0x1800f9ee0 | IKChain: key `"m_DefaultSolverSettings.m_SolverType "` (trailing space!) → `m_DefaultSolverSettings.m_SolverType` (same string) and, by table 0x180320aa0, `m_DefaultSolverSettings.m_EndEffectorRotationFixUpMode` = "MatchTargetOrientation" for IKSOLVER_Fabrik (the other 4 solver names IKSOLVER_Perlin/TwoBone/DogLeg3Bone/CCD map to null → loop stops on them without writing [I: null string write?]); old key removed. Class match is a prefix compare of 8 bytes "IKChain\0" |
+| 36→37 | 0x1800f9ee0 | IKChain: key `"m_DefaultSolverSettings.m_SolverType "` (trailing space!) → `m_DefaultSolverSettings.m_SolverType` (same string) and, by table 0x180320aa0, `m_DefaultSolverSettings.m_EndEffectorRotationFixUpMode` = "MatchTargetOrientation" for IKSOLVER_Fabrik and "None" (0x1803201a0) for IKSOLVER_Perlin/TwoBone/DogLeg3Bone/CCD [D 2026-12-23: FUN_1800f9ee0; the first matching name writes the mode and ends the loop, an unknown solver writes none]; old key removed. Class match is a prefix compare of 8 bytes "IKChain\0" |
 | 37→38 | 0x1800fa190 | BreakPieceExternal/Embedded: `inherit_owner_joints` true → `physics_joint_modification_mode = 1`; key removed |
 | 38→39 | 0x1800fa3b0 | PhysicsMeshFile: maxMeshVertices, qemError, small_element_threshold, thin_element_threshold moved into table `simplification_params` |
 | 39→40 | 0x1800fa670 | MeshSimplify: targetTrianglePercent, targetError, attributeAware, normalWeight, uvWeight, jointWeightWeight, colorWeight, lockBorder, removeSmallComponents, smallComponentSize, weldVertices, weldPositionTolerance, visualizeEdges (table 0x18039b440) moved into `simplify_params`; LODGroup: string array `meshes` → `mesh_references` = [{mesh_name = s}...], `meshes` removed |
@@ -155,8 +161,9 @@ StartLoop→AnimStartLoop, Offset→AnimOffset, IKRig→BaseIKRig, PhysicsBoneMa
 - `document_sub_type` is written on save but **never read** (only one use of its hash 0x6a0a89f8, in save);
   doc+1000 (byte) has one value: 0 = "ModelDocSubType_None" (0x18076cc20; anything else prints "INVALID SUBTYPE!").
 - `extra_data` (root level, array) is optional: written only when an IModelDocExtraDataSave user appended to it
-  (0x1805dc860 returns the index). Not present in any content file. [I] which nodes use it (looked up by interface
-  hash only; no caller found by constant search).
+  (0x1805dc860 returns the index). Not present in any content file. [D 2026-12-23] No node uses
+  it: the hashes 0x43ea55f0 (save) and the load one occur only in FUN_1805e4db0 / FUN_1805e24a0, in this DLL and in every
+  other DLL that links the library, so the array is never written and one in a file is dropped on save.
 
 ## 4. Node creation and defaults
 
@@ -177,11 +184,12 @@ StartLoop→AnimStartLoop, Offset→AnimOffset, IKRig→BaseIKRig, PhysicsBoneMa
   (all `""`, older builds), `disabled` only when true.
 - Extracting defaults by emulation: run each class's slot-7 builder (straight-line code over magic statics; only
   allocations, CUtlString::Set, 0x180b02c40, 0x180b02c50, atexit) and read, per attr object: flags (+0x80), static
-  default (+0x91 bool / +0x98 string / [I] other types' offsets: read the type's vf34 like 0x180198eb0), and whether a
+  default (+0x91 bool / +0x94 4, 8 and 12-byte values / +0x98 string, vector, curve; tools/re/modeldoc_defaults.py), and whether a
   dynamic default fn is set. The *constructor* value (what a newly created node shows) comes from the factory
   (descriptor+0x40) + the attr's getter (accessor at attr+0x88, vf0 (+0x00) returns the value pointer given the
   CModelDocAtom context {node, "CModelDocAtom", 0x5801818e, node, node+8}). The two can differ; load-with-missing-key
-  uses the attr default, New uses the constructor. [I] not emulated here.
+  uses the attr default, New uses the constructor. Emulated by tools/re/modeldoc_defaults.py
+  (FUN_180752050): no class constructor differs from the attr default in the 1,307 attributes (MODELDOC.md).
 
 ## 5. Save: serialization order and rules
 
@@ -201,14 +209,29 @@ StartLoop→AnimStartLoop, Offset→AnimOffset, IKRig→BaseIKRig, PhysicsBoneMa
      Each child: `_class` then the child's slot 52.
   5. every slot-7 attribute in list order: t = attr->vf13; if t->vf2 (not flag 4): if t->vf3 (flag 8) and
      attr->vf33 IsDefault (+0x108; bool 0x180199110, string 0x180198140) → skip; else if !t->vf4 → t->vf0 write.
-     IsDefault: attr byte +0x178 (bool) / +0x180 (string) set → treated as default (never written) [I: who sets it];
+     IsDefault: attr byte +0x178 (bool) / +0x180 (string) set → treated as default (never written) [D 2026-12-23: the
+     attribute constructors store 0 (e.g. 0x18019bac0); I: no direct store sets it, a block copy was not excluded];
      custom fn → its answer; else compare current value with the dynamic default fn's value or the static default,
      then the metadata default variant (vf11) / vf10 / vf14 helpers.
   6. class extras (overrides call the base first, so their keys come **after all attributes**).
 - Value encoding (transfer slot0): bool → KV3 bool (type 2 sub 0xd); float → double holding (double)float (type 5 sub 0x18);
-  strings → string (flag 0x1a); vectors → float arrays (e.g. 0x1802208f0 flags 0x1e/0x22) [I: per-template list not
-  enumerated; files show Vec3 `[ x, y, z ]`, enums as their string names, e.g. selection_mode = "selection_add"].
-  KV3 multi-line string flag (bit 1) is set on `importer_notes` (0x180753370, 0x180aeb5a0(kv, flags|1)).
+  strings → string (flag 0x1a); vectors → float arrays. [D 2026-12-23] All 800 CConcreteToolAttrSaveLoadHelper<T>
+  instances enumerated by RTTI (slot 0 save, slot 1 load); the list per T, the conversions of the loads and the port are
+  in `web/src/features/modeldoc/attr-types.ts`: int 0x180199960, uint 0x18079e630, float 0x180195a50, bool 0x180198aa0,
+  string 0x180197af0, Vec2 0x18068e570, Vec3 / QAngle / DegreeEuler 0x180193700, Color 0x1805cf830 (3 ints when the alpha
+  is 255, else 4), enums by name (50 save tables equal the catalog's choices in value order; a value outside the table
+  as an int; an unknown name loads as the setter's fallback, 51 of 51), string arrays 0x1806194c0 / 0x1801c92d0. Second
+  check [D 2026-12-23]: members (FUN_180ae29e0) and `_class` (FUN_180b827a0) are found case-blind and saved in their own
+  spelling; `name` / `note` load as text (FUN_180ae3840) and are saved only when non-empty, `dynamic_attributes` only with
+  members; an array, table or blob in a string is ""; integers keep their 64 bits (`kv3-exact.ts`). Structs,
+  arrays and the curve [D 2026-12-23] (`attr-structs.ts` has the functions per type, `attr-curve.ts`): a struct is a plain
+  table of all its members in its own order, unknown keys dropped; a missing member loads from the null KV3 (0, "", false,
+  empty), not from the attribute's default, except in CRenderMeshSimplifyParams (default object 0x180819b50). Some keys are
+  not the attribute's name: MorphIncrementalShape `shape` (morph_shape), RbfBoneStruct `name` (bone_name), TestStruct
+  `m_Int`, `m_Str`, `m_IntArray`, `m_TestEnum`, `m_EnumArray`. A value that is no array loads as an empty one. The curve
+  (0x180ef9450 / 0x180ef9c90) recomputes its slopes from the tangents after the load (FUN_180efa0d0).
+  KV3 multi-line string flag (bit 1) is set on `importer_notes` (0x180753370, 0x180aeb5a0(kv, flags|1)) only when the
+  value has format metadata (0x180ae6980); a save has none, so the notes are written as one escaped string.
 - Classes with their own slot 52/53 (keys written after the attributes, in this order):
 
 | classes | save / load | extra keys |
@@ -219,7 +242,7 @@ StartLoop→AnimStartLoop, Offset→AnimOffset, IKRig→BaseIKRig, PhysicsBoneMa
 | GenericGameData, BreakCommand | 0x1805d8ae0 / 0x1805d8910 | `game_class` (string, always), `game_keys` (table copy, always) |
 | MaterialGroup | 0x180792940 / 0x180792340 | `remaps` (array of plain tables, 0x180792220/0x180790600) |
 | DefaultMaterialGroup | 0x180792990 / 0x180792440 | `remaps`, `use_global_default`, `global_default_material` |
-| WeightList | 0x1806175b0 / 0x1806173a0 | `default_weight`, `weights = [{bone, weight}]`, `master_morph_weight`, `morph_weights = [{morph, weight}]` (maps flattened by 0x180616e20 and sorted by 0x180615460 [I: comparator]) |
+| WeightList | 0x1806175b0 / 0x1806173a0 | `default_weight`, `weights = [{bone, weight}]`, `master_morph_weight`, `morph_weights = [{morph, weight}]` (maps flattened by 0x180616e20 and sorted by 0x180615460, std::sort with strcmp(a.name, b.name) < 0 on the bytes [D 2026-12-23]) |
 | AnimEvent | 0x1807bf980 / 0x1807bf880 | `event_keys` (table copy) |
 | 1DBlend | 0x1807626a0 / 0x1807624d0 | `poseParam`, `blendList` |
 | 2DBlend | 0x180765b30 / 0x180765730 | `row_pose_param_name`, `col_pose_param_name`, `row_weight_list`, `col_weight_list`, `blend_anim_list` |
@@ -251,8 +274,48 @@ StartLoop→AnimStartLoop, Offset→AnimOffset, IKRig→BaseIKRig, PhysicsBoneMa
 - Undo step = 0xc0-byte entry: label char[0x80] at +0x24 (V_strncpy), id from a global counter (DAT_1816f5904),
   merge key string at +0xa8 + KV3 data at +0xb0: begin with the same non-empty key as the last step merges into it
   (continuous edits / drags). Menu text "&Undo: %s" / "&Redo: %s" (0x18012a690), "Disable Undo/Redo".
-  [I] the list of step labels used by the commands (callers pass the label through 0x180bdb080/0x180bdb270/0x180bdb400;
-  not enumerated).
+- [D 2026-12-23] Step labels. A labelled step is made only by 0x180bdb400(history, label, key), which begins and ends it
+  at once (later changes join the newest step); 0x180bdb080 / 0x180bdb270 (element types 1 / 2) and 0x180bdaf30 make an
+  unlabelled one only when the history is empty. All its ten callers pass key 0 (`xor r8d, r8d`), as do the other
+  callers of 0x180bdb450: **ModelDoc never merges steps by key**. The step is there before the command works, so it stays when
+  nothing changes (`modeldoc-history.ts` pushStep); only a wizard's empty step is dropped (0x1805e3ae0). Nine of them are the tool attributes' BeginUndo (0x1800502a0 …
+  0x180089be0, label from the manipulator: "Transform", "Move point", "Adjust Radius", "Adjust DegreesMinMax",
+  "Set Direction", "Manipulation"); the tenth is FUN_1805e2a30(doc, format, …), 189 call sites, every label read
+  from the code:
+  - node menu / outliner: Delete Nodes · Delete Child Nodes · Duplicate Nodes · Mirrored Duplicate Nodes · Enable · Disable ·
+    Select Nodes In Set · Add Attribute: %s · Add %s · Add Node · Group Into Folder '%s' · Rename node %s · Replace nodes with
+    %s · Change node subtype to %s · Edit note · Select From Outliner · Outliner Reparent · Outliner Drag Before · Outliner Drag
+    After · Change Archetype / Associated Entity / Anim Graph: %s · New Anim Graph · New Anim Graph 2 · Paste · "%s %d Node%s"
+    (0x180230f60) · Add Prefab Reference · Move Into Prefab · Flatten Prefab · Create One of Every Node · Import · wizards: their name ("%s")
+  - selection: Select · Lasso select · Deselect All · Deselect Nodes · Go To Node: %s · Select From Timeline · Timeline Edit ·
+    Timeline Activate
+  - fixes: "Fix: " + Add eyes attachment · Add eye data · Add eye data and eyes attachment · %s Create: %s · %s Enable Node And
+    Parents: %s · Add pose param '%s' · %s Create Default BodyGroup: %s · %s Create Default BodyGroupChoice · Add Mesh %s To %s
+    BodyGroup Choice 0 · Reset Mesh Filter · Set Scale To 1.0 · Add prop_data · Remove prop_data
+  - import filter: %s %s (Include / Exclude) · Include / Exclude / Solo-Include / Solo-Exclude %s · Include All · Exclude All · Reset
+    Filter · Toggle Exclude By Default · Paste Import Filter · Match Filter Results
+  - weights / scales: Modify Weight (%s) · Modify Weight List · Feather Weights (%s-%s) · Clear Weights · Include / Exclude
+    Children · Include Bone (%s) · Include / Exclude Bone Children (%s) · Modify Scale (%s) · Modify Scale List · Modify Root Offset ·
+    Clear Scales
+  - blends: Change 1DBlend choice · Change 1DBlend weight[%d] %g -> %g · Remove / Add 1DBlend choice · Change 1DBlend Pose Param:
+    %s · Removing row / col %d · Insert row / col before row / col %d · Append row / col after row / col %d · Expand By One · Change
+    2DBlend Row / Col Pose Param: %s · Change row / col %d weight, %.2f -> %.2f · Change anim @ %d, %d, %s -> %s · Match Frame Counts
+    On %s(%s) Animations
+  - animation: Edit Animation Slice · Add Anim Hold · Del Hold :: %d · Hold %d :: %d, %d was %d, %d · Add / Change / Remove Motion
+    Frame (%d) · Zero Extent · LookAt Chain Bone / Weight Changed · Add / Remove LookAt Chain Item
+  - movement: Add / Remove Speed · Speed Changed · Speed Name Changed · Speed Range Enable Toggle · Speed / Stop Distance / Hop
+    Distance Range Changed · Start Distance · Min Turn Radius · Gait Speed Enable · Use Crouch Speeds · Use Smooth Paths ·
+    Spring Constant · Max Tension · Sharp Start Angle · Min Idle Turn Angle (each + " Changed")
+  - materials: Toggle Global / Single Replacement · Set Global Replacement Material · Set Single Override Material · Modify material
+    group · Remove remap from material group · Remove material from group
+  - cloth: Change Cloth Chain · Change Imported Cloth · Change Cloth Self-Collision Cluster · Change Cloth Rigid Point Cloud
+    Cluster · Add Node to %s · Add Nodes to list
+  - mesh ops, preview: Fit Vertex Transform Bounds to Parent / Selection / Model · Fit bounds to selection · Pick MeshID '%s' ·
+    Duplicate Faces Reset Pivot · Vertex Translate Reset Pivot · Create Attachment From Vertex · Mirror · Get Pose From Game · Build
+    Ragdoll · Set LOD Threshold From Camera (%.2f) · Set EditorCamera from Viewport · Set EditorCamera Preset
+  - Worksheet Attribute Change · Find And Replace · Bone Merge Tool: Add, Merge, Remove, Clear
+  Port: every label its commands use is in this list with the same text; the ones it lacks belong to commands it does not
+  have. "Select Nodes In Set" had no step of its own; it has now (`node-menu-actions.ts`).
 
 ## 7. Prefabs, templates, child documents, New
 
@@ -267,11 +330,16 @@ StartLoop→AnimStartLoop, Offset→AnimOffset, IKRig→BaseIKRig, PhysicsBoneMa
   instancing (which attributes the instance may override) not read.
 - `.vmodel_template` appears only in file-dialog filters ("Model Doc Files (*.vmdl *.vmdl_prefab *.vmodel_template)",
   0x1802001e0) and AssetBrowse(vmodel_template); `modeldoc_prefab_asset` string at 0x1802001e0. [I] no template loader read.
-- ChildDocumentList / ChildDocument: plain singleton list + node with only base attrs. [I] not read further.
+- ChildDocumentList / ChildDocument: plain singleton list + node with only base attrs. [D 2026-12-23]
+  Vtables 0x18111e0d8 / 0x181059f90 against the base's 0x181055ac0: the list has only its type slots; ChildDocument also
+  adds the widget "ChildDocumentViewer" (0x1807694d0), frees and copies the embedded document at +0xb8 (0x180768e40,
+  0x180768fb0). Save (+0x1a0) is the base's: no key of its own.
 - New document: doc cleared and 0x1805ddf80 creates every singleton (RootNode first via the registry order) → saving
   a new doc writes `rootNode = { _class = "RootNode" model_archetype = "" primary_associated_entity = ""
   document_sub_type = "ModelDocSubType_None" }` (empty lists, `children`, `name`, `disabled=false`, `anim_graph_name=""`
-  all omitted). Default file name "untitled" (0x180225712). [I] not verified by emulation.
+  all omitted). Default file name "untitled" (0x180225712). [D 2026-12-23] Read, not
+  emulated: FUN_1805ddf80, 0x1805f6420 (the `children` array is made at the first child written), 0x180752830 (flags 0
+  for the two asset names, 8 for anim_graph_name), FUN_1805e4db0, the vf74 overrides.
 - Legacy models: "This is a legacy model, it must be upgraded to modeldoc before editing." (0x180201200).
 
 ## 8. Save and compile

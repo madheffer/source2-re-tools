@@ -53,7 +53,7 @@ op.~CPolygonMeshOperation();         // 0x180c89ea0
   start a second record.
 - **RAII form:** `0x180157490(scope, mesh, "FlipAllFaces"/"BevelFaces", 0, 1)`.
 
-### Undo bracket at the tool level [D]/[I]
+### Undo bracket at the tool level [D 2026-12-23]
 
 This shape repeats in every Cmd handler (Cmd_FlipNormals 0x180384100, Cmd_Collapse 0x18036ee40):
 
@@ -65,6 +65,11 @@ selectionSet->GetSelectedFacesByMesh(&lists, &meshes);   // 0x18091ecc0 / 0x1809
 for each mesh: CUndoManager_MarkElement(undo, mesh+200, 1); CMapMesh::Op(mesh, list)
 tool->vf_0x178();                                        // refresh the selection display
 ```
+
+BeginUndo (20261112: 0x18086e500) opens a group only at depth 0 (0x18152b070), records the selection's state (0x18152aba0)
+and posts the label as the status bar prompt (0x18089c2e0). MarkElement (0x18086dd10) records the mesh when its document
+owns this history; flag 1 takes the children too, then the parents while vf 0x788 holds. The entries of a group are applied
+last to first (0x18152bcb0), so one command is one undo step: the port's `edit` / `editNodes` record.
 
 Undo labels seen in this pattern: "Flip faces", "Collapse edges", "Select edge rings",
 "Select edge ribs", "Select loop", "Bake subdivision" and "Recompute subdivision texture
@@ -529,7 +534,11 @@ outermost ops with no texture pass); the command in `features/thicken/thicken-co
 - With a null list, all faces are collected (0x180d03910).
 - For every half-edge, the face-vertex data index of `next` (+0x44 of the next record) is
   saved and written back onto the half-edge. Corner data therefore stays on the same corner
-  after reversal. Then 0x180d031c0 (20261112) notifies the faces.
+  after reversal.
+- **Displaced corners [D 2026-12-23]** (0x180d031c0, 20261112; it notifies nothing): the displaced grids (param_2, the
+  mirror's reflected ones, else 0x180d03920's from before the flip) are transposed, as a corner's two sides trade places
+  in the reversed loop, and written back against the new cage (0x180d082f0); the blocks of the other bound subdivision
+  streams are transposed in place. The surface does not move.
 - **Topology [D]** (0x180cbfb50, called first, on polymesh+8): every vertex (dense order) takes its outgoing
   half-edge's twin; each edge's two halves swap heads (one half per edge); every loop, faced or open, is reversed
   (next(h) = the old previous half-edge, visited in dense half-edge order). Faces keep their first half-edge, so a
@@ -1313,8 +1322,10 @@ Port: `closestOnLines`, `parallelPair` in wrap-face-textures.ts.
 The edge-pass A is the face of the edge's canonical (lower-handle) half and B its twin's (GetFacesConnectedToEdge,
 from the half-edge table); a pair without a shared edge is skipped in the weld: Hammer passes the invalid edge on and
 its corner lookups resolve to row −1 (0x180cb5ba0 → 0x180cc1130 returns 0xffffffff), reading and writing outside the
-UV stream [D]. Port notes [I]: the vertex order for 0x180cc3290 ties is taken from the first half-edge's head; a singular fit frame counts as
-a failed fit; texSize is GetMaterialTextureSizes as ported in `viewport/material-texture.ts` textureSize (settled
+UV stream [D]. Port notes [D] (2026-12-11, were [I]): the vertex order of 0x180cc3290 is the head of each half-edge
+from the face's first (loop[1] … loop[0], §4.21's reading of 0x180cc3290 / 0x180cc3780), which the farthest-vertex scan
+walks; the fit's frame is inverted by 0x180c00210 (Gauss-Jordan, partial pivoting, a pivot must exceed 1e-6, else the
+fit fails and 0x180d1de50 returns 0), ported in float as `uv-gradients.ts` and used by the wrap fit and `face-uv-fit.ts`; texSize is GetMaterialTextureSizes as ported in `viewport/material-texture.ts` textureSize (settled
 2026-12-04: per side the world mapping size / DefaultTextureScale; the world size is the material's
 WorldMappingWidth / Height (CMaterial2 vf 0xb0, materialsystem2 0x18000b700), else trunc(scale · the colour
 texture's size, vf 0xa8 0x18000b660 with the default int(128 / scale)), below 1 max(1, int(128 / scale));
@@ -1549,12 +1560,22 @@ Its only caller is the clipper's mode 2.
    Each crossing gets a key along `L = normalize(cross(planeN, faceN))` (0x18009f970):
    `key = dot(p, L) - dot(p_first, L)`. They are sorted **ascending** by key (V_qsort,
    comparator 0x180d703a0).
+   [D 2026-12-23, 20261112 addresses] The vertex list of 0x1800bf5a0 starts at the **head** of the first half-edge
+   (a PolyMesh loop starts at its tail), so the corner order, and with it the order of the new vertices, is
+   `loop[1] … loop[n−1], loop[0]`. A crossing is reused (0x180d708b0) only when SplitEdge refuses: the first crossing
+   so far with an edge to both ends; with none there is no crossing. The first key is stored as 0. V_qsort is the
+   CRT's qsort (a selection sort up to 8 elements), not stable. Everything is float, summed y, z, x (d_i, keys) or
+   z, y, x (`dot(fn, n)`); the SplitEdge blends are `(b − a)·u + a` per component (0x180ccd200, 0x180ccd850). The new
+   cut edge's row is copied from the edge into crossing k+1, then from the edge into crossing k (0x180ce1340), so it
+   keeps the latter's flags. Port: `clip-plane.ts`, `cut-check.ts` (0x180cce8d0), on a FullEditMesh.
 4. **Split** (0x180d6fc20), for consecutive crossings (k, k+1):
    1. find the face of the working list containing both (0x180cb4b80);
    2. if 0x180cce8c0 allows, `SplitFaceBetweenVertices` (0x180c8d5d0) cuts it. The other face
       of the new edge (GetFacesConnectedToEdge) is appended to the list. The face that was split
-      is flagged keep and the appended face remove (which half is "new" follows SplitFace's
-      orientation along L, [I]);
+      is flagged keep and the appended face remove [D] (2026-12-11, was [I]): SplitFace 0x180c8ce70 gives
+      the old face h0 = k→k+1 (CUT_TOOL.md §2.2); k→k+1 runs along +L = n × fn, so the old face's interior
+      (left of h0 about fn) lies along fn × L = n − (fn·n)·fn, the kept side d > 0; the new face is the d < 0 side.
+      Port: `clip-plane.ts` clipFace (`em.splitFace(g, a, b)`, half-edge-split.ts's SplitFace convention);
    3. if the split is refused, the existing edge between them is used.
 
    Cut edges are recorded with a "new" flag. Faces flagged remove are deleted
@@ -1594,7 +1615,7 @@ It keeps a visited tree keyed by edge (its nodes are read back in insertion orde
    | 0 | empty |
    | 2 | n < 2; or the first start's walk took 2n steps (both sides: an open chain) |
    | 3 | the walk took n steps, never through the start edge's twin: a closed loop |
-   | 4 | as 2, but a successor's twin check (bVar3) failed during the walk (a branch, [I]) |
+   | 4 | as 2, but at some step h whose successor s is not twin(h), the successor of twin(s) was not twin(h): the walk is not reversible there, so a vertex has more than two set edges (a branch) [D 2026-12-11, 0x180c9b450 build 20261112, bVar3; was [I]] |
    | 1 | anything else |
 
    When a walk is ≤ 2 steps long, the next start is tried; with none left the code is 0 (so separate single edges
@@ -1727,7 +1748,7 @@ run with the most edges.
    neighbour UV propagation 0x180cc28f0) fills them.
 6. Touched faces are marked with flag 0x10 and returned.
 
-**Fast Texture apply [D outline]** (0x180331d00, op "FastTextureTool"):
+**Fast Texture apply [D outline]** (0x180331d00, op "FastTextureTool"; the whole tool is docs/re/FAST_TEXTURE.md):
 1. The UVs are computed by 0x1803315d0.
 2. They are written to the face-vertex UV stream of the channel(s) from settings (3 = all
    present).
@@ -2338,10 +2359,11 @@ Port: `lib/mesh/edge-smoothing.ts`, `lib/mesh/corner-normals.ts`, `lib/vmap/edge
   positions changed.
 - In edge mode H runs this command, ahead of HammerEditorSession/QuickHideSelection. Checked in the app,
   and by the test `features/mesh/edge-normals.test.ts`.
-- Open [port]: topology ops built on EditMesh (extrude, bevel and others) drop `edgeFlags`, where Hammer
-  copies an edge's attributes onto its splits (§4.17). The subdivided-surface normals
-  (`lib/mesh/subdivision-normals.ts`) do not read the flags yet. Normals use display space, so they differ
-  from Hammer's mesh-local ones only on non-uniformly scaled meshes [I].
+- [D, 2026-12-11, was "Open [port]"] Topology ops keep `edgeFlags`: EditMesh loads them into `edgeData`
+  (edit-mesh-full.ts), SplitEdge gives both halves the edge's row and SplitFace the row of the edge entering a
+  (§4.17), and the output writes them back (edit-mesh-output.ts). The subdivided-surface normals
+  (`lib/mesh/subdivision-normals.ts` step 5) skip hard edges (bit 0) and treat soft ones (bit 1) as smooth. Normals use
+  display space, so they differ from Hammer's mesh-local ones only on non-uniformly scaled meshes [I].
 
 ## 5. Primitive creation (block tool) [D]
 
@@ -2387,7 +2409,7 @@ polyMake(x1,y1,x2,y2,n,startDeg,out)   // 0x180939dc0
   rx=(x2-x1)*0.5, cx=rx+x1, ry=(y2-y1)*0.5, cy=ry+y1; a=startDeg   // float32
   for i<n: if a>360: a-=360; out[i].x = sin(a*0.017453292)*rx + cx
                              out[i].y = cos(a*0.017453292)*ry + cy;  a += 360/(float)n
-  out[n].xy = out[0].xy                // z is left for the caller
+  out[n].xy = out[0].xy                // z is left for the caller; n ≤ 0 writes nothing ([G21 §6](I_CLOSED_G21_MISC.md))
 ```
 
 Let `x0=cx-hx, x1=cx+hx, y0=cy-hy, y1=cy+hy, z0=cz-hz, z1=cz+hz` (h = half extents).
@@ -2455,11 +2477,9 @@ For a block, 24 vertices are created (6 quads × 4, in the §5 face and point or
 to 8. Port: `lib/mesh/block-mesh.ts` (the sample map's boxes); its half-edge arrays equal those of every untouched
 box in the base maps (all 5 in template_defuse, 56 of the 91 six-face meshes of ancient_zoo).
 
-**Mesh import [not ported].** HammerApp/ImportFile reads .dmx / .obj / .fbx through the DMX importers into a DmeMesh,
-then CMapMesh::ConstructFromDmeMesh → 0x1815d83a0 builds the polygon mesh (vertex welding, face sets, materials;
-"Conversion from DmeMesh to PolygonMesh removed %i of %i faces"). That converter is not ported; the browser reads
-Wavefront OBJ itself (`lib/obj.ts`), so an imported mesh gets the table AddVertices + AddFace per face in order makes,
-not Hammer's. No input vertex survives: every corner ends as a vertex allocated by the last merge of
+**Mesh import [D].** File > Import and CMapMesh::ConstructFromDmeMesh → 0x1815d83a0 are ported 1:1: see
+[MESH_IMPORT.md](MESH_IMPORT.md) (`lib/mesh-import/`, `features/sessions/model-import.ts`). The converter does not
+weld: every position data value is a vertex, and vertices no face uses are freed. No input vertex survives: every corner ends as a vertex allocated by the last merge of
 its cluster. Clusters are seeded in dense order, and members join in dense order. The final
 indices follow from replaying that sequence on the FIFO / swap-last containers (§4.8a).
 
@@ -2738,8 +2758,10 @@ preventDefault).
   `CMapMesh*`. Ops run once per mesh.
 - **Where the tools hold the set:** the edge tool at +0x4b0 (`param_1[0x96]`), the face tool
   at +0x4e0 (`param_1[0x9c]`).
-- **Undoable state [I]:** `CVertexSelectionData`, `CEdgeSelectionData` and `CFaceSelectionData`
-  (ISelectionState, 0x181774f78 / 0x1817753e8 / 0x181775878).
+- **Undoable state [D 2026-12-23]:** `CVertexSelectionData`, `CEdgeSelectionData` and `CFaceSelectionData`
+  (ISelectionState, 0x181774f78 / 0x1817753e8 / 0x181775878): set vf66 (0x180910ea0 / 0x180918ed0 / 0x18091f960) copies the
+  items (+8) and the pivot (vf 0x238 → +0x28); vf67 (0x180910d00) replaces the set's items (0x1800be360, mode 1) and
+  sets the pivot (vf 0x240). Used by CSelection's backup and CopyFrom (WORKPLANE.md).
 - **Named selection sets:** CVertex/CEdge/CFaceSelectionSetDataElement (`CSelectionSetDataElement :
   CDmElement`, 0x181774bb8 / 0x181774fe0 / 0x1817754e0), saved in the map and edited by
   CQSelectionSetEditor.
@@ -2969,7 +2991,10 @@ widget, and where:
   - Align View [D] (2026-12-05, settled; was [I]): UI.md "Align View" — U = view right, V = view **up**.
   - The work plane is the identity (no work plane in the port), so Align World offsets and the cylinder axis use
     world space.
-  - After the Scale dialog Hammer does not refresh the spin boxes; the port's spin boxes show the new values.
+  - [D] (2026-12-11, port fixed; was a port difference) After the Scale dialog Hammer does not refresh the spin
+    boxes (DoScaleDialog writes back without 0x180256660, so 0x180256a10 does not redisplay); the port matches: the boxes
+    show what the last refresh put there, or the value last set in the box itself (`face-texture-ops.ts` shown,
+    `TextureSpinBox.tsx` own). Checked in the app: the dialog ×2 leaves 0.1250 shown, the next Scale Up shows 0.5.
 
 ### 4.20 Combine Faces, Connect Edges and the edge Bevel tool [D] (build 20261112, read 2026-12-02)
 
@@ -3017,8 +3042,12 @@ boundary weld 0x180d12500: nearest neighbour under 0.0001² merged at 0.5 inside
 
 Canonical halves and ring orders come from the half-edge table (§2 "Half-edge state"): the edge's lower-handle half
 (GetFullEdge 0x1800c50a0) and the faces round a vertex in GetFacesConnectedToVertex 0x180323100 order (the shared faces
-of 0x180cb8620 are m_i's in that order). Port notes [I]: the polygon point test and IsFaceShapeValid use ear clipping
-in place of meshutils' triangulator (same covered region / same failure on degenerate loops).
+of 0x180cb8620 are m_i's in that order). Port [D] (2026-12-11; was [I] "ear clipping in place of meshutils'
+triangulator"): IsFaceShapeValid 0x180cce610 is `triangulate(points, Newell 0x180bfb320) returns (n − 2)·3 indices`, and
+the port runs that triangulator, 0x180d25020 (its best-scored ear clipping, quad path 0x180d21700), in Hammer's float
+arithmetic: `polygon-contains.ts` triangulatePolygon / loopNormal now call `mesh-import/polygon-triangulate.ts`. The
+double-precision copy they replace chose different ears on 723 of 400k near-degenerate map-scale faces (regression test).
+Perf: PointInTriangle is allocation-free, 88–94 ms per 20k faces against 83–90 for the double copy (was 124–132).
 
 ### 4.21 CToolBridge, the interpolated Bridge tool [D] (toolbridge.cpp; build 20261112 addresses, read 2026-12-03)
 
@@ -3168,7 +3197,9 @@ no FMA), including 0x180bfb320's Newell plane (sums in loop order, N · 1/(|N| +
 0x180cc3290 / 0x180cc3780 (the head of each half-edge from the face's first: loop[1] … loop[0]), the quad path of the
 meshutils triangulator (0x180d21700 crosses, |·|² y, x, z; 0x180bf6790 segment distances; the split test against
 float 1.01, mulss) and every inlined dot / length order (noted per function in the code). Render layer 0xc is drawn
-without the depth test [I].
+without the depth test [D 2026-12-11: 0x1802d9de0 pushes mode 4 (0x18141e850) then sets layer
+0xc (0x1812194d0: ctx+0xa0, only the layer hash in FUN_18141cf60); mode 4's flags in the table 0x181a3e230 are 0x11, and
+0x10 is D_NO_ZTEST. Port `BridgeOverlay.tsx` depthTest false matched; the table is `config/render-modes.ts`, test].
 
 ### 4.22 The Bridge command (B) [D] (build 20261112 addresses, read 2026-12-03)
 
@@ -3261,15 +3292,70 @@ each merged pair.
 **Callers.** Bridge tool (§4.21, merged into the working copy), Bridge command (§4.22, 0x180b1af90), Merge Meshes
 (Cmd_MergeMeshes 0x180385126 → 0x180b1af90(…, flags 1, delete 1)), ThickenFaces, the mirror tool. 0x180b1af90 after
 a merge, when the document has a selection manager (+0x120), fills a selection set from the merged mesh (0x1809b3ad0(mesh,
-1) → 0x180922b70) and hands it over (0x18089dc60) [I: not read further; the bridge replaces the selection anyway].
+1) → 0x180922b70) and hands it over (0x18089dc60). Read 2026-12-11 (20261112): 0x1809b3ad0(mesh, 1, list) =
+0x1808d9f50(pm, mask 1): the faces whose face-flag word (face data type 4 at pm+0x2fda, the stream 0x1808dfac0 tests)
+has bit 0, i.e. the **quick-hidden** faces; the set is built with ctor 0x18091b830(set, 0, 0) and filled by
+0x180922b70(set, mesh, faces, 1, 1); 0x18089dc60 is the quick-hide add (SELECTION.md "QuickHideSelection": find the
+manager's quick-hide set of that type at +0x90/+0x98, else clone one with vf 0x28(1, mgr), then vf 0xf8(set, 2, 0),
+then EventSelectionQuickHide_t). So after every merge the merged mesh's quick-hidden faces (the second mesh's
+included) are registered in the face quick-hide set and stay hidden. [D] (2026-12-11) Port: bridge-merge.ts —
+`mergeSide` / `withQuickHidden` put bit 0 (FACE_QUICK_HIDDEN) on each side's quick-hidden faces (the quickHide.f
+keys), the merge and every EditMesh op after it carry face flags (the face map), and `commitMerged` turns the bit
+back into `keep:face` keys, drops the old keys of the kept and deleted nodes, strips the bit and joins the quick-hide
+change to the step's undo record (CSelectionStateBackup 0x18089fdd0 holds the quick-hide sets). Callers: Merge
+Meshes, Bridge (B, both kinds), the Bridge tool (two meshes), the edge merge and the vertex merge; the mirror preview
+passes `mergeSide(n, false)` (its merge never commits through commitMerged). Tests: merge-meshes.test.ts,
+bridge-merge.test.ts. (Also read in MISC_COMMANDS.md §8.2. The integrate-s7 port, which re-ran the merge to find face handles, was
+replaced by this one at the merge into master; the mirror merge commits nothing, so its copy's bit 0 never reaches the
+quick-hide set.)
 
 Port: `lib/mesh/merge-mesh.ts` (`mergeTables` = 0x180c92db0 + rows, `mergeMeshes` = CMapMesh::MergeMesh flags 0 on
 display meshes: node rotation / scale are baked into display vertices, so M is the float translation p + (oB − oA)).
 PolyMesh keeps per-face material paths, so the name remap is the second node's faces keeping their path (its node
-material where they name none). A per-corner / per-face array one mesh lacks gets the stream default (0) on that side,
-except channel-0 face parameters, which Hammer always stores (the side without gets its default mapping). Not
-checked [I]: the dynamic-reflection attribute (the browser keeps no material attributes) and the stream conflicts
-(PolyMesh's streams are fixed, so they cannot conflict). `mergeMesh(first, second, flags, needs)` is CMapMesh::MergeMesh:
+material where they name none) through the two lists (`lib/mesh/material-list.ts` [D 2026-12-23]): the second's names
+missing by **bytes** are appended (0x180c90010, operator==), its faces take the entry 0x180cba990 finds (V_stricmp, first
+match), then the refresh 0x1808eaac0 → 0x1808e4960 drops the unused names: collected in list order, each removed at
+the entry its name finds by FastRemove (0x180cd8d80, the last takes the slot), every face re-pointed by its name. So with
+'Mat/A' in the first mesh and 'mat/a' in the second, all faces end up spelled 'mat/a'. A per-corner / per-face array one mesh lacks gets the stream
+default on that side, except channel-0 face parameters, which Hammer always stores (the side without gets its default
+mapping).
+
+**Streams of the two meshes [D]** (read 2026-12-23, 20261112; port `lib/mesh/stream-table.ts`). 0x180c93c60 first runs
+0x180ccbef0(this table, other table, message) on the vertex (+0xe0), corner (+0xb30), subdivision (+0x1570), edge
+(+0x1fb8) and face (+0x2a08) tables; any failure returns 0 before anything changes. Per stream of the other table (type
+group 0..4, slot 0..5), found in this one by channel and name (V_stricmp, any group):
+- not there and none of the group's six slots free: `Too many streans of this type (%s:%d)`;
+- another group: `Mismatched stream types (%s:%d)`; other flags (+0x1c): `Conflicting data state flags (%s:%d)`; other
+  location (+0x18): `Conflicting vertex buffer location (%s:%d)`; both bound to subdivision streams of another source or
+  group (+0x10, +0x14): `Conflicting subdivision info (%s:%d)`. %s:%d = the other stream's name and channel.
+
+Standard and paint streams never differ: the .vmap loader (0x1815df520 and siblings) takes a standard stream's flags
+from the table 0x18181a4f0, and PostLoadFromFile 0x1809a2aa0 runs EnsureStandardStreams 0x1808b5eb0, which gives the five
+paint streams flags 1 at location 1. So a conflict needs streams of an imported mesh (`PolyMesh.cornerLayout`, which
+`lib/vmap/corner-layout-reader.ts` also reads back from a file; before, such a stream was lost on the first rebuild after
+a load). The loader drops a stream whose row count is not the array's.
+
+A stream only the other mesh has is added with **its** default (0x180ccfc70), filled into this mesh's rows (0x180c8c100);
+one only this mesh has fills the merged-in rows (0x180c943d0). Defaults: the extra attribute table 0x181769da0 (Tint
+1,1,1,1, BlendParams and BlendParams1 0, DetailWeight 1 when painting made it), 0 for a stream that came from a file or an
+import. On a mesh with a subdivision level the table's defaults hold for all five table streams, PerVertexLighting
+(1,1,1,0) and DetailWeight 1 included: 0x1808b5eb0 (load) and the level setters 0x1808e67f0 / 0x1808e6460 run
+0x1808b6ab0, which passes each one there through AddExtraAttributeStream (`withTableDefaults`; it outlives the level).
+
+The rows are matched by CUtlString::operator== (0x180c943d0 and siblings), not V_stricmp: the other mesh's 'Speed' shares the
+slot of 'speed' without a conflict, and its values are lost to this mesh's default (`mergeSlot`).
+
+Subdivision samples: a stream bound on this side only leaves the other's corners without a block (0x180c958a0 appends
+null: drawn as the corners' lerp, saved as zeros); one bound on the other side only is added, and this side's corners
+with a level get default blocks (0x1808b5a80, before the other's rows are appended). One bound on neither (this mesh
+subdivided, the other painted) is bound by the material refresh for Tint / BlendParams / BlendParams1 only, with default
+blocks on both sides. Not ported: the refresh also removes those three when no material of the merged mesh asks for them.
+
+New corner rows of every other mesh op take the same defaults (OnEdgeAdded 0x180ce1340 → the containers' own default;
+`EditMesh.defaultCorner`; it gave 0 for Tint before). Tests: stream-table.test.ts, material-list.test.ts,
+corner-layout-reader.test.ts.
+
+`mergeMesh(first, second, flags, needs)` is CMapMesh::MergeMesh:
 the dynamic-reflection check through `needs` (features/materials/dynamic-reflection.ts: the material's own int
 attribute, else the shader's value above, from thumbsrv /material; a material the browser cannot fetch reads as
 absent = 0), the merge, flag 1 `weldAllVertices` (MergeVerticesWithinDistance over every vertex in dense order — the
@@ -3360,8 +3446,8 @@ Port: `lib/mesh/dissolve-command.ts`, `lib/mesh/fill-hole.ts`, `lib/mesh/collaps
   &face, 0). First half-edge of the new face = h' (last added = tail(h')→head(h')). Corner rows: reused free half-edges
   copy their twin's row → new corner at head(x→y) = neighbour's corner at x. Face row = stream defaults.
 - Enable rule: no Cmd-level enable check beyond the empty-set return was found [I: menu/action enable callbacks not read].
-- Port difference found (not fixed, outside scope): clip-plane.ts capLoop (also 0x180c8fbf0) passes the tails, so its cap
-  face starts at prev(h') instead of h' (loop rotation by one).
+- Former port difference, since fixed: clip-plane.ts caps now go through fill-hole.ts createFaceInEdgeLoop (0x180c8fbf0),
+  so the cap's first half-edge is h' (test `clip-mesh.test.ts` "SplitByPlane caps start at the open half").
 
 #### Face Collapse [D] (handler 0x1803830b0)
 - GetSelectedFacesByMesh; no mesh → nothing (no vf 0xd8 test). Undo "Collapse face". Per mesh MarkElement,
@@ -3376,7 +3462,11 @@ Port: `lib/mesh/dissolve-command.ts`, `lib/mesh/fill-hole.ts`, `lib/mesh/collaps
   core 0x180c9e450 → cur = new vertex; invalid result → break. Returns cur.
 - Adjacent selected faces: the later face, now through the earlier survivor, takes it along (one point for both).
 - Corner rows after the core: in each face of the collapsed edge x→y the merged vertex keeps x's row (the half-edge into x
-  survives, the pair is freed) [D topology / I: 0x180c9e450 not re-read for row writes]. EditMesh.merge keeps `keep`'s
+  survives, the pair is freed) [D 2026-12-16: the core writes no row itself; its triangle merge 0x180cd0d00(a = next h,
+  b = next next h) adds the new pair with AddEdge(src twin(a), twin(b)): corners copied from the halves it replaces,
+  edge row from twin(a) then twin(b), so the merged edge keeps b's row, the edge from x to the triangle's third vertex].
+  The same rule holds for every caller of the core (CollapseEdge 0x180c9f8e0, MergeVertices, CollapseFace):
+  FullEditMesh.collapse / moveEdgeRows (edit-mesh-full.ts) port it once. EditMesh.merge keeps `keep`'s
   corner in both faces (right for MergeVertices t=0, which rewrites both); collapse-faces.ts restores the twin face's row.
 
 ### 4.27 Detach, Extract and Quad Slice [D] (build 20261112 addresses, read 2026-12-05)
@@ -3412,9 +3502,14 @@ subdivision order) are in §4.29.
      Otherwise MarkElement, DeleteFaces(selected), and the node is deleted only if no vertex is left (polymesh+0x18 == 0).
      Then the set is cleared (vf 0xb8).
   3. Set vf 0x220 (begin), vf 0xb8 (clear). Per clone: 0x1808794d0(doc, node, null). That adds it under
-     0x180931a60(doc+0x98)'s node (vf 8) or else the world (doc+0x88) [I: what doc+0x98 is], assigns an id if it has none
-     and joins the document. Then 0x18086e270(undo, node+200, 1): the undo creation record [I: the Ghidra name says
-     RecordRemoved]. Then set vf 6(node) → vf 7 0x180923280 (mode arg not visible in the decompile): all the clone's faces
+     0x180931a60(doc+0x98)'s node (vf 8) or else the world (doc+0x88) [D] (2026-12-11; was [I]: what doc+0x98 is):
+     doc+0x98 is the document's active stack of edit scopes (instances, prefabs, deformers): 0x180931b80 tests it empty,
+     0x180931a60 returns its top, 0x18088bc60 / Cmd_ExitActiveEditScope 0x180143e00 pop it with "Deactivate %s".
+     Port: face-ops.ts extract → newNodeParentOf (instance-index.ts), already matched (test instance-index.test.ts
+     newNodeParent). It assigns an id if it has none
+     and joins the document. Then 0x18086e270(undo, node+200, 1): the undo creation record [D 2026-12-23]: a type-2
+     entry, whose undo is SetParent(0) (0x18152bb50), so the Ghidra name RecordRemoved is wrong. Then, after the set's
+     clear (vf 0xb8), set vf 6(node) with mode 2 = add (r8d at 0x180b1a9a0..0x180b1a9e2) → vf 7 0x180923280: all the clone's faces
      in handle order that pass 0x1808dfac0(face, 3, 1). Then vf 0x228.
 - So after Extract the selection is every face of the new node(s). The new node is a full copy: same name, properties,
   material list and visgroups, with its origin moved to the bounds centre.
@@ -3431,7 +3526,12 @@ subdivision order) are in §4.29.
     the end of Cmd_QuadSlice: cuts (1, 1), both spin boxes setValue(1) (and the panel's tool, vf 0x178 if changed),
     +0x4a8 = 0. The port already matched (quad-slice-panel.ts).
 - Guard: face set present and (cutsU > 0 or cutsV > 0). There is no face-count check. Undo "Quad Slice".
-  GetSelectedFacesByMesh, clear the selection (vf 0xb8), tool vf 0x1e0 [I].
+  GetSelectedFacesByMesh, clear the selection (vf 0xb8), tool vf 0x1e0 [D] (2026-12-10; decompile lines 46–48 of
+  0x1803817f0): slot 60 of the face tool's vtable 0x181e3cff8 is `CToolPolyFaceSelection::ClearHoverComponent`
+  0x18037f130: when a hover mesh is held (+0x488) it calls 0x1809b6080(mesh, hover face +0x490, 0) (mesh vf 0x828
+  when mesh+0x3bac is set), resets the hover handle (0x180925380 / 0x1809253a0), +0x238 = 0, then vf 0x178. Port
+  changed: `quadSlice` (features/mesh/face-ops.ts, split out of face-op-commands.ts) now clears the store hover
+  before the op, as Dissolve / Connect / Bevel already did; test in face-ops.test.ts.
 - Per mesh with > 0 faces: MarkElement; CMapMesh::QuadSliceFaces 0x1809b6340 → CHammerPolyMesh 0x1808e2db0(faces, U, V,
   60, out); 0x180922b70(set, mesh, out, 2, 0) adds the filtered results.
 - Afterwards: cuts reset to (1, 1) (vf 0x178 if they changed), both panel spin boxes setValue(1) (the panel's tool too),
@@ -3440,11 +3540,27 @@ subdivision order) are in §4.29.
   the corners come from 0x180caf320(face, angle), and the face is sliced only if that gives 4. Slicer:
   0x180cd4840(face, corners, U, V, out, 0, 0, 0, 0, 0). On success it appends its new faces, then the face itself
   (0x18017d180). Then 0x180ccfa80(out, n, 0x10) ORs 0x10 into the op face flags.
-- 0x180caf320(face, angle, out): needs a position stream; angle clamped to [0, 180]; c = V_cosf(angle · 0.017453292).
+- 0x180caf320(face, angle, out): needs a position stream; angle clamped to [0, 180] (maxss 0 / minss 180, so NaN → 0);
+  c = V_cosf(angle · 0.017453292) [D 2026-12-16: tier0 V_cosf 0x180007f50 → cosf 0x1802e0ea0, ported bit-exact as
+  `crtCosf`, `quad-slice-faces.ts` `cornerCos`; I_CLOSED_G22_CORE.md §1].
   Walk the face's half-edges h from the first one, with prev p and next n: A = head(p), B = head(h), C = head(n).
   d1 = norm(B − A), d2 = norm(C − B): float, len² x+z+y, 0x180bfcdf0 outside [1e-17, 1e17], zero for length 0.
   B is a corner when dot(d2, d1) (x, z, y order) <= c. The walk stops when next == first.
-- [I] If 0x180cd4840 fails part-way, faces from its first pass stay in out. quad-slice.ts drops them.
+- [D] (2026-12-10) Failure part-way: 0x1808e2db0 passes its own out list to 0x180cd4840 (param_6) and ignores the
+  result. 0x180cd4840: 0x180cb5db0 maps the corners to the face's half-edges in loop order (fails → return 0, nothing
+  done); the four side chains are built (0x180d6d970) BEFORE any pass; scope "QuadSliceFace"; pass 1
+  0x180c8e070([Y1, Y2], cutsU, &crossChains, out), pass 2 0x180c8e070([X1, cross…, X2], cutsV, null, out), each
+  appending its split faces straight into out; only after pass 2 succeeds 0x18017d180(out, face). 0x180c8e070
+  returns 0 only at its guard (fewer than 2 chains, or a chain whose mesh pointer is 0 / differs: a chain
+  0x180d6dc80 could not fill); a failed split inside a pass breaks that cross line only and the pass still returns
+  1. So a failed pass 2 leaves pass 1's faces in out, without the face. Port changed: quadSliceFace (quad-slice.ts)
+  appends into the caller's out (quad-slice-faces.ts passes its list), X chains checked only before pass 2. With
+  the port's chains, pass 2's guard cannot fail once pass 1 ran (X1 / X2 share their corners with Y1 / Y2).
+  Perf (2026-12-10, node micro-bench, 25 runs, quad grid; p95 / max): 2 500 faces: QS 1 face 4x4 14.4 / 18.7 ms, QS 100
+  faces 2x2 24.0 / 26.3; 10 000 faces: 51.8 / 67.1, 66.9 / 67.2. At 40 000 faces in one node every mesh op is 200+ ms:
+  the cost is the shared FullEditMesh build / toPolyMesh / op-face-flags finish (O(mesh)), not the slicer.
+  2026-12-10 lazy EditMesh (PERFORMANCE.md "Mesh ops"), mapped grid p95: QS 1 face 5.9 / 42.4 / 84.1 ms and QS 100
+  faces 35.2 / 190.2 (noisy) / 131.8 ms at 2 500 / 10 000 / 40 000 faces (before: 26.1 / 101.6 / 389.7, 42.7 / 140.2 / 592.7).
 
 #### Port
 - web/src/lib/mesh/detach-faces.ts: detachFaces, extractFaces.
@@ -3497,7 +3613,17 @@ Port: `lib/mesh/split-edges.ts`, `half-edge-rip.ts`, `rip-edit-mesh.ts`, `lib/me
   two end faces' corners tear off too (end vertex keeps the faces beyond; prev(H0)/next(Hn-1) and their twin-side
   counterparts are doubled). Loop → only the face side is torn off; old edges stay (= outB). Positions unchanged.
 - Port: lib/mesh/half-edge-rip.ts (ripVertex), rip-edit-mesh.ts, split-edges.ts (walkChain, splitRefusal,
-  splitEdges). [I] SelectEdges mode 2 read as "add, no repeats".
+  splitEdges).
+- [D] (2026-12-10) CPolyEdgeSelectionSet::SelectEdges 0x180919910(set, mesh, list, mode): invalid / freed handles are
+  dropped (0x180925370 makes the element records); mode 5 = test only; else set bracket vf 0x220, mode 1 = clear then
+  2; then 0x1803766b0(set, elems, n, mode, 0), bracket end vf 0x228. 0x1803766b0 mode 2, flags 0, per element in
+  order: vf89 0x1809185e0 (element valid 0x1809256a0, node has a parent, node vf 0x7f0) must pass; an element
+  already in the set (RB-tree 0x1800c0a40) is skipped (moved to the front only with flags & 2 and n == 1); else
+  appended at the tail and added to the tree. Port already matched (add in order, no repeats); the repeat test now
+  uses a Set instead of a linear scan.
+  Perf (p95 / max, 25 runs): list of 100 edges, 2 500 faces 13.5 / 15.8 ms; 10 000 faces 68.2 / 70.9 ms.
+  2026-12-10 lazy EditMesh, mapped grid p95: 7.7 / 92.1 (noisy) / 113.9 ms at 2 500 / 10 000 / 40 000 faces (before 27.0 /
+  107.5 / 2 102.8).
 
 #### Collapse [D] (ToolEdgeSelection/Collapse, handler 0x18036ee40)
 
@@ -3513,7 +3639,20 @@ Port: `lib/mesh/split-edges.ts`, `half-edge-rip.ts`, `rip-edit-mesh.ts`, `lib/me
      rename (old +0x0 → new +0x10, stride 0x20) replaces the FIRST equal entry of the set list; valid newV → survivor.
   4. Survivor valid → its vertex row (vertex rec +0x10) gets the averages: 0x180cdbb70/bc70/bda0/bf40/ba60.
   So one edge → midpoint; a connected set → mean of its distinct vertices; corners = the chain of 0.5 blends.
-- [I] the core's rename list (0x180c9e450 param_5) contents not re-read; port renames by vertex naming.
+- [D] (2026-12-10) The core's rename list 0x180c9e450 param_5 (entries {old +0x0, new +0x10}, 0x180baffb0 at
+  0x180c9f5eb / f606 then f680 / f69b): for collapsed half-edge h, when next³(h) == h (a triangle) a = full(next h),
+  b = full(next next h) (GetFullEdge 0x1800c50a0), likewise on twin(h); 0x180cd0d00(a, b, &new) merges each pair
+  after the collapse and, on success, (a → new), (b → new) are appended, face side first. new = full edge of the
+  surviving half, or invalid when 0x180cd0d00 removes the merged edge (faceless both sides, 0x180cd7cf0(e, 1)).
+  No other entries: every other edge keeps its handle (its end moves to the survivor). Port already matched:
+  naming edges by vertices turns a and b into (survivor, x) = the merged edge, kept edges likewise, and a removed
+  edge no longer exists (like the invalid handle, its collapse fails and is skipped). collapse-edges.ts now keeps
+  the renames as a vertex alias resolved when an entry is reached (was: rewrite the whole list per collapse,
+  O(n²) per set) and setVertices uses a Set.
+  Perf (p95 / max, 25 runs): 2 500 faces: 1 edge 10.4 / 13.1 ms, chain of 100 18.9 / 19.0, 100 separate 11.3 /
+  14.6; 10 000 faces: 48.1 / 54.5, 84.4 / 89.3, 55.6 / 71.3.
+  2026-12-10 lazy EditMesh, mapped grid p95 at 2 500 / 10 000 / 40 000 faces: 1 edge 4.9 / 57.3 / 56.0 ms (before 21.7 /
+  94.1 / 1 924), chain of 100 26.3 / 65.3 / 130.9 (25.3 / 136.9 / 948), 100 separate 11.7 / 32.7 / 49.1 (17.8 / 88.3 / 475).
 - Port: lib/mesh/collapse-edges.ts.
 
 ### 4.29 Follow-ups: face visibility test, clipper caps, BevelFaces levels, Extract parent, Quad Slice preview [D] (build 20261112, read 2026-12-05)
@@ -3529,7 +3668,13 @@ Returns false (face fails) when:
    flagMask 3: bit 0 (1) = quick-hidden, bit 1 (2) = hidden by a face selection set (Hide on a saved set: CPolyFaceSelectionSet
    vf77 0x180923780 → CMapMesh::SetFaceFlags(face, 2, !show)). Bit 0 writer: CPolyFaceSelectionSet::vf94 0x18091f650, only for
    a set with +0x60 == 1, → 0x180923ce0(added, 1) / (removed, 0) → CHammerPolyMesh::SetFaceFlags 0x1808e6030(faces, 1, on)
-   [D]; that +0x60 == 1 marks the quick-hide set (QuickHideSelection clones its set with vf 0x28(1, mgr)) is [I].
+   [D]; +0x60 == 1 marks a quick-hide set [D] (2026-12-11; was [I]): the ctor 0x18091b830 stores its second
+   argument at +0x60; every direct ctor call passes 0 (edx = 0 at 0x1802e9f81, 0x180337f2a, 0x180384534, 0x180384706,
+   0x18089c62d, 0x18089d53a, 0x18091b6b5, 0x18091f343, 0x180b1ac8b, 0x180b1b072, 0x180b1c0bd, 0x180b1c4e0, 0x180b1c86b,
+   0x180b1cfbd); the only other path is the clone vf5 0x18091da60, which passes its argument, and the clones made with
+   1 are the ones put in the manager's quick-hide list +0x90/+0x98 (0x18089dc60 line 34, 0x1808a2a50 line 118). So
+   bit 0 is written exactly for faces added to / removed from the face quick-hide set. Port: quick-hidden faces are
+   quickHide.f keys (docHiddenComp); test select-all.test.ts (a quick-hidden face is skipped).
    Bit 2 (4) is written by 0x180af39a0 and is not tested (mask 3).
 3. bTestMaterial (arg 1): the face's material index (faceData slot +0x2fbc, type 4; invalid or ≥ material count
    +0x34a0 → −1) goes to 0x180ccf5b0(mesh, i): false unless i < slot count (+0x3448) and the slot flag word
@@ -3567,8 +3712,24 @@ new-node parent: the top of the active-instance stack (0x180931a60(doc+0x98), vf
 ### 0x1809b5fc0 re-pivot [D]
 - M = vf 0xa0 = CMapPoint::GetLocalTransform 0x1809eb280: angles +0xac and origin +0xa0 through 0x180bf51f0, no scale.
 - 0x1808bfb10(mesh, …, &min, &max, M): every position-stream entry transformed by 0x180bfde00(M). The box starts from
-  the first point transformed. [I] When 0x1808d86e0 returns valid (subdivided-surface) bounds, the start box is their
-  transformed box (0x180bfc8d0); that case is not ported.
+  the first point transformed, or [D] (2026-12-10) from 0x1808d86e0's bounds transformed by 0x180bfc8d0 when they
+  are valid; every point then widens it.
+- 0x1808d86e0(polymesh, &min, &max) [D]: min = FLT_MAX, max = −FLT_MAX; only with subdivision data (+0x1b18 high
+  byte != −1 and 0x180d04a30: +0x1b28 > 0): the cached box +0x351c / +0x3528, recomputed while invalid (min > max on
+  an axis): per corner row i < +0x1110 whose level byte (+0x1b38)[i] is set, its displaced grid 0x180d03d80(corner
+  +0x1118[i], …, max 0x121 points) widens the box. No leveled corner → stays invalid → start from the first point.
+- 0x180bfc8d0(M, min, max, &outMin, &outMax): c = (min + max)·0.5, e = max − c, C = M·c (+ translation),
+  E_i = |e.y·M[i][1]| + |e.x·M[i][0]| + |e.z·M[i][2]|, out = C ∓ E (float).
+  Port changed: subdivision-frame.ts subdivisionBounds (computed fresh, not cached), detach-faces.ts repivot starts
+  from transformBox(subdivisionBounds). Found while measuring: cornerDisplacedGrid recomputed cornerOffsets per
+  call (O(faces) per corner); it now takes `off` (subdivisionBounds and raytrace-triangles.ts pass it): 10 000
+  level-2 faces 2 004 → 7 ms.
+  Perf (p95 / max, 25 runs): Extract 1 000 faces of 2 500: 20.0 / 22.0 ms, subdivided 38.1 / 38.4; of 10 000: 149.6 /
+  161.1, subdivided 174.6 / 206.0 (bounds alone 7.4 ms; the rest is the two deleteFaces FullEditMesh passes).
+  2026-12-10 lazy EditMesh + table-based refreshSubdivision, mapped grid p95 at 2 500 / 10 000 / 40 000 faces: Extract
+  1 000 faces 23.7 / 44.9 / 151.3 ms (before 43.4 / 217.2 / 1 106), subdivided 91.7 (noisy) / 88.3 / 179.6 (62.4 / 344 /
+  1 171), 1 subdivided face 45.4 / 41.3 / 150.6 (51.9 / 229 / 1 109). At 40 000 the rest is the two deleteFaces passes'
+  table copies and recenter.
 - c = (min + max) · 0.5.
 - vf 0x460 CMapMesh::SetPivotPosition 0x1809a2170: op "SetPivotPosition"; M0 = transform; SetOrigin(c) (vf 0x88);
   M1 = transform; ApplyTransform(inverse(M1) · M0).
@@ -3582,8 +3743,17 @@ Port: `repivot(mesh, origin, angles)`; `extractFaces(m, origin, faces, angles = 
 - **When it draws:** in render pass `ctx+0x40 == 5`, after the face set's draw (0x18091f690), when tool+0x4a8 is set
   and cutsU > 0 or cutsV > 0.
 - **Colour:** 0xfffafafa via 0x18141fdb0; RGBA bytes (250, 250, 250, 255).
-- **Render state:** [I] the preview sets no render mode or line width (0x18141e850 is not called), so it draws in the
-  state left by the face-set draw just before.
+- **Render state [D, 2026-12-10]:** 0x180380900 sets only the colour; its lines go through 0x1803807a0 →
+  0x181415c20 in the current state. What runs before it in pass 5 leaves the context as the callback got it: the
+  face-set draw 0x18091f690 calls 0x1808fa040 per mesh, and the hovered face (when 0x180925520(tool+0x478)) is one
+  more 0x1808fa040; each pushes a render mode (0x18141e850) and pops it (0x18141e5c0), sets width 2 and back to 0
+  (0x18141ff20), the layer and back to 0 (0x1812194d0), pushes and pops its transform; the debug draw 0x1808f91b0
+  pushes and pops too. So the preview draws in the fresh CToolRenderContext (0x18140e900): width 0, layer 0, and
+  the stack's base mode ctx+0x264 = the view's IToolRenderableViewHost vf2 0x18016e4d0 (CMapView vtable 0x181dfd618):
+  **3 when view+0x88 is 0, else 0x1b** (1 with no view). Table 0x181a3e230: mode 3 flags 1 (wire material), 0x1b
+  flags 0; both opaque, depth-tested, depth-writing, no depth bias, and with width 0 no D_THICK_LINES: 1 px lines.
+  **Port changed**: `QuadSlicePreview.tsx` no longer turns depth writes off (1 px, depth-tested, opaque, as before).
+  No new per-frame work.
 - **Geometry, per selected face of each mesh:**
   - Corners as the slicer takes them: 4 vertices (0x1800bf5a0), else 0x180caf320 at 60 degrees, which must give 4.
   - P = 0x180ccb220(corners, node matrix vf 0xa0): the corner positions in the parent frame.
@@ -3807,7 +3977,13 @@ Uniform Offset [F]) enabled in loop mode with Flip enabled only with Uniform Off
   0x1808f35f0 the length, 0x180ca3b10 the arc point. Port: `cut-edge-line.ts`, `faceLine` in `subdivision-frame.ts`.
 - [D] Point-marker size: handle_square.vmat (tools_sprite, F_PER_POINT_SIZE) gets 2·size in the vertex and the GS
   emits ±invViewportSize·s·w, so a marker is 2·size px across (`markerPx` in `gizmo-screen.ts`, used by every
-  point overlay); b2 picks handle_square / _translucent. [I] b0 / b1 pick only the depth / blend pipeline.
+  point overlay); b2 picks handle_square / _translucent. [D, 2026-12-10] b0 / b1 pick the pipeline
+  0x182755ac0 + (b1 + 2·b0)·0x3a0, built by 0x181440eb0 with D_NO_ZTEST = b0 and D_BORDER = b1 (a 1 px frame in
+  g_vBorderColor (0,0,0,0): black when opaque, blended away when translucent); b2 picks the translucent material
+  (SrcAlpha / InvSrcAlpha, no depth writes) and the layer. Every caller's (shape, b0, b1, b2) and the port overlay
+  that draws it: CUT_TOOL.md §0.3 "Every caller". The shape-1 overlays (clipper, edge arc, bridge, sphere handles,
+  paint points, mesh points, vertex selection) now draw through `viewport/marker-material.ts`; the shape-2 gizmo
+  handles (handle_circle) stay an open item.
 - [D] listA mesh order is Hammer's heap order (allocation dependent, not reproducible); the port keeps first
   appearance, which only orders the undo record's mesh list.
 - [D] HitTest flag 0x4000: the mesh tracer 0x1808e8c30 maps it to raytrace option 8, which 0x180d3c670 never reads;

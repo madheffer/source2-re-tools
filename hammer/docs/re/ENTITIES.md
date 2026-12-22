@@ -252,7 +252,8 @@ Keyvalue attribute rules (D):
      node vf267 `OnKeyValueChanged(key, value)`, and for `targetname` also the doc's name index
      and node vf270. Then it updates the node unless node+0x560 (inside SetClass) is set.
 - **Hammer writes FGD defaults into the keyvalues.** `CMapGameDataNode::FillMissingKeysWithDefaults`
-  (0x180832b00, D) runs at the end of every SetClass (vf268, 0x180828ca0). For each FGD variable
+  (0x180832b00, D) runs at the end of every SetClass (vf268: CMapEntity 0x1808966f0 -> CMapGameDataNode 0x180828cb0,
+  CMapPath 0x18080de00). For each FGD variable
   that is absent on `entity_properties` it calls `SetKeyValue(name, GetDefaultValueString)`.
   - Skipped: `origin`, `angles`, `scales`, and a kv3 key whose `asset_specific_keys_source`
     points at an `asset_specific_keys_destination` variable.
@@ -2644,9 +2645,12 @@ semantics; FGD metadata inheritance for `auto_apply_material`.
 5. **Animation Events** (either field non-empty): `EntityReport_MatchAnimEvent` 0x18010cbf0 looks
    through the node's model helper's model (0x1807e89e0) for an animation event whose type matches
    and whose `name` value matches; fills Anim Event / Event Value [D calls, I detail].
-6. **Asset**: when an asset is chosen, its name (extension stripped, then `.` + the asset type's
-   extension) must be among the node's referenced resources (`EnumerateResources` 0x180865520,
-   lookup 0x18099edb0) [D calls, I on the name form].
+6. **Asset** [D 2026-12-23]: when an asset is chosen, its vf 0x30(1) name, or when that is empty its vf 0x30(0) name with
+   the extension replaced by the asset type's, made a resource name (0x18139f930), must be among the references of the node, of any
+   class: 0x180865530 fills the same `CMapResourceRegistrationTable` as the map check's "Missing reference"
+   (docs/re/MAP_CHECK.md §4), lookup 0x18099edc0 by the name's 128-bit id. Port: `EntityReportDialog.tsx` over
+   `map-check-references.ts` `nodeReferences` (with what that list still lacks). [O] The widget is the asset browser's vf 0x80
+   (`Asset Filter`; vmat, vmdl, vpcf, vmap); the port has a path field.
 
 ### 16.3 `CFilterString` semantics (tier0.dll 20261124, D)
 

@@ -20,7 +20,14 @@ Contents:
   browser it sits in `PolyMesh.streams`, indexed by corner (face loops in order). A missing stream reads
   as the stroke default (0,0,0,0) / detail (1,0,0,0), except that a mesh whose material asks for the
   stream reads the table default (Tint (1,1,1,1)). That stands in for Hammer adding the stream when the
-  material is assigned (0x1808ea6c0, not decoded) [I].
+  material is assigned (0x1808ea6c0) [I]. Read 2026-12-11 (20261112): 0x1808ea6c0(mesh, remove) walks the mesh's
+  material list (+0x3448 count, +0x34a8 entries), takes each material's input list through 0x181440e20 (0xc4-byte
+  entries, name at +0x40) and compares the names with the stream table 0x181769da0 (stride 0x38: VertexPaintTintColor,
+  VertexPaintBlendParams, VertexPaintBlendParams1, PerVertexLighting, VertexPaintDetailWeight); only indices 0..2 are
+  used. With `remove`, streams 0..2 no material lists are removed (RemoveExtraAttributeStream); each listed one is
+  added (AddExtraAttributeStream(mesh, &remove, i, 0)). So DetailWeight is never added here. Still [I]: the port's
+  `asks` (material-info.ts) decides from the paint attributes, not from 0x181440e20's list, which the browser does
+  not get (the thumbsrv matinfo carries no shader input names); what 0x181440e20 reads was not followed.
 - Material attributes come from the thumbnail server's `GET /matinfo?path=…vmat` (tools/thumbsrv), read
   from the vmat_c's edit-info SearchableUserData.
 - Paint elements (web/src/features/paint/paint-elements.ts) [D]: a target's corner is one element, a corner with a
@@ -84,7 +91,10 @@ Material paint info for the active material is at `tool+0x460` (a 0x20-byte stru
 ### Which vertices
 - The targets come from `RebuildPaintTargets 0x18034ae00` [D]:
   - **Everything (0)**: all world candidates that match the material filter.
-  - **Selected Objects (1)**: a candidate is kept only if it is selected (`FUN_1808a0150`) or `FUN_180866d90(obj)` [I: parent/group selected].
+  - **Selected Objects (1)**: a candidate is kept only if it is selected (`FUN_1808a0150`) or `FUN_180866d90(obj)` [D] (2026-12-11; was [I]): 0x180866d90 = `node+0x1f0 != 0`, the node's selection state;
+    selecting a node writes the state down its whole subtree (0x18086bf10 → 0x18086bf80 sets +0x1f0 and recurses into
+    the children), so a node inside a selected group or entity passes. Port: targets.ts `inSelectedObjects` (test
+    targets.test.ts).
   - **Models and smart props** (`CPaintTargetModel`, `CPaintTargetSmartProp`): only in modes 0 and 1.
   - **Meshes**: the target gets a vertex subset:
     - modes 0/1: every vertex (`mesh+0x50`);
@@ -187,7 +197,19 @@ n = powf(clamp((|f| - 0) / 0.75, 0, 1) + 0, intensity)
 - The struct also carries constants that the apply path does not read: `+0x4c=1`, `+0x50=0.03`, `+0x54=2.0`, `+0x58=1` [D, purpose unknown].
 - Stream data: each per-stroke target (`FUN_180357be0`) keeps 6 per-mode arrays, `base` at `+0x90+m*0x18` and `delta` at `+0x120+m*0x18` (float4 per vertex).
   `base` comes from the target's existing stream (`vf0x68/0x70`). With no stream it takes the .rdata default `{0,0,0,0}` for m0..m4 and `{1,0,0,0}` for m5 (20261124 `0x181e00720`).
-  The quantisation to the vertex format happens inside the model/mesh `vf0x78` and was not followed [I].
+  What `vf0x78` stores [D] (2026-12-10, build 20261112): for a mesh (CPaintTargetMesh vtable 0x181e009d0 slot 15,
+  0x1801956e0) the mode picks the extra stream {0,0,1,2,1,4} (Tint, Tint, BlendParams, BlendParams1, BlendParams,
+  DetailWeight); a missing stream is added (AddExtraAttributeStream, default from table 0x181769da0: Tint (1,1,1,1),
+  BlendParams / BlendParams1 0, DetailWeight 1); then undo MarkElement and `SetFaceVertexStreamData` 0x180cdc1d0
+  (stride arg 0x180ce3d40(3) = 4) copies, per element, the stream type's component count of raw 32-bit words
+  (0x180ce3d40: table 0x181817e48 = {1, 2, 3, 4, 1}; the stream type is dword 6 of the 0x181769da0 row: 3 for
+  Tint / BlendParams / BlendParams1 / PerVertexLighting, 0 for DetailWeight). **No quantisation**: the float32
+  values are stored as they are, and DetailWeight keeps only x. Then node vf 0x760(1). A model target
+  (CPaintTargetModel slot 15, 0x1801976f0) refuses mode 3 and hands the float4 data to 0x1807edf30 (not
+  followed: the port has no model painting). Port changed: `writeElements` (features/paint/paint-elements.ts)
+  stores `storedValue` = Math.fround of each component, DetailWeight [x, 0, 0, 0]; test in paint-elements.test.ts.
+  Cost (node, 25 runs, one write of all 16384 corners of a 64×64-quad mesh): median 1.45 → 1.08 ms, p95 2.77 →
+  2.27 ms (within noise; the rounding replaces the old array spread).
 
 ### Limit To Active Material (`settings+0x1f8`, `tool+0x44c`) [D]
 `FUN_18034acd0` → `FUN_180193b30(targetMat, activeMat, on ? 1 : 2, m)`. It filters per paint target, not per vertex:
@@ -270,7 +292,8 @@ if (!AdjustHardness held) {
 - The name of material attr `0x8e4d84a0` (`info+6`). When it is set, Shift in Blend paints `.w` toward 1 instead of the secondary stream.
 - What the trace vf 0x68 does with back faces.
 - How the float4 streams are quantised and stored per target type (`vf0x78`), and which vertex stream each mode maps to.
-- What `FUN_180866d90` passes in Selected Objects.
+- (settled 2026-12-11) What `FUN_180866d90` passes in Selected Objects: the node's selection state (+0x1f0), set on the
+  selected node's whole subtree (§1 targets).
 
 ## 2. Commands and data
 
@@ -321,7 +344,7 @@ Data addresses that differ are given as `12:`/`24:`.
 - +8 extra layers vector {int index, CUtlString name}. Attr 0x27952524 adds {3, "Wetness"} and forces kind 1 if it was 0.
 - No active vmat: info = 0xff000000 / zero flags and **the target list is left empty** (RebuildPaintTargets returns early) [D].
 
-**Modifiers** read by `FUN_1813069d0(tool, n)` (input bind manager): 1 = PaintSecondaryBlend (Shift), 2 = Erase (Ctrl), 3 = AdjustHardness (Shift), 4 = SampleVertexColor (V). The index→command mapping is from bindings.json "modifier" [D]; that 0x1813069d0 means "modifier n held" is [I].
+**Modifiers** read by `FUN_1813069d0(tool, n)` (input bind manager): 1 = PaintSecondaryBlend (Shift), 2 = Erase (Ctrl), 3 = AdjustHardness (Shift), 4 = SampleVertexColor (V). The index→command mapping is from bindings.json "modifier" [D]; 0x1813069d0 is "modifier n held" [D 2026-12-23]: 0x18130fcc0 looks through the bind manager's active commands (+0xa0 / +0xa8) for one of this tool whose command +0x24 is n and whose state (+0x44) is not 0, 2, 3 or 4 (0x181306930). A press makes state 1, a drag past 3 or 5 pixels 5 (OnMouseMove 0x181306560); the per-frame update vf2 0x181310ca0 turns 5 into 6, and 7 ("EXEC-HELD") once the hold time +0x3c has passed; the release writes 2, 3 or 4 (0x181306db0, 0x18130d2f0).
 
 **Brush parameter struct** built by `FUN_180350cf0(tool, out)` [D]. Offsets in `out`:
 - **+0x38 effective mode** = settings mode, except mode 2 with Shift held and info[6]==0 becomes **3**.
@@ -378,7 +401,7 @@ Data addresses that differ are given as `12:`/`24:`.
   | 3 | the edge selection (set 4) → their vertices (GetVerticesOfEdges) → the vertices' corners (0x180cb5bf0) |
   | 4 | the vertex selection (set 3) → their corners (0x180cb5bf0) |
 
-- The target then keeps only corners whose face uses the record's material slot (0x1808d93f0). The elements are **face-vertex (corner) handles** [I strong: each handle maps to one face, and MESH.md records the corner as carrying the paint row].
+- The target then keeps only corners whose face uses the record's material slot (0x1808d93f0). The elements are **face-vertex (corner) handles** [D 2026-12-23: 0x180cb5bf0 calls 0x1808b19a0 for each vertex, which lists its incoming half-edges; a corner is its half-edge, whose record +0x44 is the row of the face-vertex streams at +0xb20].
 - A target is created only if that list is non-empty. Models (CPaintTargetModel) and smart props (CPaintTargetSmartProp) only get targets in limit modes 0/1.
 - **Material filter** `FUN_18034acd0` → `FUN_180193b30(targetMat, activeMat, kind = LimitToActiveMaterial ? 1 : 2, settingsMode)`:
   - no active material → pass;
@@ -424,7 +447,10 @@ All commands do nothing with zero targets (`tool+0x148 == 0`). Undo uses `UndoRe
   - Blend mode with info[6] (tool+0x466) set: mask.w forced to 0.
 - **Remove** ("Remove Paint Data") 0x180351df0 [D]
   - Only if limit mode < 2. Undo **"Remove Paint Data"**. No confirm, **no material filter**.
-  - Iterates the *candidate records* (tool+0x130), not the targets: in mode 1 the selected ones; in mode 0 every paintable object in the map.
+  - Runs only when there are targets (tool+0x148 count != 0) [D] (2026-12-11, 0x180351df0 line 21).
+  - Iterates the *candidate records* (tool+0x130), not the targets: in mode 1 those passing the same filter as the targets
+    (selected, 0x1808a0150, or selection state set, 0x180866d90; no selection manager → all); in mode 0 every paintable
+    object in the map. Port: flood.ts removePaint (test targets.test.ts).
   - Per record `FUN_180192e90` marks the object for undo, then by kind:
     - model: finds the vertex-paint component and removes its "VertexPaintBlendParams" override for (draw call, mesh) (0x1807ec4e0);
     - **mesh**: `RemoveExtraAttributeStream` 1, 2, 0, 4 (BlendParams, BlendParams1, TintColor, DetailWeight; PerVertexLighting is kept). Then `FUN_1808ea6c0(polymesh, 0)` (24: 0x1808ea6b0) **re-adds TintColor / BlendParams / BlendParams1 with default values when a material on the mesh still asks for them**. Then mesh vf 0x760(1);
@@ -539,7 +565,7 @@ All commands do nothing with zero targets (`tool+0x148 == 0`). Undo uses `UndoRe
   | 3 | PerVertexLighting | 3 | (1,1,1,0) (not paint) |
   | 4 | VertexPaintDetailWeight | 0 (float) | 1 |
 
-  Element kind 1 is the face-vertex (corner) container (polymesh +0xb20/+0x1578) [I, consistent with corner handles and MESH.md §edge +0x44].
+  Element kind 1 is the face-vertex (corner) container (polymesh +0xb20/+0x1578) [D 2026-12-23: AddExtraAttributeStream 0x1808b49a0 switches on the row's +0x14: 0 = vertex +0xd0, 1 = corner +0xb20 with its subdivision samples +0x1570, 2 = edge +0x1fa8, 3 = face +0x29f8].
 - **Which stream each mode writes** [D] (CPaintTargetMesh vf15 table {0,0,1,2,1,4}; read-name table 24:0x181e00780):
 
   | mode | stream | components |
@@ -622,8 +648,16 @@ tool+0x466 = AlphaBlendFactor [D].
    "Blend"=2 if kind 1; "Height Offset"=4 if kind 2. Each item also calls its sub-UI's SetMaterial
    (vtbl +0x168) with the paint info (UI objects at +0x48 Color, +0x50 Alpha, +0x70 Detail, +0x58 Multiblend, +0x68 Heightoffset).
 7. "has modes" = !(kind==0xff || (kind==0 && !Color && !Alpha)). Widget +0xa8 visible = has modes,
-   +0x98 visible = !has modes, +0x90 visible = kind==0xff. [I] +0x98 is "The active material does not
-   support vertex painting.", +0x90 is "ERROR: The painting material reported multiple blend states - this is probably a shader bug."
+   +0x98 visible = !has modes, +0x90 visible = kind==0xff. [D] (2026-12-10) The ctor 0x1802984a0 stores the
+   QLabel "The active material does not support vertex painting." (style `font: 18px;`) at +0x98 (0x180299cd5,
+   text 0x180299cec) and "ERROR: The painting material reported multiple blend states - this is probably a
+   shader bug." (style `color: red; font: 18px;`) at +0x90 (0x180299c03, text 0x180299c1a); both start hidden
+   (vf 0x58(0) at 0x180299c7d / 0x180299d4f), the Painting group +0xa8 starts shown, and the layout order is
+   +0xa8, +0x90, +0x98, stretch. So a kind-0xff material shows **both** labels (0x18029a750 tail: +0xa8 =
+   has, +0x98 = has ^ 1, +0x90 = kind == 0xff). No material resource (none, not a vmat): only +0x90 is
+   hidden and +0xa8 / +0x98 keep their state; the mode combo is cleared first. Port changed: it showed
+   only the error label for kind 0xff and hid the group with no material; now `paintPanelShow`
+   (features/paint/paintinfo.ts) drives PaintToolPanel, tests in paintinfo.test.ts.
    Quirk [D]: a material with only Detail Density (kind 0, no Color/Alpha) still gets the "Detail Density" item but counts as "no modes".
 
 #### 1.3 Multiblend channel UI (CQToolPaintingUI_Multiblend::SetMaterial 0x18029e4c0) [D]
@@ -642,8 +676,14 @@ RefreshActiveMaterial 0x180353060 [D]: it saves per-material tool settings in a 
 material name (FNV-1a + mix; entries 0x120 bytes, copy of tool+0x258..0x404). It re-decodes the
 paint info, keeps the current mode if still offered, else falls back. For kind 1 it fixes both channel
 sets (primary tool+0x2fc, secondary tool+0x35c, FUN_180352ed0): unsupported channels get disabled,
-and if none is active the first valid channel >= 1 is made active. The exact fallback order is
-5 → 1 → 0 → 2/4, later wins [I] (one branch assigns a leftover variable).
+and if none is active the first valid channel >= 1 is made active. The fallback order is
+5 → 1 → 0 → 2/4, later wins [D] (2026-12-10, 0x180353060 decompile lines 316–405): fb = -1; Detail
+present → fb 5; Alpha → fb 1; Color → fb 0 (the "leftover variable" is lVar22, which is 0 since line 316);
+kind 1 → fb 2 (after sanitising both channel blocks with 0x180352ed0); kind 2 → fb 4. Keep = the current
+mode (tool+600) is one of those offered (5/1/0/2/4 by the same tests). Kind 0xff skips all tests → -1; no
+vmat resource → -1. The current mode is the saved entry's or -1 when the material has none. Port already
+matched (`pickMode`, features/paint/paintinfo.ts: offered → kept, else 2, 4, 0, 1, 5); tests added in
+paintinfo.test.ts.
 
 #### 1.4 Paint modes → vertex stream (table 0x181e00780, stride 0x50, indexed by mode) [D]
 
@@ -660,7 +700,7 @@ Effective mode [D] (0x18034f6e7, 0x180350d30, 0x1801942de): if mode==2 and modif
 (`PaintSecondaryBlend`, Shift) is held, the mode becomes 3 unless the material has AlphaBlendFactor.
 With AlphaBlendFactor and Shift (and no Erase), FUN_18034fe20 paints colour (0,0,0,1), which writes the
 blend-factor A component of BlendParams. Erase is modifier 2 (Ctrl).
-Stream defaults (descriptor table 0x181769da0, 0x38 stride, default float4 at +0x1c) [I layout]:
+Stream defaults (descriptor table 0x181769da0, 0x38 stride, default float4 at +0x1c) [D 2026-12-23: 0x1808b49a0 reads +0 name, +8 semantic index, +0xc / +0x10 flags, +0x14 element kind, +0x18 type, +0x1c default]:
 TintColor (1,1,1,1), BlendParams (0,0,0,0), BlendParams1 (0,0,0,0), DetailWeight starts with 1.
 Shader vertex inputs (csgo_environment_blend vs): `VertexPaintTintColor` → COLOR0,
 `VertexPaintBlendParams` → TEXCOORD4 [D].

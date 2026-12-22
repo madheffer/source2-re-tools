@@ -118,13 +118,58 @@ MIN 0x180060d60, MAX 0x180061610, MOD 0x180061ec0. Each switches on the type:
 - MULT: x · factor.
 
 Ported: LITERAL, RANDOM_UNIFORM, RANDOM_BIASED, COLLECTION_AGE, ENDCAP_AGE, CP_COMPONENT,
-PARTICLE_AGE(_NORMALIZED), PARTICLE_(INITIAL_)FLOAT with DIRECT, MULT, REMAP, REMAP_BIASED. **Open**:
-the other types (named values, noise, camera, detail level, snapshot, speed, number …) and the CURVE,
+PARTICLE_AGE(_NORMALIZED), PARTICLE_(INITIAL_)FLOAT, PARTICLE_NOISE (float-noise.ts, PARTICLES.md §6) with DIRECT,
+MULT, REMAP, REMAP_BIASED. **Open**: the other types (named values, camera, detail level, snapshot, speed, number …) and the CURVE,
 NOTCHED, ROUND, MIN, MAX, MOD maps — such an input gives its literal. m_nRandomSeed ≥ 0 is **open**.
 
-**Vector inputs**: only PVEC_TYPE_LITERAL (m_vLiteralValue) and PVEC_TYPE_LITERAL_COLOR
-(m_LiteralColor / 255, the renderers' colour scale default) are ported; the vector evaluator
-(0x1800bfa20 / 0x1800bf810) is **open**.
+**Vector inputs** (`vec-input.ts`, `vec-input-eval.ts` evalVecAt; 2026-12-19, particles 20261124): the build
+0x1800bfa20 and the 4-lane fill 0x1800bf090 are read and ported for LITERAL, LITERAL_COLOR (bytes · 0.003921569, a
+mulss, not / 255), PARTICLE_VECTOR / PARTICLE_INITIAL_VECTOR (attribute +0x6c · scale +0x70; an initializer reads the
+current value: vf 0xd0 = 2 turns 4 into 3; a collection input gives 0 for types 3–6), PARTICLE_VELOCITY ((XYZ −
+PREV_XYZ) · (scale · 1/dt)), CP_VALUE, CP_RELATIVE_POSITION (FUN_18036ab70), CP_RELATIVE_DIR (0x18035eb90),
+FLOAT_COMPONENTS, FLOAT_INTERP_CLAMPED / _OPEN and CP_DELTA. Constructor defaults FUN_18038d030: attribute 6,
+scales (1,1,1), relative dir (1,0,0), interp input1 1, output1 (1,1,1), colour (0,0,0,255).
+Also ported (2026-12-19, `vec-input-random.ts`):
+- NAMED_VALUE [D 2026-12-19, corrected]: every definition builds its named-value table at load (FUN_1800ab1f0 from
+  0x1800ab590, enabled or not; the earlier note that a reference keeps −1 unless m_bEnableNamedValues is set was wrong):
+  m_NamedValueLocals first (not PVAL_VOID, first of a name kept), then each function's inputs (lists +0x10 pre-emission …
+  +0xa0 renderers; per function m_flOpStrength then the input fields by offset, top-level, 0x1800ee420 …): a named
+  reference takes the name's entry or adds one of its own type (FUN_180381400: float → PVAL_FLOAT, vec → PVAL_VEC3,
+  transform → PVAL_TRANSFORM, model → PVAL_PARTICLE_EHANDLE / PVAL_RESOURCE). The collection's stores hold each type's
+  default (FUN_18039b390). Hammer never writes one: no SetNamedValue (collection vf 0x450) in its particle path, and
+  its binding resolver (CParticleCollectionBindingInstance 0x18125eee0, installed by 0x181256a90 only for an enabled
+  system with a domain, def vf 0x108) has an empty object list, so the bound-value pass FUN_180051230 sets nothing.
+  Reads convert the default (FUN_180382f20, Pulse table FUN_180399e20): a vector is (0, 0, 0), a float 0 then its map
+  (0x18005c9b0 … case 1), a transform the identity from VEC3 / TRANSFORM / PARTICLE_EHANDLE entries (Hammer's query vf
+  0 0x1807f3570 = identity) and all zeros from any other (0x1800baf3a). Port: `named-values.ts`.
+- PARTICLE_GRAVITY: the query's vf 0x268 · attribute scale; Hammer's query 0x1807f3360 gives (0, 0, −800) per lane
+  (`SimHost.gravity`, the map host passes `MAP_GRAVITY`; a host with no query keeps the literal);
+- RANDOM_UNIFORM / _OFFSET / CP_RELATIVE_RANDOM_DIR: FUN_18038dab0 (1.1920929e-07 < (dy² + dx²) + dz² of min − max)
+  gates the draw FUN_1800c1c10: lane l row k = T[(seed + counter + 4k + l) & 0xfff] · (max − min) + min, lane offsets
+  0x1805ea4c0 = (0, 1, 2, 3) (copied from 0x180534540 by 0x180008fd0), counter += 12 per block; bit-exact over 300
+  cases (`tools/re/particles/vec_random_emu.py`). _OFFSET adds attribute +0x6c · scale +0x70; RANDOM_DIR rotates by the
+  CP's frame at the block's lane-0 creation time (FUN_1800c1e10: position as `cpAt`, the saved previous axes when the
+  time is exactly now − dt, saved per step like the positions, FUN_180043ed0 +0x3c / +0x48 / +0x54);
+- FLOAT_INTERP_GRADIENT: 0x1800c2010 at the unclamped t: FUN_180371d70 (binary search over the stops in stored order;
+  stops < 1e-05f apart take the lower; none = white) and FUN_180372510 (per byte (int)((float)(c1 − c0) · u + c0)),
+  bytes · 0.003921569.
+- CLOSEST_CAMERA_POSITION (18) [D 2026-12-19, bit-exact]: the read (0x1800bfa20 case 0x12) sets the root's
+  +0x8c2 |= 2 and gives m_vCPRelativePosition (+0x90) turned by the root's quaternion +0x8e0, · scale +0x8dc, + position
+  +0x8d0 (init 0x1800379a0: origin, 1, identity 0x1805347c0). The write: CParticleObjectDesc::OnPreRender 0x18001ca80
+  → FUN_180042370 per view, for a root with +0x8c2 & 2: the view camera (view +0x10, CFrustum +0x0) clamped into the
+  scene object's box (GetBounds vf 0xf0 0x1800d5750), d = √((dy² + dz²) + dx²); when +0x8c8 < 0 or d < +0x8c8 it keeps
+  d and TransformFromBasis 0x18035fb70(view +0x194, +0x1a0, +0x1ac, origin) → decomposition 0x18035d4d0 → quaternion
+  0x1803602a0, scale = the largest |column length|. +0x8c8 = −1 before every step's renderer pass (0x1800474a0). The
+  view's three axes are CFrustum +0x184 / +0x190 / +0x19c (0x1804a7b8b): the normalized (0x180053800) columns 2, 0, 1 of
+  the inverted world → view matrix (back, right, up), as a three.js camera's matrixWorld columns. The box is the root
+  scene object's, set at the end of each frame by FUN_18004a500 from the collection bounds FUN_18004a190 /
+  FUN_18004a800 (`system-bounds.ts`: blocks + tail, trail ends from C_OP_RenderTrails' post-load 0x1802d17d0 → def
+  +0x3ac / +0x3b0, m_BoundingBoxMin / Max, children merged; SetBounds 0x1800d5410 rounds to whole units, m_bInfiniteBounds
+  / m_bScreenSpaceEffect → SetInfinite 0x1800d52f0 ±FLT_MAX; before either, GetBounds gives FLT_MAX corners). Unicorn:
+  `tools/re/particles/bounds_camera_emu.py` (300 collections, 300 views). Port: `camera-input.ts`, `system-bounds.ts`;
+  every view drawing the effect calls `ParticleSystemGroup.viewDrawn` (map views, PET preview). The rule that the
+  post-load vf 0x30 runs over every renderer of the definition is how the other post-loads are ported (its caller was
+  not traced). Callers that have no particle still use evalVec (the literal).
 
 A plain number in a document where an input is expected is a literal (`m_fDrag = 0.013`), a plain
 array a literal vector (`m_Gravity = [0, 0, 25]`), as compiled game files write them.
@@ -209,7 +254,7 @@ orientation), m_bLocalCoords' rotation.
 
 | class | address | behaviour (read) |
 | --- | --- | --- |
-| C_OP_BasicMovement | 0x1801c09c0 | gravity (vec input), drag d = clamp(eval, 0, 0.9999999); f = (dt / previous dt)·exp(ln(1−d)/(1/30)·dt); new = cur + (cur − prev)·f + forceScale·dt²·(gravity + forces); prev = cur (the stream pointers swap). The force generators (def+0x70) add into a per-particle acceleration buffer that starts at the gravity (§11.6; the order from ZE Browser's read of 0x1801c0ba0). Constraints (def+0x88, passes m_nMaxConstraintPasses) are **open**, as is m_bUseNewCode (0x1801c29d0) |
+| C_OP_BasicMovement | 0x1801c09c0 | gravity (vec input), drag d = clamp(eval, 0, 0.9999999); f = (dt / previous dt)·exp(ln(1−d)/(1/30)·dt); new = cur + (cur − prev)·f + forceScale·dt²·(gravity + forces); prev = cur (the stream pointers swap). The force generators (def+0x70) add into a per-particle acceleration buffer that starts at the gravity (§11.6; the order from ZE Browser's read of 0x1801c0ba0). Constraints (def+0x88, passes m_nMaxConstraintPasses): the pass loop, RopeSpring, ConstrainLineLength, ShapeMatching, ConstrainDistance, ConstrainDistanceToUserSpecifiedPath and SpringToVector are ported (MAP_PARTICLES_ANIMATION.md §11.3, with the seven still to port); m_bUseNewCode (0x1801c29d0) is open |
 | C_OP_Decay | 0x1801d0d90 | kill when lifetime ≤ 0 or lifetime ≤ age. m_bRopeDecay **open** |
 | C_OP_FadeAndKill | 0x1801c3460 | t = age / life (rcpps); kill when life < age; fade in on [startIn, endIn): smoothstep(f)·(a0 − a0·startAlpha) + a0·startAlpha; fade out on [startOut, endOut): a0 + smoothstep(f)·(a0·endAlpha − a0); a0 = initial alpha; strength < 1 blends with the current alpha |
 | C_OP_AlphaDecay | 0x1801d3150 | kill when alpha · alpha2 ≤ min + FLT_EPSILON |
@@ -249,7 +294,7 @@ Sim does beyond stopping emission is **open**.
 
 - The constant table builder (+0x8a8), the input → seed slot assignment (+0x88), +0x918 outside
   the pre-emission list, sub-stepping, pre-simulation and initial particles (§1).
-- Float input types and maps not listed in §3; the vector evaluator.
+- Float input types and maps not listed in §3; the vector input types listed open in §3.
 - Continuous emitter catch-up (0x1801058f0), parent / snapshot / killed-parent emission (§5).
 - RandomColor tint, RandomVector even distribution, sphere CP orientation (§6).
 - Constraints, BasicMovement's new code path, InterpolateRadius ease, Decay rope (§7).
@@ -351,8 +396,10 @@ binary). Each child is its own collection with its own seed and shares the paren
 Not a reverse: the asset browser's particle thumbnails and its Preview dock run the group above and draw it through
 the tool-scene pipeline PET's preview uses (`features/toolscene-post/tool-scene-pipeline.ts`).
 
-- **Framing** (`particle-framing.ts`): the capture time is the moment of the most live drawn particles in the first
-  2.5 s; the camera keeps PET's start direction and frames the middle 80% of the particles.
+- **Framing** (`features/particles/asset-preview-frame.ts`, ported from assetpreview.dll): a thumbnail steps to
+  FUN_180025500's moment (the middle of the live-count peak over 0.1 s steps, or 0.01 s steps when the peak is at the
+  start) and frames CToolSceneParticleSystem's bounds (FUN_1806c6bf0) with FUN_1806da5a0 at fov 30; the Preview dock
+  auto-frames as PET's widget does (`AssetPreviewCamera.tsx`) and loops once the system is finished.
 - **Thumbnails** are 160 px WebP (quality 0.7, about 1 KB; `particle-thumb-format.ts`, versioned). They come from, in
   order: the pre-rendered set `public/game/particle_thumbs` and its manifest (`npm run particle-thumbs`, which drives
   a headless Edge / Chrome page of the dev server through the same renderer); the browser's Cache Storage of ones it
@@ -362,8 +409,10 @@ the tool-scene pipeline PET's preview uses (`features/toolscene-post/tool-scene-
   presenting frames (measured: 5 s gaps). Every draw is therefore preceded by `compileAsync`
   (KHR_parallel_shader_compile): the worker's, and the live views', whose renderers show once compiled.
 - **Preview dock** (`components/ParticleAssetPreview.tsx`): live and orbitable over PET's default ground, the tool-scene
-  grid (**[I]**: that the asset browser's preview draws a grid is inferred from PET and the asset rigs' m_Grid colour,
-  not checked against a screenshot); it loops, a second after every particle has died.
+  grid (**[D 2026-12-23]**: assetpreview's widget shows its CToolSceneGrid, +0x2960, when +0x2969 is set and +0x2968 is not;
+  the dock 0x180021430 copies its +0x5a, 1 from its ctor, into +0x2969 (0x1806d8800), and 0x180021be0 sets +0x2968
+  (0x1806d8770) only for a type 0x18001b230 clears the out-flag for, a vmat, not a vpcf); it restarts as soon as the collection is finished (0x1806c7e00:
+  loop +0xe0 = 1, delay +0x14c = −1).
 - Valve's asset browser shows the thumbnail its compile step renders (how that renderer frames and times its shot is
   **open**); the install's `tools_thumbnail_cache.sqlite3` holds no particle thumbnails.
 - **Why a system draws nothing** (census of the 2,676 systems, 2026-12-01): 1,399 draw fully and 466 draw with some
@@ -375,15 +424,39 @@ the tool-scene pipeline PET's preview uses (`features/toolscene-post/tool-scene-
 
 ### 11.9 Preview control points and sequential paths
 
-- **Preview control points** (`system-group.ts previewControlPoints`): the root's first
-  `m_controlPointConfigurations` entry ("preview"): each driver's `m_vecOffset` at its `m_iControlPoint` (0 when
-  absent), every attach type read as the world origin plus the offset **[I]**: PET's preview places its points from
-  these (217 of the game's systems carry offsets).
-- **C_INIT_CreateSequentialPathV2** / **C_OP_MaintainSequentialPath** (`paths.ts`), from ZE Browser (older build):
-  the quadratic path S → M → E of `m_PathParams` (a mid CP becomes 2·mid − (S+E)/2; otherwise lerp(S, E, m_flMidPoint)
-  plus a bulge, random per axis from the table at the seed for bulge control 0), each particle in turn taking the
-  next step 1 / (N − 1), looping or bouncing at the ends; the initializer scatters by ±m_fMaxDistance, the operator
-  pulls positions and previous positions towards their step by the cohesion. **[O]**: m_bCPPairs, the tolerance skip.
+- **Preview control points** **[D 2026-12-23]** (`particles/tree-cp-usage.ts assetPreviewCps`; the asset browser's preview and
+  the thumbnails): assetpreview.dll 0x1806c7220 sets each point of the definition's usage table (vf 0x30, particles
+  0x1800aad90) that the collection uses (vf 0xe8 0x180036330) to its initial value (0x1808f4f40) when that is not 0, 0, 0.
+  `m_controlPointConfigurations` is not read there. PET's own points are its control point manager's (`pet-cp-manager.ts`).
+- **C_INIT_CreateSequentialPathV2** / **C_OP_MaintainSequentialPath** (`paths.ts`), **[D]** re-ported from
+  particles_20261124 (2026-12-18; was from ZE Browser's older build with an [O] for m_bCPPairs and the tolerance),
+  in float order:
+  - path 0x18004d110(collection, CPathParameters, time): each CP lerped from its previous position (entry +0xc, copied
+    from +0 at the end of every step by FUN_180043ed0 from 0x1800474a0; `ParticleSystemSim.saveCps`) by
+    max(0, (dt − (now − time)) / dt) (dt +0x64, now +0x50; dt 0 → the current position), offsets added. No mid CP:
+    M = S + (E − S) · m_flMidPoint, then bulge control 0 adds −b + 2b · T[(seed + k) & 0xfff] per axis, any other adds
+    the forward f (entry +0x18, SetControlPointOrientationFLU 0x18003ec30; (1, 0, 0) from 0x180039ef0) of the end CP
+    (control 2) or start CP times |E − S| · b · k / |f|, k = 1 − |(E − S)/|E − S| · f| (0 when |E − S| ≤ 1e-6; nothing when
+    |f| ≤ 1e-6). Mid CP: M = 2 · ((mid − S · 0.25) − E · 0.25). M += m_vMidPointOffset.
+  - initializer: post-load 0x18014e320 clamps start / end to 0..63 and mid to −1..63, the CP step +0x524 = ±1
+    (start ≤ end), the span +0x520 = 1 without m_bCPPairs, |end − start| with it (pairs switched off below 2, the span
+    kept). Context 0x18014dd20: t 0, step 0, last N FLT_MIN. Per call 0x18014dd50: N = m_flNumToAssign; when it
+    changed, step = 1 / (N − 1) (× span with pairs and span > 1), 0 for N ≤ 1. Init 0x18014e450 per particle: with
+    pairs the segment start + cpstep · (int)t → next, t = frac(t), past the end CP clamped to (end − cpstep, end) at
+    t = 1; the path is evaluated again when the pair changes, at the particle's creation time; XYZ = PREV_XYZ =
+    a + (b − a) · t (a = S + (M − S) t, b = M + (E − M) t) + T · 2D − D per axis (D = m_fMaxDistance per particle, three
+    draws from the stream); m_bSaveOffset writes (t, start, end) to attribute 15. Step: t += step, snapped to the span
+    or 0 within 1e-5 when step > 1e-5; outside [0, span] the overshoot (−t for step ≤ 0, t − span otherwise) either
+    bounces (no m_bLoop: span − over for step ≥ 0, step negated) or wraps (m_bLoop: over; 0 when the old t was the span
+    unless looping CP pairs whose two end CPs coincide within 0.001 per axis).
+  - operator: post-load 0x1801f7370 (CP clamps, m_flTolerance squared), context 0x1801f72c0 (index 0, step from a
+    literal N, direction 1, saved end CPs FLT_MAX when there is a tolerance), operate 0x1801f7400: with a tolerance
+    nothing happens while both end CPs stay within it of their saved positions (both saved again otherwise). With
+    m_bUseParticleCount (N = count) or a non-literal N the step is recomputed and the index reset every pass. Each
+    particle in order takes the index (≥ N or < 0: m_bLoop → 0; else the direction flips and the index is clamped to
+    1..N − 1), the curve at index · step, and XYZ and PREV_XYZ become P + d · r · min(|d|, D) · (1 − cohesion) with
+    d = X − P, r the rsqrtss estimate of |d|² + FLT_EPSILON with one Newton step (`lib/tier0/rsqrtps.ts`); D and the
+    cohesion are their inputs' values at particle 0. Tests `paths.test.ts`.
 - With them and the rope renderer: 814 trees run fully, 2,295 draw in their first two seconds. Many rope effects
   still show nothing in a bare preview: their points come from game code (CPs placed at run time), snapshots
   (C_INIT_InitFromCPSnapshot, C_OP_LightningSnapshotGenerator) or fade by screen size when framed close.

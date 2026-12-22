@@ -34707,7 +34707,8 @@
    "owner": "CModelDocTestStruct",
    "type": "int",
    "kind": "int",
-   "description": "help text for Integer!"
+   "description": "help text for Integer!",
+   "default": 7
   },
   "CModelDocTestStruct.str": {
    "key": "str",
@@ -34715,7 +34716,8 @@
    "owner": "CModelDocTestStruct",
    "type": "class CUtlString",
    "kind": "string",
-   "description": "help text for String!"
+   "description": "help text for String!",
+   "default": ""
   },
   "CModelDocTestStruct.MeshName": {
    "key": "MeshName",
@@ -34724,7 +34726,8 @@
    "type": "class CUtlString",
    "kind": "string",
    "edit": 43,
-   "description": "help text for MeshName!"
+   "description": "help text for MeshName!",
+   "default": ""
   },
   "CModelDocTestStruct.test_enum": {
    "key": "test_enum",
@@ -34747,7 +34750,8 @@
      "HullPerElement",
      "Hull Per Element"
     ]
-   ]
+   ],
+   "default": "SingleHull"
   },
   "CModelDocTestStruct.IntArray": {
    "key": "IntArray",
@@ -34756,6 +34760,7 @@
    "type": "class CUtlVector<int,int,class CUtlVectorMemory_Growable<int,int,0> >",
    "kind": "array:int",
    "description": "help text for Array of Int!",
+   "default": [],
    "element": 0
   },
   "CModelDocTestStruct.enum_array": {
@@ -34780,6 +34785,7 @@
      "Hull Per Element"
     ]
    ],
+   "default": [],
    "element": "SingleHull"
   },
   "CModelDocTestStruct.no_member_int_a": {
@@ -34795,7 +34801,8 @@
     10,
     0,
     false
-   ]
+   ],
+   "default": 5
   },
   "CModelDocTestStruct.no_member_int_b": {
    "key": "no_member_int_b",
@@ -34818,7 +34825,8 @@
      "0",
      "Choice C"
     ]
-   ]
+   ],
+   "default": 0
   },
   "CModelDocMeshSimplificationParams.maxMeshVertices": {
    "key": "maxMeshVertices",
@@ -34832,7 +34840,8 @@
     512,
     0,
     false
-   ]
+   ],
+   "default": 0
   },
   "CModelDocMeshSimplificationParams.qemError": {
    "key": "qemError",
@@ -34846,7 +34855,8 @@
     3.0,
     0.0,
     false
-   ]
+   ],
+   "default": 0.0
   },
   "CModelDocMeshSimplificationParams.small_element_threshold": {
    "key": "small_element_threshold",
@@ -34860,7 +34870,8 @@
     100.0,
     0.0,
     false
-   ]
+   ],
+   "default": 0.0
   },
   "CModelDocMeshSimplificationParams.thin_element_threshold": {
    "key": "thin_element_threshold",
@@ -34874,7 +34885,8 @@
     10.0,
     0.0,
     false
-   ]
+   ],
+   "default": 0.0
   },
   "CModelDocMorphIncrementalShape.morph_shape": {
    "key": "morph_shape",
@@ -34883,7 +34895,8 @@
    "type": "class CUtlString",
    "kind": "string",
    "edit": 20,
-   "description": "The Morph Shape For This Incremental Morph"
+   "description": "The Morph Shape For This Incremental Morph",
+   "default": ""
   },
   "CModelDocMorphIncrementalShape.peak": {
    "key": "peak",
@@ -34891,7 +34904,8 @@
    "owner": "CModelDocMorphIncrementalShape",
    "type": "float",
    "kind": "float",
-   "description": "The Peak Value For This Incremental Morph Shape"
+   "description": "The Peak Value For This Incremental Morph Shape",
+   "default": 0.0
   },
   "CModelDocMorphSuppressedShape.shape": {
    "key": "shape",
@@ -34900,14 +34914,16 @@
    "type": "class CUtlString",
    "kind": "string",
    "edit": 20,
-   "description": "The Morph Shape For This Incremental Morph"
+   "description": "The Morph Shape For This Incremental Morph",
+   "default": ""
   },
   "CModelDocMorphSuppressedShape.weight": {
    "key": "weight",
    "display": "Weight",
    "owner": "CModelDocMorphSuppressedShape",
    "type": "float",
-   "kind": "float"
+   "kind": "float",
+   "default": 0.0
   },
   "CModelDocMorphSuppressedShape.falloff": {
    "key": "falloff",
@@ -34929,7 +34945,8 @@
      "aggressive",
      "Aggressive"
     ]
-   ]
+   ],
+   "default": "normal"
   },
   "CRenderMeshSimplifyParams.targetTrianglePercent": {
    "key": "targetTrianglePercent",
@@ -34943,7 +34960,8 @@
     0.9900000095367432,
     0.0,
     false
-   ]
+   ],
+   "default": 0.5
   },
   "CRenderMeshSimplifyParams.targetError": {
    "key": "targetError",
@@ -34957,14 +34975,16 @@
     1.0,
     0.0,
     false
-   ]
+   ],
+   "default": 0.009999999776482582
   },
   "CRenderMeshSimplifyParams.attributeAware": {
    "key": "attributeAware",
    "display": "Attribute-Aware Simplification",
    "owner": "CRenderMeshSimplifyParams",
    "type": "bool",
-   "kind": "bool"
+   "kind": "bool",
+   "default": true
   },
   "CRenderMeshSimplifyParams.normalWeight": {
    "key": "normalWeight",
@@ -34978,7 +34998,8 @@
     4.0,
     0.0,
     false
-   ]
+   ],
+   "default": 1.25
   },
   "CRenderMeshSimplifyParams.uvWeight": {
    "key": "uvWeight",
@@ -34992,7 +35013,8 @@
     4.0,
     0.0,
     false
-   ]
+   ],
+   "default": 0.5
   },
   "CRenderMeshSimplifyParams.jointWeightWeight": {
    "key": "jointWeightWeight",
@@ -35006,7 +35028,8 @@
     4.0,
     0.0,
     false
-   ]
+   ],
+   "default": 1.0
   },
   "CRenderMeshSimplifyParams.colorWeight": {
    "key": "colorWeight",
@@ -35020,7 +35043,8 @@
     4.0,
     0.0,
     false
-   ]
+   ],
+   "default": 0.0
   },
   "CRenderMeshSimplifyParams.regularization": {
    "key": "regularization",
@@ -35046,35 +35070,40 @@
      "normal",
      "Normal"
     ]
-   ]
+   ],
+   "default": "default"
   },
   "CRenderMeshSimplifyParams.recomputeVertices": {
    "key": "recomputeVertices",
    "display": "Recompute Vertices",
    "owner": "CRenderMeshSimplifyParams",
    "type": "bool",
-   "kind": "bool"
+   "kind": "bool",
+   "default": false
   },
   "CRenderMeshSimplifyParams.prune": {
    "key": "prune",
    "display": "Prune pieces < error threshold",
    "owner": "CRenderMeshSimplifyParams",
    "type": "bool",
-   "kind": "bool"
+   "kind": "bool",
+   "default": false
   },
   "CRenderMeshSimplifyParams.removeSmallComponents": {
    "key": "removeSmallComponents",
    "display": "Remove Small Components",
    "owner": "CRenderMeshSimplifyParams",
    "type": "bool",
-   "kind": "bool"
+   "kind": "bool",
+   "default": false
   },
   "CRenderMeshSimplifyParams.smallComponentSize": {
    "key": "smallComponentSize",
    "display": "Small Component Size Percent",
    "owner": "CRenderMeshSimplifyParams",
    "type": "float",
-   "kind": "float"
+   "kind": "float",
+   "default": 0.02500000037252903
   },
   "CRenderMeshSimplifyParams.removeCoplanarIslands": {
    "key": "removeCoplanarIslands",
@@ -35082,7 +35111,8 @@
    "owner": "CRenderMeshSimplifyParams",
    "type": "bool",
    "kind": "bool",
-   "description": "Removes disconnected components (islands) that simplification has collapsed flat and are lying against another part of the mesh (and would otherwise zfight)."
+   "description": "Removes disconnected components (islands) that simplification has collapsed flat and are lying against another part of the mesh (and would otherwise zfight).",
+   "default": false
   },
   "CRenderMeshSimplifyParams.coplanarIslandSize": {
    "key": "coplanarIslandSize",
@@ -35090,7 +35120,8 @@
    "owner": "CRenderMeshSimplifyParams",
    "type": "float",
    "kind": "float",
-   "description": "Removed islands need to be < this percentage of the size of the overall mesh"
+   "description": "Removed islands need to be < this percentage of the size of the overall mesh",
+   "default": 0.15000000596046448
   },
   "CRenderMeshSimplifyParams.coplanarIslandMaxDistance": {
    "key": "coplanarIslandMaxDistance",
@@ -35098,7 +35129,8 @@
    "owner": "CRenderMeshSimplifyParams",
    "type": "float",
    "kind": "float",
-   "description": "Vertices in the island need to be at least this close to triangles that support them"
+   "description": "Vertices in the island need to be at least this close to triangles that support them",
+   "default": 0.02500000037252903
   },
   "CRenderMeshSimplifyParams.coplanarIslandMaxAngle": {
    "key": "coplanarIslandMaxAngle",
@@ -35106,42 +35138,48 @@
    "owner": "CRenderMeshSimplifyParams",
    "type": "float",
    "kind": "float",
-   "description": "Normal of the removed island needs to be ~ this close to the supporting faces behind them"
+   "description": "Normal of the removed island needs to be ~ this close to the supporting faces behind them",
+   "default": 2.0
   },
   "CRenderMeshSimplifyParams.weldVertices": {
    "key": "weldVertices",
    "display": "Weld Vertices before simplifying",
    "owner": "CRenderMeshSimplifyParams",
    "type": "bool",
-   "kind": "bool"
+   "kind": "bool",
+   "default": true
   },
   "CRenderMeshSimplifyParams.weldPositionTolerance": {
    "key": "weldPositionTolerance",
    "display": "Weld Position Tolerance",
    "owner": "CRenderMeshSimplifyParams",
    "type": "float",
-   "kind": "float"
+   "kind": "float",
+   "default": 0.0010000000474974513
   },
   "CRenderMeshSimplifyParams.visualizeEdges": {
    "key": "visualizeEdges",
    "display": "[DEBUG] Visualize Simplification Edges",
    "owner": "CRenderMeshSimplifyParams",
    "type": "bool",
-   "kind": "bool"
+   "kind": "bool",
+   "default": false
   },
   "CRenderMeshSimplifyParams.permissive": {
    "key": "permissive",
    "display": "[ADVANCED] Simplify Across Seams",
    "owner": "CRenderMeshSimplifyParams",
    "type": "bool",
-   "kind": "bool"
+   "kind": "bool",
+   "default": false
   },
   "CRenderMeshSimplifyParams.lockBorder": {
    "key": "lockBorder",
    "display": "[ADVANCED] Lock Border",
    "owner": "CRenderMeshSimplifyParams",
    "type": "bool",
-   "kind": "bool"
+   "kind": "bool",
+   "default": false
   },
   "CModelDocLODMeshReference.mesh_name": {
    "key": "mesh_name",
@@ -35150,6 +35188,7 @@
    "type": "class CUtlString",
    "kind": "string",
    "edit": 39,
+   "default": "",
    "flatten": true,
    "stretch": 1
   },
@@ -35160,6 +35199,7 @@
    "type": "bool",
    "kind": "bool",
    "description": "Instead of referencing the mesh directly in this LOD group, instead copy it and apply a simplification operation.\n(The resulting mesh will be automatically added to any bodygroups that reference the original mesh.)",
+   "default": false,
    "flatten": true,
    "includeLabel": true
   },
@@ -35177,7 +35217,12 @@
    "owner": "CModelDocTransformStruct",
    "type": "class Vec3D<float>",
    "kind": "vec3",
-   "description": "The position of this transform"
+   "description": "The position of this transform",
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ]
   },
   "CModelDocTransformStruct.angles": {
    "key": "angles",
@@ -35185,7 +35230,12 @@
    "owner": "CModelDocTransformStruct",
    "type": "class QAngle",
    "kind": "angle",
-   "description": "The orientation of this transform"
+   "description": "The orientation of this transform",
+   "default": [
+    35.26438903808594,
+    225.0,
+    0.0
+   ]
   },
   "CModelDocAdditionalAnimFile.frame_offset": {
    "key": "frame_offset",
@@ -35193,7 +35243,8 @@
    "owner": "CModelDocAdditionalAnimFile",
    "type": "int",
    "kind": "int",
-   "description": "Shifts the frames of the additional animation file relative to the base animation file.  Negative values drop # frames from the start, positive values add # copies of the first frame to the start"
+   "description": "Shifts the frames of the additional animation file relative to the base animation file.  Negative values drop # frames from the start, positive values add # copies of the first frame to the start",
+   "default": 0
   },
   "CModelDocAdditionalAnimFile.filename": {
    "key": "filename",
@@ -35202,7 +35253,8 @@
    "type": "class CUtlString",
    "kind": "string",
    "edit": 44,
-   "description": "Filename of the additional animation file to be merged into the resulting animation"
+   "description": "Filename of the additional animation file to be merged into the resulting animation",
+   "default": ""
   },
   "CModelDocRbfBoneStruct.bone_name": {
    "key": "bone_name",
@@ -35211,7 +35263,8 @@
    "type": "class CUtlString",
    "kind": "string",
    "edit": 13,
-   "description": "Name of the bone this pose refers to"
+   "description": "Name of the bone this pose refers to",
+   "default": ""
   },
   "CModelDocRbfBoneStruct.poses": {
    "key": "poses",
@@ -35220,6 +35273,7 @@
    "type": "class CUtlVector<class CModelDocTransformStruct,int,class CUtlVectorMemory_Growable<class CModelDocTransformStruct,int,0> >",
    "kind": "array:CModelDocTransformStruct",
    "description": "The saved pose data for this bone",
+   "default": [],
    "element": {
     "origin": [
      0.0,

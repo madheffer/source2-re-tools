@@ -280,6 +280,8 @@ def main():
             v = sdata["attrs"][ptr]
             attr = make_attr(ptr, v)
             aid = v["owner"] + "." + v["key"]
+            if "default" in v:
+                attr["default"] = v["default"]
             add_struct_data(attr, aid)
             attrs.setdefault(aid, attr)
             ids.append(aid)

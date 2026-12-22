@@ -140,7 +140,10 @@ with).
 Each function class has a static `CParticleFunctionDefinitionTyped<T>` instance (376):
 - `+0` vtbl, whose slot 2 is the class's GetSchemaBinding;
 - `+0x20` the name PET lists it as ("Alpha fade and decay" = C_OP_FadeAndKill);
-- `+0x28` an int: −2 for most; −1/0/1/3 for a few. **Not read yet.**
+- `+0x28` an int (`n28` in particle_schema.json), read by the Add dialog (pet 0x1800525a0): −2 Generic, −1
+  Singleton (a class the system already holds is listed but not pickable, compared case-blind), ≥ 0 an index into
+  the group names at 0x180740720 (Position, Radius, Alpha, Tint, Rotation, Yaw). The "%s: Only one allowed" and
+  "%s (%s used by '%s')" texts are built into a CUtlString that is never shown in this build.
 
 The system list a function goes into follows from its base class:
 
@@ -491,7 +494,7 @@ keyboard routing skips events from there. The pieces map to this document as fol
 | --- | --- |
 | `src/lib/kv3/` | KV3 text read/write in the layout Valve saves (tabs, `key = ` with the value on the next line, objects in arrays end with `,`, `[  ]`) |
 | `particle-schema.ts`, `src/data/particle_schema.json` | §2: classes, fields, metadata, defaults, function names and lists |
-| `vpcf-document.ts` | §3: `vpcf66` header; doubles from the schema types; `trimDefaults` (members equal to the class or containing-class default) |
+| `vpcf-document.ts`, `vpcf-save.ts` | §3: `vpcf66` header; doubles from the schema types; `trimDefaults` (the stored form); Save's rule (§6) |
 | `particle-edit.ts` | the PetSession commands: AddFunction, Delete, Toggle (m_bDisableOperator), drag reorder; a value set back to its default is removed |
 | `pet-layout.ts`, `components/PetDocks.tsx` | §4.1: the docks, their default layout and sizes, the window lock |
 | `function-types.ts`, `components/FunctionsPane.tsx`, `FunctionTypeHeader.tsx`, `FunctionButton.tsx`, `FunctionRow.tsx`, `ChildRow.tsx`, `PetCommandButton.tsx` | §4.2: header row, command buttons (styles verbatim), Base Properties, per-type headers in pet.dll's order, row buttons (fonts and colours), remove buttons, drag handle |
@@ -500,25 +503,241 @@ keyboard routing skips events from there. The pieces map to this document as fol
 | `components/ControlsPane.tsx`, `PreviewSettings.tsx` | §4.4: the configuration row and its six icon buttons, Control Points, Preview, simulation rate / ground / gravity (0 0 -800) / wind. The model controls stay disabled until the preview loads a model |
 | `components/UndoPane.tsx` | §4.4b |
 | `components/PropertiesPane.tsx`, `PropertyFilterBar.tsx`, `property-view.ts` | §4.4d: "(Property Name Filter)", the settings menu (Show Hidden Attributes, Raw Edit Mode, Show Groups, Expand / Collapse All), rows over a help panel |
-| `components/ObjectFields.tsx` | the property editor's rules: base fields first, MPropertyStartGroup (`+` = collapsed), MPropertyFriendlyName, MPropertySuppressField / MPropertySuppressExpr (`suppress-expr.ts`), MParticleAdvancedField |
+| `components/ObjectFields.tsx` | the property editor's rules: base fields first, MPropertyStartGroup (`+` = auto-expanded, PE:0x180011ee0; without it the domain's +0x73 default, false for PET (pet vf 0x100 0x180020ed0), so the group starts collapsed: state 0x1800409e0 is 1 / 0 with no remembered choice and the layout 0x180013dd0 opens states 1 and 3 only; [D] 2026-12-16; `a/b` paths, `name:label` and reuse by name 0x180013000, 2026-12-18; `start-group.ts` + test), MPropertyFriendlyName, MPropertySuppressField / MPropertySuppressExpr (`suppress-expr.ts`), MParticleAdvancedField |
 | `hooks/use-pet-keys.ts` | §4.6: pet_key_bindings.txt |
 | `tools/thumbsrv` `/particle` | game particles (vpcf_c) as KV3 text |
 
-## 6. Not read yet (next phases)
+## 6. Status (2026-12-18)
 
-- The float input editor's row visibility per `m_nType` / `m_nMapType` (constructor 0x180040670;
-  the update slot is not found yet). The browser shows every member of an input under its
-  expanded row.
-- The `m_nBehaviorVersion` a new system gets (PET's FileNew path). New browser systems leave it at
-  the constructor default 0.
-- Add Child / Add New Child (0x18002e7a0 / 0x18002eaa0), and the asset menu.
-- The preview camera's bindings (CQParticlePreview, IBindTarget). The browser view orbits.
+Read and ported 2026-12-18 (branch `claude/pet-editor-27115a`), each with its addresses in the code:
 
-- The function picker (CQPickParticleFunctionUI 0x180016250): its grouping, search, and the
-  "Only one allowed" / "Singleton" / version filters. It reads MObsoleteParticleFunction,
-  MGPUParticleFunction and MParticleMin/MaxVersion (strings at 0x1800525a0).
-- `+0x28` of the function definitions.
-- The asset pane's two views ("Open Particle Systems" / "Browse All Particle Systems").
-- The exact KV3 the save writes: whether nested input objects are trimmed to their non-default
-  members. Check it against a file saved by the real tool.
-- The simulation itself (particles.dll's operators) for the preview and for maps.
+| item | where |
+| --- | --- |
+| Add dialog: presets (0x18083e440), help context "particles" (Element.<class>), obsolete / GPU / version / dota filters, singletons, sort by +0x5c then name, word search over the help entry | `function-picker.ts`, `function-presets.ts`, `pet-help.ts`, `add-function-dialog.tsx` |
+| New systems at behaviour version 12 (FUN_18011a290 → FUN_18011d330, ParticleSystemMgr vf 0x198) | `vpcf-document.ts` newSystem |
+| Add Existing / New Child (0x18002e7a0, 0x18002eaa0, checks FUN_18002ef80 / FUN_18002e8a0, add FUN_180119140) and the session asset menu (CQParticleFunctionList slot 3, 0x180015e70) | `child-edit.ts`, `child-commands.ts` |
+| Current assets dock selection (CQPetAssetPane 0x18001a3e0; ConVar pet_disable_test_mode gates the activate) | `components/AssetsPane.tsx` |
+| Float input editor rows per m_nType / m_nMapType (FUN_180046e30, from read-from-data 0x180049320) | `float-input-rows.ts` |
+| Save: FGD trim (FUN_1804e7df0), float inputs written whole (particles 0x180388690) or dropped by CParticleFloatInputDefaultTestFunc (0x1800f9a00) | `vpcf-save.ts` |
+| Group paths: `a/b` nesting, `name:label`, `+` autoexpand, reuse by name (propertyeditor 0x180011ee0, 0x180013000) | `start-group.ts` |
+| Reload From Disk (0x18042c9f0), Open All In Directory (0x1800244d0, 0x180024610), Recent Files (0x180414de0; CPetApp vf 0x178 0x180020f00 = 100 kept, 10 shown) + Clear | `pet-reload.ts`, `pet-recent.ts` |
+| Ctrl+Tab session cycle widget (FUN_18041f4e0 → CQSessionCycleWidget, context FUN_1804125b0) | `pet-session-cycle.ts`, `components/PetSessionCycle.tsx` |
+| Save: vec / transform / model input default tests (FUN_180104e40 → 0x180105910 jump table 0x180105ed0, FUN_1801028c0, FUN_180101380); a skip-trim input that differs is written whole | `vpcf-input-tests.ts`, `vpcf-save.ts` |
+| Control points: the system's CP list (FUN_180033a20), the preview CP manager (FUN_180029ac0 set, FUN_18002b750 mode, lock table DAT_18083e420 via FUN_180033830 / FUN_180032f10), CQControlPointEditor (0x18003b620, refresh 0x18003c5b0, moc 0x180012630: OnToggleControlPointEditor, colour mode 0x18003d3e0), preview CPs (FUN_180059240 → FUN_18002a750), the gizmo (FUN_1800581a0, FUN_18005ac70) and ParticlePreview T / R / Esc (FUN_180055420) | `pet-cp-manager.ts`, `pet-cp-commands.ts`, `components/ControlPointEditor.tsx`, `components/PetCpGizmo.tsx`, `components/PetSimScene.tsx` |
+| Custom editors: factory table 0x18083e280 (vtable, name, custom flag); TransformInput (0x180069d40, 0x18006adb0 / 0x18006b0a0, moc 0x180018270, types 0x18083dc50), ModelInput (0x180053900, 0x180054210 / 0x180054420, moc 0x180016340, types 0x18083dc10), ParticleVariableRef (0x18006b9d0, 0x18006c010, FUN_18006c390, 0x18006c650), SequencePicker (0x18003a3a0, 0x18003a830); named-value combo FUN_180088bc0 / FUN_180088eb0 with the type filter FUN_180086f20 | `components/TransformInputEditor.tsx`, `ModelInputEditor.tsx`, `VariableRefEditor.tsx`, `SequencePickerEditor.tsx`, `named-value-match.ts` |
+| Preview camera: CBindableCamera with the shared Camera context (scene vtable 0x18069c628 = ModelDoc's constants), Reset Camera auto-framing (0x1803e4c40, 0x1803e5060, fit 0x1803fec50 mode 0, bounds CToolSceneParticleSystem vf 0x28 0x1803da670, scene vf 0 0x1803e0cb0 ends it), Move Camera To Origin (0x1803e3ff0, 0x1803e4040) | `pet-camera.ts`, `hooks/use-pet-camera-input.ts`, `components/PetCameraSync.tsx` |
+
+Commands and docks against the decompile (✓ ported, ✗ not yet):
+
+| command / dock | status |
+| --- | --- |
+| PetApp FileNew, FileOpen, FileSave, FileSaveAs, FileSaveAll, FileClose, FileCloseAll | ✓ (7) |
+| PetApp FileOpenDir (Open All In Directory), FileReload (Reload From Disk), ClearRecentFiles | ✓ (3) |
+| PetApp Next/PreviousSession, Activate{Next,Previous}EditorSession, ResetLayout | ✓ (3) |
+| PetApp RestartPreview, RestartGlobal, StopSim, StopSimWithEndcap | ✓ (2 rows) |
+| PetSession Undo, Redo, Cut, Copy, Paste, Delete, Toggle | ✓ (5 rows) |
+| PetSession AddFunction, AddChild, AddNewChild | ✓ (3) |
+| SessionCycleWidget (Ctrl+Tab popup: KeepActive) | ✓ |
+| ParticlePreview GizmoRotate, GizmoTranslate, HideGizmo (control point gizmos) | ✓ |
+| Functions dock (rows, headers, children, asset menu) | ✓ (2) |
+| Functions dock: Variables add (0x18007f580 → FUN_1801196c0, PulseValueType_t from DAT_180817a50) | ✓ |
+| Properties dock: filter, settings menu, groups, float input rows | ✓ |
+| Properties dock: TransformInput(), ModelInput(), ParticleVariableRef(), SequencePicker( n ) editors | ✓ |
+| Properties dock: vec input editor (CQParticleVecInputEditor 0x18006ca30) | ✓ |
+| Properties dock: float input type / map buttons and menus (metacall 0x180013700 cases 1-4) | ✓ |
+| Properties dock: float input bias row (CQBiasEditor FUN_180049ff0, CQBiasCurveView) | ✓ |
+| Properties dock: float input curve row (CQParticleCurveEditor / CQCurveEditorWidget) and the Curve range remap | ✓ |
+| Properties dock: float input noise image preview (FUN_180040460 → FUN_1800b0ce0) | ✓ |
+| Controls dock: Convert Control Point #n to Variable (right-click menu, FUN_18003fcb0) | ✓ |
+| Preview: view, toolbar, overlay | ✓ |
+| Preview camera: the shared tools Camera context, Reset Camera (auto-framing), Move Camera To Origin | ✓ |
+| Controls dock, Undo dock, Current assets dock | ✓ (3) |
+| Save format: float inputs | ✓ |
+| Save format: vec / transform / model input test functions (FUN_180104e40, FUN_1801028c0, FUN_180101380) | ✓ |
+
+42 of 42 rows: **100%**. VersionControl* has no browser counterpart and is not counted.
+
+Perf (2026-12-18, headless Edge through edge-slot, dev build, a 72-function system simulating, 25 runs, the action plus
+React's flush; in brackets until the next frame): select function p95 19 ms (23), property edit 27 (39), add function
+33 (37), undo 29 (36), delete 37 (38), toggle 32 (35), CP drag tick 12 (22), CP select 9 (21), gizmo T / R 16 (26).
+Before this pass: select 51, edit 45, add 51, undo 59, delete 48, toggle 45. The fixes: panes select the session fields
+they draw (a selection change re-renders none of the preview, menu or Controls panes), memoized function rows with one
+actions object, schema defaults built once per class and frozen (callers get their own top level), CP usage reports
+kept per function object. In node on a 300-function system: picker build 0.6 ms, keystroke 0.4 ms, add 0.35 ms,
+delete 0.04 ms, edit 0.15 ms, save 13.5 ms (p95 of 20). A large game vpcf needs the shared backend (stopped).
+
+Perf (2026-12-19, same harness, 25 runs). Production build (`vite build` + `vite preview`): select function p95 8.8 ms
+(18.4 to the next frame), property edit 7.9 (19.0), add function 13.2 (18.8), undo 11.9 (18.5), delete 13.8 (19.5),
+toggle 8.8 (18.1), CP drag tick 1.0 (16.5), CP select 3.8 (17.3), gizmo T / R 11.6 (23.1). Dev build, after the
+fixes below: select 18.6 (22.1), edit 19.2 (23.3), add 24.2 (31.9), undo 23.7 (32.6), delete 32.9 (35.3), toggle 28.9
+(38.6), CP drag tick 8.8 (21.5), CP select 10.9 (22.1), gizmo 14.9 (22.4); before them delete was 47–53 and add 41.
+Dev ops come out two-level with a ~1.1 s period. That is React 19's dev owner stacks: `jsxDEV` captures an
+`Error("react-stack-top-frame")` for each element until 10,000 a second, and the counter resets after 1,000 ms
+(`recentlyCreatedOwnerStacks`), so the first ops in each second pay a stack capture per element. A trace puts the slow
+runs' extra time in `jsxDEV` self time with the same fibers committed, and a forced GC before each run leaves the
+pattern. React's dev `performance.measure` / `console.timeStamp` per component add more with an inspector attached. So
+the dev cost scales with the JSX elements an op creates, and the fixes cut those: the Functions dock keyed its rows by
+index with the index a memoized prop, so an add or a delete re-rendered every later row (~55 rows); rows are now keyed
+per function object (an edited function's new object takes over its key) and read their index from a slot updated in
+place (`function-row-keys.ts`). The menu bar subscribed to undo / redo / selection, so every edit re-rendered all four
+menus (~290 fibers); each menu's items now subscribe in their own component, mounted only while the menu is open. Fixes in this pass: the preview keeps the last loaded system tree until the edited one has loaded, so an edit
+builds the simulation group and its renderers once instead of twice (`PetSimScene`); the Active/Max/Allocated counts go
+through a channel to their own overlay (`preview-stats.ts`, `SystemInfoOverlay`), so the per-frame count changes no
+longer re-render the preview pane and its Canvas children.
+
+Closed 2026-12-19 (branch claude/pet-closeout-b642ef):
+- m_LiteralColor: always written. pet.dll's writer ctors (FUN_1803a2af0 / FUN_1803a2bf0 / FUN_1803a2ce0) clear the save
+  context (+0x140) and nothing in pet.dll sets it, so vf 0xb0's skip (FUN_1804259f0) never runs (`vpcf-save.ts`).
+- The variable list's order: unsorted until the Add Variable dialog sorts it (MSVC std::sort FUN_180089a30, comparator
+  0x180089c70; `sortVariables`). The related-file walk keys files by asset pointer, so Hammer's order follows heap
+  addresses (labelled [browser:]).
+- The input editors' highlighted help: case 7 passes the item's tooltip (itemData role 3, "" for the named-value combo's
+  items, FUN_180088bc0) to host vf 0xe0 (propertyeditor 0x1800391c0: CQPropertyEditor +0x110, FUN_180035cc0), which
+  overrides the help area while non-empty (`PropertiesPane`, `NamedValueCombo`, `ComboEdit` onHighlight).
+- The model input's named-value combo: FUN_180086f20's switch is ported as is (cases 2, 5 / 9, 0xd / 0x1e, −1; no case
+  for a resource variable), so it lists none: settled.
+- Paste Curve's enable test: LooksLikeKV3TextData (tier0 0x1800d37c0) ported in `lib/kv3/kv3-text-sniff.ts`.
+- Draw Control Point Axes: FUN_180059880 → FUN_18005c0a0, one CToolSceneAxis per listed point the simulation uses and of
+  usage 0 / 2 / 4 / 9, length 12 (SetLength 0x1803df8e0), at the simulation's point and frame (`cp-axes.ts`,
+  `PetCpAxes.tsx`; PET_LIGHTING.md §9).
+- The camera drag's cursor-depth trace: the scene's triangle tree holds the shown axis nodes' boxes (vf 0x50 =
+  0x1803df5a0); no helpers, no custom-trace class and no CToolSceneModel without a preview model (`axesTrace`).
+- The fly keys W / A / S / D (Think / PollMove, ModelDoc 0x180b975c0 / 0x180b97860 copies) and Z
+  (MouseControlCamera3D_Toggle 0x180b963f0) (`pet-camera-think.ts`, `use-pet-camera-input.ts`).
+- The CP gizmo's snapping: none. The preview ctor builds the gizmo helper FUN_1803e8370 with a null snapper (args 4–5
+  = 0 → each gizmo's +0x18), so vf 0x178 (0x1804eada0) is false.
+- The convert dialog: one kept modeless instance (FUN_18003fcb0: app +0x228, raise, refill by FUN_18008f500); the scan
+  takes numbered points only (+4 word 0, FUN_18008ec20); an applied fixup pushes no undo record (FUN_18008d790 copies
+  the converted KV3 into the node, FUN_18039f160).
+
+Open [I] / [O] items (hand-over: the shared notes folder's `pet-closeout-handover.md`):
+- Named control points: a CP id is {int cp, int kind (+4), ptr name (+8)}. The KV3 loader 0x18038ad70 turns a string
+  into {−1, hash(name, seed 0x31415926), name}. Named reports come from FUN_1800a9b90: each function's inputs
+  (function +0x1c8 / +0x1d0) run vf 0x10, which fills a name → type map, then FUN_18038cb70(list, id, type, flags 1).
+  PET's refresh FUN_180033a20 lists kind ≠ 0 entries through FUN_1800f90d0 (type) and FUN_180029fc0 (named value in
+  the CP manager, a typed KV3 default). The browser's reports are numbered points only (`CpReport.kind`). The CP
+  attach settings' effect needs the preview model, which the browser does not load (thumbsrv).
+- The SequencePicker popup: ShowPickerPopup (metacall 0x180012070 case 1) finds the renderer's sheet (FUN_18002dee0,
+  document list 6) and opens CQSequencePickerPopup (FUN_18042d6e0, a CQSequencePickerToolScene inside; FUN_18042dbc0
+  fills it) under the widget; SequencePicked(QString) sets the text and commits (slot 0). The cells are ported
+  (fifth pass, below); the picker camera is orthographic, one unit per pixel, near 5, far 20000 ([D 2026-12-23] 0x18042d8bc, 0x1803febb0; `SequencePickerScene.tsx`). The text conversion: the editor's
+  text goes out as a CUtlString (vf 0x1a0 0x18003a910) through propertyeditor FUN_1800cdf00 to the domain's vf 0x48
+  (CPetKV3PropertyDomain 0x180434470), which hands it to the attribute's type handler (vf 0 of what the accessor from
+  FUN_180434370 returns); that handler is not yet identified. KeyValues3::GetInt (0x18039a7d0) reads a string value
+  with V_StringToInt32(…, 0x200), a candidate, not a proven path.
+- `ParticleAssetPreview`'s grid and the thumbnail renderer's framing / capture time: the asset browser's particle
+  preview and thumbnails are assetpreview.dll's (CToolSceneParticleSystem, CAssetThumbnailCache; 48 MB, not in the
+  Ghidra project).
+
+Closed 2026-12-19 (second pass):
+- Vector elements register their inputs (`cp-usage-inputs.ts`): texture groups (FUN_1802c4fe0, +0x2ec0, 8 inputs
+  each), cable material variables (0x1800c3300, +0x1568 / +0x1588), CP assignments (0x180304890, +0x240).
+- The used-CP mask (`cp-used-mask.ts`): cull CP when m_flCullRadius > 0, snapshot CP with a snapshot, the sort
+  override, each kept function's numbered reports with flags & 0xc = 0 (FUN_1800abe10 / FUN_1800ae210); children OR'd
+  (FUN_180038bc0); `usesCp` 0x180036330. The axes take only points in it.
+- The axis boxes are one-sided entry faces: FUN_1805de3c0 passes flags word 0 (0x1805de3cb), the converter
+  FUN_1805debd0 copies it to the triangle's +0x2e (0x1805dec92), and the triangle test (0x1805d860c) needs n·d > 0;
+  a ray from inside a box misses it.
+- The modified flag: CPetSession +0x60 (vf 0x58 0x18042cf50, setter vf 0x60 0x1800341e0 → 0x18042d020), set by
+  LAB_18002e4c0 on PetEvent_DocumentModified (fired by document ops, FUN_1801185b0), cleared by save FUN_18002e200 and
+  load FUN_18002e240. The convert's copy fires no PetEvent_DocumentModified, so in Hammer a convert leaves the document
+  unmodified (`pet-store.ts` `modified`, `writeDirect`).
+- The tool scene settings popup (`PetSceneGear.tsx`, `PetSceneSettingsPopup.tsx`, `pet-scene-settings.ts`): the gear
+  (0x1803e22d0, kept at width − w − 1, 1 by 0x1803e6370; toggle 0x1803e4dc0 with its 201 ms re-open guard), the
+  popup FUN_180400530 / layout FUN_180401f30 (pages 175 wide, a vertical line, a selector column of 165 px buttons with
+  arrow_left.png on the current one), Render Options (Render Wireframe "wireframe", Draw Shadows "shadows", Show FPS
+  +0xeac, Show Grid +0x2969, Show Skybox +0x296a → "rendersky", Smooth Camera +0xead, SpaceWalk Camera +0xeaf, Pick
+  Global Background), Lighting Preview (the rig: PET has no other rig control; pLightRigButton is the slot's parameter
+  name), ToolsVis Modes (toolscenevismodes.txt, +0x2940) and Tone Mapping (CToolScene +0x10c8 / +0x10cc; Auto clamped
+  to 1). A Controls dock change resets Show Grid to ground type 1 (FUN_180058690). The FPS text ("%.2f FPS
+  (%.2fms%s)", 10-frame mean, (4, h − 8), 0xffe6e6e6) and "ToolsVisMode: %s" ((4, 8), 0xff50e6e6) (`PetViewText.tsx`);
+  their font is the outlined debug font (fifth pass, below). Wireframe, shadows and the ToolsVis mode: fifth pass.
+- "Groundplane is Water" draws nothing: its slot (FUN_180016eb0 case 0x14) sets pet_preview_underwater, which only
+  CParticleSystemQuery_ToolScene reads (water query vf 0x260 0x1803ebcd0: water plane z = 0 within ±16384, points
+  below it underwater; trace 0x1803eca70: without a collision world the z = 0 plane stops a trace unless water is on
+  and the mask lacks 0x18000). Both are the simulation's (features/particle-sim).
+
+Closed 2026-12-19 (fifth pass, branch claude/pet-closeout-b642ef):
+- IsFinished (particles.dll FUN_18004c3a0 / FUN_18004c2e0, emitters' MayCreateMore 0x180106ae0 / 0x180103730):
+  `particle-sim/system-finished.ts`; the dock loops and the thumbnail capture stops on it. `group.bounds()` is the root
+  collection's +0x210 / +0x21c (valid +0x8c2 & 8).
+- PET's TraceLine (CParticleSystemQuery_ToolScene vf 0x20 0x1803eca70: plane z = 0 via FUN_180579120, water gate mask
+  0x18000), `pet-trace.ts`; TraceLine takes the caller's contents mask (0x1800fc108). The world branch is never taken
+  [D]: one query (0x1803efe1b, widget +0x1e0), its ctor clears +0x20, no vtable slot or +0x1e0 load writes it.
+- Wireframe: FUN_1803f2010 → FUN_1803f1660 adds four green ToolsWireframe layers (`wire-overlay/pet-wire-layers.ts`;
+  colour (0, 1, 0, 1) from the CToolScene ctor 0x1803efddb). Shadows: FUN_1803f2dc0 sets drawshadows (0x958fd22c) to 0
+  for "shadows" 0.0. ToolsVis: the tick FUN_1803e3490 hands the entry's attributes to the view (FUN_1803e2a60). What
+  the particles draw in those layers stays [I] (`pet-scene-settings.ts`).
+- SequencePicker cells (FUN_1805e4df0): `sequence-picker-cells.ts`, `SequencePickerScene.tsx`; effects by the record's
+  NoAlpha / NoColor bytes (handles named at 0x18001170d), sequence number (9) and radius (3) through the collection's
+  starting-value table (vf 0x310 = particles 0x1800363d0, `particle-sim/constant-table.ts`), the sheet as the texture
+  override (vf 0x318). thumbsrv's sheet JSON gains noColor / noAlpha.
+- Ground plane: generic.vfx's forward program in PET's view (`PetCs2Part.tsx`, `Cs2View.linear`); preview model: the
+  picker → SetModel FUN_180030000's head → LOD 0 default draws (`PetPreviewModel.tsx`); its items, skins, sequences and
+  traces are [O] (`pet-preview-parts.ts`). Both [W: thumbsrv].
+- The view texts' font: descriptor font 0 → MaterialUtils_001 (not the font manager) vf 0x58(1) = 0x180064150, the
+  outlined debug font: debug_font_name "Courier New", debug_font_size 14, weight 400, flags 0x200 (0x180063d20).
+- Dock camera: allocation-free per tick (`asset-frame.ts`; PERFORMANCE.md "Particle Editor preview").
+
+Curve row (2026-12-19, `curve-key-ops.ts`, `curve-editor-view.ts`, `curve-editor-state.ts`, `curve-editor-drag.ts`,
+`curve-editor-menu.tsx`, `curve-editor-paint.ts`, `components/CurveEditor.tsx`): CQCurveEditorWidget with PET's settings
+(ctor FUN_18033a030 + 0x180040670: key radius 4, handle radius 12, line 2, margins 5, zoom 1.01, 140 px; pan / zoom both
+axes, domain rect, drawn curve held to the domain, editable, tangent menu, no Set All). Commands from
+curveeditor_key_bindings.txt (FrameCurve F, DeleteSelection Del / Backspace, SelectPoint + MovePoint LMouse, ShowMenu +
+PanView RMouse, EditPoint double-click, ZoomIn / ZoomOut wheel; Shift insert, Alt axis lock, Ctrl toggle). Map type
+Curve shows the curve's domain in the input / output range rows and an edit remaps the curve (FUN_180049b00 →
+FUN_180049df0 → FUN_1800afd10), as the editor does instead of writing m_flInput0 …. Paste Curve's enable test is
+LooksLikeKV3TextData (tier0 0x1800d37c0, `lib/kv3/kv3-text-sniff.ts`); a clipboard read the browser refuses (or holds
+past 200 ms) leaves Paste disabled [browser:]. Undo label: the row's "Change <field>", as the other input rows.
+
+Noise preview (✓, `pet-noise.ts`, `pet-noise-kernels.ts`, `pet-noise-tables.ts`, `components/NoisePreview.tsx`; the
+kernels read from their disassembly, Ghidra does not follow the SSE):
+- Fields: the editor's input copy is at +0x428; its slot setters give +0xac output min, +0xb0 output max, +0xb4 scale
+  (min 0.001), +0xb8 change rate (vec3), +0xc4 offset (max 360), +0xc8 octaves (min 1), +0xcc turbulence, +0xd0 type,
+  +0xd4 modifier, +0xd8 turbulence scale, +0xdc turbulence mix, +0xe0 preview scale, +0xe4 live preview. Params
+  FUN_1800fa0e0 copies them (defaults max 1, scale 0.1, octaves 1, turbulence scale 1.25, mix 0.5; an empty wave list).
+- Widgets (ctor FUN_180040670): row 14 the Static / Live Preview combo (+0x290), "Preview Scale:" and its edit (+0x298,
+  range 0.1–4, 2 decimals, 160 px); row 15 the image label (+0x2a8, 48 px high, first a 288 × 48 (128, 128, 128) pixmap);
+  a 33 ms timer (+0x2b0). FUN_180049930 (after every noise edit, slot 0x1e) sets t = 0, redraws at the editor's width and
+  runs the timer only while the change rate is non-zero; the tick (slot 0x1d) adds interval / 1000 to t while Live.
+- Image FUN_1800b0ce0 / FUN_180040460: o = rate · t · 0.1 + offset, step = scale · 0.1 · preview scale, pixel (c, r) at
+  ((c + 1) step + o.x, 2 step + o.y, (r + 1) step + o.z); lo / hi = the output range sorted (equal → hi = lo + 1);
+  grey = trunc(clamp((v − lo) / (hi − lo), 0, 1) · 255).
+- Setup FUN_1800b09f0: octaves clamped to 1–4 (1 for type 4); divisor 0x180617bf8 [1, 1.5, 1.75, 1.875]; Worley jitter
+  clamp(remainderf(offset + 1.7234, 0.648326), 0, 1) · 0.2 + 0.75 (tier0 V_remainderf → the CRT remainderf).
+- Sum FUN_1800b0640: octave i samples the kernel at p · 2^i, summed unweighted, / divisor; + Σ sin(2π(b·x + a)) · w over
+  the wave list; turbulence FUN_1800b0110; modifier: none v/2 + ½, lines sin²(3π v), clumps −½ + Σ |v| / k (k = 0.75, 1.5,
+  3, 6), rings clamp(|sin π v|, −¼, 1) remapped from [−¼, 1], other 1; clamp [0, 1] → output range.
+- Turbulence FUN_1800b0110 (scale s, mix m, out = r · m + (1 − m) · v): highlight 1 − 2|k(p s + (2.804, 1.98, 2.43))|;
+  feedback k(p s + v (1.804, 2.98, 1.43)); loopy k(p s + w (1.244, −1.15, 2.37)), w = (4 − 4 fr) fr of |v|'s fraction,
+  negative when trunc|v| is odd xor v < 0; contrast clamp(2 k(p s + (2 − v)(2.93, 2.734, 2.13)), −1, 1); alternate
+  1 − (1 − v k'(p s + v (3.393, 3.734, 3.313))) with Worley (jitter 0.97, seed bits of 22.0), Perlin when the type is
+  Worley. The other modes' Worley takes jitter 0.9 and the bits of 132.0 (324.0 for feedback); FUN_1800b0570 is the
+  shared kernel switch.
+- Kernels (type 4 gives 0, an unknown type the type-0 kernel): 0 FUN_18056b690 value noise (murmur3-style hash of (iz << 20) + (iy << 10) + ix with
+  · 5 + 0xe6546b64, (h ^ h >> 16) & 0xffff / 65535, trilinear on the raw fractions, (v − ½) · 2); 1 FUN_18056acb0
+  gradient noise (the hash & 15 → Perlin's gradients, quintic fade: the same kernel as hammer.dll's brush noise
+  FUN_180c07c00, the test checks them against each other); 2 FUN_18056bc60 Worley (27 cells, the seed xored into the
+  hash, feature point bytes · 1/255 · jitter, nearest squared distance clamped to [0, 1] · 2 − 1); 3 FUN_18056bf20 curl
+  over the table noise FUN_18056c010 (cell / fraction from the bits of x + 32768, permutations 0x1806e2cb0 /
+  0x1806e30b0 / 0x1806e34b0, gradients 0x1806e20b0, trilinear) at p, p + (43.256, −67.89, 1338.2) and that +
+  (−129.856, −967.23, 2338.98); the sum reads its x (D.y − C.z), so the port evaluates those two components only.
+- FUN_1800ab990 is a 4-wide sine estimate (quadrant fold at π/2, odd polynomial −0.16666 / 0.008314062 / −0.0001842).
+- Cost: one redraw at 300 × 48 p95 8–23 ms (node, 25 runs; worst Worley with 4 octaves and turbulence).
+- The runtime noise input ✓ (`particle-sim/float-noise.ts`, wired into `float-input.ts`): particles.dll evaluates
+  PF_TYPE_PARTICLE_NOISE (0x12) per map type through 0x18005ad30 → DIRECT 0x18006f4b0 → 0x18008f860, MULT 0x18006fff0 →
+  0x1800901a0, REMAP 0x180070bf0 → 0x180090b90; the three differ only in the map applied after the noise. Each reads
+  the input's fields with 0x180384580 (the offsets of pet.dll's FUN_1800fa0e0, no waves), sets up with 0x180370d20,
+  offsets with 0x180370cd0 (o = collection time +0x50 · rate · 0.1 + offset), and samples at (p + 1) · scale · 0.1 + o,
+  where p is the input's m_nNoiseInputVectorAttribute (+0xa8) of each particle (a scalar attribute's stride byte / 12
+  is 0, so every block reads the first block's lanes) or, per collection, its control point's position ((0, 0, 0) for
+  a control point < 0). The rest is pet.dll's sample, 4-wide. A function compare across the two DLLs (instructions,
+  constants by value, tables by content, callees recursively; the CRT memcpy and the V_remainderf import aside) finds
+  the kernels 0x1803666a0 / 0x180362a20 / 0x180367ef0 / 0x180368670 (+ table noise 0x180368760), sine 0x180361860,
+  turbulence 0x180081840 and setup 0x180370d20 identical to pet.dll's, so the PET code is reused. Check: 0x18008f860
+  run under unicorn on 128 parameter sets (every type × turbulence × modifier, random octaves, out-of-range enums,
+  position and scalar attributes, control point or none): 672 outputs, all bit-identical to the port
+  (`float-noise.test.ts`). Cost: 1,000 particles, 4 octaves with turbulence, ~1.1 ms per evaluation (node).
+
+Still to read: the simulation itself (particles.dll's operators) for the
+preview and for maps.

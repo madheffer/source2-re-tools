@@ -642,8 +642,10 @@ Colours are uint32 with byte 0 = R, byte 1 = G, byte 2 = B; `0x180847520` forces
     (flags `0x22 + b`, `|8` when SelectBackfacing);
   - the hovered face uses mesh 0x1808fa030 with SelectionAdd (or SelectionRemove) at alpha
     **64/255 = 0.251** (`0x3e808081`);
-  - the face tool also draws a 9×9 / 11×11 px square marker at tool+0x4b0 when +0x4c0 is set. [I: a
-    fast-texture cursor]
+  - the screen pass draws a square at tool+0x4c0 / +0x4c4 when tool+0x4d0 is set (vf2's `this` is tool+0x10): white
+    p ± 4 (0x1814111b0), black outline p ± 5 (0x181411630). [D 2026-12-23] It marks the corner ReflectPie found under
+    the cursor (0x18038a930 sets the flag at 0x18038ac4c, paints the views and clears it at 0x18038b123;
+    MISC_COMMANDS.md §8.5). Port: `mesh/components/ReflectMarker.tsx`.
 - **Lasso / box outline** (`CLasso::Draw` 0x1814269f0): drawn in the screen pass (ctx+0x40 == 4) as
   a closed polyline. The render mode is 9 for a box and 3 otherwise.
 
@@ -1269,7 +1271,7 @@ quick-hide sets, one per set type** (type = set vf 0x250, compared by its first 
   (0x1803b10ba). The sets are document state, not map elements, so they are not saved.
 - Edge mode: ToolEdgeSelection binds H to SetNormalsHard (0x18036f1b0, arg 1), which wins over the session's
   QuickHideSelection while the view has focus. ToolSelection binds Alt+H to HideElement (0x1803a5dc0, arg 5:
-  filters the selection by node vf 0x598 & 5) [I on its effect]. 2026-12-05 [D]: 0x1803a5dc0 is
+  filters the selection by node vf 0x598 & 5) (effect: hides the picked smart prop element). 2026-12-05 [D], re-read 2026-12-23: 0x1803a5dc0 is
   CToolSelection's configuration command family (HideElement, Next/PreviousVariation, Randomize/Reevaluate/
   ResetConfiguration); the arg maps through the table 0x181763ab0 ({0,1},{1,2},{2,4},{3,8},{4,8},{5,16}) to a
   mask, so arg 5 keeps nodes whose vf 0x598 has bit 16, then calls vf 0x5a0(arg) on each under one "Change
@@ -1465,7 +1467,8 @@ CQHighlightDropProxyStyle 0x18022c1e0 (white whole-row boxes, no lines) belongs 
 - So an iconsprite entity shows `0w 0l 0h`, an entity without helpers 16x16x16, a model its posed box, env_decal
   its decal box.
 - Port: `web/src/features/helpers/helper-bounds.ts`, `selection-bounds.ts`, `hooks/use-selection-bounds.ts`;
-  StatusBar.tsx. [O] other node classes keep their own box (their vf188 not ported); CLODHintHelper's vf70.
+  StatusBar.tsx. [O] other node classes keep their own box (their vf188 not ported); CLODHintHelper's vf70 is CBaseOrthoVolumeHelper's
+  0x180b67c40 [D 2026-12-23, `orthoLocalBox`].
 
 ### 8.7 The selection bounds: box and dimensions (CSelectionBoundsRenderable) [D] (build 20261112)
 

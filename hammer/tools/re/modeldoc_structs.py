@@ -20,6 +20,9 @@ Rules read from the decompile (no emulated source):
 - FLATTEN: KV3 metadata the struct builders set (FUN_180b02c50 bool / FUN_180b02d50 number at attr+0x60); the only
   writers of the propattr_* names in this dll are the functions named below (string xrefs).
 
+Member defaults ("default" of a struct member's record): the static default its IsDefault (vf33) and Reset (vf34) use,
+as the registration leaves it.
+
 Output: {"structs": {T: {"table", "build", "attrs": [ptr]}}, "attrs": {ptr: record}, "enums": {ptr: modeldoc_enums
 entry}, "elements": {"<owner>.<key>": value}, "rules": {"<struct>.<key>": {...}}}.
 """
@@ -118,6 +121,19 @@ def main():
         out["enums"][ad] = {"owner": r["owner"], "key": r["key"], "display": r["display"], "getchoices": gc,
                             "array": arr, "items": items}
     D.ENUMS.update(out["enums"])
+    # their defaults (vf33 IsDefault / vf34 Reset), read before any insert below captures again. The member attributes are
+    # one static object per struct type; the only writer besides their constructor is the registration's capture
+    # (FUN_180752050 -> a struct attribute's vf35 -> FUN_180b028f0 over its members), so the last registered class with
+    # an attribute of that struct type sets them (CModelDocTransformStruct: CModelDocEditorCamera.transform).
+    for s in out["structs"].values():
+        for ptr in s["attrs"]:
+            p, r = int(ptr, 16), out["attrs"][ptr]
+            sv = {"bases": D.rtti_bases(im, q(p))[1:], "owner": r["owner"]}
+            kind, t = D.vtype(sv)
+            # a struct member has no default of its own: IsDefault and Reset go to its members (FUN_180b01ed0, FUN_180b02ad0)
+            d = D.decode(rec, q, i32, f32, p, kind, t, ptr if t.startswith("enum:") else None)
+            if d is not None and not isinstance(d, dict):
+                r["default"] = d
     def member_arrays(sp, ctx):
         """The struct value of attribute `sp` (vf11 +0x58: {type, name, hash, value, provider}, laid out as a
         context) and a new element of each of its member arrays."""

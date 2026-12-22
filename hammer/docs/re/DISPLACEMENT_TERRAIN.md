@@ -172,11 +172,21 @@ Still open:
   CBindableCamera), then FUN_181422f90(camera, 1.0). So while the tool hovers, the wheel dolly and orbit scale with
   the hover depth. Blocker: the browser camera keeps no orbit / dolly distance at all (fixed 64-unit wheel step,
   selection-centre orbit); porting it is a camera-port task with the other writers of +0xd50 / +0xd54.
-- Whether the polyline 0x1814170f0 gives each segment its own first point for the line pattern (as the line call
-  0x181415c20 / 0x181415c40 does, BLOCK_TOOL.md §5.1): assumed per segment [I], so the dashed ring restarts its 16 px
-  dash at every ring point.
-- CPolyFaceSelectionSet::vf29 conversion per selection mode: the port takes the selected faces, else every face of the
-  selected objects [I].
+- The polyline 0x1814170f0 gives each segment its own first point for the line pattern [D, 2026-12-10]: per
+  segment (closed: last → first, then i−1 → i) it appends two 56-byte line vertices through the builder's vf 0x20
+  (count 2), each holding position, normal (0,0,1) unless one is passed, **the segment's first point** (both
+  vertices), the tangent (1,0,1 …) and colour ctx+0xc4: the same layout as the single line 0x181415c40. The
+  tools_wireframe pattern measures from that point, so the dashed ring restarts its 16 px dash at every ring point.
+  Port already matched (`PatternLines`, one segment per ring step).
+- CPolyFaceSelectionSet::vf29 0x18091cc80 conversion per selection mode [D] (2026-12-11; was [I]: the port took the
+  selected faces, else every face of the selected objects). vf21 builds the set (ctor 0x18091b830, vtable 0x181775568)
+  and calls vf29(set, the current mode's set 0x18089dc40, 1): faces → items copied (0x1800be360); vertices → faces
+  around the selected vertices with hit counts (0x180cb8610 → 0x180cb7dd0), kept when count == corner count
+  (0x180ca3af0 → 0x1808c6700), added by 0x180922b70 mode 2 (drops faces failing 0x1808dfac0(face, 3, 1)); edges → the
+  faces on both sides of each selected edge counted (0x180cb62c0 → 0x180cb7150, two increments per edge), same keep
+  rule; objects → CObjectSelectionSet vf14 0x180935350 (the list as is, no children) → vf7 0x180923280: each CMapMesh's
+  faces in handle order passing 0x1808dfac0; any other type adds nothing. Port: displacement-commands.ts
+  selectionFaces (test disp-face-set.test.ts).
 - The smooth kernel's stale-buffer quirk when a same-face fetch fails (non-uniform face): the port keeps the previous
   line and weight, starting from zeros with weight 0 (Hammer: uninitialised).
 - (Scaled meshes: closed. The renderer builds the subdivided surface in mesh space too, `lib/mesh/subdivision-node.ts`.)
@@ -282,7 +292,8 @@ CLIPPER.md §7). So nothing is drawn in 2D views, and nothing in the screen pass
    - Colour `c = 0xff00ffff` (yellow, opaque); `c = 0xff2020ff` ((255,32,32) red) when tool+0x10c (picked normal) is set.
      Both are the two dwords at 0x181e33ae8 (+0 red, +4 yellow).
    - `SetColor(c)` (0x18141fdb0); line 0x181415c20(ctx, a, b) in the current render mode/width (no push, default
-     width) [D]; what the pass-5 default mode is: [I] not traced (same situation as the other tools' first line).
+     width) [D]; the pass-5 default mode is the context ctor's, +0x264 = view host vf 0x10 (0x18140ea8a / 0x18140ea94; see "Arrow
+     render mode") [D 2026-12-23].
    - smooth → sphere 0x181419250(ctx, base, radius `((s*0.25)*0.4)*1.2` = 0.12s, 12, 12, c).
      else → cone 0x181413f60(ctx, base, apex, radius `(s*0.25)*0.4` = 0.1s, 16 segments, capColour c, sideColour c,
      cap 1, mode 0) (geometry as PAINT.md §1).
@@ -409,7 +420,9 @@ Combos stored as handles: 0x10e0 = mouse-down/hover hit, 0x10f8 = brush-normal s
 ```
 if !valid(handle) return (0,0,0)
 pm = mesh polygon mesh; Mw = mesh->vf 0xa0 (world matrix); Mi = inverse (FUN_180bfa9b0)
-p  = Mi * worldPos                                   [I: full point transform; decompile shows only .x]
+p  = Mi * worldPos                                   [D] (2026-12-11; was [I]): 0x180186d51 calls 0x180bfde00 with
+   //   x, y, z in xmm0..2; it packs (x, y, z), and 0x180bfcfe0 blends lane 3 with 1.0 (blendps mask 8) before the
+   //   three row dots: a full point transform, translation included. Port: disp-space.ts toLocal (test disp-space.test.ts)
 if sc+0x14 == 0: R = max(min(R, 64), 16)            // outside an active operation: clamp to [16, 64]
 faces, dists, patches = FUN_18018b750(sc, handle, p, R, 1)
    // faces: polygon faces within R of p (FUN_1808d40e0 region grow from the hit face), dists[i] per face;
@@ -417,7 +430,11 @@ faces, dists, patches = FUN_18018b750(sc, handle, p, R, 1)
    //          for which FUN_18018baf0(sc, pm, e, p, R) > 0 (its displacement patch has vertices; cached in sc+0x830)
 acc = 0
 for i, f in faces:
-   if FUN_180d03b60(pm, f) == 0 && dists[i] <= R:   // per-face byte pm+0x1b38 [I: "face is displaced"] is 0
+   if FUN_180d03b60(pm, f) == 0 && dists[i] <= R:   // the face's subdivision level is 0 [D] (2026-12-11; was [I]
+      //   "face is displaced"): 0x180d03b60 takes the face's first half-edge (0x180cc4210), its corner index
+      //   (0x180cc1130: the 0x50-byte record +0x40, field +4) and returns the byte pm+0x1b38[corner]
+      //   (CUT_TOOL.md); the corner of the first half-edge is loop[1]. Port: sculpt-brush.ts averageNormal
+      //   `levels[off + 1 % nc]`; test sculpt-brush.test.ts (same corner level, loop rotated: plane in / out)
       nf = face plane normal (FUN_180cc2c40 → Newell fit FUN_180bfb320, local space)
       w = 1.0 - dists[i] / R
       acc += nf * w
@@ -435,15 +452,30 @@ for e in patches:
 acc = normalize(acc) (same rules)
 if |acc| < 0.5: acc = face normal of handle.face (FUN_180cc2c40)
 if sc+0x14 == 0: free cache sc+0x830 (FUN_180aa0770)
-out = Mw-rotate(acc) (FUN_180bfcfa0)   [I: vector transform, not renormalised]
+out = Mw-rotate(acc) (FUN_180bfcfa0)   [D] (2026-12-11; was [I]): 0x18018778c..0x1801877c8 packs (x, y, z, 0)
+   //   (xorps + movss/movlhps/shufps 0x88) and 0x180bfcfa0 takes the four-lane row dots as they are, so w = 0 drops the
+   //   translation; 0x1801877d0..0x1801877f5 stores the result to out with no normalise. Port: disp-space.ts dirToWorld
+   //   = nodeSpace linear (test disp-space.test.ts: a scale-2 node gives length 2)
 ```
-sc+0x14 is 0 while hovering; non-zero during a stroke [I: written by the stroke code, ebf30 path, not traced].
+sc+0x14 is 0 while hovering; 1 during a stroke: the first dab 0x180187b30 (from 0x1802ebf30) sets it at
+0x180187c63 when sc+0x10 is 1; 0x180186640 zeroes it (0x1801866a5, from the press 0x1802ea3e0) [D 2026-12-23].
 StartOperation guard (Paint press): `sc+0x14 == 0 && sc+0x10 != 1` → sc+0x10 = 1, sc+8 = 0, clear cache, sc+0xdf0 = 0.
 
 #### 1.5.3 Ring projection FUN_1801878e0(mesh, rays, N, frac) [D]
 Copies the N 0x50-byte rays to the stack, transforms start (point, FUN_180bfde00) and delta and the +0x20 vector
 (FUN_180bfcfa0) by the inverse world matrix, then FUN_1808e9520(polymesh, rays, N, flags 0, frac):
-flags 0 → face-cull arg 2 [I: both sides], no other flag bits; per ray frac = first hit's fraction, or
+flags 0 → face-cull arg 2, no other flag bits [D] (2026-12-11; was [I]). 0x181386600 picks the leaf by it (0 →
+0x181391560, 1 → 0x18138a210, 2 → 0x18138dc20); mode 2 at 0x18138e12f keeps |n·d| > 1e-10 (0x182207060) and n·d < 0,
+except for triangles whose flags (+0x2e, pm+0x34d8[material], filled by 0x1808eaac0 from 0x1808dbb20) have bit 2 =
+renderbackfaces: back faces are culled. 0x180d3c670 casts the rays four at a time: origin = start + the +0x20 vector
+(lines 119–140; Ray_t m_StartOffset, 0 for these rays), direction = delta normalised (sqrtps / divps / blendvps),
+length |delta|; the collector 0x1813991e0 splits the packet's 0xd0-byte hits into one 0x38-byte list per ray and sorts
+each by t (V_qsort, comparator 0x180930b10); the walk (lines 227–343) passes over a hit when the face's material index
+(face-data stream of type 6, 0x18015e4f0(pm+0x29f8, 6), via GetFaceDataIndex) is ≥ 0 and the slot's flag word
+(0x180cc67a0 = pm+0x3450[i]+8) & 5 is set (hidden by UpdateMaterialVisibility), stores t / |delta| as the fraction and,
+without flag 8, stops at the first kept hit. So the fraction is the nearest front-facing (or renderbackfaces) hit on a
+visible face. Port: sculpt-brush.ts rayFraction(faceOk, twoSided), called by disp-hover.ts updateRing with
+faceSelectTest and renderBackfacesFlag (it took both sides and every face); test lib/mesh/sculpt-brush.test.ts; per ray frac = first hit's fraction, or
 0x7f7fffff (FLT_MAX) on a miss [D 0x1808e9520]. A hit fraction is ≤ 1 (ray length 2R from C+R·f to C−R·f), so
 `> 1.0` in §1.5.2 means a miss.
 
@@ -571,7 +603,12 @@ normal combo index = normalMode; checkboxes Update Plane / Save Radius / Exclude
 Enabled: Flatten combo only in Flatten; Strength unless Smooth; Offset only in Clay, Pinch, Inflate;
 Update Plane only in Flatten. Unblock, mode buttons (FUN_180270b10), curve (FUN_180270710),
 Selected Objects radio = tool+0x17a4, Highlight = tool+0x17a5, Highlight enabled = Selected Objects checked.
-(The Everything radio is set only through the exclusive group [I].)
+The Everything radio [D, 2026-12-10]: the panel build FUN_18026f340 creates "Everything" (ui+0x130) and "Selected
+Objects" (ui+0x138) as plain QRadioButtons with the same parent and no QButtonGroup (Qt auto-exclusive) and calls
+setChecked(true) on Everything; the resync only does setChecked(tool+0x17a4) on Selected Objects (FUN_180270d00), so
+state 1 checks Selected Objects (auto-exclusion clears Everything) and state 0 leaves Everything checked. The panel is
+rebuilt on every activation (vf14 0x1802ea120), and only slot 14 writes +0x17a4, so the pair always shows the state.
+Port already matched (`DisplacementToolPanel.tsx`: Everything checked = !selectedOnly).
 
 #### 1.8.2 Curve image FUN_180270710 [D]
 Blocks signals, sets the 4 spins from the block (vf 0x368 setValue(double)), preset combo = findData(preset[mode]).
@@ -606,7 +643,8 @@ Per column x: `y = (int)((1.0 - v)*100.0)` (trunc):
     4, g_flConfigMaxCoord); panel Radius updated only if idx == mode.
   - dy > 2|dx| → `v = (last.y_old - y)*0.01`; state==2 or Smooth mode: smooth = clamp(smooth + v, 0.01, 1)
     (panel 0x70 = ×100); else strength[mode] = clamp(strength + v, 0.01, 1) via FUN_1802ecf40 (panel 0x60 = ×100).
-  - else nothing. Always ring(1) + redraw. (Release that resets tool+0x100 to 0: [I] not in the read set.)
+  - else nothing. Always ring(1) + redraw. Release [D] (2026-12-05): 0x1802eab40 only writes tool+0x100 = 0 (no ring,
+    no redraw).
 - PickNormal 0x1802eab50 (no operation running): pick at mouse into tool+0x2ac (no selOnly);
   hit → tool+0x10c = 1; miss → if flag was set, clear it; then eb460(1), redraw.
 - ResetNormal 0x1802eac70: if tool+0x10c: clear it, eb460(1), redraw.
@@ -646,7 +684,7 @@ All arithmetic is float32.
 | 0x180cc4210 | the face's first half-edge | `t.faceEdges(F)[0]` |
 | 0x180cc3fb0 | twin(out(v)), a half-edge into v | `twin(firstOutgoing(m, v))` (half-edge-order.ts) |
 | 0x180cc7220 | twin(next(h)) | `PatchMesh.turn` |
-| 0x180ca38e0 → 0x180ca3750 | vertex valence: counts h = next(twin(h)) around out(v), open edges included | `edgesAroundVertex(m, v).length` [I: check the open-ring count matches] |
+| 0x180ca38e0 → 0x180ca3750 | vertex valence: counts h = next(twin(h)) around out(v), open edges included | `edgesAroundVertex(m, v).length` [D] (2026-12-11; was [I] open-ring count): 0x180ca3750 starts at the vertex record's (0x20 bytes, pm+0x18) half-edge +0x00 and steps record+0x10 (twin) → +0x20 (next), counting until it is back; boundary half-edges are in that ring, so open edges count, as in HalfEdgeMesh.ring; test lib/mesh/vertex-valence.test.ts |
 | 0x180ca3af0 → 0x1808c6700 | face vertex count (loop length) | `m.faces[fi].length` |
 | 0x180ca2020 | face frame (B, T, N rows) and centre | `faceFrame` / `frameOf` |
 | 0x180bfcfa0 | frame · d. Per axis: d.z·r.z + (d.y·r.y + d.x·r.x) (addps, checked) | `toWorld`: same sum ((x+y)+z) |
@@ -703,7 +741,7 @@ from the edge midpoint to the centre). (3)/(4) are one step in from the shared c
 neighbour corners `patchNormalGrid` uses (the doc's twin(next(h)) side 1 and prev(twin(h)) side 0, index 0).
 
 Border cases:
-- Same-face fetches (1)/(2) always succeed for a uniform face: count n, w = s. **[I] Hammer quirk:** if one of
+- Same-face fetches (1)/(2) always succeed for a uniform face: count n, w = s. **[D 2026-12-23: 0x180cf7a18 zeroes w, 0x180cf7a6a / 0x180cf7b0d ignore the result] Hammer quirk:** if one of
   them failed (the face's first corner has level 0, or a non-uniform face, so the line has fewer than 2 points),
   L and w keep what the last fetch left. For (1) that is an uninitialised stack buffer with w = 0, so a NaN could
   leak in (0·NaN). For (2) it is (1)'s line and weight. The port should copy the stale buffer and weight. For (1),
@@ -722,7 +760,7 @@ Border cases:
 - Result: acc * (1.0f / (float)count).
 - It gives 0 when the face has no level or the position stream is missing. A corner with no block reads a null
   pointer, which Hammer does not check.
-- [I] Intent only: Q uses the next vertex, not the grid point (cc-1, cc). That is literally what the code does,
+- [D 2026-12-23, 0x180cf68f0] Q uses the next vertex, not the grid point (cc-1, cc). That is literally what the code does,
   so port it as is.
 
 **FUN_180d01d30(mesh, v)**, the vertex target:
@@ -737,7 +775,8 @@ Border cases:
   - acc.a = ((A.a*cc) + acc.a) + B.a*cc;
   - wsum = (wsum + cc) + cc.
 - Result: acc * (1.0f / wsum).
-- An invalid start returns 0. All faces open would divide by 0 [I: cannot happen when val > 3 with a face].
+- An invalid start returns 0. All faces open would divide by 0, which cannot happen [D 2026-12-23]: the only
+  caller 0x180cf7760 (0x180cf8646) passes head(h) of a corner that has a face, and the walk visits h.
 
 ### 2. FUN_180d04280(mesh, h, side, idx, p5, out, want, float* wOut) → int
 
@@ -822,9 +861,13 @@ Source file: `src/tools/hammer/toolterrain.cpp` (assert strings). All addresses 
 - The Terrain Graph pane mode (PaneContainer/TerrainGraph, PANE_MODE_TERRAIN_GRAPH = 4) has the same gate,
   0x18097c8e0 "(Generic Internal && TerrainTools)" — already recorded `cs2:false` in docs/data/ui_layout.json.
 - The node classes (CMapTerrain*, factories, DM serialization, rendering) are in mapdoclib and are NOT gated
-  by this check [I: factories are static-init registrations with no game check seen]. So CS2 Hammer can still
+  by this check [D 2026-12-11: the CMapTerrain* class names are registered by the CRT initializers 0x180055ae0,
+  0x180055ed0, 0x1800567f0, 0x180056b80, 0x180057f80 (pointers at 0x18169f0a8..0x18169fad8); their only branch is
+  0x1800567f0's thread-safe static guard (0x1815925b4 / 0x181592620), then registration (0x1813fa870 / 0x1813faf20) and
+  atexit (0x1815929f0); no game check]. So CS2 Hammer can still
   load/draw a vmap that contains terrain elements, it just has no tool to make or edit them.
-  CS2 content does not ship such vmaps as far as known [I, not checked].
+  CS2 content does not ship such vmaps [F 2026-12-11: no CMapTerrain* element in any of the 393 .vmap under
+  `content/csgo*` (binary parsed with tools/vmap/dmx_read.py, keyvalues2 searched for the class name)].
 - Strict parity for CS2 = tool absent. Everything below is the Generic-Internal build behaviour, for reference.
 
 ### 1. Tool object (0x1f8 bytes, ctor inlined in CreateTools) [D]
@@ -903,7 +946,9 @@ Slots:
 - vf14 BuildUI 0x1803b78b0: VBox, new CQToolTerrainUI, hook EventTerrainElementsUpdated etc., refresh, addStretch.
 - vf21 Activate 0x1803b7a90: clear selection (0x1808a3620(selSet,1,0)); if no single terrain is selected and the
   world's terrain list (session doc +0x88) is non-empty, select the first terrain (0x180890cb0); enable brush render.
-- vf23 0x1803b7bd0 (Deactivate) not decompiled [I: disables +0x178].
+- vf23 0x1803b7bd0 (Deactivate) [D 2026-12-11, disassembly]: `add rcx,0x178; xor edx,edx; jmp 0x1814209a0`, i.e.
+  only enable(+0x178, 0): the brush render registration is switched off; nothing else. The browser has no terrain tool, so
+  there is no port side to match.
 - vf44 OnMouseMove 0x1803b7be0: takes the hover hit list (0xd0-byte hit records); if non-empty and hit pos
   (record+0x18) differs from +0x140, copy it to +0x140 and invalidate.
 

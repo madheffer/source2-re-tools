@@ -54,7 +54,16 @@ offsets follow from the translated block's `_pad` members (`lib/cs2-shader/std14
   - `w = sky·(1 − s/2) + sky·bounce·s/2 + X·|q|·bounce·s/2`,
     `z = sky·s/2 − sky·bounce·s/2 − sign(q)·X·|q|·bounce·s/2`: up (n.z = 1) = sky, down = sky·(1 − s) +
     bounce·s·(sky + X·q). With the key's bounce alpha 0, **ambient = sky**.
-  - [I] V_StringToColor gives alpha 255 when the string has three numbers.
+  - [D] `skycolor` (+0xa0) and `skyambientbounce` (+0xb8) are read by 0x1802217b0 through 0x180309540, which
+    calls tier0 V_StringToColor (IAT 0x1809c5740) as (str, &out, &ok, NULL, flags 0, ctx). V_StringToColor
+    (0x180167560, same bytes in 20261112 / 20261124): length 6 / 8 without white space = strtoull base 16
+    (0x1802c2cc8; partial reads count, e.g. `ff80zz` = 0x00ff80); otherwise up to four strtol base 10
+    (0x1802c2c14): **three numbers give alpha 255**, a fourth sets it; fewer than 3, a value outside 0..255,
+    an unread token (`1 2 3 `) or text after the fourth is an error = (0, 0, 0, 255). Port:
+    `lib/tier0/string-to-color.ts` (42 vectors from the export under unicorn), used by `scene-light.ts` and
+    `lib/vmap/entity-color.ts` (which took 4 of 5 numbers and rejected partial hex). Cost: 20 000 parses
+    6.1 ms median / 6.7 p95 (old 5.6 / 7.4), 25 runs. [O] a missing key leaves +0xa0 / +0xb8 at the sky
+    component's constructor value, not read (the port keeps (0, 0, 0, 255)).
   - It also writes 0x7506b3e2 and 0x871db7be (not read by the light sum).
 
 ## 3. scenesystem: the view's sun and lights [D]
@@ -82,7 +91,7 @@ offsets follow from the translated block's `_pad` members (`lib/cs2-shader/std14
 | 0xa0 | Rec.709 lumas of the x, y columns, min(luma z, 0.95 luma w), luma w |
 | 0x120 | the layer attribute 0x8310aef1, set by 0x1800babc0 on the forward layers: view attribute **0xff90c40e** if set, else **(linear(ClearColor.rgb), ClearColor.a)** (0x18049cbe0 is the sRGB EOTF) |
 | 0x7990 | sun: record +0xa8..+0xb0 (towards the light), max(0.04, +0x210); none: (0, 0, −1, 0.04) |
-| 0x79a0 | sun: record +0xcc..+0xd4 (colour × brightness), +0x1c4 |
+| 0x79a0 | sun: record +0xcc..+0xd4 (colour × brightness), +0x1c4 (0 for a toolscene sun, [D] 2026-12-16) |
 | 0x130 / 0x160 / 0x170 | light binning (§7.2 of `SHADERS.md`) |
 
 - **0xff90c40e**: Hammer writes (1,1,1,1) in fullbright (`SHADERS.md` §7.5), so unlit sprites there are lit by 1.
@@ -92,7 +101,8 @@ offsets follow from the translated block's `_pad` members (`lib/cs2-shader/std14
   60/255 × 3, alpha 0; every frame the widget (0x1803e3490) sets it from `AssetPreviewSystem_001` vf 0xd8
   (assetpreview.dll CAssetPreviewSystem, vtable 0x182a77028: returns +0xd4; the default is 0x1806c33c0 =
   **0x003c3c3c**, R = G = B = 60, A = 0; "Pick Global Background" changes and saves it, vf 0xe0).
-  [I] a fresh install keeps the default.
+  [D 2026-12-23] A fresh install keeps the default: the settings read 0x180024570 takes `background_color` with 0x1806c33c0's
+  value as the fallback and clears its alpha byte (0x180024606); with no settings block it stores the default (0x18002477f).
 
 ## 5. Browser (web/src/features/toolscene-lighting/)
 
@@ -100,7 +110,7 @@ offsets follow from the translated block's `_pad` members (`lib/cs2-shader/std14
 | --- | --- |
 | `background-map.ts` | §1: `/game/maps/editor/toolscene_default.vmap` (copied by `scripts/sync-game.mjs`), lib/dmx + lib/vmap |
 | `scene-light.ts` | §2 |
-| `lighting-images.ts` | §3, §4 into PET's own EngineView (`materials/engine-buffers.ts`); Hammer's views keep theirs |
+| `lighting-images.ts` | §3, §4 into PET's own EngineView (`materials/engine-buffers.ts`); Hammer's views keep theirs ; the directional and point records are 0x1804a3ce0's descriptions (`lib/lights/scene-light-desc.ts`, unicorn-checked 2026-12-18) through `gpuRecord` |
 | `particle-render/spritecard-material.ts` | binds PET's images; waits for the map before the first draw |
 
 Simplifications, each marked in the code:
@@ -108,7 +118,19 @@ Simplifications, each marked in the code:
   Same sum as the engine for directional lights, which cover every cluster.
 - [I] the barn light's m0: an orthographic box spanning ±262144 (not FUN_1804a65f0's matrix); only the inside
   test reads it for a directional light without fades.
-- [I] record +0x1b8, +0x1c0, +0x1c4 taken as 1 (light object scales not traced).
+- [D] 2026-12-16 record +0x1b8 = 1. A directional light reaches 0x1801a1460 through 0x18019f300 (from
+  CDirectionalLightObjectDescGPU vf 0x30 0x1801c2000, or CLightBinnerGPU::GatherHammerLights' lambda 0x1801ca540 →
+  0x1801a2e00 for lights with +0x1b0 & 0xa0), which passes its fade as record +0x1b8. The fade is 1 unless view vf 0xc8
+  bit 7 is clear, the light's +0x1b0 & 0xa0 is 0 and its +0x70 < FLT_MAX. In that case the light is dropped when +0x70 <
+  record +0x14, else the fade is 0x18004c330(+0x14, +0x70, +0x6c, 0, 1). toolscenenodes 0x180231f60 sets +0x6c / +0x70
+  from fademindist / fademaxdist (−250 / 1250 in every toolscene_*.vmap except headlight). But the same lights carry
+  +0x1b0 bit 0x20 (desc +0xd0, copied by 0x1800cc420): 0x180233d70 sets it when the bake description's directlight
+  (0x180233630: the key, 2 by default, forced to 2 only when gameinfo WorldRenderer/DirectLightBaking < 1, absent in
+  CS2 → 1) is 1, and every toolscene sun has directlight 1. A rig sun (pet 0x18040f7f0 → scenesystem vf 0x130) has no
+  +0x6c / +0x70 write after the base init's FLT_MAX (CSceneSystem vf 0x328 0x1800d79a0). So the fade is 1 for both.
+  +0x1c0 = light attribute 0x89af0fd4, 1 when absent (toolscene lights do not carry it); +0x1c4 = 0: the record's init
+  0x18019de90 zeroes it and the gather 0x18019fe30 writes it only in its fog block (light attribute 0x1776771, which the
+  toolscene light path 0x180235450 -> 0x1800cff50 never sets), so 0x79a0.w = 0.
 
 ## 6. Tone mapping [D]
 
@@ -146,7 +168,9 @@ post_process pixel program (thumbsrv `/shader?name=post_process`, D_COLORBUFFER_
   +0x10cc = 1.0). None sets CTonemapSystem (scenesystem vtable 0x1805f9d08) vf 0x28 with vf 0x30's value, which
   is a constant 1.0 (0x18018d230). Override uses +0x10cc (slider −3..6 in stops, 0x1803e1780 = log2). Auto
   returns the system's scalar (vf 8 = +0x10), clamped by the volume's 1..1. **Scalar 1** in every mode at
-  defaults. [I] a fresh install has no saved mode.
+  defaults. [D 2026-12-23] The mode is never saved: +0x10c8 / +0x10cc are written by
+  the ctor and by 0x1803f6940 / 0x1803f6950 only, whose only callers (through 0x1803e4220 / 0x1803e4230) are the popup's slots
+  0x180403170 / 0x1804031d0.
 
 Browser: `web/src/features/toolscene-post/` (`tonemap.ts` = 0x18005ad60 and the program's curve;
 `components/ToolScenePost.tsx` renders PET's scene into an RGBA16F target, 4× MSAA, and draws the curve to the
@@ -161,7 +185,7 @@ canvas). The spritecard material no longer encodes its output.
 
 ## 7. Light rigs and the headlight [D]
 
-`toolscenelightrigs.vdata` (csgo copy; CToolSceneLightRig, KV3): PET lists the DEFAULT-type rigs, in file order
+`toolscenelightrigs.vdata` (`game/csgo/`, not `tools/`; CToolSceneLightRig, KV3): PET lists the DEFAULT-type rigs, in file order
 (the THUMBNAIL / MATERIAL_THUMBNAIL ones are the asset thumbnails'). CLightingControlRig (ctor 0x1803fb8c0) starts
 at index 0 (+0x1904 = 0) = "Dark". The rest: "Dark + Headlight", "Light" / "+ Headlight"
 (`toolscene_default_light.vmap`), "Nuke Basic" / "+ Headlight", "Nuke Basic Mono" / "+ Headlight", "Dust2 Basic" /
@@ -181,9 +205,17 @@ at index 0 (+0x1904 = 0) = "Dark". The rest: "Dark + Headlight", "Light" / "+ He
 - The headlight (`m_vDirection -1 0 0`, `m_Color 245 250 255`, `m_flBrightness 0.75`, `m_flRadius 500`,
   `m_bParentToCamera`) is therefore an unshadowed directional light: not the CSM sun (the map's key keeps that,
   §3) but one more barn light. It adds linear(245, 250, 255) × 0.75 = (0.685, 0.718, 0.75) to the sprite light sum.
-  - [I] m_vDirection is read as "towards the light", like a light_environment's desc direction (§2), so
-    (−1, 0, 0) in the camera frame places the light at the camera. The sprite sum adds a directional barn light's
-    colour whatever its direction, so the image does not depend on it.
+  - [D] (2026-12-23; was [I] "read as towards the light") m_vDirection points at the light. The light is made with no
+    direction (desc +0xa4 = 0). CToolSceneLight (vtable 0x1806a0058) vf 0x68 0x18040fd70 runs on every move of the node
+    (0x1803e6fc0) and writes the first column of its world matrix to object +0x184 = desc +0xa4, which scenesystem
+    0x1804a3ce0 takes as the direction towards the light (the light_environments of §2 store their negated forward
+    there). The node's matrix: angles of the normalised m_vDirection (0x1800a97f0), quaternion (0x1800aa510), matrix
+    (0x1800ab140). Its parent, rig +0x50, is an identity node under rig +0x30 = the camera node (0x1803fd490,
+    called by 0x1803fc5a0), set to AngleMatrix of the view's angles (0x1803e56b0), x forward. So (−1, 0, 0) lights from the camera.
+    A sun without m_bParentToCamera hangs under rig +0x48, below the rig's root +0x38 (made unturned at the scene
+    centre; 0x1803fc650 turns the root by the pair at +0x138 of 0x180322c60's object x 0.01 rad, added to +0x18fc /
+    +0x1900: not ported, no DEFAULT rig has such a sun). Checked against the game's file: every m_Suns entry sets m_vDirection, none m_vLookAt.
+    The sprite sum adds a directional barn light's colour whatever its direction; ModelDoc's ground uses it.
 - m_Background, m_Grid and m_Exposure: stored, not read (§9).
 
 Browser: `toolscene-lighting/light-rigs.ts` (the rig table, `rigSunLight`), `background-map.ts` (`applyPetRig`,
@@ -220,7 +252,8 @@ layer (only objects with flag 0x20000); wireframe and debug overlays; "BackBuffe
 
 - **Sky, always on.** The widget (0x1803e3490) sets scene attribute 0x987b4595 = murmur2("rendersky") from widget
   +0x296a, which the ctor 0x1803dfd40 and init 0x1803e17c0 set to 1; nothing else writes it (only the inset view
-  turns it off). toolscenenodes' CSkyboxHelper reads env_sky (0x1802455d0) and builds the sky object (0x180245c60),
+  turns it off) [corrected 2026-12-19: the popup's Show Skybox 0x1803e4120 writes +0x296a too, and the tick
+  0x1803e361e sets the attribute from it every frame; `particles/pet-scene-settings.ts`]. toolscenenodes' CSkyboxHelper reads env_sky (0x1802455d0) and builds the sky object (0x180245c60),
   whose tint +0xe8 = tint_color × brightnessscale: 0.22 for "Dark", 1 for "Light", 1.05 / 1 / 1 for Nuke and Dust2.
   sky.vfx's pixel program (`/shader?name=sky`, every combo 0): `max(cube(rotZ(g_flRotation) · dir + (0, 0,
   g_flHorizonOffset)) × 2^g_flBrightnessExposureBias × 2^g_flRenderOnlyExposureBias × g_vTint, 0)`, dir = the view
@@ -239,12 +272,16 @@ layer (only objects with flag 0x20000); wireframe and debug overlays; "BackBuffe
   default Grid; 0x180058690):
   - Grid = the widget's CToolSceneGrid (ctor 0x1804000f0, draw 0x1803ff5f0, colour 0x1804002d0(grid, 0xffffffff)):
     spacing 20, half-count 5 → 11 lines each way over −100..100, white; each centre line's positive half red /
-    green (0xff0000ff / 0xff00ff00). [I] Red along +X, green along +Y. An ordinary scene object (flags 1 |
+    green (0xff0000ff / 0xff00ff00). [D] (2026-12-16; was [I]) Red along +X, green along +Y: the first block
+    (0x1803ff837) passes (i·spacing − E + offset.x, (int)±E, 0) to the transform 0x1800aba40 (xmm0 = x, xmm1 = y), its
+    centre line's 0 → E half in 0xff00ff00; the second (0x1803ffadd) passes ((int)±E, i·spacing − E + offset.y, 0),
+    its half in 0xff0000ff. The vertex layout ("position" DXGI 6, "color" DXGI 28 R8G8B8A8_UNORM at +0x14) makes
+    0xff0000ff red and 0xff00ff00 green. The last line (i = 2·half) is skipped only when |offset| ≥ 0.1. An ordinary scene object (flags 1 |
     0x840000000000), so tone-mapped; white displays as about 197.
   - Plane = CToolRenderableGroundPlane (ctor 0x1803b9430 from the preview ctor 0x1800575fd, draw 0x1803b9a90):
     one 200 × 200 quad at z = 0, uv = pos / 10 + 0.5, `materials/tools/hlmv_ground.vmat` (generic.vfx,
     F_RENDER_BACKFACES; grey with a black cross, so a line every 10 units). Lit and tone-mapped.
-- **Control-point axes** = CToolSceneAxis (ctor 0x1803df420: flag 0x20000, length +0xd0 = 1;
+- **Control-point axes** = CToolSceneAxis (object ctor 0x1803df420: flag 0x20000, length +0xd0 = 1, set to 12 by PET;
   CToolAxisObjectDesc::DrawArray X red, Y green, Z blue along the control point's transform). The UnlitPostPass
   layer draws them, after the pipeline's post: untonemapped primaries.
 
@@ -254,10 +291,23 @@ thumbsrv `/texture f32` as a 6-layer RGBA16F array), drawn first into ToolSceneP
 - [I] The ground plane's lighting: generic.vfx's forward lit program is not run (the engine textures it binds in
   PET's view are not traced). The browser uses its diffuse term for an upward normal: albedo × (Σ colour ×
   max(0, toLight.z) + the sun's sky ambient up).
-- [O] The axes' drawn length (+0xd0 = 1 × the control point's transform; the browser keeps 24 units). Whether the
-  UnlitPostPass depth-tests against the scene; the browser draws the axes on top.
-- [O] "Groundplane is Water": its look is not traced (a flat stand-in).
-- [O] Built-in material #3 (the grid's); its 0 / 1 vertex colours decode the same either way.
+- [D 2026-12-19] The axes' length: FUN_18005c0a0 (from the per-frame FUN_180059880) creates one CToolSceneAxis node
+  (ctor 0x1803df4d0, length +0xa8 = 1) per listed point the simulation uses (collection vf 0xe8 = particles 0x180036330,
+  the +0x148 used-CP mask) whose usage is 0, 2, 4 or 9, then SetLength 0x1803df8e0(12.0, keep-rotation 0); FUN_1803df750
+  copies +0xa8 to the object's +0xd0. Placed every frame at the simulation's point and frame, scale 1. Browser:
+  `particles/cp-axes.ts`, `components/PetCpAxes.tsx`.
+- [I] Whether the UnlitPostPass depth-tests against the scene; the browser draws the axes on top. Traced 2026-12-16:
+  the axes draw with built-in material slot 3 = `materials/dev/debug_wireframe.vmat` (SceneSystem_002 vf 0x1a0 →
+  CSceneSystem +0x1c40 = 0x180921760, table 0x1800bf0e0), tools_wireframe static 0: depth test on, write on,
+  LessEqual (no D_NO_ZTEST on this draw). The layer binds scratchColor / scratchDepth without a clear (layer +0x50 = 0).
+  Open: the CS2 pipeline renders into scratchDepth (`outputdepth`) only without MSAA at the same size
+  (client 0x1811dd53c..0x1811dd6b0); with PET's MSAA setting (ToolFramework2_002 vf 0x108) it uses its own
+  intermediate_depth_rt. Details: I_CLOSED_G22_LIGHTING.md.
+- [D 2026-12-19] "Groundplane is Water" has no look: it sets the convar pet_preview_underwater, read only by
+  CParticleSystemQuery_ToolScene's water query (vf 0x260 0x1803ebcd0) and trace (0x1803eca70); the plane draws as it
+  does without it (PARTICLES.md §6).
+- [D] Built-in material #3 (the grid's, also the axes') = `materials/dev/debug_wireframe.vmat` (CSceneSystem +0x1c40 slot 3,
+  table 0x1800bf0e0; 2026-12-16); its 0 / 1 vertex colours decode the same either way.
 
 ## 10. Bloom [D]
 
@@ -304,7 +354,7 @@ quarter res 0.368 = 10 · saturate((10 − 1.974)/2.364) · 0.0368.
 - Light probe volume / baked cubemap: the sprite light sum does not read them (D_BAKED_LIGHTING_FROM_PROBE not
   in the combo); other materials in PET's preview would.
 - 0x7506b3e2, 0x871db7be (§2) and the light object scales (§5).
-- The open items of §9 (axes length and depth test, the water ground, the ground plane's real lit program) and
+- The open items of §9 (axes depth test, the ground plane's real lit program) and
   §10 (box vs Jimenez bright pass, PET's view type, the effects buffer).
 - Tooling: thumbsrv `/shader` returns the wrong program for some shaders with dynamic combo rules (found on
   gaussian_bloom_blur, where BLUR_PASS 3 + tent came back as the 4x Karis downsample). The programs used here are

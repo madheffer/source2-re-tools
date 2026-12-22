@@ -143,7 +143,7 @@ Add FUN_180bb4210 moves a path to the front (case-blind match FUN_180bb4800) and
 optional "Asset" submenu (only when wnd vf 0x1c0 returns true; ModelDoc's window vtable 0x1813956e8 keeps the base
 0x18004ff40, which returns 0, so the File menu has **no** Asset submenu); &Save FileSave 0xda0b9a3f; Save &As... FileSaveAs 0x28b041d8; &Close FileClose 0x627a5c10;
 &Version Control submenu (only with P4: Check Out / Check In... / Check In All... / Status... / Add); E&xit
-(`close()` slot, no shortcut). ModelDoc adds: Save And Compile SaveAndCompileIfNeeded 0xb9d432dd; Save And
+(`close()` slot of this window, no shortcut: closes its session only). ModelDoc adds: Save And Compile SaveAndCompileIfNeeded 0xb9d432dd; Save And
 Force-Compile SaveAndForceCompile 0x493e469d; Import submenu; Export As... ExportAs 0x2d8ffa53.
 
 Exact insertion order (0x180129690): both compile actions are `insertAction(before = wnd+0x68 = &Close)` after the
@@ -508,7 +508,7 @@ Bound args are the std::function bound values read from the descriptor init (e.g
 | TogglePreviewAnimEvents | – | 0x180239c60 | setting |
 | ToggleLimitPlayback | – | 0x180239c80 | setting |
 | ToggleGroundAndAxis | F8 | 0x180239da0 | setting drawGroundAndAxis |
-| ToggleStreamVisualization | – | 0x180239e70 | |
+| ToggleStreamVisualization | – | 0x180239e70 | session +0xeb5 (settings +0x155); no saved key: the save 0x180247e30 and the copy (0x180247ca0..d6f) read +0x150..+0x153 only, so it starts off (ctor 0x1802440b0) |
 | ToggleClothDisplay | – | 0x18023afe0 | setting showCloth |
 | ToggleSkeletonDisplay | F6 | 0x18023b090 | setting showSkeleton |
 | ToggleDocumentPreview | F7 | 0x180239f80 | Source Content View on/off |
@@ -645,15 +645,24 @@ Edited through the view-control flyouts (§4.7), the settings toolbar (§4.3) an
 | Behavior.autoPropertyEditorLabelColumnSize | +0x151 | false |
 | Behavior.showModelModifierWarnings | +0x152 | true |
 | Behavior.deltaAnimPreviewOverBindPose | +0x153 | true |
-| Export.* (exportUseCurrentPose, exportMaterials, exportEmbedTextures, exportUnit, exportCustomScale, exportBinary, exportNameFilter, exportLastDir, exportSettings, exportAnimSettings) | +0x110.. | `[I: offset->key mapping of the Export group not untangled; ctor writes +0x118 = 0x0101, +0x11a = 1, +0x120 = 1.0f, +0x124 = 1]` |
+| `exportOptions` table = one struct at +0x108 (writer 0x180bba900, reader 0x180bb9e30) [D 2026-12-23] | | |
+| exportOptions.exportType | +0x108 | 0 "mesh_and_skeleton" (saved as text, 1 = "skeleton_only", table 0x1816f4280) |
+| exportOptions.exportInverseModelDocScale | +0x10c | false |
+| exportOptions.exportExcludeBones / exportExcludeBonesExact | +0x110 / +0x114 | 0 / 0 (ints) |
+| exportOptions.exportUseCurrentPose / exportMaterials / exportEmbedTextures | +0x118 / +0x119 / +0x11a | true |
+| exportOptions.exportUnit / exportCustomScale | +0x11c / +0x120 | 0 / 1.0 |
+| exportOptions.exportBinary / exportLOD | +0x124 / +0x128 | true / 0 |
+| exportOptions.exportNameFilter / exportLastDir | +0x130 / +0x138 | "" |
+| exportOptions.exportSettings | – | read only: an older sub-table (export_type, inverse_modeldoc_scale, export_exclude_bones, export_exclude_bones_exact) into +0x108..+0x114 |
+| exportAnimSettings (its own KV) | +0x140 | empty |
 | Outliner.singletonOrder / expandedTypes, CompiledOutliner | lists | outliner defaults from 0x180244660 (RootNode, ModelContentDataList, ModelModifierList, …) |
 Key -> offset map from the writer 0x180247e30; defaults from the ctor 0x1802440b0.
 
 ---------------------------------------------------------------------------------------------------------------
 
 ## 8. Open items / gaps
-- `[I: Asset menu contents]` base CQBaseEditorWnd::UpdateAssetMenu not decompiled.
 - Recent-files count, autosave dialogs (CQBaseEditorSessionCheckin/Status) and the Version Control submenu internals
   are base toolutils2 code, not read here.
-- Wnd slots ShowErrorList / ShowCompileDebugger / ShowRenameDialog / CreateAttachmentFromVertex* bodies not read
+- Wnd slots ShowErrorList / ShowCompileDebugger / ShowRenameDialog bodies not read (CreateAttachmentFromVertex*: FUN_1802a1770,
+  MODELDOC_PREVIEW_TOOLS.md §6.1 / §6.7)
   (located through the moc string table only).

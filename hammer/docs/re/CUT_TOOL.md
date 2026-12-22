@@ -76,7 +76,7 @@ then the same S rule. 0x180315720 = plain 0x60-byte copy.
 {CMapMesh*, u32 face handle, pad, ptr = pm+0x88}. 0x180925370 make, 0x180925380 clear, 0x1809253a0 copy,
 0x1809253c0 equal (mesh pointer equal AND handle index bits 0-21 equal AND generation bits 22-31 equal),
 0x180925520 face valid, 0x180925780 vertex valid, 0x1809256a0 edge valid, 0x1809253f0 "invalid" (mesh 0 or index
-0x3fffff), 0x180925500 mesh under an active deformer (false in the browser).
+0x3fffff), 0x180925500 mesh under an active deformer (ported 2026-12-10: `cut-view.ts` pickFace through `features/deformers/deformer-counts.ts` underActiveDeformer, DEFORMERS.md).
 
 #### 0.3 View hit test (view vf 0x68) [D]
 `HitTest(view, cursorPos, &results, flags, radius, 0)`. Result record stride 0xd0: +0 node pointer (dynamic-cast
@@ -109,8 +109,13 @@ if tool.selectionOnly (+0x1b6):
         elif type == edge-set type (DAT_1821df4a8, 0x180917f80):
             0x180916630(set, &F): edges grouped per mesh (0x180917a70); per mesh, per edge:
                 (A, B) = GetFacesConnectedToEdge 0x180cc3bd0; push A, push B   // both pushed, even an invalid B
-            edgeSet = set; if set.vf0xd8() returns true: edgeSet = null    // [I] vf 0xd8 = IsEmpty
+            edgeSet = set; if set.vf0xd8() returns true: edgeSet = null    // vf 0xd8 = IsEmpty [D, below]
         // any other set type (vertex, object): F stays empty = no filter
+        // vf 0xd8 [D 2026-12-10]: the set is a CPolyEdgeSelectionSet (vtable 0x1817750d8; slot 0x250 = 0x180917f80,
+        // the edge-set type). Its slot 0xd8 is CSelectionSet<CMeshEdge>'s 0x1800ba420 `return *(int*)(set+8) == 0`;
+        // set+8 is the count of the set's element vector (data at +0x10, 0x18 per entry: 0x180917fd0 walks it), and
+        // slot 0xe0 0x1800ba410 returns the same count. So: no selected edges → no edge filter. [D], port already
+        // matched (`cut-view.ts` faceFilter: `edges: edges.size ? edges : null`).
 else if placedCount (+0x198) > 0:
     0x180318d30(lastPlacedPoint, &F):  (mesh 0 → nothing)
         type 3: push its face if index valid
@@ -189,13 +194,18 @@ best = maxPx; win = none
 for e in 0x1800bf220(pm, face)         // the face's edges in loop order, each as its full edge (MESH.md §314)
     if openOnly and !IsEdgeOpen 0x180cce330(e): continue
     if edgeSet and 0x1800c0a40(edgeSet+0x20, {mesh, e}) == -1: continue
-    f = 0x180cc28d0(pm, e)              // a face of e [I]
+    f = 0x180cc28d0(pm, e)              // e's face, else its twin's [D, below]
     (a, b) = 0x180ccb3f0(pm, e, f)      // tail, head of e's half in f
     C = 0x180ca13f0(pm, a, b, Hl, outClosest)   // closest point on the edge polyline, local
     Cw = xform(M, C); d = |WorldToScreen(Cw) − Hs| (2D Euclid)
     if d < best: best = d; win = e; outPt = Cw            // strict, first minimum wins
 return {mesh, win}
 ```
+0x180cc28d0(pm, out, e) [D 2026-12-10] copies e and calls 0x180cc29e0(pm+8, out, e) on the topology: the half-edge
+record of e (store +0x50 / +0x60 / +0x68, 0x50 bytes per record, handle checked by index and generation) gives its
+face handle +0x30 when that is valid; when it is invalid (an open side) the record's twin (+0x10, checked the same
+way) gives its face +0x30. An invalid e returns the static invalid handle (0x3fffff). [D], port already matched
+(`cut-pick.ts` nearestEdge: `T.face[e] >= 0 ? T.face[e] : T.face[T.twin[e]]`).
 
 #### 1.5 Keep check (0x180319f51) [D]
 If out.type != -1 and mesh != 0 and the face handle is valid in mesh and (type 0: vertex valid / type 2: edge valid /
@@ -381,10 +391,14 @@ Shared notation:
 - `WP` = the current work plane, doc+0xda8 (CWorkPlane, 0xb4 bytes; TOOLBAR.md §3.2). `toLocal(p)` =
   0x180925290 (rows at WP+0x64 = doc+0xe0c), `toWorld(p)` = 0x1809251c0 (rows at WP+0x24 = doc+0xdcc). Both are
   3x4 row-major: `out.x = ((p.y*m01 + p.x*m00) + p.z*m02) + tx`, and the same for y and z. [D] When there is no
-  doc, the code uses the static DAT_18677c960 (0x180924b90 zeroes only +0xc..+0x24; the rest is BSS) [I: zero
-  matrices, never reached in practice].
-- `rotL(v)` = 0x180925340 = 0x180c01720(WP+0x64, v): v times the to-local rows, no translation [D: reads
-  m[0..2]; I: no translation term].
+  doc, the code uses the static DAT_18677c960 (0x180924b90 zeroes only +0xc..+0x24; the rest is BSS) [D 2026-12-11: zero
+  matrices: the static lies past .data's raw end (zero-filled); its 36 references (aligned scan) are the thread-safe
+  guarded constructor call 0x180320cfb (+ atexit) and read-only `doc ? doc+X : static+X` fallbacks (e.g. 0x1803ca238,
+  0x18035babd, IsDefault 0x180924f50 reads)]. The tools only run with a document, so the fallback is not reached.
+- `rotL(v)` = 0x180925340 = 0x180c01720(WP+0x64, v): v times the to-local rows, no translation [D] (2026-12-11; the
+  no-translation part was [I]): the disassembly 0x180c01720–0x180c017ba reads [rcx+0/4/8], [rcx+0x10/0x14/0x18] and
+  [rcx+0x20/0x24/0x28] only, never +0xc / +0x1c / +0x2c. x = (v.y·m01 + v.x·m00) + v.z·m02, likewise y and z. Port:
+  `dirToLocal` (work-plane.ts), used by cut-snap-face.ts; test work-plane.test.ts (a translated plane).
 - `normalize(v)` (inlined everywhere): `len = sqrt(x²+y²+z²)`; when 1e-17 (0x233877aa) <= len <= 1e17 (0x5bb1a2bc),
   `v * (1/len)`; len == 0 gives (0,0,0); any other len goes to 0x180bfcdf0 (the double-precision normalize, ported in
   `lib/mesh/f32.ts`). VectorNormalize 0x18009f970 behaves the same way (`work-plane.ts`). [D]
@@ -777,7 +791,7 @@ Reset 0x18031e2d0(tool)
 
 Reset 0x18031e2d0 [D]: hover point tool+0x110 := empty (type −1, vectors 0, mesh 0, handles invalid); loop-preview
 vector +0x170 count := 0; placed points +0x198 count := 0; press-freeze +0x1b8 := 0; tool vf 0x178 (refresh); if
-tool+0x100 != 0: 0x18027bb20(tool+0x100, tool+0x188) [I: undo element / state sync].
+tool+0x100 != 0: 0x18027bb20(tool+0x100, tool+0x188) (the panel's refresh from the state, §2.3).
 **No tool switch** happens in the apply path (Finish's switch back is in 0x180321eb0, outside this spec).
 
 ---------------------------------------------------------------------------------------------------------------
@@ -798,7 +812,7 @@ else:
             q.mesh = tool.hover.mesh (+0x138)
             q.face = tool.hover.face (+0x160..+0x16c)
             q.+0x10 = far                                       // mesh-local
-            if q.mesh: q.+4 = Transform(nodeMatrix(vf 0xa0), far)  [0x180bfde00, args lost; I]
+            if q.mesh: q.+4 = Transform(nodeMatrix(vf 0xa0), far)  [0x180bfde00 = M·(far,1); D, §9]
                        RecomputePos 0x180315af0(q)              // type 3: +0x1c = +0x10
             if edge valid:                                      // the far point lies on an edge
                 q.type = 2; q.he(+0x40) = edge; q.vertex(+0x30) = invalid
@@ -1249,7 +1263,12 @@ if type == FaceSetType (0x18091ece0):
 - [O] CutDirection 0x180317760 type-0/type-3 branches (preview spec).
 - listA mesh order across several meshes = heap address order: not reproducible (§1.4); the port uses first
   appearance.
-- [I] 0x180bfde00 in §1.1 = point transform by the node matrix (arguments lost in Ghidra).
+- 0x180bfde00 in §1.1 [D 2026-12-10, disassembly]: `0x18031eee1 call [mesh vtable + 0xa0](mesh, &M at rbp+0x110)`
+  (the node matrix, 3x4), then `0x18031eefd call 0x180bfde00` with rcx = &M and xmm0..2 = far.x, far.y, far.z (q.+0x10
+  at rbp+0x30..0x38); the result xmm0..2 is stored to q.+4..+0xc (0x18031ef06..0x18031ef10). 0x180bfde00 builds
+  (x, y, z, 0) and calls 0x180bfcfe0 with the rows M+0, M+0x10, M+0x20; 0x180bfcfe0 sets lane 3 to 1.0 (blendps
+  with the constant (1,1,1,1)) and returns the three row dot products: q.+4 = M · (far, 1). [D], port already matched
+  (`cut-apply.ts`: `q.W = toWorld(c, r.end)`; the browser's node frame is the origin translation).
 - 0x180320800 (named in the brief) is **not** on the apply path: it is called by the hover update 0x180320ea0 and
   classifies grid/axis alignment of a segment (returns 0/1/2); 0x180322040 is the undo-element destructor and
   0x18031e090 a container clear used elsewhere — neither is called by Apply.
@@ -1319,8 +1338,13 @@ Other context calls:
 - `PushTransform` 0x18141e940 → 0x18141e950; `PopTransform` 0x18141e6c0 ("matrix stack underflow").
 - Line 0x181415c20(ctx, a, b): both ends take the current colour ctx+0xc4 (disasm: `r9 = ctx+0xc4` → 0x181415c40).
 
-Layer 0xc is the overlay layer that markers and text use. As in MESH.md §4.21 (bridge points), it draws without
-the depth test [I].
+Layer 0xc is the overlay layer that markers and text use. [D, 2026-12-10] It is only a sort layer:
+0x18141cf60 takes ctx+0xb8 when set, else ctx+0xa0 when set, else the descriptor's layer (pass 4: 0xf), and hashes
+it (ToolsRenderLayer_GetHash). The depth state comes from the pipeline (§0.3: the markers' D_NO_ZTEST), not from the
+layer. Every tool render callback gets a fresh CToolRenderContext: 0x18140e900 (called at 0x1814443df) sets line
+width +0xc0 = 0, layer +0xa0 = 0, +0xb8 = 0, colour +0xc4 = 0xffffffff, and an empty render-mode stack. So
+DrawPoints' mode-10 and mode-5 lines, which set no width, are 1 px (DrawCut always leaves width 0 behind,
+0x180320ea0 line 389). The port already matched: `EdgeCutOverlay.tsx` draws them 1 px.
 
 #### 0.3 Point marker 0x181415920(ctx, size, shape, colour, pos*, b0, b1, b2) [D args]
 
@@ -1337,7 +1361,56 @@ the depth test [I].
   `clip.xy ± invViewportSize·s·clip.w` (PerView `_m1`, the same value the GS divides by to get pixel coordinates).
   In NDC that is ±s/W, i.e. ±s/2 px: the square is s = **2·size px wide**. A size-4 marker is 8 px, size 6 is 12.
   Port: `features/viewport/gizmo-screen.ts` markerPx (Cut tool, Clipper, sphere handles, paint hover points).
-- [I] b0 and b1 pick the pipeline (depth / blend state) only; the cut tool's (1, 0, 0) markers draw over the scene.
+- **b0 / b1 [D, 2026-12-10]**: 0x181440eb0 builds the four marker pipelines (0x182755ac0, stride 0x3a0) in a loop
+  at 0x182755e48 that sets two tools_sprite dynamic combos by token (MurmurHash2, seed 0x31415926): 0xdc45dbb1
+  `D_NO_ZTEST` = b0 and 0x958d783d `D_BORDER` = b1. b2 picks the translucent material and the descriptor layer
+  (b0 ? 8 + b2 : b2 ? 6 : 4). tools_sprite's compiled states (thumbsrv `--shader-src tools_sprite --states`): with
+  D_NO_ZTEST, depth test and depth write are off; without it, LessEqual with depth write. With D_BORDER, the pixel
+  program paints fragments within `g_flBorderWidthPx` of the sprite's pixel rectangle (the GS passes it as
+  TEXCOORD2) in `g_vBorderColor`, and everything else in the vertex colour, alpha 1. Both are render attributes
+  (BorderWidthPx 0x2fe78cbe, BorderColor 0x1f66a944) that the marker pipelines never set, so the defaults apply:
+  1 px, (0, 0, 0). The cut tool calls 0x181415920 with (b0, b1, b2) = **(1, 1, 0)**, not (1, 0, 0) (disasm
+  0x180321a0f..0x180321a2a: bytes [rsp+0x28] = 1, [rsp+0x30] = 1, [rsp+0x38] = 0; DrawCut line 406 likewise). So
+  its markers draw over the scene, opaque, with a **1 px black frame**. **Port changed**: the frame was missing.
+  `features/viewport/marker-material.ts` (shared, for every 0x181415920 port) and `EdgeCutOverlay.tsx` Markers.
+  Cost: same draw count as before (one THREE.Points per marker list), one cached material per colour/size/flags,
+  and one uniform write per draw (onBeforeRender) with no allocation.
+- **Materials by shape [D, 2026-12-10]**: table 0x182756950 (filled by 0x181440eb0 from 0x18143dd40's names), index
+  b2 + 2·shape: shape 1 handle_square, 2 handle_circle, 3 handle_cross, 4 handle_ring, 5 handle_square_ring,
+  6 handle_edged_circle, 7 handle_diamond, 8 handle_edged_diamond, each followed by its `_translucent` variant
+  (b2 = 1). handle_circle is tools_sprite with F_TEXTURED, F_ALPHA_TEST 2 (reference 0.3) and a 32×32 disc texture.
+- **b2 = translucent [D, 2026-12-10]** (tools_sprite S_TRANSLUCENT 1, thumbsrv `--states`, blend words read with
+  ShaderDump's per-target print): blend on, SrcAlpha / InvSrcAlpha, add; depth writes off; the pixel program outputs
+  the vertex colour with its alpha, and with D_BORDER the frame gets g_vBorderColor = (0, 0, 0, 0), which blends to
+  nothing. Opaque (S_TRANSLUCENT 0): blend off, depth writes on (unless D_NO_ZTEST), alpha forced to 1.
+  `marker-material.ts` takes b2 (`translucent`) and per-vertex colours (`markerVertexMaterial`).
+- **Every caller [D, 2026-12-10]** (99 call sites in 46 functions, read from the call-site disassembly; b = b0, b1,
+  b2; `r` = a register, read at the call):
+
+  | caller | what | shape, size | b | port |
+  |---|---|---|---|---|
+  | 0x180320ea0 / 0x180321930 | cut tool points | 1, 4 / var | 1,1,0 | `EdgeCutOverlay.tsx` (already) |
+  | 0x1802e2d50 (0x1802e3001) | clipper new vertices, 0xff0000ff | 1, 4 | 1,1,0 | `ClipperOverlay.tsx` **changed** |
+  | CBaseToolPlane::vf2 0x1800d10d0 (0x1800d1830/64) | clipper handles, 0xffffff00 | 1, handle radius | 1,1,0 | `ClipperOverlay.tsx` **changed** |
+  | CToolEdgeArc::vf2 0x18030fff0 | arc handles, 0xffffff80 | 1, 4 | 1,1,0 | `EdgeArcOverlay.tsx` **changed** |
+  | 0x1802d9de0 (bridge) | control points, 0xffffff80 | 1, 4 | 0,1,1 | `BridgeOverlay.tsx` **changed** (was 4 px, opaque) |
+  | CSphereHelper::vf71 0x1807f8290 | radius handles, white | 1, 4 | 1,1,0 | `SphereRadiusHandles.tsx` **changed** |
+  | CToolPainting 0x18034c4c0 (0x18034d558) | Show Verts, per vertex | 1, 3 | 1,1,0 | `PaintOverlay.tsx` **changed** |
+  | CPaintTargetBase::vf2 0x180194280 | Debug Mode points | 1, 3 | 1,1,0 | `PaintOverlay.tsx` **changed** (was 4 px, z-tested) |
+  | 0x1808fa230 (← 0x1808edc36 / 0x1808eded5) | mesh points (draw flag 2), wireframe colour | 1, 3 | 0,0,0 | `MeshDisplay.tsx` **changed** (was 3 px) |
+  | 0x180393050 (vertex tool) | hovered, then the other selected vertices | 1, 6 | 1,1,0 | `MeshNode.tsx` **changed** (was 6 px, no frame; hovered now excluded from the selected list) |
+  | 0x180910860 (← CToolPainting) | selected vertices in the paint tool | 1, 6 | 1,1,0 | no such overlay in the port |
+  | 0x18090b430 snap helper | rings | 2, 4 / 4, R | 1,0,1 | `SnapRing.tsx` SVG rings (shape not square: not markerMaterial) |
+  | CPointHelper::vf2 0x18019e360 | point helper | 2, 10 | r,0,1 | `point-handle.ts` (circle; not markerMaterial) |
+  | 0x1806ba270 / 0x1806c54e0 / 0x1806c560b / 0x1806c7370 / 0x1806ca020 | gizmo centre / box / scale handles | 2 | 0,0,0 (0x1806c587b: 1,0,1) | `TranslateHandles`, `BoxGizmo`, `ScaleGizmo` draw squares / meshes: **open**, Hammer's are handle_circle |
+  | CToolPivotPicker::vf2 0x180366df0 | pivot points | 2, 4 | 1,0,0 | open (circle) |
+  | 0x180826d40, 0x1802cf320, 0x18032b070, CMapLatticeControlPointLocator 0x180a26df0, 0x180a27007, CMapPhysicsPin 0x180b38f00 | edged circles | 6 | various | no such overlay |
+  | 0x1800a1090, 0x18019c570, CProxySelectionHelper 0x1801a06f0, CRangerTrapCableHelper 0x1802b52d0, CSmartPropConfigurationHelper 0x1802bcd50, CSweptPlayerHullHelper 0x1802c0ec0, CTileHeightHelper 0x1802c45c0, CTileToggleHelper 0x1802c6320, CToolDotaTileEditor 0x1802f8410, 0x1802f8f20, 0x1802f9630, 0x1802fa310, 0x1802fa6f0, CBarnLightHelper::vf77 0x180805a60, 0x1808088f0, 0x18080b250, CMapTerrainLayerWorldHeight 0x180b54b30, CMapIsoSurface 0x180b77070, 0x180b7b510, CMapTerrainDetail 0x180beb110 | other helpers and Dota / terrain tools | various | various | not ported |
+
+  Cost of the changed overlays: no per-frame allocation or material change (one cached material per colour, size and
+  flags, the size uniform written in onBeforeRender); lookups p95 0.77 ms per 1000 (30 runs, max 1.12 ms); the vertex
+  tool's selected-point list now rebuilds when the hover moves: 10k selected vertices p50 0.35 ms, p95 0.90 ms,
+  max 1.26 ms (30 runs).
 
 ---------------------------------------------------------------------------------------------------------------
 
@@ -1487,8 +1560,8 @@ This runs even when the hover is invalid.
      These are dashed and see-through. PopRenderMode.
    - PushRenderMode 5, the same lines again, solid and depth-biased. PopRenderMode.
    - With n < 2 the pushes and pops still happen but no lines are drawn.
-   - The width is not set here, so it is whatever ctx+0xc0 holds: 0 after DrawCut's tail, so thin lines [I: ctx
-     default 0 when DrawCut returned early].
+   - The width is not set here, so it is whatever ctx+0xc0 holds: 0 after DrawCut's tail, so thin lines [D 2026-12-11:
+     every callback's context is fresh, and 0x18140e900 stores 0 at +0xc0 (0x18140e9c5); see §1342 / line 1850].
    - There is no same-face or same-mesh test between consecutive points.
 
 #### 1.4 Summary of what the user sees (pass 5, in order)
@@ -1572,9 +1645,25 @@ The outer layout is a QVBoxLayout on the panel. In order:
    | 7 | Apply | `Apply current cut` (item kept at +0x68) |
    | 8 | Finish | `Apply and close tool` (item kept at +0x70) |
 
-   With the default bindings the keys should read: [LMouse], [V], [Shift], [Ctrl], [Esc], [B] (the first PlaceCut
-   binding: B before Ctrl+B in file order [I]), [Space], [Enter]. [I] The exact key text comes from the bindings
-   file and 0x1813436e0, as for the clipper.
+   With the default bindings the keys read: [LMouse], [V], [Shift], [Ctrl], [Esc], [B], [Space], [Enter].
+   **Key text [D, 2026-12-10]**: 0x18133de60 hashes the command (lower case, MurmurHash2 seed 0x31415926) and asks
+   0x18130ea60(mgr, out, target, hash), which walks the manager's binding list (+0x38 count, +0x40 array) and takes
+   the **first** entry whose context hash (+0x38) and command hash (+0x48) match; no match gives "" and no row.
+   0x1813436e0(binding, out) joins the binding's button codes, in their order, with "+", each named from table
+   0x1822024a0 (117 names: "<NONE>", "0".."9", "A".."Z", …, "Tab", "Esc", "Shift", "Alt", "Ctrl", …, "LMouse", …;
+   "???" outside 0..0x74). The list order is the files' order: ParseBindingsKV3 0x18130ff50 appends each binding
+   (FUN_1800ad590(mgr+0x38)) after FindMacro (same file only), ParseInputChordString 0x1813437f0 (split on "+",
+   KeepEmptyParts; each part trimmed and matched case-blind with V_stricmp_fast; an unknown or empty part fails and
+   the binding is dropped) and FindBinding 0x18130df60 (the same context, command and chord again is dropped); the
+   two passes after the load (0x181312d10, 0x181312960) only refresh actions and menus, nothing re-sorts. PlaceCut is
+   `B` (hammer_key_bindings.txt line 542) then `Ctrl+B` (543), so its row reads **[B]**. **Port already matched** for
+   every cut-tool row; the shared code did not match the formatter in four default bindings: "TAB" (shown "Tab"),
+   "ctrl+alt+F11" ("Ctrl+Alt+F11"), the KV3 escape `"\\"` (one backslash) and the two GraphSceneView
+   `SELECTION_*_KEY` bindings of shared_tool_key_bindings.txt, which has no such macros (Hammer drops them).
+   **Port changed**: `features/commands/hammer-bindings.ts` builds the manager's list and texts this way
+   (`config/key-names.ts` = table 0x1822024a0); `bind.ts` and the Key Bindings page use it, so every hotkey table,
+   tooltip and the Options page print 0x1813436e0's text. Tests: `hammer-bindings.test.ts`. Cost: once at start-up,
+   p50 0.78 ms, p95 1.14 ms, max 1.26 ms over 30 runs (934 bindings).
 2. The key texts for ToggleLoopCutEven and ToggleLoopCutFlip, through GetInputBindManager 0x18130e640 → 0x18130ea60
    (mgr, &CUtlString, context = tool, MurmurHash2("…", 0x31415926)). An unbound command gives "" (r8 = "" when the
    string is null).
@@ -1694,8 +1783,20 @@ Port consequences:
   "Toggle selection only". That is Hammer's behaviour; keep it.
 - After an undo the panel is refreshed, but the hover and loop preview are stale until the next mouse move. The next
   hover update rebuilds them.
-- [I] The undo manager's flow is the same as for the other tool states already ported (clipper): MarkElement
-  clones with vf0; on undo the current state is cloned for redo and vf1(live, saved) is applied.
+- **Undo manager flow [D, 2026-12-10]**:
+  - CUndoManager_MarkElement 0x18086dd10(history, tool+0x188, 1): not recording → the element's vf 0x58 (a nullsub
+    here); else CUndoHistory::RecordState 0x18152aba0(history, element). The dynamic_cast to a map node fails for a
+    tool state, so nothing else is marked.
+  - RecordState: the element's vf7 (0x180089680, returns 1) and 0x18152b8c0 (once per element per open group: a
+    second MarkElement in the same record keeps the first, pre-change clone), then a type-0 CUndoEntry 0x18152a0f0:
+    live = element, clone = **vf0** (Clone 0x180315d60), parent = vf8 (0x180070e00, returns 0), index = vf10.
+  - Undo / redo apply CUndoEntry::Apply 0x18152bb50 to each entry: RecordState(**opposite history**, live) clones
+    the current state for redo (or undo), then **vf1(live, clone)** (0x180315df0), the parent check (unchanged: 0),
+    vf5(0) (nullsub), and the clone is deleted (vf2 0x180315e60).
+  - **Port already matched**: `edge-cut-tool.ts` records `recordAux(desc, stateAux(saved()))`; the store's undo /
+    redo (`document-slice.ts`) take `aux.capture()` for the opposite stack, then `aux.apply()` (vf1: points, mode,
+    even, flip; not the selection flag); two records in one group apply the older last (`bothAux`), as the
+    once-per-group mark does.
 
 ---------------------------------------------------------------------------------------------------------------
 
@@ -1728,7 +1829,7 @@ Port consequences:
 | 34 | 0x1803163b0 | FinishCurrentOperation: if n ≠ 0, apply (0x180321dd0(tool, 0)); then return to the manager's previous tool (+0x68 / +0x6c, SetActiveTool(id, sub, 0, 1)) when it is not −1 |
 | 44 | 0x180316400 | OnMouseMove |
 | 54 | 0x1802e1080 | GetEffectiveSelectThrough / snapping (shared with the clipper) |
-| 59 | 0x18200a9b8 | past the end of the base table (RTTI or next-table data) [I] |
+| 59 | 0x18200a9b8 | not a slot [D] (2026-12-11, 20261112 bytes; was [I] "RTTI or next-table data"): the RTTI Complete Object Locator of the next vtable (signature 1, offset 0, cdOffset 0, type descriptor RVA 0x23b0c80 = `CBindableTargetDescriptorInstance` local to `CToolEdgeCut::StaticBindableTargetDescriptor`, hierarchy RVA 0x200a8a0, self RVA 0x200a9b8), whose vtable starts at 0x181e35df0 (slot 60). CToolEdgeCut's vtable has 59 slots, 0–58 |
 
 Base slots that are **not** overridden:
 - 20 GetStatusText = nullsub 0x180070df0: **no status-bar text**;
@@ -1746,4 +1847,6 @@ Render-callback vtable 0x181e35e20: slot 0 = 0x1800c4df0 (base), slot 2 = 0x1803
 - [O] 0x180317760 vertex-type outputs (§1.6).
 - Settled 2026-12-06: point-marker size = 2·size px (§0.3, also ENTITIES.md §10.4).
 - [O] Whether the loop preview list from 0x180316940 is closed (repeats its first point).
-- [I] Layer 0xc as no-depth overlay; ctx line width 0 at pass start.
+- Settled 2026-12-10 [D]: layer 0xc is a sort layer; the markers skip the depth test because of D_NO_ZTEST
+  (b0) and get a 1 px black frame from D_BORDER (b1) (§0.2, §0.3; port changed: viewport/marker-material.ts). The
+  line width is 0 at the start of every callback (fresh context, 0x18140e900); port already matched.

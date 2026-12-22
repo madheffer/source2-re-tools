@@ -38,21 +38,21 @@ and has no Go To / Fix.
 | fn | issue | severity | detection | info | fix |
 |---|---|---|---|---|---|
 | 0x180bbac70 | Bounding Boxes | Error | the node's bounds (0x180864de0 / 0x180864010, 0x18086d820) invalid or its origin not finite | Invalid bounding box | — |
-| 0x180bbad60 | Duplicate Objects | Warning | KD tree on origins (CVertexKDTree, radius 0.03125), angles within 0.1 each, node vf 0x4a8(other, 1) equal | %d duplicate objects (others + 1) | deletes the copies [I from the description] |
-| 0x180bbb530 | Empty Entity | Warning | entity whose class metadata `should_have_children` is set and has no children | Empty entity of class type "%s" | deletes the entity |
-| 0x180bbb6d0 | Invalid Material | Error | per mesh face material that does not resolve | Invalid Material "%s" | assigns the current material |
-| 0x180bbb8b0 | Invalid Output | Error | CMapEntityIONode connections that resolve to nothing (0x180aaa530 / 0x18099f7b0) | Output connection "%s" to the input "%s" of entity "%s" is invalid. | deletes the connection |
+| 0x180bbad60 | Duplicate Objects | Warning | KD tree on origins (CVertexKDTree, radius 0.03125), angles within 0.1 each, node vf 0x4a8(other, 1) equal | %d duplicate objects (others + 1) | 0x180bb9e90 → 0x180880d80: RemoveNode(copy, 3) on each copy, then the selection is emptied (0x1808a0a50) [D] |
+| 0x180bbb530 | Empty Entity | Warning | entity whose class metadata `should_have_children` is set and has no children | Empty entity of class type "%s" | 0x180bba790 → 0x180880d70: RemoveNode(node, 3); flag 2 also takes a parent it leaves empty (an untargeted group, a solid entity), and so on up [D] |
+| 0x180bbb6d0 | Invalid Material | Error | per mesh face material that does not resolve | Invalid Material "%s" | 0x180bba410: AssignMaterialToFaces on the faces of that material index, with the options' default material (`Textures/m_DefaultMaterialName`, DAT_1824c9588), not the active one the description names [D] |
+| 0x180bbb8b0 | Invalid Output | Error | CMapEntityIONode connections that resolve to nothing (0x180aaa530 / 0x18099f7b0) | Output connection "%s" to the input "%s" of entity "%s" is invalid. | 0x180bba8c0: removes the node's first connection equal to the issue's copy (0x180987900: strings case-blind, delay, times to fire; not the target type) [D] |
 | 0x180bbbd10 | Invalid Parent | Error | game data node whose parent rule fails (0x18083b130) | (vf4 0x180bb9b90, not read) | — |
 | 0x180bbbdc0 → 0x180bbbe40 | KeyValue Parse Problem (FixedStrings) | Warning / Info | a key's value fails GD_CheckValueForType for its FGD type; attribute types 2 / 3 always; an integral type with a fractional value → Info "Non-integral value '%s' will be truncated" | Key '%s', value '%s' | — |
 | 0x180bbc170 | Missing reference | Warning or Error (+0xe8 == 2) | file references (0x180865530) that do not exist | %s missing asset %s ("Depenency on" / "Referenece To") | — |
 | 0x180bbc3d0 | Missing Required Entity (FixedStrings, Error) | gameinfo RequiredGameEntities / Required3dSkyboxEntities groups not present | map '%s' is missing a required entity; "An entity using one of these classes must be present: a, b" | — |
-| 0x180bbc650 → 0x180bbc9d0 | Invalid Target | Error | FGD keys of GD types 1 / 2 (no class: `target`) whose value is not special (0x180aab800) and names no entity (0x180aa9d10) | Invalid target: key "%s" is set to value "%s". | clears the key |
+| 0x180bbc650 → 0x180bbc9d0 | Invalid Target | Error | FGD keys of GD types 1 / 2 (no class: `target`) whose value is not special (0x180aab800) and names no entity (0x180aa9d10) | Invalid target: key "%s" is set to value "%s". | 0x180bba300: SetKeyValue(key, "") [D] |
 | 0x180bbcbd0 | Movable Nav Mesh | Error | point_nav_movable_mesh: no ref_ent / ref_ent not unique / no entity parented to it and navgen_on_ref_ent off | No reference entity is set; Reference entity "%s" matches %d entities; it must be unique; Reference entity "%s" has no entities parented to it and 'Generate Nav on Reference Entity' is unchecked | — |
 | 0x180bbcec0 | Nav Links | Warning | CMapNavLink with no valid target (0x180bd09c0 == 0) | Target out of range | — |
-| 0x180bbcfa0 → 0x180bbd020 | Path Node Is Not Path Node Class | Error | a path child whose class differs from the class the parent path names for its nodes | parent path specifies '%s' as the class for its path nodes but this path child has class '%s' | yes (vf7 0x180bba0e0, not read) |
+| 0x180bbcfa0 → 0x180bbd020 | Path Node Is Not Path Node Class | Error | a path child whose class differs from the class the parent path names for its nodes | parent path specifies '%s' as the class for its path nodes but this path child has class '%s' | 0x180bba0e0: 0x180840d20 to that class [D] |
 | 0x180bbd220 | No Player start | Error | main world only (context vf 0x20); no visible entity of class info_player_start | No player start. | — |
 | 0x180bbd310 | Proxy Target Cycle | Error | CMapGroupProxy whose target is an ancestor | Proxy Target Cycle | — |
-| 0x180bbd3f0 | Unused Keyvalues | Info | entity keys (except classname) its GD class does not declare | Unused keyvalue: "%s". | removes the key |
+| 0x180bbd3f0 | Unused Keyvalues | Info | entity keys (except classname) its GD class does not declare | Unused keyvalue: "%s". | 0x180bba650: while the key exists, SetKeyValue "" and every attribute of that name in any case removed (0x180834850) [D] |
 
 CS2 sets neither RequiredGameEntities nor Required3dSkyboxEntities, so that rule never fires in CS2.
 
@@ -75,14 +75,50 @@ for map-level issues.
   `map-check-commands.ts` (HammerApp/CheckMapForProblems, registered in app/register-commands.ts).
   Build Map's Check Now, View Issues and the pre-build check use it (features/build-map).
 - Ported rules: Bounding Boxes, Duplicate Objects, Empty Entity, Invalid Material (with the asset index
-  loaded), Invalid Output, Invalid Parent ([I] class metadata `required_parent_class`), KeyValue Parse
-  Problem ([I] integer / float / boolean / color255 / vector checks), Invalid Target ([I] GD types 1 / 2 =
-  target_destination / target_name_or_class; special names = a leading '!'; a trailing '*' matches a
-  prefix), Movable Nav Mesh, No Player start, Unused Keyvalues (origin / angles / scales skipped
+  loaded), Invalid Output, Invalid Parent ([D] FUN_18083b130: class metadata `required_parent_class` found
+  with CGameData::FindClass into node +0x17d8 (FUN_180842a00), an unknown class never fires, the parent's class
+  must be it or derive from it (FUN_1806a6dc0); info "Entity class %s requires its parent to be of class %s",
+  vf4 0x180bb9b90), KeyValue Parse Problem ([D] the checked GDIVTypes and their tier0 V_CheckStringTo* from
+  GD_CheckValueForType 0x1806b05e0; [D 2026-12-11] the checkers' grammar from tier0 20261112, lib/tier0/check-string.ts, [I_CLOSED_G21_ENTITIES.md](I_CLOSED_G21_ENTITIES.md) item 4), Invalid Target ([D] 0x180bbc9d0 tests variable +0x20 − 1 < 2; g_GDVariableTypeTable 0x1821b98f0
+  ({type u32, name, kind} × 0x5d, read by FUN_1806b0eb0) has target_destination = 1, target_name_or_class = 2,
+  target_source = 3, so types 1 / 2 = target_destination / target_name_or_class; test `map-check.test.ts`; [D] special names = the five of FUN_180aab800's table 0x1821e1240,
+  case-blind; [D] a value with '*' or '?' globs every targetname, FUN_180aa8f70 → V_CompareNameWithWildcards), Movable Nav Mesh, No Player start, Unused Keyvalues (origin / angles / scales skipped
   [browser]: the browser keeps transforms in props).
-- [I] Duplicates' equality (vf 0x4a8) is class, keys and mesh compared; Go To selects the issues' nodes and
-  runs CenterViews; the Fix undo text "Fix Map Problems" is not Hammer's (not traced); "Visible parts"
-  = not hidden and not cordoned out; "active map or prefab" changes nothing in the browser.
+- [D 2026-12-11] Duplicates (map-check-duplicates.ts): FUN_180bbad60 read in full: list order, a node whose
+  parent is already reported is skipped, tier0 FindVertsInSphere 0x18017f740 is strict (r² > d², float), hits'
+  slots are cleared; vf 0x4a8 bodies per class from the RTTI hierarchy (CMapEntity 0x180897870: GD class, mode-1
+  targetname, model key, solid children; CMapGroup 0x1809ebb50 children pairwise; CMapMesh 0x1809a30f0 face count,
+  local bounds within 0.1, material slots; CMapStaticOverlay 0x1808fd5e0 materials; prefabs / instances false).
+- [D 2026-12-11] Go To / row selection (map-check-goto.ts; was [I]: "Go To selects the issues' nodes and runs
+  CenterViews"). Row selection slot FUN_1801fdaf0: the first selected row's issue, when its vf5 (0x28; 0x180089680
+  true for every CMapCheckIssue, 0x18009db60 false for FixedStrings) holds and its node exists, sets the selection
+  mode to Objects (FUN_1808a3620(set, 1, 0), only when it is not already) and selects (FUN_1808a3060 mode 1, clear
+  then add) the node plus vf8's list (0x40; CMapCheckIssue_Duplicates 0x180bb9df0 = the other copies, empty
+  0x180070df0 elsewhere); Go to is enabled iff the first row has a node, Fix iff FUN_180ace400's state is 1, Fix All
+  iff it is not 0; the Fix button text ("Can't fix" / "Fix" / "(fixed)") changes only while a row is selected.
+  Go to error FUN_1801fca20 (also the row double-click): SetActiveTool(selection); the rows grouped by context
+  (FUN_1801fc170, first group only); each row's node plus vf8's list; when any → set the scope path
+  (0x180ace470 → 0x180883a40 → 0x180890cd0, `setScopeStack`), select them, CenterViews (Cmd_CenterViews 0x18013f0a0
+  → 0x180147140: centre the 2D views; frame the 3D views on the selection box at len / tan(hfov·π/360) when its
+  diagonal is over 0.001 (0x181e51ad4), else at CameraTargetDistance DAT_1824c9550, now ported as HammerEditorSession
+  CenterViews). The window title is "Check Map For Problems" + ": <file>" for a saved map (FUN_1801fbde0).
+  Tests: map-check-goto.test.ts. Perf (cache_zoo, 1542 nodes, headless Edge, 24 runs): row select sync p95 37.4 /
+  max 42.1 ms (with the next frame p95 65.7 / max 90.8), Go to sync p95 30.5 / max 32.5 ms (with the frame p95 50.8 /
+  max 58.6); runMapCheck itself (unchanged) p95 60–95 ms.
+  The Fix undo text is the button's, "Fix Selected Errors" / "Fix All Errors Of Type" (FUN_1801fcfa0's argument [D]).
+- [I] "Check active map or prefab": FUN_180ace700 shows it is NOT a no-op. Off = the root world plus every loaded
+  prefab world, deduped by file path; on = only the active prefab world. The browser checks only the root; the
+  prefab-world part is not ported yet. [D 2026-12-23] The rule, for that port: the prefabs of the root world and of
+  every loaded prefab world (0x180860300 with type CMapPrefab, flags 0xa, or 0x2a with "only visible parts"), each whose
+  target world is not a tile-editor world (+0x2e15) and, when on, whose map (+0x5c8) is the active scope's; one context
+  per file path (CMapFileManager::GetFilePath), the first prefab's world, replaced by the one of a prefab being edited
+  (+0x55f); the contexts follow the root's in the hash table's slot order (FNV-1a, h << 17 ^ h, + h >> 21). With the
+  option on and a prefab open the root is not checked. The table is sorted by column 1 (Severity) descending after
+  every fill (0x1801ff0c0), which the browser's list is not yet [O].
+- [D 2026-12-11] The node list (map-check-store.ts checkedNodes): CMapWorldCheckContext 0x180acc940 →
+  0x180860300(world, list, 0, 0x1d or 0x3d, 1): pre-order; flag 1 skips worlds, 4 instance targets, 0x10 generated
+  nodes (vf 0x188), 0x20 ("Check only visible parts", static 0x1824c947f) nodes whose visibility state +0x370
+  (IsNodeVisible) is clear; a skipped node's subtree goes with it.
 - **Ported later (coordinator pass 2026-12-01):**
   - Path Node Is Not Path Node Class (`map-check-paths.ts`): the path's node class is its game data
     metadata `path_node_class` (0x18081a580), used only when that names a path-node class (GD type 0xb),
@@ -91,8 +127,22 @@ for map-level issues.
   - Missing reference (`map-check-references.ts`): the loop is [D] (asset-system lookup of every
     registered reference; Error when the reference kind +0xe8 == 2, else Warning; "%s missing asset %s" with
     Hammer's "Depenency on" / "Referenece To"). The per-class reference lists (node vf 0x538 with a
-    CMapResourceRegistrationProxy) were not traced: the port takes a mesh's materials as dependencies and an
-    entity's resource-typed game data keys as references [I].
+    CMapResourceRegistrationProxy, [I_CLOSED_G21_ENTITIES.md](I_CLOSED_G21_ENTITIES.md) item 5) are ported for meshes,
+    game data keys, smart prop files and cables, all kind 1 (Warning), the paths as resource names (0x18139ed20)
+    [D 2026-12-23]. A prefab's map (CMapPrefab vf167 0x180992870) is kind 2 (Error) when loadIfNested (+0x582) is set
+    or the node's id path has fewer than two entries, else kind 0 (left out) [D 2026-12-23]. Not ported [I]: the model
+    helper's materials, a smart prop's inner objects, and the slot materials of a mesh's scene-object containers
+    (+0x3b80, 0x1808f0270 registers them after the slots; normally the same names). The rules of the first two are read
+    [D 2026-12-23]; the port waits for the asset server, whose `/model` lists the draws of one LOD only:
+    - CModelHelper vf52 0x1807e6fc0 (nothing for an editor-only helper, +0xb0: `editormodel` or the FGD key
+      `editorobject`, factory 0x1807e46e0; the model itself comes from the `model` key as game data). For each material
+      of the model (0x1810aa360: the draw calls of every reference mesh, so every LOD, each once): the
+      `materialoverride` (+0x510, kept by 0x1807ef0f0 only when it is a .vmat that loads), else the entry of the
+      override table +0x518, else, when that leaves the model's own material, the `skin` group's; then the
+      `materialoverride` itself and the replacements of the per-path tables (+0x54c / +0x550, each +0xf8). Only a tile
+      mesh (CMapTileMesh vf1 0x1809fb520 → 0x180b6c4d0) fills those tables, and CS2 maps have none.
+    - CMapSmartProp's instances (0x1809e8060) give each part's CSmartPropResourceModel vf8 0x1809e80c0: the model's
+      name, then the same material list as it is, without the part's override set or material group.
   - Proxy Target Cycle (`map-check-proxies.ts`) [D 0x180bbd310]: a CMapGroupProxy whose `targetGroup` is one of
     its ancestors; the loader keeps the reference as `props.proxyTarget`.
 - Not ported: Nav Links (0x180bbcec0 → 0x180bd09c0 reads the link type's vdata `m_baseMetrics` /
@@ -100,4 +150,8 @@ for map-level issues.
   in CS2), the engine-side check list (0x182737e30). The progress dialog (CMapCheckProgresDialog under a 5000 ms
   stall-monitor scope) never appears in the browser: the check runs synchronously in one pass, far below the
   stall threshold.
-- Test: `map-check.test.ts`.
+- **The fix driver** 0x1801fcfa0 [D 2026-12-23, `map-check-fixes.ts`, `fixIssues`]: the rows grouped by context; one
+  context sets the scope to its path and opens one undo record with the button's text, several ask " Attempting to fix
+  issues across multiple prefabs..." and disable undo. Each row goes through 0x180acd750: an already fixed one stays,
+  else vf7's return value is its fixed state (false when its node is gone). Then the row selection's slot runs again.
+- Tests: `map-check.test.ts`, `map-check-fixes.test.ts`.

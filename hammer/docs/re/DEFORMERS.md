@@ -217,10 +217,17 @@ packing). This found the swapped bend axis (§3) and parts drawn at the map's or
   one or more meshes with deformers applied." (level 4).
 - Undo "Bake Mesh Deformers". Each mesh is reparented to the deformer's parent and runs 0x1809a8330 →
   CHammerPolyMesh::ApplyDeformer 0x1808b9670:
-  - Positions, normals and tangents go through the lattice (0x180c1fe90).
+  - Positions, normals and tangents go through the lattice (0x180c1fe90; normals 0x180c21270, tangents
+    norm(D(p + t) − D(p)); port `deformers/lattice-vectors.ts`, bit for bit against the function run in unicorn,
+    `tools/re/navgen/lattice_vectors_emu.py`). The rows are every face-vertex row, open half-edges' too.
   - With the lattice's flip flag (+0x70, the `flipFaces` attribute: setter 0x180a2e100 → 0x180c285f0), tangent w is
     negated and every face is flipped (CPolygonMesh::FlipAllFaces). A mirrored lattice alone flips nothing.
-  - UVs are not touched (no refit).
+  - A subdivided corner's displaced grid goes through the lattice too (0x1808db0b0 lists it, 0x1808e7990 writes it back),
+    then AdaptFacesToDisplacement (0x180cf4480) runs over every face.
+  - UVs and texture parameters are not touched, whatever the texture locks say [D 2026-12-23]: the op is made with
+    record 0 (`xor r9d, r9d` 0x1808b96a0 → op+0x40), so EndOperation 0x180caa260 drops it at `cmp op+0x40, 0` without
+    vf10, and the ops inside it are nested and end nothing. No listener pass 0x1809a48d0, no subdivision refresh and no
+    new normals either: the deformed normal and tangent rows stay. Port: `deformer-bake.ts` (`unrecordedOperation`).
   - The same ApplyDeformer serves the compile (CMapMeshBase::ConvertMeshForBuilder 0x1808ef640) and two mesh copies
     (0x180a1e800, 0x1809f7df0).
 - A deformer left empty is removed: vf 0x1b8 is CMapDeformerLattice vf55 0x180a28ea0, the children but its control
@@ -245,7 +252,8 @@ packing). This found the swapped bend axis (§3) and parts drawn at the map's or
 | §5 control points, follow | `features/deformers/control-points.ts`, `deformer-follow.ts` |
 | §7 creation, axis | `deformer-create.ts`, `deformer-axis.ts` |
 | §2 scope, toggle | `deformer-scope.ts`, `instances/instance-commands.ts`, `instances/instance-index.ts` |
-| §8 bake, commands | `deformer-commands.ts` (registered from `app/register-commands.ts`) |
+| §8 bake | `deformer-bake.ts`, `paint/corner-positions-write.ts` |
+| commands | `deformer-commands.ts` (registered from `app/register-commands.ts`) |
 | properties and ranges | `deformer-properties.ts`, `components/DeformerProperties.tsx`, `entities/components/PropertyTree.tsx`, `PropertiesPage.tsx` |
 | menus, tool panel conditions | `deformer-counts.ts`, `menus/menu-state.ts`, `tools/components/ToolPanel.tsx`, `context-menu/selection-counts.ts` |
 | drawing | `components/DeformerHelper.tsx`, `components/ControlPointHandle.tsx`, `viewport/components/NodeObject.tsx` |
@@ -418,7 +426,7 @@ were settled from the binaries on 2026-12-10:
 - the control point pick, 15 px (§5);
 - the Activate / Deactivate Deformer records and the toggle without a record (§2);
 - the deformer gate, on for CS2 (§2);
-- bake's flip, which follows `flipFaces` only, with no UV refit, and its control-point-free emptiness test (§8);
+- bake's flip, which follows `flipFaces` only, and its control-point-free emptiness test (§8);
 - the open deformer as the edit scope, replacing the old activeInstance skip (§2).
 
 These [I] items remain, each a browser difference:

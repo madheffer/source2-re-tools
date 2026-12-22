@@ -93,20 +93,26 @@ Layout: a QVBoxLayout of three rows, then the property editor.
 
 - **Which classes.** It iterates every FGD class (`0x1806abb60`) and filters on `GDclass+0x0c` (class type)
   against the mask:
-  - type 1 is never listed (that is `@BaseClass` [I from keyword order]);
+  - type 1 is never listed (that is `@BaseClass` [D 2026-12-23: the keyword table 0x1821b97b8.. pairs each keyword with its
+    type: overrideclass, 4 pointclass, 5 solidclass, 6 npcclass, 7 filterclass, 8 moveclass, 9 keyframeclass, 10
+    pathclass, 11 pathnodeclass, 12 cableclass, 13 navlinkclass, 14 choreoanchorclass]);
   - type 5 (solid) needs mask bit 1;
   - types 4, 6, 7, 8, 9, 13, 14 (point, npc, filter, move, keyframe, navlink …) need bit 0;
   - type 10 (path) needs bit 2, type 11 (pathnode) bit 3, type 12 (cable) bit 4;
   - every other type passes (jump table `0x1801b9dfc`).
 
-  The Properties page uses mask 0x1f, so **point and solid classes are both offered, whatever the
-  selection**.
+  The Properties page starts with mask 0x1f; its update slot 0x1801dca60 then sets the mask from the selection [D
+  2026-12-23, port `class-bar-info.ts`]. 0x1801dce30 gives each node a bit by its class's type (solid 4; point, npc,
+  filter, move, keyframe, navlink, choreoanchor 2; path and cable 0x28; an unknown class: a path node none, a path 0x28,
+  else 1), and the bits make the mask: 1 → 0x1f, 2 → 1, 4 → 2, 8 and 0x20 → 0x14, 0x10 → 8. No bit at all hides the
+  Class row and the Add / Copy / Paste Key buttons.
 - **Order.** Names are sorted with `V_stricmp_fast(a,b) < 0` (`0x1801ba7c0`, case-blind ascending). The
   combo is cleared and filled with item text = data = class name. Signals are blocked while it fills. The
   combo's recent list (+0x78 / +0x80) would come first, with no separator or header, but nothing fills it, so
   no recent section is ever shown [D] ([I_CLOSED_G21_BACKUPS.md](I_CLOSED_G21_BACKUPS.md) §1).
 - **Current item.** It is picked by a case-blind compare with the selection's class. With a mixed selection
-  the combo shows `<multiple>` (string at `0x1801dbc1f`) [D string, I placement].
+  the combo shows `<multiple>` [D 2026-12-23, 0x1801dbc10 at 0x1801dbe7c: for more than one game data node of which one's
+  class is unknown or its FGD name differs; one node shows the FGD class's own name, the stored one if unknown].
 - **Autocomplete.** This is `CQSmartComboBox` behaviour (ENTITIES.md §5.5): editable, `NoInsert`, case-blind
   completion, and Return falls back to the completer's current completion or the first row of the filter
   model. The popup lists the classes containing every space-separated word of the typed text, case-blind [D]:
@@ -120,8 +126,18 @@ Layout: a QVBoxLayout of three rows, then the property editor.
   - the value comes from `QComboBox::currentText()`;
   - the selected nodes that are entities are collected;
   - one undo is opened, named **`Set Class to '%s'`**;
-  - then `0x1808a0210` / `0x18087cac0` apply the class to each node (the CMapEntity `vf 0x860 SetClass` path,
-    ENTITIES.md §3) [I callee internals].
+  - then `0x18087cad0(doc, node, class)` runs on each node [D 2026-12-23, 20261112; port `set-class.ts`,
+    `set-class-command.ts`, test `set-class.test.ts`]:
+    - The node class that fits the FGD class (the map node factory by GD class type, ENTITIES.md §1) stays: `0x180840d20`.
+      It removes every key of the old class whose value still is the old default (0x1806b0b10, strcmp) and that the new
+      class lacks (both classes known; a key the new class has stays, whatever its default there), then calls SetClass (vf 0x860) and carries the spawnflags over
+      (`0x180833d50`: an item with the same bit and the same label keeps its state, every other item takes its default).
+      CMapPath's SetClass 0x18080de00 also sets the interpolation from the class's `default_interpolation` and gives
+      every CMapPathNode child the class's `path_node_class` through `0x180840d20`.
+    - Another node class: a new node of that class copies the old one (vf 0x3d8: transform, seed, flags, name, markup,
+      variable bindings, pin), gets the class, takes the children, replaces the old one in its parent, and `0x18085fa50`
+      copies the selection set membership and the visibility flags. A node that was selected hands its selection to the
+      new one, which is added last (`0x1808a3060`).
 
 ### 2.2 Add Key (`Cmd_AddNewKey` 0x180140870, dialog `CQAddPropertyDialog` 0x1801a2de0, D)
 
@@ -136,6 +152,14 @@ Layout: a QVBoxLayout of three rows, then the property editor.
   call at 0x180140aef) returns for an empty name or a key the element already has (0x1805c7dc0), else adds
   the key (0x180831eb0) and calls `SetKeyValue(entity, name, "")` (0x1808321e6, r8 = the empty string
   0x181dce98c). Port `key-copy.ts` `withNewKey`, test `key-copy.test.ts`.
+- **The type** [D 2026-12-23]. 0x180831eb0 adds the key itself as a string. For Integer (2) and Float (3) it also adds an attribute
+  of that DM type, named after the key, to the element `entity_properties.ELEM_NAME__ENT_ATTR_TYPES` (0x18083a420), a `DmElement`
+  without a name that it makes when there is none. Every entry goes with its key (0x18083d3d0, case-blind; the class change
+  0x180840d20 too); the element stays when it is empty. `ze_ffvii_mako_reactor_v6_p.vmap` (an addon map saved by Hammer) has four such
+  empty elements, after the keys that were there when they were made [F]. The type is read by one function, 0x180837250 (string
+  without an entry), called only by `CMapEntity::vf217` 0x1808984d0, which hands an int (V_atoi) or float (V_atofloat32)
+  instead of a string to the compile. The map check 0x180bbbe40 tests the type of the key's own attribute, not this table, so a
+  key added here is never checked as a number. Port: `lib/vmap/key-types.ts`, `MapNode.keyTypes`, tests `key-types.test.ts`, `key-copy.test.ts`.
 
 ### 2.3 Copy Keys / Paste Keys
 
@@ -143,20 +167,24 @@ Layout: a QVBoxLayout of three rows, then the property editor.
   internal clipboard (the same as Ctrl+C in the viewport). The system clipboard receives only the literal text
   `(TODO: Hammer clipboard data on the system clipboard.)`. Nothing key-specific is copied.
 - **Paste Keys** goes `0x180139e50` → `CMapDoc::PasteKeys` `0x18088aad0` (D):
-  - the first object on the internal clipboard must be a `CMapGameDataNode` (IsKindOf `0x1821ded40`), else
-    nothing happens;
+  - the internal clipboard must hold exactly one object (0x18088ab1e, its top-level nodes without those an instance
+    targets, 0x1809f22d0 / 0x180866bc0) and it must be a `CMapGameDataNode` (IsKindOf `0x1821ded40`), else
+    nothing happens. The command has no enable callback (0x18012eedf sets only the execute one), so the button is always enabled;
   - one undo is opened, named **`Paste Keys`**;
   - each selected `CMapGameDataNode` is marked for undo and gets `CMapGameDataNode_CopyKeysFrom`
     (`0x180833fb0`, flags 0). That routine makes the destination's key set an **exact copy** of the source's.
     No key name is special-cased: there is no skip list in the routine (D). In order:
     1. **Class.** The classnames of the two keyvalue elements (`g_pDataModel` element at node `+0x538`, name at
        `+0x98`) are compared with `V_stricmp_fast`. If they differ it calls **`vf 0x860 SetClass(dst,
-       srcClass, 0, 0)`**, rebuilds the GD attrs (`0x180841a50`) and sets `+0x560` during the copy (D).
-    2. **Key types.** It copies the `ELEM_NAME__ENT_ATTR_TYPES` table, the per-key type overrides (D).
+       srcClass, 0, 0)`**, gives the child meshes the class's auto_apply_material (`0x180841a60`) and sets `+0x560` during the copy (D).
+    2. **Key types.** It copies the `ELEM_NAME__ENT_ATTR_TYPES` table, the per-key type overrides (D). From a source without one, a table
+       the destination has keeps its attribute but loses its element (0x1808341e2).
     3. **Values.** It walks every attribute of the source element and copies it onto the destination. It
        collects every destination attribute whose name (case-blind) is absent from the source, and removes it
-       through `0x18083d3c0` [D loop, I callee = RemoveKey].
-    4. **KV3 data.** It copies the node's KV3 block at `+0x588` (typed key data) (D).
+       through `0x18083d3c0` [D: 0x18083d3d0, the key and its type]. A key the destination has keeps its place and
+       spelling, a new one is put in front (0x18083e430); the class name is not one of them.
+    4. **KV3 data.** It copies the node's KV3 block at `+0x588` (D), saved as `nestedKeys` (vf125 0x18082ba50, vf127
+       0x18082b980). [O] The browser keeps `nestedKeys` in the file only, so Paste Keys does not copy it.
     5. **Undo.** If the class changed and flags & 5 == 0, it marks the node's helpers or visuals dirty
        (`vf 0x4f8`, `0x180154d70`) [D call, I purpose].
 
@@ -260,10 +288,14 @@ token list.
      | `icon` | path |
   2. Otherwise the string is split on **`/`** into nested groups. A segment starting with **`+`** is
      auto-expanded and loses the `+`. Each segment is split on **`:`** into `name:friendlyname`.
-- **Default expansion.** It comes from the `+` prefix or KV3 `autoexpand`, else from the row's autoexpand flag
-  (`row+0x73`). For FGD rows that flag comes from the attribute metadata `autoexpand_self` /
-  `autoexpand_self_class` (`CStringFGDToolAttr` `0x180a995f0`) [I link]. The menu's Expand All / Collapse
-  All / Default Expand/Collapse override it.
+- **Default expansion** [D 2026-12-23] (was: "from the row's autoexpand flag `row+0x73` … `autoexpand_self` [I link]", which
+  is wrong). A group starts open only by its `+` prefix or KV3 `autoexpand`. The default is info +0x73, which
+  GetPropertyInfo (0x18149db70) takes from domain slot 32: 0x18009db60 = false for CHammerObjectPropertyDomain (vtable
+  0x181e0e6f0). `autoexpand_self` / `autoexpand_self_class` (`CStringFGDToolAttr` vf20 0x180a99600) go to info +0x72, the
+  row's own expand flag (a struct / array row's children); only models_gamedata.fgd sets them. PE:0x180012420 walks the
+  path; PE:0x180013000 takes the child of the same name (IsEqual_FastCaseInsensitive), kind and scope or makes it, and
+  ORs the expand flag. A remembered state (PE:0x1800409e0: 3 opened, 2 closed by hand) wins over it. Port:
+  `group-path.ts`, `property-rows.ts`. The menu's Expand All / Collapse All / Default Expand/Collapse override it.
 - **`@EntityGroup "X" { start_expanded = true }` is a different thing.** The FGD parser stores it in a
   name→bool map (`0x1806ae495`, `0x1803d42e0`). csgo.fgd declares Player, Lighting, "Fog & Sky" and Content;
   these are Entity tool / gallery categories. [D 2026-12-11] (was [I]: "their consumer lives in the tool code
@@ -277,7 +309,20 @@ token list.
   their `_hover` variants, and `hierarchy_force_expanded.png` (a forced-open group). The tree gutter
   (`CQPropHierarchyGutter`) draws `hierarchy_child.png` / `hierarchy_lastchild.png` (`PE:0x180035cfb`).
 - **Group colour.** The only source in the code is KV3 `color` (`PE:0x180012f69`). Neither hammer.dll nor the
-  shipped FGDs contain a KV3 group string; every group is a plain name. See Open for the cyan Transform label.
+  shipped FGDs contain a KV3 group string; every group is a plain name.
+- **Label colour** [D 2026-12-23] (the painter PE:0x180032140; the "cyan Transform header" was open). In order: palette text;
+  QColor(0x3c, 0xcc, 0xe1) when the item's vf 0x50 is true; the selected rows' highlighted text; `darker` for kinds 1 / 2 of
+  +0x1f8; then vf 0x38's colour (a group's KV3 `color`) or the row's info +0x60; last (255,0,0) for a required empty row
+  (+0x16a and +0x16b). vf 0x50 is the row's info +0x71 (PE:0x180014780), and for a group also +0x2e8 (PE:0x180022dd0): any
+  row under it has +0x71 (0x180022d60, 0x1800139e0). A multi-selection merges +0x71 as "differs in any root"
+  (PE:0x1800106d0). GetPropertyInfo sets it when attr vf33 (IsDefault) is false and root table vf6 is false (0x18009db60 for
+  a map node). An FGD key asks provider slot 3 (0x1808400e0). Origin / Angles / Scale compare with the attribute's stored default (0x180826550,
+  0x18081ae90), 0 from the constructors (0x18085aa10, 0x18085b3d0, 0x18085a6f0), so a Scale of 1 always counts as changed
+  and the Transform label is cyan on every node that has a Scale row. Port: `row-default.ts`, `property-colors.ts`.
+- **Scale rows** [O]: `scales` (three numbers, "Scale", setter 0x18085dd40 → vf19) is suppressed only by vf109 or vf113
+  (0x18086c8d0), and vf113 is false for CMapEntity, CMapMesh, CMapGroup, CMapPath, CMapInstance, CMapPrefab, CMapCable …,
+  so those nodes show it. The port shows only `uniformScale` (vf112, smart props); the three-number row needs vf19 per class
+  (CMapEntity 0x180895b20, CMapMesh 0x1809a2670, CMapNode 0x180851760).
 
 ### 3.5 Per-row link / command icons (hammer.dll `CHammerObjectPropertyDomain`, D)
 
@@ -292,7 +337,7 @@ token list.
   | 2 | **not** linkable but linked anyway | `map_variable_link_break` | `hammer/property_linked_but_not_allowed.png` | `Broken: Property is linked to map variable but the property is not supposed to be linkable. Click to break link.` | row tint Color (255,81,80) (0xff5051ff) |
   | – | not linkable, not linked | – (no icon) | | | |
 
-  The tint bytes are read as Valve `Color` r,g,b,a, low byte first [I byte order].
+  The tint bytes are r,g,b,a, low byte first: QColor::setRgb(dword & 0xff, byte +1, +2, +3) at PE:0x1800324c5 [D 2026-12-23].
 - **Other commands** in the same list:
   - `show_map_variables` "Show All Map Variables";
   - `map_variable_select_node` "Select Locator" (`displacement_tool_move.png`);
@@ -344,9 +389,23 @@ token list.
 - **Text and timing** (see Open):
   - the help system looks entries up in `resource/toolhelp_<context>_<language>.txt` (`shorthelp`, `help`,
     `*_ref` keys, `HS:` strings);
-  - with no row active, the pane shows the element (class) entry;
-  - a focused row switches it to that key's entry: `OnAppFocusChanged` is connected to
-    `QApplication::focusChanged` in the editor ctor [I trigger].
+- **What the page shows, and when it changes** [D 2026-12-23] (was "[I trigger]"). `OnAppFocusChanged` (slot 1 of
+  `PE:0x18000b3b0` → `PE:0x180035cc0`) runs on `QApplication::focusChanged`, on a row's enterEvent `PE:0x18003bdd0` and
+  leaveEvent `PE:0x18003bd70` (CQPropRow vtable `PE:0x18010f900` slots 25 / 26; they keep the hovered item in the row list's
+  +0x90), after a selection change (`PE:0x180038240`, `PE:0x1800388f0`) and at the end of a rebuild (`PE:0x180036e50`). In order:
+  1. the row that holds the focus widget (`PE:0x180038c70`);
+  2. several selected rows (+0xe8): an empty page; one: that row;
+  3. the hovered row;
+  4. the elements' own entry when all have the same context and id (IsEqual_FastCaseInsensitive), else an empty page.
+
+  An entry without an id is an empty page (`HS:0x180009a20`), so a group row empties the pane.
+- **Row selection** [D 2026-12-23] (`PE:0x180038240`). A left press on the label (not on its box or drag handle:
+  CQPropertyAttributeLabel `PE:0x180032f20` ignores the event) or on the bare row selects on release (`PE:0x18003be30`); Ctrl
+  toggles; Shift takes the range to the last selected row when both have the same parent, and that anchor stays last. A
+  Shift click on the row just above the anchor selects that row alone (`PE:0x180038486`). A rebuild empties the selection. The box
+  toggles a group, a double click on the label too (`PE:0x180032fa0`), and Shift takes every group below along (`PE:0x180014790`).
+  Port: `row-select.ts`, `use-row-events.ts`. [O] Hammer's child list also has the rows that the filter or Show Hidden Attributes
+  hides (`PE:0x180013dd0`), the port's range only the shown ones. The right-click menu (`PE:0x180017400`: Copy, Paste) is not ported.
 
 ### 3.7 Name row
 
@@ -382,10 +441,14 @@ token list.
   `nRow` / `nCol` and runs the Mark command:
   - with no selected row, `QApplication::beep()`;
   - otherwise `MarkOutputTargets` (`0x180212560`). That selects the target entities (undo `Mark Output
-    Targets`) and emits `RequestPageChangeToInput(connections)` (activate at `0x1802126bb`).
+    Targets`) and emits `RequestPageChangeToInput(connections)` (activate at `0x1802126bb`). The Mark button and the
+    SelectTargets command run the same function (0x18020c910). The names are looked up as they are (0x1809885d0), so
+    `!self` finds nothing; no match shows the "No entities found" box and changes no page.
 
-  The popup's `ActivateAndSelectConnections` then shows the Inputs tab of the newly selected target with the
-  same connections selected [I slot body].
+  The Inputs table's `ActivateAndSelectConnections` [D 2026-12-23: 0x18007ace0 method 1; port `page-jump.ts`] walks up
+  to the nearest QTabWidget, makes itself the current page (setCurrentWidget) and runs TryToSelectConnections
+  0x180206ba0: every listed row that stands for one of the connections (vf46; Outputs 0x1802127a0; same kind, index and
+  node, 0x18099f710) is selected (ClearAndSelect).
 - **Slot table** (method index → function, D):
 
   | idx | method | function |
@@ -557,7 +620,7 @@ ENTITIES.md §4 `Cmd_MakeRelay`.
 | SetCurrentOutputName | `Set Output Name: %s` | combo text |
 | SetCurrentTargetName | `Set Target Name: %s` | combo text |
 | SetCurrentInputName | `Set Input Name: %s` | combo text |
-| SetCurrentParameterValue (only if dirty) | `Set IO Parameter: %s` | line-edit text [I verbatim] |
+| SetCurrentParameterValue (only if dirty) | `Set IO Parameter: %s` | line-edit text as it is [D 2026-12-23: QLineEdit::text → toUtf8 → 0x1809a11e0, which also empties the parameter map, also for the same text] |
 | SetCurrentDelayValue (only if dirty, not while filling `+0x158`) | `Set IO Delay: %.2f` | **`V_atofloat32(text)`** (D) |
 | SetFireOnceFromUI | `Set Times To Fire: %d` | **`checked ? 1 : -1`** (`isChecked*2-1`, D) |
 | SetTargetnameByEntity (eyedropper) | `Pick IO Target: %s` | picked entity's targetname (vf 0x7e0) [D] |
@@ -569,10 +632,12 @@ ENTITIES.md §4 `Cmd_MakeRelay`.
 - for every further entity, each item it lacks is removed (`vf 0x830` FindInput / `vf 0x840` FindOutput).
 
 So "My output named" is the **intersection of the outputs of the selected source entities**, and "Via this
-input" is the intersection of the inputs of the entities that the target name resolves to [I which entity
-set]. Typed text stays allowed (editable smart combo). `UpdateColor` (0x1801ba8a0) colours the edit text by
+input" is the intersection of the inputs of these entities [D 2026-12-23, 0x180212890; port `io-combo.ts`]: for every
+selected connection in turn the selected entities for `!self`, else those its target name matches, each once. Typed text stays allowed (editable smart combo). `UpdateColor` (0x1801ba8a0) colours the edit text by
 whether it exactly matches an item (`findText`, MatchCaseSensitive) and by the item's `EntityIOPlugSource_t`
-data [D shape, I colours].
+data [D 2026-12-23: no item Qt::red (static init 0x18004bae0), the class's own plugs (source 1) the palette's text
+colour, relayed and user relay plugs (2, 3) Qt::darkYellow (0x18004bb00), which their list entries have too
+(0x1801bb010)]. An empty entity set empties the list and leaves the colour the text got from the old items.
 
 **Buttons.**
 - **Add** (`Cmd_CreateNew` 0x18020c9c0, D):
@@ -647,7 +712,7 @@ data [D shape, I colours].
   - Methods 1 and 3 both jump to **`MarkInputSources` (`0x1802037b0`)**, and the row and column are ignored.
   - That function selects the source entities of the selected rows (undo `Mark Input Sources`) and emits
     `RequestPageChangeToOutput` (activate at `0x180203a4f`).
-  - The popup then shows the source's Outputs tab with those connections selected [I slot body].
+  - The Outputs table's `ActivateAndSelectConnections` then shows its tab with those connections selected (§4) [D].
 - **Rows.** Each row is a connection *from another entity* whose target resolves to the selected entity
   (record type `CInputConnectionRecord*`). Delay is `%.2f`, Only Once `Yes`/`No` (strings at `0x18020482f`),
   icons per ENTITIES.md §4 (`0x180203d80`) [D strings, I same rule as Outputs].
@@ -801,17 +866,12 @@ These stay open because the binaries cannot settle them statically.
 - **Help text source and trigger.**
   - Settled: the help ids (`Element.<class>`, `Attribute.<class>.<key>`), the widget and the page HTML.
   - Open: whether helpsystem.dll falls back to the FGD class or key description when the context's
-    `resource/toolhelp_<ctx>_<lang>.txt` has no entry, which is what the shipped pane shows. Also open: whether
-    hover or only focus switches the entry.
+    `resource/toolhelp_<ctx>_<lang>.txt` has no entry, which is what the shipped pane shows.
   - Why: both sit behind the IHelpSystem vtable (`vf 0x78` / `0x80`, `HS:` CHelpSystem `0x180080b70`) and in
     data files. Settling them needs a full pass over helpsystem.dll's lookup path (not archived), or a run of
     the tools.
 - **Help pane first-run height.** There is no explicit size: it depends on `CQHelpDisplayWidget::sizeHint`
   inside helpsystem.dll and on Qt layout at runtime.
-- **Cyan "Transform" header.** The group code takes a colour only from a KV3 group spec. No such spec exists in
-  hammer.dll, propertyeditor.dll or the shipped FGDs, and the row painter uses palette roles only. So the cyan
-  must come from the runtime Qt palette or stylesheet of the group label (Valve tools style), or from a group
-  string built at runtime. Neither shows as a constant; a screenshot-derived colour is the only reference.
 - **Group header label font** (bold in the screenshot). It is drawn by the row's label widget, whose font
   setup was not located among CQPropRow's paths.
 - **Visibility rule** of the Randomize Choices / Update To Current Version buttons. Tie / Untie are settled in

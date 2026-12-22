@@ -105,7 +105,8 @@ height, Z toggle mouse-look; LightingControl: L+LMouse RotateLights, Ctrl+Shift+
   status only when it changed.
 - **FocusCameraOnCursor** (0x180102810): if the cursor is inside the view, trace the scene at the cursor
   (0x180b4ae10, mask 0x10000) or the physics preview (when simulating; ray length 2·maxcoord·√3) and move the
-  orbit target to the hit. [I] tail of the function not read.
+  orbit target to the hit. [D 2026-12-23] The tail: SetPosition(position) + LookAt(hit) 0x180b97e40, then the distances
+  0x180b98100; a miss uses (0, 0, 0) (port: preview/md-camera-focus.ts).
 
 ## 2. Camera
 
@@ -218,9 +219,13 @@ Settings group `GroundPlane`, defaults from 0x1802440b0:
 | axisOriginSize | +0x1c | 10 | "Axis Size:" + reset |
 | (model rotation) | +0x20 | 0 | "Model Rotation" slider, "[%s] to rotate model", "[%s] to reset rotation" |
 
-Ground material `materials/tools/hlmv_ground.vmat` (string in 0x18001f650). [I] The ground draw itself
-(size/scale use) was not decompiled; PET's CToolRenderableGroundPlane (200² quad, uv = pos/10 + 0.5) matches
-these defaults.
+Ground material `materials/tools/hlmv_ground.vmat` (string in 0x18001f650). The ground draw is
+0x180b37640 / 0x180b37130, ported in `preview/md-ground.ts` (gap pass 2, §3.2).
+[D 2026-12-16] Ortho pass grid transform (0x180b37640, FUN_180b18890 true): the camera's angles (camera desc +0x5c,
+read by FUN_180b1b3d0; FUN_180543150 builds the view from them) negated, AngleMatrix 0x1805282b0 (scale 1, origin 0;
+0x180528020 = lib/vmap/angles-f32.ts angleMatrixF), ConcatTransforms 0x180529d10 with DAT_1816f20a8 = rows (0,0,−1),
+(0,−1,0), (−1,0,0); PushTransform 0x180b18fa0 with mode 0 stores it as the stack top (absolute). Port:
+`md-ground.ts` orthoGridMatrix.
 
 **Axis origin** (CModelDocEditorAxisOrigin render 0x18020b9a0) [D]: axis length = axisOriginSize; drawn twice:
 depth-tested opaque (alpha 0xff, depth mode `(uVar1&0xff ^1)*2+3`) then pass mode 7 with **alpha 0x60** (shows
@@ -243,7 +248,8 @@ showAllAttachments +0x91, showAllHitboxes +0x92, showAllConstraints +0x93, showA
 showAllClothShapes +0x95, showAllPhysicsJoints +0x96, showAllPhysicsShapes +0x97 = 0 each (when off only the
 selected node's helper draws); "Lock Visibility"; Physics Shapes: hilightSilhouette "Highlight Silhouette" +0x98,
 hideSourceMesh +0x99 = 0; Bounding Volumes: "Show Active Sequence Bounds", "Show Hull Bounds", "Show View Bounds"
-(CModelDocEditorModelBounds render 0x18020f960, [I] colours not read); Behavior: autoRecompileOnExternalChange
+(CModelDocEditorModelBounds render 0x18020f960 [D 2026-12-23]: hull 0xff6496ff, view 0xffff6464, sequence white as the
+AABB (0x18052e4f0) of the box through the root-motion transform +0x340 / +0x350, not the Model Rotation; each then its RGB dimensions 0x180b0e970; ModelDocBounds.tsx, BoundsDimensions.tsx); Behavior: autoRecompileOnExternalChange
 +0x150, autoPropertyEditorLabelColumnSize +0x151, showModelModifierWarnings +0x152,
 deltaAnimPreviewOverBindPose +0x153.
 Skeleton (0x18011bc90, group `Skeleton`): showSkeleton +0xf0 = **0** (F6, 0x18023b090 → 0x18024c2d0),
@@ -273,8 +279,15 @@ pass belongs to the preview; pass type 4 → helper vf 0x90, else vf 0x88.
 - **Attachment** (vf 0x88 = 0x180054320): size = world size of **24 px** (60 px when selected, state bit 2) at the
   attachment (0x180b1af50); matrix scaled by +0x20c; three axis arrows along X/Y/Z of that length, head radius
   size·0.25 (0x180b10630, tint 0xffffffff); name label, font 12, colour 0xffc8c8c8 normal / 0xffe0e0e0 hover
-  (bit 0x20) / white selected. [I] Per-axis arrow colours come from 0x180b10630's mode 3 (not decompiled).
-- Bone vf 0x88 = 0x1800562a0, Box 0x180051440 — not decompiled.
+  (bit 0x20) / white selected. [D 2026-12-16] The arrows are white 3-sided capped tubes (0x180b10630(ctx, 0, axis·len,
+  len·0.25, 3, caps 1, 0xffffffff, shaded 1, mode 0)), built and shaded in the attachment's matrix space, drawn after
+  the axes and the influence lines in mode 0x1f = flags 0x10: fill_vertex_color.vmat (0x180b23c30), opaque,
+  D_NO_ZTEST, back faces culled, no D_SHADED; the pick target 0x180b0c250 / 0x180b170b0 around them only tags them for
+  picking. Port: `md-helper-geometry.ts` attachmentPrisms, `ModelDocHelpers.tsx`. Influence lines 0x180055280: colour
+  +0xfc = 0x806060ff from the ctor 0x1800540f0 with red (int)(weight·191) + 0x40; [D 2026-12-23] the influences
+  (0x180055460 → 0x18091ed90, identity object transform), the lines to the influence bones (mode 7 at 0x40, mode 6 at
+  0x80, the 5 px circle at 0x60) and the matrix scale +0x20c are ported: `md-attachment-helper.ts`.
+- Bone vf 0x88 = 0x1800562a0: MODELDOC_PREVIEW_TOOLS.md §14.3. Box 0x180051440 — not decompiled.
 - Types (CModelDocHelperType_*): Anim, AnimFileReference, Attachment, BodyLocations, Bone, Box,
   BreakPieceExternal, Capsule, Cloth{Chain, ChainHinge, EffectWind, Element, MorphLayer, NodeBase, NodeDynamics,
   NodeStatics, NodeTrajectory, Particle, Plane, ShapeSDF, SimdRod, VertexMap}, Cylinder, FoliageVertexNormals,
@@ -302,7 +315,7 @@ pass belongs to the preview; pass type 4 → helper vf 0x90, else vf 0x88.
   Ctrl remove (and Ctrl = MoveManipulatorModifier), Esc DeselectAll; cursors `cursor_lasso_box.png`,
   `cursor_lasso.png`, `cursor_crosshair.png` (0x180251420). Tool_Picker: LMouse Pick / LassoPick, Esc cancel,
   cursors `cursor_picker.png` / `cursor_picker_invalid.png`. Tool_VertexAttachment: LMouse CreateAtVertex.
-  [I] pick ranking / helper hit tests (IHitTestable) not decompiled.
+  Pick ranking / helper hit tests: MODELDOC_PREVIEW_TOOLS.md §3 and §8.2 (port: preview-tools/scene-trace.ts, helper-pick.ts).
 
 ## 6. Timeline and animation preview [S/D]
 - Animation Controls dock (CQModelDocPreviewAnimControls, 0x180130140): buttons Jump To Start
@@ -310,18 +323,33 @@ pass belongs to the preview; pass type 4 → helper vf 0x90, else vf 0x88.
   Step Forward (control_step_fwd_sm), Jump To End (control_last_sm), Loop (common/control_loop,
   ToggleLoopAnimation), Force Bind Pose (bind_pose), Simulate All Physics (physics_simulation, Shift+P),
   Simulate Selected Physics (physics_simulation_selected, Ctrl+Shift+P), Toggle Cloth Sim (cloth_simulation,
-  Shift+C), Delta-anim-over-bind-pose (delta_anim_over_bind_pose); "Pose Parameters" with "Reset Pose Params";
+  Shift+C), Delta-anim-over-bind-pose (delta_anim_over_bind_pose); "Pose Parameters" with "Reset Pose Params"
+  ([D 2026-12-16] OnResetParams, metacall 0x180047f20 slot 0: each row whose pose value +0x68 is not 0.0 gets
+  FUN_1801b9f60(node, 0.0, 1): the value, ModelDocEvent_PreviewPartsModified_t (rows refreshed by 0x1801315b0), the
+  model's pose parameter FUN_18091b590);
   animation rows with radio "controls which animation is active on the timeline", "Show on timeline",
   "Current frame", weight.
+  [D 2026-12-23] row 0x180132500: radio, combo, weight slider 0..100 (value / 100.0f), weight edit ("%.3f",
+  unclamped), "Current frame" label floorf(last · cycle + 0.1f); a named slot at weight 0 is Qt::red; refresh
+  0x180133170, writes 0x1800481c0 → 0x1801ee230 / 0x1801ed4b0 → 0x1801eda00 (preview/sequence-slot-model.ts).
 - Keys: Space toggle, Shift+Left/Right step (handlers 0x180237620 / 0x180237740, registered for two input
   phases), Ctrl+Shift+Left/Home start, Ctrl+Shift+Right/End end; Playback_Play 0x180237460, Pause 0x1802374f0,
   Toggle 0x180237570, Restart 0x180237940, Faster/Slower (no handler in this build: `_guard_check_icall`).
+  [D 2026-12-23] StepBack: x = cycle · last; x − floorf(x) > 0.1f → floorf(x), else (floorf(x) + last) % (last + 1).
+  StepForward (not with last = 0): (floorf(x + 0.1f) + 1) % (last + 1). Both seek to clamp(frame, 0, last) / last and set
+  session +0xcb8 = 1. Play and Toggle do nothing while +0xcb0 ≠ 0 or +0xcb8 > 0. `preview/playback-commands.ts`.
 - **Speed** (CQModelDocPreviewAnimSpeedControl 0x180133d50): label "Speed ", editable combo **.1, .25, .5, 1.0
   (default index 3), 1.5, 2.0**, QDoubleValidator 0..100, 2 decimals; slider range [0, 2].
 - Timeline dock (CQModelDocEditorTimeline 0x18010c0f0, QMultiTimeline): zoom_in/zoom_out buttons; Left/Right
   scrub one frame, Home/End; MultiTimeline LMouse drag, RMouse pan / context menu, Ctrl+wheel zoom, Shift
   multi-select, Ctrl toggle, header LMouse scrub; "Animation: %1"/"(None)"; add AnimEvent / LocalHierarchy /
   IKLock.
+- [D 2026-12-16] Rows (0x18010b230 → FUN_18010eda0(child, list, 2) → FUN_18010edc0, row text 0x18010b930): the
+  AnimMarkupBase nodes below each target in pre-order; an item only when vf 0x290 ≠ 0 (12 classes, the rest
+  0x180032100); text = the parent's name under a Folder (vf 0x188: only CModelDocFolder), else the type name (vf
+  0x100 +8) [":" + game_class / event_class], + " (disabled)" when the node or an ancestor is disabled (FUN_1805f5ba0);
+  one row per exact text (FUN_180a5fe00), colour FUN_180b98e20 (MurmurHash2 seed 0x3501a674) or grey (100,100,100).
+  Port: `timeline-model.ts` timelineRows / stringColor. [I] item frames (vf 0x290 outputs) and the item widget.
 - Clip browser ("Clip Preview", "Filter on Skeleton"), Morph Explorer ("Enable Manual Slider Control",
   Random / Zero / One, "Show Advanced Options", morph rules, 0x180136990).
 
@@ -337,12 +365,13 @@ the real game with map `modeldoc_editor_preview_model` (0x180257bf8) — no brow
 CameraLookAtSelection, the bounds with no model, the model-bounds colours.)
 - Bone/skeleton line drawing (the CToolSceneSkeleton code) not decompiled.
 - Ground plane draw: closed in gap pass 2 (CToolRenderableGroundPlane 0x180b37640 / grid 0x180b37130 / treadmill
-  0x180b37f40; port preview/md-ground.ts). Open: the treadmill velocity source 0x1802277f0, the ortho pass matrix.
+  0x180b37f40; port preview/md-ground.ts). The treadmill velocity [D 2026-12-23]: 0 at the start of
+  each think 0x180228410, then the anim tick 0x1802277f0's root motion; the browser preview plays no animation, so 0.
 - What "Source Content View" draws exactly (classes with info +0x99; 0x1801f0100 only clears the preview selection).
 - FocusCameraOnCursor tail; CameraLookAtSelection 0x180b95fa0; Smooth camera 0x180b4b5e0; selection pick ranking.
 - The model instance's bounds with no compiled model (0x1801f0b00 → vf 0x18 0x180b431e0 → 0x180b300b0: the scene
   object's +0x18 / +0x24, writer for a null model not found).
-- Model bounds colours (0x18020f960 / 0x18020fcc0), SceneHUD text layout (0x18025ad10 / 0x18025a800).
+- Model bounds colours (0x18020f960 / 0x18020fcc0), SceneHUD text layout (0x18025ad10 / 0x18025a820: §8, ModelDocStateHud.tsx).
 
 ## Helper table (gap pass 2, builders calling 0x1805eb980 with a KeyValues block) [D]
 Helper ctors default draw_surface = 1, draw_wireframe = 1, is_cloth_collider = 0. Per class (builder): CModelDocHitbox
@@ -372,7 +401,7 @@ Ported 1:1 in web/src/features/modeldoc (address next to each piece in the code)
   labels " name" 12 px, colours c8c8c8 / e0e0e0 hovered / white selected.
 - **Bounding Volumes** (CModelDocEditorModelBounds render 0x18020f960): hull m_vHullMin/Max 0xff6496ff, view
   m_vViewMin/Max 0xffff6464 (untransformed), active sequence white (sequence bounds, else the meshes' union, through
-  the instance); wire box in mode 0x14; drawn when set and the mode is not 9.
+  the root-motion transform); wire box in mode 0x14; drawn when set and the mode is not 9.
 - **Smooth Camera** 0x180b4b5e0: per-frame quaternion blend with the polynomial weight, pivot lerp at the orbit
   distance scaled by 0x180528d00, t = clamp(avgDt·5, 0.05, 0.5) (0x180b47b90, last ≤ 10 paint times); a view-mode
   change snaps (+0xeae); off in view kind 9.
@@ -393,19 +422,21 @@ Ported 1:1 in web/src/features/modeldoc (address next to each piece in the code)
   view (RenderMeshFile, RenderMeshList, RenderPrimitive*, Physics*File / *FromRender, SkeletonFile, Anim, texture
   generators, break pieces, sticker / keychain markup, PrecomputedTransmission*, DistanceFieldFromFile …; table in
   preview/md-selection-view.ts). With showModel 0 the model hides (0x1801ebc40). The HUD shows +0xd48, and only
-  otherwise "ScaleSet %s Active For Preview" (0x18025ad10). +0xd51 is set only by the legacy VMDL import 0x180229c90.
+  otherwise "ScaleSet %s Active For Preview" (0x18025ad10). [D 2026-12-23] The state frame 0x18025a820 (five 1 px outlines at insets 32..36, the
+  text at (w / 2, h − 34)) and the order of its texts: `md-state-text.ts`, `ModelDocStateHud.tsx`. +0xd51 is set only by the legacy VMDL import 0x180229c90.
 - **Cloth popup**: "...Debug" is a checkbox on +0xcf; the colour row is one HBox "Cloth" [Color] "Collider" [Color 0]
   [Color 1].
 - **TogglePhysics / TogglePhysicsSelected** (0x1802379d0) and ToggleCloth are simulation toggles, not drawing toggles
   (no browser simulation); ToggleClothDisplay is the +0x9b flag (ported earlier).
 
 Still open (exact reasons):
-- [I] Skeleton draw and the Skeleton popup's IK Display widgets: the CToolSceneSkeleton draw and the IK widgets'
-  readers were not decompiled in this pass.
+- [I] Skeleton draw: the CToolSceneSkeleton draw was not decompiled in this pass. [D 2026-12-16] The Skeleton popup's
+  "IK Display" section has no widgets: build 0x18011bc90 ends with an HLine frame (height 20) and the label; the
+  layout is a local; the popup vtable 0x181394180 has only the build (+0x48) and refresh 0x18011ccf0 (+0x50).
 - [I] Stream Visualizer / UV Map combos, their draws and Copy UV Snapshot: need per-vertex streams and UVs of the
   compiled meshes, which `/modelparts` does not serve yet (the combo text and draw rules are in the RE notes above).
 - [I] Auto exposure's luminance: the engine's measure was not reversed; the preview measures a 32 × 32 draw every
   250 ms in Auto (as the map views do).
-- [I] Pan trace 0x180b95160 against the model: the tool-scene ray structure (0x180b547d0) per-node test was not read;
-  the trace falls back to the z = 0 plane as the function does on a miss.
-- [I] The attachment's white prism tubes in mode 0x1f (likely the pick pass) and the influence lines 0x180055280.
+- [D] Pan trace 0x180b95160: the scene trace 0x180b4ae10 with mask 0x10000 (MODELDOC_PREVIEW_TOOLS.md §8.2), ported in
+  preview-tools/scene-trace.ts and used by PreviewPane.tsx cursorTrace.
+- [D 2026-12-23] The attachment's prism tubes (mode 0x1f) and the influence lines 0x180055280 are both drawn (§4.1).

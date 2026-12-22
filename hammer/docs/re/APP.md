@@ -54,7 +54,7 @@ The full 115-entry table, which includes Source2Client/Server, Panorama, network
 
 **Statically linked app systems.** `CHammerApp::Connect` (0x180126200) also calls `ConnectStaticSystems` (0x1805c4f90), once, guarded by 0x1824bc091. It connects three in-DLL app systems through pointers:
 
-- 0x1821b6968 → a .bss object at 0x1824bbdc0, probably the datamodel **[I]**;
+- 0x1821b6968 → a .bss object at 0x1824bbdc0, the datamodel **[D]** (2026-12-11: the pointer's file value is 0x1824bbdc0, whose vtable 0x1816c4648 is RTTI `CDataModel` (bases IDataModel, IAppSystem); TOOLBAR.md §undo);
 - 0x1821b6ec8 → `CDmElementFramework`;
 - 0x1821b71a0 → `CDmSerializers`.
 
@@ -80,7 +80,7 @@ The full 115-entry table, which includes Source2Client/Server, Panorama, network
 | 16 | 0x180123a50 | HandleToolMessage (KV `reveal_hammer_id`, `map_name`) | [D] |
 | 17 | 0x181481320 | NewDocument | FileNew calls `vf 0x88` [D] |
 | 18 | 0x181482060 | OpenFile(path, flags) | FileOpen calls `vf 0x90` [D] |
-| 19 | 0x18012c6f0 | GetMainWindow (QObject) | cast to the main-window meta-object [I] |
+| 19 | 0x18012c6f0 | GetMainWindow | [D] (2026-12-11, both builds; was [I] "cast to the main-window meta-object"): `jmp [vtable+0x188]`, a tail call to this class's slot 49 0x180123590 = `return this+0x230` (the CQHammerMainWnd, field table below); no cast |
 | 20 | 0x180127270 | CanProcessEngineInput (`!activeTool->vf39`) | [D body, I name] |
 | 24 | 0x180126230 | **AppInit** | [D] |
 | 25 | 0x180127050 | **AppRunFrame** | VProf string [D] |
@@ -223,6 +223,11 @@ reached as `view+0x58 -> +0x20 = session -> +0x128`):
   the pool entry whose name (`CBaseManipulator` vf11, e.g. CPointManipulator 0x1800a0dc0) matches it with
   V_stricmp_fast. The old manipulator gets `vf10(0, 0)` (SetTarget), +0x30/+0x38 are set to the new pair, the
   new one gets `vf10(helper, flag)`, then the active one gets `vf13(view, pos, flag)` (hover update).
+  Its only caller is the mouse-move handler 0x180178f90 (call at 0x1801790dd; the other references are exception
+  data), so a press never changes the hover: with no move since a gizmo appeared under the cursor (an edge
+  double-click's second press after the first selected the edge), the press reaches the tool. Port: every gizmo and
+  helper handle presses the handle its last `pointermove` made hot (TranslateGizmo, RotateGizmo, ScaleGizmo,
+  BoxGizmo, EditBoxHandles, PointHandles, SphereRadiusHandles) [D] (2026-12-06).
 - The mouse-move handler 0x180178f90 (at 0x18017911b): when +0x30 differs from the view's current bind target
   (+0x158) and is not dragging, it re-points the view's bind proxy (0x18130e630 / 0x181311e90), so the active
   manipulator receives the view's input bindings.
@@ -409,7 +414,7 @@ Base slot bodies:
 | 31 | 0xf8 | `return +0x90` | GetToolFlags/Mode | [decompiled body] |
 | 32 | 0x100 | nullsub | OnManipulationModeChanged(int oldMode) | SetManipulationMode [decompiled] |
 | 33 | 0x108 | nullsub | OnSelectionModeChanged(int newMode) | 0x18033a700 [decompiled] |
-| 34 | 0x110 | nullsub | FinishCurrentOperation (commit the pending edit) | 11 overrides, all the tool's own finish/apply path: CToolBevel/Bridge/FaceBevel/Thicken `Cmd_Finish` (0x1802cf2e0, then SetActiveTool), CToolEdgeArc `Cmd_Finish` (0x18030ffe0), CToolEdgeCut 0x1803163b0, CToolFastTexture `Cmd_Finish` (0x18032fba0, undo "Fast Texture"), CToolClipper/Mirror/TextureProjection `apply(1)` (0x1802e0ed0, 0x180340c50, 0x1803bc3d0), CToolPolygon `apply(0)`, CToolBlock 0x1802d60b0 (tests its own vf17 first), CToolPath clears +0x3b8, CToolMeshProjection drop-tool [D overrides; the caller is I] |
+| 34 | 0x110 | nullsub | FinishCurrentOperation (commit the pending edit) | 11 overrides, all the tool's own finish/apply path: CToolBevel/Bridge/FaceBevel/Thicken `Cmd_Finish` (0x1802cf2e0, then SetActiveTool), CToolEdgeArc `Cmd_Finish` (0x18030ffe0), CToolEdgeCut 0x1803163b0, CToolFastTexture `Cmd_Finish` (0x18032fba0, undo "Fast Texture"), CToolClipper/Mirror/TextureProjection `apply(1)` (0x1802e0ed0, 0x180340c50, 0x1803bc3d0), CToolPolygon `apply(0)`, CToolBlock 0x1802d60b0 (tests its own vf17 first), CToolPath clears +0x3b8, CToolMeshProjection drop-tool [D overrides]. Caller [D 2026-12-11; was I]: only CMapDocSession vf3 0x180163590, from 0x180887990, from the edit scope stack apply 0x180931ee0 when entries drop, also from Undo / Redo through CEditScopeStack vf1 CopyFrom 0x180932950 (POLYGON_TOOL.md port notes; port `features/tools/finish-operation.ts`, all 11 overrides registered, `features/edit/undo-redo.ts`; [D 2026-12-11] was stand-in: 3 of 11 registered) |
 | 35 | 0x118 | nullsub | (forwarded by 0x18033a7d0) | |
 | 36 | 0x120 | ret false | (unused query) | not overridden by any tool class [D bytes] |
 | 37 | 0x128 | ret false | WantsSelectionStencil (draw the selection outline) | CMapView render 0x180173d60 "selection_stencil" [decompiled] |
@@ -514,7 +519,7 @@ Undo entry (0x50 bytes) **[decompiled]**:
 
 | off | field |
 |---|---|
-| +4 | type: 0 = state change, 1 = object created, 2 = object removed (create/remove meanings inferred) |
+| +4 | type: 0 = state change, 1 = object removed, 2 = object created [D 2026-12-23, 0x18152bb50: undoing 1 gives the object its parent and index back, undoing 2 calls SetParent(0)] |
 | +8 | type 0: live object |
 | +0x10 | type 0: clone |
 | +0x18 | type 0: saved parent |
@@ -531,12 +536,12 @@ The undo group is 0xc0 bytes: an entries vector at +8/+0x10, `+0x18` owning hist
 |---|---|---|---|
 | 0x18152a1f0 | CUndoHistory::CUndoHistory(type, maxDepth) | ctor | [decompiled] |
 | 0x18152a630 | CUndoHistory::vf0 (scalar deleting dtor, size 0x4b0) | | [decompiled] |
-| 0x18152ace0 | CUndoHistory::vf1 RecordCreated(IUndoable*) | appends a type-1 entry to the top group | [decompiled] |
+| 0x18152ace0 | CUndoHistory::vf1 (named RecordCreated; it records a removal) | appends a type-1 entry (object, parent, index) to the top group | [decompiled] |
 | 0x18152bca0 | CUndoHistory::vf2 PopAndApply (Undo, or Redo when called on the redo history) | pops the top group; opens a same-named group in the opposite history; applies the entries in reverse; calls slot 6 on each; frees the group; notifies | [decompiled] |
 | 0x18152ab60 | CUndoHistory::vf3 CanUndo | there is a top group and the history is enabled | [decompiled] |
 | 0x18152ab30 | CUndoHistory::IsRecording | `g_bUndoEnabled && state == 0 && enabled` | [decompiled] |
 | 0x18152ab90 | CUndoHistory::RecordState(IUndoable*) | type-0 snapshot; opens an anonymous group if none is open; skips duplicates (0x18152b8b0) | [decompiled] |
-| 0x18152aed0 | CUndoHistory::RecordRemoved(IUndoable*) | type-2 entry (called when a type-1 entry is undone) | [decompiled call; inferred] |
+| 0x18152aed0 | CUndoHistory (named RecordRemoved; it records a creation) | type-2 entry (0x18086e270 after a node is added; also when a type-1 entry is undone) | [decompiled, 2026-12-23] |
 | 0x18152b0b0 | CUndoHistory::OpenGroup(desc, bReplay, descPtr) | clears the opposite history on a new user action; merges same-description groups | [decompiled header] |
 | 0x18152b060 | CUndoHistory::BeginGroupIfIdle(desc) | opens a group only at depth 0 | [decompiled] |
 | 0x18152b520 | CUndoHistory::NotifyListeners(int kind) | kind 0 = before undo, 1 = after undo, 2 = group opened | [inferred] |
@@ -611,7 +616,7 @@ CQMapView (QWidget, IMapViewWindow at +0x30)
   +0x40  CMapView*   [D]
 CMapView (0x1ac0)
   +0x00 IToolRenderableViewHost vtbl, +0x08 IBindTarget (CBindTargetProxy-style), +0x18 IBindableCameraScene, +0x20 event listener  [D]
-  +0x50 tool manager (active tool index at +0x60, tool array at +0x38, read by HitTest)  [I]
+  +0x50 tool manager (active tool index at +0x60, tool array at +0x38, read by HitTest)  [D 2026-12-23: the ctor 0x18016d3b0 stores its 2nd argument, CMapViewMgr+0x18 (0x180182005), which AttachDocument fills with session+0x120, the CToolManager (0x180135c5f)]
   +0x58 CMapViewMgr*, +0x60 IMapViewWindow* (the CQMapView)  [D]
   +0x84 view type, +0x88 render mode, +0x8c last 3D render mode  [D]
   +0x498 CMapViewHUD*, +0x4b0 renderable set (slot 0), +0x4f8 scene-system view object  [D]
@@ -674,7 +679,7 @@ CQMapView `0x181e18220` overrides only: timerEvent (6), mouseMoveEvent (19), pai
    - When `(flags & 8) == 0`, the active tool's IHitTestable (tool+0x18, vf0) runs first. If it returns hits, those are used. Otherwise `CMapView::HitTestMapObjects 0x18016f1e0` runs.
    - Flag 0x8000 calls tool vf 0x58.
    - Otherwise the world/doc hit test runs (`FUN_18092f920(world, ctx)`).
-   - Extra IHitTestables passed by the caller are tested, the context is finalised (`FUN_18142a280/170`), and the 0xd0-byte results are sorted with comparator `FUN_18017ecf0` (distance) [I].
+   - Extra IHitTestables passed by the caller are tested, the context is finalised (`FUN_18142a280/170`), and the 0xd0-byte results are sorted with comparator `FUN_18017ecf0`: IHitTestable vf 0x38 (vf7) priority descending, then the class int +0x10 ascending, then the distance +0x14 ascending [D 2026-12-11; SELECTION.md §4.1].
 3. The selection tool turns the top result into a selection change. That change belongs to the tool/selection area and is not traced here.
 
 ### Grid snapping [D]
@@ -746,7 +751,7 @@ The ToggleSnapping/ToggleSnapToGrid/ToggleSnapToVertices/ToggleSnapRotation sess
 | 0x1814a19a0 | ctor | vftable 0x181a49030; yaw/pitch sensitivity +0x14/+0x18 = 2.0; multiplier +0x20 = 1.0; CToolCamera at +0x8b0; scene iface +0xd20; +0xd90 = 256.0; loads shared_tool_key_bindings.txt | [D] |
 | 0x1814a1a90 | descriptor init | context "Camera" (hash 0x4127cac3), parent "SharedToolCommands", 31 commands | [D] |
 | 0x1814a4f80 | vf5 GetBindTargetDescriptor | static at 0x182763da0 | [D] |
-| 0x1814a5000 | vf4 GetBindFlags | 2D (+0x918 == -1, ortho) → 9, active → 5; 3D → 10, active → 6. Bits: 1 = 2D, 2 = 3D, 4 = active, 8 = inactive | [D] values, [I] bit meaning |
+| 0x1814a5010 | vf4 GetBindFlags | 2D (+0x918 == -1, ortho) → 9; 3D → 10, or 6 while active (a drag command runs, +0x12, or the last Think moved the camera, +0x28: 0x1814a6ebb / 0x1814a6ec8). The active test sits inside the 3D branch, so the 5 constant is dead and a 2D view never reports 4. Bits: 1 = 2D, 2 = 3D, 4 = active, 8 = not active: the descriptor 0x1814a1aa0 requires 4 for Increase / Decrease / ResetMoveSpeed, 8 for ZoomCameraIn / Out, 2 / 1 for the 3D / 2D drags (cmd+0x20). Port `viewport/views.ts` cameraBindFlags, test `camera-bind-flags.test.ts`; call < 0.01 ms (cache_zoo) | [D 2026-12-11] (was [I]: bit meaning; the port ignored +0x28 and made 2D drags active) |
 | 0x1814a67d0 | Think | 3D only; dt = min(elapsed, 0.3 s); integrates movement | [D] |
 | 0x1814a7250 | OnProjectionChanged | ends the 3D drag commands when the camera becomes ortho, and the 2D ones otherwise | [D] (hashes checked: MouseControlCamera3D 0xad4656 etc.) |
 | 0x1814a5890 | MouseControlCamera3D phase 2 | yaw −dx·sx·m, pitch −dy·sy·m; with orbit, distance +0xd50 clamped ±1e5 | [D] |
@@ -791,6 +796,10 @@ Descriptor vtable: 0 GetContextName, 1 GetClassName, 2 GetContextHash, 3 GetComm
 ### Dispatch [D]
 
 1. `CQInputBindManager::eventFilter 0x1813134f0` (installed on the QApplication) converts Qt events to ButtonCodes and actions: press 0, key autorepeat 1, double-click 2, release 3. Wheel sends a press then a release. Held-button state is kept at +0x1d8[btn].
+   Which presses Qt makes double-clicks [D 2026-12-16, qtbase v5.15.2 qguiapplication.cpp processMouseEvent]: same
+   button as the recorded press and under the double-click interval of it; a double-click clears the recorded button
+   (Qt::NoButton), so a third quick press is a plain press; a move farther than the distance on either axis clears it
+   too. Port: `lib/keybind/double-click.ts` (I_CLOSED_G22_CORE.md §5).
 2. Before handling an event, `ShouldHandleWidgetEvent` requires the widget to carry the `CQInputBindManager_BindableWidgetInfo` property. `UpdateActiveBindTargets 0x181311690` walks from `QApplication::focusWidget()` up the parent chain and collects each widget's `CQBindableWidgetInfo` bind targets (innermost first). `ResolveBindings 0x18130c320` then keeps the loaded bindings whose (ctxHash, cmdHash) match some target's descriptor command.
 3. `HandleInputCode 0x18130f050` (recursion limit 16) calls `FindMatchingBindings 0x1813106b0`:
    - **Chord match** (`MatchChord 0x181306dc0`): the binding's last button must be the event button and every earlier button must be held. Extra held keys do not block a match.

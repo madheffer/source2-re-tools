@@ -364,7 +364,8 @@ Name editor CQModelDocEditorNameEditor, ctor FUN_1800dcd20:
   - Name QLineEdit: editingFinished → OnNameChanged.
   - "Replace With..." (replace_node.png), "Add Note..." (add_note.png), "Add Child..." (add_child.png, OnAddChildButton).
 - Row 2: node_subtype.png, subtype label, stretch, "Change Subtype...".
-- Note QTextEdit: background (248,239,175), height 0x34, plain text; saved by OnNoteEdited on focus-out.
+- Note QTextEdit: background (248,239,175), height 0x34, plain text; saved by OnNoteEdited on every focus-out, in a step "Edit note" even when
+  the text is the same (0x180a47050, 0x18003eec0 case 1, 0x1805f8a80).
 
 Name editor update, FUN_1800dd7e0:
 - Several nodes: everything is hidden, the name is read-only, placeholder "(Multiple)".
@@ -458,17 +459,28 @@ Read and ported (addresses in the code comments):
 - Browser-only: the rows are windowed to the scroll box (`hooks/use-row-window.ts`), memoized and keyed by node.
 
 Left open (with reasons):
-- [I] AnimConstraintPoseSpaceBone label: the KV key of CBoneConstraintPoseSpaceBone's input name is not in the dll
-  (the schema serializer is vf 8); the label falls back to the class.
+- [D 2026-12-16] AnimConstraintPoseSpaceBone label 0x18089b810: the list is CBaseConstraint::m_slaves (+0xb8 +0x38,
+  CUtlLeanVector<CConstraintSlave>, 0x50 bytes, m_sName +0x28), saved as the node's own `m_slaves` key (save vf 52
+  0x18089c8c0 → constraint vf +8 FUN_180963b70 → FUN_180963ee0; load 0x18089c890 → FUN_180961610 → FUN_18095e030 →
+  FUN_180962780 reads `m_sName`); "PoseSpaceBone :: a, b"; no slave → the fallback.
 - [I] Role 0x103 (per-node compile messages) is empty: the compile output is not split per node.
 - [I] Suppressed nodes (FUN_1805e1f10) never show: the port has no prefab proxies.
-- [I] Go-to states 1/2 (node vf 0xb0) never show: no pick controller in the preview port.
+- [D 2026-12-23] Go-to states 1 / 2 (node vf 0xb0 while a pick runs) show; the green item is the one under the mouse
+  (tree +0x30, written by the base tree's mouseMoveEvent 0x180a5d000 only: it stays after the mouse leaves).
+- [D 2026-12-23] The Compiled Preview Outliner's rows: FUN_18013c6f0 (roles), CQPreviewOutlinerDelegate paint FUN_18013ca70:
+  name, then vf 0x100's text in gray ("%i shapes" / "{ EMPTY }", "%.2f" pose value, a sequence's first activity).
 - [I] FBX / DMX input skeletons are not built (only document Bone nodes and `vnmskel`-less documents).
-- [I] The entity combo's placeholder (FUN_180b8b8d0: prop_static / dynamic / physics / ragdoll from the compiled
-  model's model_key "prop_data" and "anim" blocks, when session +0xbf8 is set) needs those blocks in the compiled
-  preview (modeldoc-preview-data.ts).
-- [I] Favourites menu items are disabled: running a wizard needs the wizard registry (add-node.ts); a wizard's
-  tooltip (+0x20) has no place in the shared menu.
+- [D 2026-12-23] The entity combo's placeholder (FUN_180b8b8d0, set by the refresh FUN_1800f0a30 while the session has an
+  asset, +0xbf8): a "model_key" subasset reference named "prop_data" and any "anim" subasset definition give prop_static /
+  dynamic / physics / ragdoll. The asset system takes both lists from the compiled file's RED2 block (vf 0x2a8
+  0x180059d40, vf 0x2a0 0x180059b80); the port reads the .vmdl_c its compile wrote (`asset-default-entity.ts`), so a
+  document not compiled in the browser yet has no asset and no placeholder. Hammer sets +0xbf8 whenever the path changes
+  (0x18022aa50: the path relative to CONTENT or GAME, extension vmdl, FindAsset); a null asset leaves the placeholder alone. A
+  file picked in the browser has no folder, so its path is unknown. Refreshes: Outliner ctor FUN_1800ee760,
+  active document changed FUN_1800f1a20, nodes modified with the root among them FUN_1800f1b00; not a compile.
+- [I] Favourites menu items are disabled: running a wizard needs the wizard registry (add-node.ts). [D 2026-12-16] A
+  wizard's tooltip (+0x20) goes to QAction::setToolTip, which a QMenu shows only with toolTipsVisible; nothing sets
+  it (no import of QMenu::setToolTipsVisible, no stylesheet property), so Hammer shows no tooltip either.
 - The clip browser filter FUN_180a41370 (clip-preview-model.ts, not this branch's file): it returns when the skeleton
   is unchanged, else rebuilds FUN_180a40cf0 and expands all. The rebuild lists, for a non-empty skeleton, the
   `vnmclip` assets among the asset system's dependents of the skeleton asset (vf 0xb8 FindAsset, then asset vf 0xf8

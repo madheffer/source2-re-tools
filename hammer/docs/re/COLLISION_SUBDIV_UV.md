@@ -25,7 +25,10 @@ Appendix C §3, and corrects them where noted.
 
 ```
 CMapNode::vf2(); if (pass != 5) return
-if (ShowCollision) { FUN_1808f8940(mesh, ctx); if (isPickPass(ctx) /*0x18141e240*/) return }
+if (ShowCollision) { FUN_1808f8940(mesh, ctx); if (isWireframeView(ctx) /*0x18141e240*/) return }
+// [2026-12-11 correction, I_CLOSED_G21_BACKUPS.md §2: 0x18141e240 is the view host's vf 0x20 = CMapView
+//  0x18016b370 `+0x88 == 0` (render mode 0, wireframe), false with no view; not a pick-pass test. The text below
+//  and the browser's collision port still read it as the pick pass: open.]
 ... the normal draw continues (render-mesh build 0x1808faf20, outlines, selection) ...
 ```
 
@@ -42,8 +45,42 @@ the collision instead of the mesh. (TOOLBAR.md D §7 says the draw is replaced.)
   pairs (0x181415c20). With `enclosedDebug`: list +0x20 in mode 4, colour 0xff4040ff = (255,64,64), width 4.0,
   and list +0x08 as triangle edges, (255,64,255), width 3.0.
 - Render-mode flags (table 0x181a3e230, `{mode, flags}` × 8 bytes) [D]: mode 4 = 0x11, 5 = 0x21, 0x1a = 0x26.
-  `PushRenderMode` adds 0x100 (depth bias) only when bit 1 is set [D], so bit 1 is the depth-test bit [I];
-  mode 0x1a lacks it (no depth test) [I]. What bits 2/4 mean is not settled.
+- **What the bits do [D, 2026-12-10]** (disasm 0x18141e850 PushRenderMode, 0x181440ce0 the state builder,
+  0x18143dd40 the tool material table, 0x181440eb0 the pipeline table; BLOCK_TOOL.md §5.1):
+  - PushRenderMode adds two bits only when bit 1 (value 1) is set: 0x40 (D_SNAP_TO_SCREEN_PIXELS) unless the
+    view camera's +0x68 equals the constant at 0x181e51e80 (the orthographic marker), and 0x100 (D_THICK_LINES)
+    when ctx+0xc0 (the line width) is not 0. 0x100 is not a depth bias (that is 0x20, D_DEPTH_BIAS).
+  - 0x181440ce0: value 1 picks `wireframe_vertex_color.vmat` (F_WIREFRAME 1: FillMode Wireframe, CullMode None),
+    1|2 `wireframe_vertex_color_translucent.vmat`, 2 alone `vertex_color_translucent.vmat` (F_TRANSLUCENT 1),
+    neither `fill_vertex_color.vmat` (values from thumbsrv `/material`); value 4 picks the second pipeline table
+    0x1827472c0 = combo D_SHADED; 8 D_NO_CULLING, 0x10 D_NO_ZTEST, 0x20 D_DEPTH_BIAS, 0x80 PatternType.
+  - tools_wireframe's compiled states: depth test off only with D_NO_ZTEST; S_TRANSLUCENT turns depth writes off;
+    CullMode `F_WIREFRAME || F_NO_CULLING ? None : Back`.
+  - So mode 5 (0x21) is the opaque wireframe, depth tested and written, with depth bias; mode **0x1a** (0x26) is a
+    translucent fill that **is depth tested**, writes no depth, culls back faces, has depth bias and D_SHADED.
+  - D_SHADED (tools_wireframe pixel program S_TRANSLUCENT + D_SHADED, shader file 1 of the dynamic combos 8..15)
+    multiplies the colour by saturate((dot(normalize(−(M·[p,1]).xyz), (M·[n,0]).xyz) + max(0, n·(0.5819, 0.3637,
+    0.7274)) + max(0, n·(−0.572, −0.6674, −0.4767))) · 0.5), with p the world position, n the world normal and M
+    the PerViewConstantBuffer_t matrix at offset 0x80 (SPIR-V member offset). The collision vertex normals are
+    flat: the polysoup builder FUN_181263a40 writes cross(b − a, c − a) per triangle, the hull builder
+    FUN_18125feb0 the face plane normal, and FUN_1808f8940 turns them by the node matrix (0x180bfcfa0).
+  - **M = g_matWorldToView [D 2026-12-10, port changed]** (scenesystem_20261124 in Ghidra): the view constant
+    buffer writer 0x1800e8e40 (param_2 = PerViewConstantBuffer_t) stores at +0x80 the transpose (0x1804997f0 is a
+    4x4 transpose) of the view's CFrustum +0x1d8 3x4 matrix with the row (0, 0, 0, 1) appended (lines 53-73), at
+    +0xc0 CFrustum +0x208 (the projection), at +0x40 the transpose of +0x2c8 and at +0x0 0x1800e8c90's product. The
+    CFrustum +0x1d8 matrix is set by 0x1804a7a60 (view 3x4, projection 4x4); its caller 0x1804a6420 passes
+    0x18049ae20(camera transform), which is the rigid inverse (rotation transposed, translation −Rᵀt, a 1/scale²
+    fix-up); the CFrustum ctor 0x1804a6d80 defaults +0x1d8 to the axis swap rows (0,−1,0,0), (0,0,1,0), (−1,0,0,0)
+    and stores +0x388 = (+0x308 projection) × (+0x1d8) (0x1804983c0 multiply). So +0x80 is world → view, which is
+    what the browser's `engine-buffers.ts` already writes there (camera.matrixWorldInverse). With it the term is
+    dot(normalize(eye − p), n) (a rigid M keeps dot products). Thumbsrv check: `--shader-src tools_wireframe
+    --combo S_TRANSLUCENT=1,D_SHADED=1`, SPIR-V member offsets of the PS PerViewConstantBuffer_t: 0x80 (mat4) and
+    0x150 (vec2); VS: 0x0 (mat4, the clip transform) and 0x180 (vec4); VS output_4 = the world position, output_0 =
+    the normalized world normal.
+    Port: `collision-materials.ts` `collisionShadedFillMaterial` (MeshBasicMaterial + the shader lines, three's
+    viewMatrix for M, alpha kept) and `flatNormals` (cross(b − a, c − a) per triangle; the port's hull triangles are
+    wound counter-clockwise from outside, so this is the outward plane normal too); `CollisionModels.tsx` gives the
+    geometry the normals. Tests: `collision-materials.test.ts`.
 
 ### 1.4 What collides [D]
 
@@ -97,8 +134,12 @@ are loaded and saved but drawn by nobody, except possibly through a whole-table 
   hull per connected group. `collision-material.ts`: mapbuilder.nonsolid / water from the asset index.
 - `lib/mesh/convex-hull.ts`: incremental hull (not the physics interface's builder).
 - `components/CollisionModels.tsx` (mounted in `viewport/components/Scene.tsx`): per mesh node, element-cached;
-  fill (128,192,255) α 128/255 depth-tested, plus a no-depth wireframe for mode 0x1a [I]. The normal mesh draw
-  stays. `lib/vmap/load.ts` keeps a non-default `physicsType` in the mesh's props.
+  the two passes of §1.3 with `collision-materials.ts` [D, 2026-12-10; was a depth-tested fill plus a no-depth
+  wireframe]: mode 5 an opaque (128,192,255) wireframe, depth tested and written, both sides, D_DEPTH_BIAS; mode
+  0x1a the same triangles as a translucent fill (α 128/255), depth tested, no depth write, back faces culled,
+  D_DEPTH_BIAS, shaded with D_SHADED (§1.3, [D]). Test: `collision-materials.test.ts`. Same draw count as before,
+  two shared materials. The normal mesh draw stays. `lib/vmap/load.ts` keeps a non-default `physicsType` in the
+  mesh's props.
 - Tests: `features/collision/collision-geometry.test.ts`, `lib/mesh/convex-hull.test.ts`.
 
 ### 1.7 Second pass: props, enclosed-mesh debug, the entity exception [D]
@@ -120,7 +161,12 @@ if (instance+0x40 & 0x20 /* draws physics */ && vf41() /* ShowCollision */ && !v
   so prop_static is (128,192,255,128) and every other entity is (128,224,200,128). The physics interface
   (vf 0x460) builds a debug render mesh of the model's physics aggregate (model+0x130) from a descriptor
   (line width 4.0, colour words 0xffffffc0). It is drawn in render mode 0x16 then 5 (pick pass: mode 3).
-- The instance flag bit 5 setter was not traced; the port takes it as set for map entities [I].
+- The instance flag bit 5 setter [D] (2026-12-11, was [I] "taken as set"): the flags are CHammerModelInstance's
+  ctor argument (0x180983250 → 0x181435dd0 stores it at +0x40); for model helpers FUN_1807e9920 (HelperFactory_model
+  → 0x1807e9ed0 with helper+0x140) starts at 3 and ORs 0x20 unless the helper is `editormodel` or its parameters hold
+  `editorobject` (0x1813ef2a0), which clear bits 0-1 instead (ENTITIES.md "Model helpers"). The other creators pass 0
+  or 3 (no bit 5). So editor-object models never draw physics; the port skips them (`CollisionModels.tsx`,
+  `modelIsEditorObject`).
 - **Port:** `tools/thumbsrv/ModelPhys.cs` + `GET /modelphys` (Program.cs; vite proxy) export the PHYS
   aggregate through VRF as triangles: hulls (faces fanned from the half-edge loops), meshes, spheres and
   capsules (12×8 shells, not Valve's tessellation), each part through its bind pose.
@@ -128,6 +174,24 @@ if (instance+0x40 & 0x20 /* draws physics */ && vf41() /* ShowCollision */ && !v
   model helper (`modelHelperOf`), unless `solid` is 0, in the two colours, with the same two passes as meshes.
   Checked against a scratch build of thumbsrv on another port (dev_cube, a dust crate); the running thumbsrv
   needs a restart to serve it.
+- **Model fill culling [O]** (mode 0x16 = flags 0x22: vertex_color_translucent, CullMode Back, no D_SHADED; the port
+  draws it two-sided). Read 2026-12-10: the GPU's front face is per pipeline, rendersystemvulkan (installed game,
+  bin/win64) 0x180052040 writes VkPipelineRasterizationStateCreateInfo.frontFace = (state word +0x60 >> 17) & 1, cull
+  mode (+0x20) = bits 15..16, polygon mode (+0x1c) = bits 13..14. Blocked: (1) which value that bit has for the tools
+  material pipelines (the compiled tools_wireframe programs carry no RasterizerStateDesc, ShaderDump prints null, so
+  it comes from a default raster desc in the render system that was not found); (2) the triangle order of the debug
+  mesh the physics interface builds (vf 0x460, vphysics2.dll, not read); (3) whether VRF's hull face loops
+  (ModelPhys.cs) keep that order. Until all three are read the port stays two-sided.
+  **Read 2026-12-11 (installed rendersystemvulkan.dll, capstone):** (1) the front face is not a material or shader
+  setting: CreateRasterizerState 0x1800b2f80 copies the desc's fill (byte 0, table 0x180576550) and cull (byte 1,
+  table 0x180576540 = {0 → VK NONE, 1 → BACK, 2 → FRONT}) and always stores frontFace[0] = 0
+  (VK_FRONT_FACE_COUNTER_CLOCKWISE) and frontFace[1] = 1 (CLOCKWISE) (0x1800b3053 / 0x1800b305a); the draw path sets
+  the dynamic cull mode from +0x14 and the front face from frontFace[context +0x431] (0x180076254..0x180076318), the
+  byte written only by IRenderContext slot 0x188 (CRenderContextVulkan 0x180067800, vtable entry 0x18056c5d8;
+  initialised 0 at 0x180066206). So bit 17 is frontFace[flip], the same for every pipeline. Still [O]: who calls
+  slot 0x188 for the tools views and the sign of their viewport height (what CCW in Vulkan means on screen there);
+  (2) vphysics2.dll's debug mesh triangle order (interface vf 0x460, not read); (3) VRF's order in ModelPhys.cs.
+  The port stays two-sided.
 
 **Debug lists [D].** The polysoup builder keeps triangles (+0x50, 3 indices) and per-triangle neighbours
 (+0x68). FUN_180ab09f0 fills three lists for every polysoup part (the mesh drawer always passes the debug
@@ -141,11 +205,20 @@ record):
 
 `enclosedDebug` means a mesh under an entity, with setting +0x32 on (default 1).
 
-**Port:** `features/collision/collision-debug.ts` (`onceUsedEdges`, `intersectingTriangleEdges`),
-`openEdges` in `collision-geometry.ts`, drawn as drei `Line` segments in `CollisionModels.tsx`. The
-triangles are welded by exact position. The intersection test is all pairs with an AABB prefilter (Möller
-segment tests, open bounds; triangles that share a vertex are skipped), and a soup over 3000 triangles is
-not tested. Which pairs the engine's overlap test counts is [I].
+The soup is the part's RnMesh, so the lists come after RnMeshCreate's weld (1/32 per axis, vphysics2 0x1801ad8a0).
+Neighbours are -1 on an edge one triangle uses and -2 on one three or more share (0x180165750), so the red list has the
+second kind too and the cyan one does not. The pair test 0x181263640 passes over triangles that share a vertex index
+and keeps both triangles of a pair whose GJK distance (0x181273cf0) is below 1.1920929e-07: touching counts, not only
+crossing. The walk goes on after a hit (it returns 1 with a list to fill).
+
+**Port [D 2026-12-23]:** `features/collision/collision-parts.ts` (the parts from `nav-tool/gather/mesh-physics.ts` =
+0x180aaf7c0 with flags 0x20 and the active deformer: records merged, simplification, RnMeshCreate / RnHullCreate; hull
+faces as fans, 0x18125feb0) and `collision-debug.ts` (`onceUsedEdges`, `openSides`, `touchingTriangleEdges`), drawn in
+`CollisionModels.tsx`. Quick-hidden faces (flag bit 0, 0x180ccb9e0's & 7) make no part: `withQuickFaces`. The
+collision filter (0x180847b70: settings +0xdf8, null while +0xdf2 is 1, its start value,
+0x180847173) is set only by the list 0x1801c8f00 of collision classes, which is not ported: no filter. A build costs
+~0.4 ms a box and ~0.2 s for 4,096 quads (node), so `collision-build.ts` keeps each mesh's result for all views and
+builds 8 ms a frame.
 
 **Simplification [D].** The part step simplifies when `CMapMesh::vf216` 0x1809a3850 is > 0:
 - with physicsSimplificationOverride (+0x3c18) it is physicsSimplificationError (+0x3c1c) squared;
@@ -153,26 +226,57 @@ not tested. Which pairs the engine's overlap test counts is [I].
   (0x18097c2c0).
 
 FUN_180ab5440 rebuilds the soup, welds at 0.03125 (0x3d000000), and runs the meshutils simplifier
-(0x180d3f6c0) to that error. The simplifier is not ported, so the display shows unsimplified collision.
+(0x180d3f6c0) to that error. Port: `lib/meshutils/physics-simplify.ts`, run by the shared part build.
 
 **Entity exception [D].** FUN_180aaec40 keeps a non-colliding material when `flags & 0x20` (the drawer
 passes it) and the mesh's entity answers vf 0x6d8 ≠ 0. **CMapEntity::vf219** 0x1808989a0:
 - FGD class type 5 (SolidClass): 2 when the class meta `render_as_world_but_physics_as_entity` is set, else 1;
-- otherwise 1 when one of the nodes in its +0x1f8 id list is a mesh (+0x370 set, vf 0x138), else 0.
+- otherwise 1 when one of the nodes in its +0x1f8 id list is a visible mesh (+0x370 set, vf 0x138), else 0.
 
-Read as "any mesh under an entity keeps its non-solid materials" [I: +0x1f8 taken as the child list]. Ported
++0x1f8 is CMapNode's `children` element array (DOCUMENT.md §InitAttributes), so only **direct** children count, and the entity is the first CMapEntity at or above the mesh (FUN_1808649e0, parent +0x198) [D 2026-12-11; was [I], and the port kept every mesh under any entity]: a point entity whose mesh sits in a group keeps nothing extra. Ported (entityKeepsNonSolid)
 in `CollisionModels.tsx`.
 
 **Asset index late:** the shapes rebuild when the asset index arrives (`useMaterials` assets).
 
+**Read 2026-12-18 (hammer.dll 20261112, ReVa; byte matches with `pe_image.py` norm against vphysics2_20261124)** — the
+exact path (ported for Show Collision Models 2026-12-23; `physics-shapes.ts` still uses `collisionTriangles`):
+- 0x180aaf7c0(node, flags, path, deformer, groupCfg, &parts, &changed): type = vf 0x680; CMapMesh → 0x180ab2510 and
+  error = vf 0x6c0; per merged part (skip: +0x2e == 1 without flags & 0x40, no triangles, ≤ 2 indices; groupCfg →
+  0x181261600): error > 0 → 0x180ab5440, then type 2 → IVPhysics2 vf 0x1f8 (count, verts), type 3 → 0x180c3f820
+  (groups) + 0x1812651f0 (hulls), type 4 → vf 0x238 (tris/3, idx, 0, nverts, verts) = RnMeshCreate. Each output part
+  (0x70) copies the 0x60 record and holds the hull (+0x60) or mesh (+0x68).
+- 0x180ab2510: FUN_180cc4600(poly, **1**, 0, &pos, &idx, 0, 0, &lerp, &faceMat): mode 1 lists faces whose face-flag
+  word (+0x2fda) & 7 is 0 (quick-hidden, hidden by a set, bit 2) and tests no material slot flags; the triangulator
+  0x180cc46f0 (the polygon / subdivided paths of `nav-tool/gather/gravity-mesh.ts`) also writes per corner a lerp
+  record {a, b, t} (param 9) and per triangle the face's material index (param 10, the stream picked at line 245).
+  0x180aae640(mesh, path, lerp, idx, pos): when the mesh has a deformed copy for `path` (0x1808f7670: mesh +0x3b80
+  map keyed by the path, entry +0x60), pos[idx[k]] = lerp of that copy's position stream (same stream id +0x688).
+  Then node scale +0xb8 / +0xc0 per position when not (1,1,1); 0x180aaea80 one 0x60 record per material slot
+  (+0x3448; +0x2e preset 1; 0x180aaec40 with vf 0x690 / 0x698 / 0x6a0 / 0x6a8 only for a slot with a material);
+  0x180ab0050 merges records that are equal in every field (string at +0, +8/+0x10/+0x18, +0x20/+0x24, shorts
+  +0x28/+0x2a, bytes +0x2c..+0x2f, floats +0x30..+0x4c, +0x54, +0x58) into parts in first-seen order (the hash only
+  speeds the lookup) and maps material → part; each triangle goes to its material's part, its corners deduped per
+  part by original vertex (0x1800ba990 appends; part vertices in first-use order).
+- Byte-identical shared code: the simplifier 0x180d3f6c0 = vphysics2 0x180386200 (`lib/rnbuild/mesh-decimate*.ts`);
+  0x180c3d8c0 = vphysics2 0x1803826d0, 0x180c3e380 = 0x180382ee0, 0x180c43380 = 0x180383b00 (the meshutils weld,
+  `lib/meshutils`); the debug soup builder 0x181263a40 = vphysics2 0x180168a80, the hull debug builder 0x18125feb0 =
+  0x180130750, the self-intersection walk 0x181262c10 = 0x180164000 (`lib/rnbuild/mesh-flags.ts`). 0x180ab5440's weld
+  0x180c3ee00 has no byte twin (read it on its own).
+- Not yet read: 0x180aaec40's full record (surface property, masks, floats), 0x180c3f820, 0x1812651f0, 0x180c3ee00,
+  IVPhysics2 vf 0x1f8 → which RnHullCreate parameters.
+
 **Still not ported:**
 - the pick pass on collision;
-- physics simplification (the meshutils simplifier, see above);
-- the collision-group / game-config filter. Part byte +0x2e == 1 skips a part unless flags & 0x40;
-  FUN_181261600 checks the part against the game's collision config. The group index comes from the physics
-  interface's collision-group table, which the browser does not have;
+- the collision filter FUN_181261600 and the list that sets it (0x1801c8f00);
+- the draw in a wireframe view (0x18141e240: 3d Wire and the 2D views' Wireframe shading) [D 2026-12-23]: after it vf2
+  returns, so the mesh's own wire is not drawn; no debug list is drawn. Type 4 with the parts' last simplification
+  unchanged (record +0x50 = 0, which it is without one): mode 3 (flags 1: opaque wire, no bias), the outline 0x1808f94c0
+  mode 2 in (128,192,255) and, with subdivision, mode 3 in (64,96,127). Else the parts' triangles, mode 3. The port draws
+  the 3D form over the mesh's wire: the gate belongs in `NodeObject.tsx` and a `wire` prop from `Scene.tsx`;
+- a mesh's own detail layer lists (vf 0x6b0 0x1809a37f0: +0x3be8 / +0x3c00 non-empty replace the material's lists): they
+  reach only the record's layer mask and type, the same for every slot, so they merge no part differently unless a
+  material carries lists of its own;
 - paths and cables (FUN_18081cef0) and the other readers in §1.1;
-- grouping hulls per surface property (the port groups per material);
 - the debug mesh the physics interface builds for props (the port draws plain triangle shells).
 
 ## 2. Mesh subdivision
@@ -390,6 +494,16 @@ Port: `setCornerLevels` / `editFaceLevel` (`lib/mesh/subdivision-level.ts`).
   VertexPaintTintColor, VertexPaintBlendParams, VertexPaintBlendParams1, PerVertexLighting or
   VertexPaintDetailWeight.
 
+**The stream table in the file [D 2026-12-23, 20261112].** Subdivision streams sit in five type groups (float, float2,
+float3, float4, int) of six slots. The loader 0x1815dec30 puts each list entry in its group's first free slot
+(0x1808b6670), sets the levels, then copies the blocks; the saver 0x1815dd550 writes group by group, slot by slot. A
+face-vertex stream's `subdivisionBinding` is (group, slot in that group, source) (0x1815dcab0): in cache_zoo TintColor is
+(3, 0) and BlendParams (3, 1) with the list [texcoord, displacement, TintColor, BlendParams, PerVertexLighting]. The port
+read the slot as a list index, so tint samples came from the texcoord stream. A corner with a level has a block in every
+bound stream: 0x1808b5a80 makes them for a stream bound later (the table default 0x181769da0), 0x180cdad50 for a level
+change. Port: `lib/vmap/subdivision-streams.ts`; PerVertexLighting is kept like the paint streams (key 'PerVertexLighting:0', 2026-12-23); a stream outside the table is carried through
+a level change in the file's own rows. (After a merge the second mesh's corners can lack a block: MESH.md §4.23.)
+
 **0x1808c7020(corner)** is UpdateSubdivisionUVs per corner, and also runs after every level change through
 0x1808c7d50. It needs the texcoord face-vertex stream (+0x10e0) and the texcoord subdivision stream (+0x1b1a,
 type 1). It writes only that stream's block, and only when its sample count matches:
@@ -485,7 +599,8 @@ new corner the head corner's record, `defaultCorner` has level 0, and `toPolyMes
 - `extend-edges.ts`: new face ← old face;
 - `dissolve-edges.ts`: max-or-0 (`editFaceLevel`, blocks resampled);
 - `connect-edges.ts`, `extrude-vertices.ts`, clip, quad slice, combine: corner copies only;
-- `mesh-flip.ts`: records stay on their corner, blocks copied untransposed.
+- `mesh-flip.ts`: records stay on their corner; 0x180d031c0 transposes every block, the displacement as the displaced
+  grid written back against the reversed frame (was "copied untransposed": wrong, fixed 2026-12-23).
 
 **Faces with mixed corner levels [D, 2026-12-03].** A face AddFace builds over *free* half-edges takes, per reused
 half-edge, its twin's corner row: CPolygonMesh listener vf7 0x180ce1220 → 0x180ca6590(corner store +0xb20, dst, src),
@@ -802,8 +917,21 @@ for every "tool+0x258 & bit" checkbox, the mesh list = meshes owning selected co
 hard / soft edges), `mesh-display/components/MeshDisplay.tsx` (the vf2 rules above, from `viewport/components/
 MeshNode.tsx`). The port's old component-mode edges (#9aa3ad) and vertex dots (#c9d1da, size 6) had no source and
 are replaced by these. Tests: `subdivision-wire.test.ts`, `mesh-display-lines.test.ts`, `mesh-draw-flags.test.ts`.
-[I]: the port's hover mesh is the mesh of the hovered component; node+0x380 & 2 (selected-mesh wireframe) and the
-ctx override colour are not modelled; the points' depth state (0x181415920 with arg 1) is taken as depth-tested.
+[D, 2026-12-11] (was [I]: hover mesh, node+0x380 & 2 and the ctx override):
+- Hover mesh: slot 62 of the three tools (0x180392210, UpdateHoverComponent 0x18036b020, 0x18037f264) stores the hit's
+  mesh at +0x238 only when the hit has one and it differs, then rebuilds the list; a miss keeps it. It is cleared by
+  vf23 (0x1800b1f62) and by the EventActiveEditScopeChanged_t handler 0x1800b5dd0 when the mesh is no longer
+  selectable (+0x371). Port: `mesh-display/hover-mesh.ts`, read in `Scene.tsx`.
+- node+0x380: written only through vf 0x638 with 0 / 1 (CObjectSelectionSet vf82 0x1809381a0 and vf94; the slot-82
+  callers pass 0 or 1) or Dota's tile instance set (0x18094782e…), so bit 2 (and the bit-4 bounds box) never fires in
+  CS2: nothing to model.
+- The override (0x18141d1f0, top of ctx+0x250): pushed by 0x18141e7e0 from the path record +0x98, which 0x1808a4610
+  fills with GetActiveDeformer(node) 0x1809dcac0 (also 0x1808fa040 for face sets). So a mesh under a shown deformer
+  draws its flag-1 wireframe in 0x80c0c0c0 and no flag-2 points in 3D. Port: `MeshDisplay.tsx` `override`.
+- 2D views also draw the flag-2 points in the 2D colour (0x1808fa230(…, colour, 3, 1)); the port had none there.
+[D, 2026-12-10] The points: 0x1808fa230 calls 0x181415920 (disasm 0x1808fa372..0x1808fa39c) with the three flag bytes
+[rsp+0x28] = [rsp+0x30] = [rsp+0x38] = 0, i.e. b0 D_NO_ZTEST off, b1 D_BORDER off, b2 opaque (CUT_TOOL.md "b0 / b1"):
+depth tested and written, no frame. Port already matched (`MeshDisplay.tsx` POINT = markerMaterial(…, false, false)).
 
 ## 3. The UV2 channel
 
@@ -832,18 +960,35 @@ The face tool reads one channel: `GetSelectedFaceTextureParameters` 0x1802567e0 
 0x180256e50 calls `CMapMesh::SetFaceTextureParameters(…, uvSet, …)` and, writing back, re-reads with
 `uvSet < 3 ? uvSet : 0` (0x1808d9af0). So **All** reads channel 0 and writes every channel.
 Fast Texture (0x180331d00) writes "the channel(s) from settings, 3 = all present" (MESH.md §4.16) [D outline].
-The other readers listed in TOOLBAR.md C §3 were not re-read; the port assumes the same block [I].
+The other readers listed in TOOLBAR.md C §3 [D] (2026-12-11, re-read; was [I]): each passes the value down to a
+CHammerPolyMesh op that takes 0x180ccae10 for 3 and 0x180ccc220 for 0 / 1: AverageEdgeUVs 0x1808bb9f0, AverageVertexUVs
+0x1808bc610, InitializeFaceTextureParameters 0x1808de750 (via 0x1808ddfd0, the world-align init of 0x180a671d0 /
+0x180382c40), InitializeTextureUVs 0x1808de760 (0x1809b4ef0, from 0x180a6ac50 / 0x180a6a960), RotateFaceTextureParmeters
+0x1808e58e0 (0x1809b7860, from 0x180383620 / 9c0 / d60), ComputeEdgePeelTextureCoordinates 0x1808c0920 (0x1809ac030, from
+0x180a69a90), and 0x1809bad30 / 0x180a6d300 / 0x180a66f70 directly or through SetFaceTextureParameters. So the port's
+`editChannels` covers them all. Weld UVs (vertex, 0x180395d70) opens no undo record: its MarkElement finds nothing
+recording and only marks the document modified (vf 0x58 → 0x180891230), so the port's weld records no undo entry
+(`editNodes(null, …)`; it was an invented "Weld UVs" entry).
 
 ### 3.3 Port
 
 - `lib/mesh/polymesh.ts` `uvs1` / `tex1`; read by `lib/vmap/mesh-extras.ts` (display-space axes in
   `load.ts`), written by `lib/vmap/texture-writer.ts` (same topology, into existing streams) and
-  `polygon-mesh-writer.ts` (new topology: channel-1 streams when the mesh has `tex1`; corner UVs its own, else
-  channel 0's [I]). `save.ts` compares and converts `tex1` like `tex`.
+  `polygon-mesh-writer.ts` (new topology: each stream the mesh has, `texcoord:1` from `uvs1`, the face streams from
+  `tex1`) [D 2026-12-23, 20261112]: 0x1815dc010 writes one data stream per mapped slot (`+0x30 != 0`) and nothing for
+  an unmapped one. A channel exists when its texcoord attribute is mapped (0x180ccae10 / 0x180ccc220 test mesh+0x10d8
+  + 2·{4, 5} from the table 0x181817af8); the face parameters are not looked at (`hasChannel`).
+  `save.ts` compares and converts `tex1` like `tex`.
+- [O] After a load and after a material assignment 0x1808eaac0(mesh, 2) (PostLoadFromFile 0x1809a2aa0,
+  AssignMaterialToFaces 0x1808bb5a0) adds the four channel-1 attributes when a material's vertex layout takes texcoord
+  index 1 (0x1808dc410) and removes them when none does. The port keeps the file's streams (`mesh-import/uv2-rule.ts`
+  has the rule for imports).
 - `lib/mesh/uv-channels.ts`: `editChannels`, `readChannel`, `setFaceTexOn`, `setFaceUVsOn`. The face tool
   (`features/face-texture/face-texture-ops.ts`, `face-texture-align.ts`) reads `readChannel(uvSet)` and
-  writes `editChannels(mesh, uvSet)`; the widget cache refreshes when the UV set changes. Align Cylinder and
-  Flip UVs write each listed channel's corner UVs [I: same block].
+  writes `editChannels(mesh, uvSet)`; the widget cache refreshes when the UV set changes. Align Cylinder
+  (0x180a6ac50 → InitializeTextureUVs 0x1808de760) and Flip UVs (FlipFaceUVs 0x1808d6430) open with the same block and
+  write each listed channel's corner UVs [D 2026-12-23]. Justify 0x1808dfec0, Flip Texture 0x1808d6020 and the Fit scale
+  0x1808e5cc0 start from each channel's own parameters (`mapFaceTexOn`), not from the channel the widget reads.
 - Unedited maps: byte-identical (template_defuse, vmap.test.ts); on cache_zoo every mesh element stays as
   loaded and UV2 / subdivision read back equal (mesh-extras.test.ts).
 - Tests: `lib/mesh/uv-channels.test.ts`, `lib/vmap/mesh-extras.test.ts`.
@@ -890,7 +1035,10 @@ outgoing half-edge, from the mesh's half-edge table) and the ToolVertexSelection
   - Showing UV2 would need: the Tools Visualization submenu and a per-view `g_nToolsVisMode`, texcoord1 in
     cs2-geometry's vertex streams, and a check in the decompiled shader of which mode reads it. Left open
     (materials area).
-- Channel-1 corner UVs follow the parameters after a parameter edit [I, as for channel 0].
+- [Closed 2026-12-23, D, 20261112] Channel-1 corner UVs follow the parameters after a parameter edit: the listener vf1
+  0x1809a48d0 runs 0x1808c1e90 per present channel on the faces flagged 0x180cc7ec0(channel) = 0x20 / 0x40, and that
+  divides by GetMaterialTextureSizes 0x1808c6210(channel), whose 0x1809eaf30 / 0x1809eae00 pass `channel == 1` as the
+  UV2 flag of the material's world mapping size (`face-texture/channel-texture-size.ts`; the port used UV1's size).
 - Fast Texture is not ported.
 
 ## 5. Vertex paint in the vmap (load and save)
