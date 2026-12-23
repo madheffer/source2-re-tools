@@ -1,8 +1,8 @@
 # G26 [I] items, batch MDW: ModelDoc widgets and documents (2026-12-23)
 
 Addresses are modeldoc_editor.dll 20261124 unless another module is named. Marker lines are at c34be689, under
-`web/src/features/modeldoc/` (`nw/` = `components/node-widgets/`). Items 3, 5 to 7 and 9 to 15 are closed, item 8 half,
-items 1 and 2 not.
+`web/src/features/modeldoc/` (`nw/` = `components/node-widgets/`). After the audit items 4, 5, 7, 8a, 9 and 11 to 15 are closed, 3, 6 and 10
+narrowed, 8b, 1 and 2 not closed.
 
 ## Closed
 
@@ -11,11 +11,11 @@ items 1 and 2 not.
 | 3 | `nw/Blend1DEditor.tsx:9`, `nw/Blend2DEditor.tsx:17` typing filter of the weight edits | 1D: 0x180147100, validator made at 0x180147768, slot 0x1800499a0. 2D: delegate 0x180149050 (setValidator 0x1801491f6), 0x180149210, 0x1801493a0 | 1D: the validator is made and never set, any text goes in, every editingFinished is a step, those of the rebuild too. 2D: 2 decimals, standard notation, the number format of Windows (the port has the English one) | `DoubleEdit.tsx`, `use-rebuild-focus.ts`, `WeightCellEdit.tsx`, `AnimCellEdit.tsx`, `qt-double-edit.ts` |
 | 4 | `nw/ClothChainTable.tsx:8` Settings dialog | 0x180aad320, opened by 0x180ab2a00; tree 0x180aad830 / 0x180aadae0, edits 0x180ab2400 / 0x180ab04f0, drop 0x180ab4f30, 0x180ab4e10, help 0x180ab1ce0 | "show", the implicit value and "ui_order" per attribute. A drop only renumbers "ui_order"; the dragged row then leaves the tree, as in Valve's | `ClothChainSettingsDialog.tsx`, `cloth-chain-ui.ts` |
 | 5 | same, Replace text | 0x180ab3c10, tier0 0x1801a25f0 | string cells of the selection, locked ones too; the selection stays as it was; no change, no step | `quick-replace-dialog.tsx`, `cloth-chain-ops.ts` |
-| 6 | same, presets | strip 0x180aae7e0, file 0x180ab1560 / 0x180aaf490, slots 0x180ab1980, 0x180ab3160, 0x180ab3290, 0x180ab20c0, apply 0x180aaf9c0 / 0x180aaf7b0 | one KV3 file with "joints" and "attrs". The browser keeps the same text in its local storage, not in the content folder: a file made in Hammer is not read. It saves on each change, Valve's when the last strip goes | `ClothPresetBar.tsx`, `cloth-chain-presets.ts` |
+| 6 (narrowed, see Audit) | same, presets | strip 0x180aae7e0, file 0x180ab1560 / 0x180aaf490, slots 0x180ab1980, 0x180ab3160, 0x180ab3290, 0x180ab20c0, apply 0x180aaf9c0 / 0x180aaf7b0 | one KV3 file with "joints" and "attrs". The browser keeps the same text in its local storage, not in the content folder: a file made in Hammer is not read. It saves on each change, Valve's when the last strip goes | `ClothPresetBar.tsx`, `cloth-chain-presets.ts` |
 | 7 | same, Extract sub-ClothChain | 0x18014f5c0 (slot 0x12 of 0x180ab6f30), 0x1805de1b0, 0x1809c09c0 | the selected rows go to a new ClothChain under this one; lost parents become ""; no step of its own | `cloth-chain-ops.ts` |
 | 8a | same, column widths | 0x180ab21a0, table 0x181aacd90 | a width is remembered per column for every table | `cloth-chain-ui.ts` |
 | 9 | `nw/ClothChainAttrEditor.tsx:8` OnUiSettingsChanged | 0x18004b490 case 1, 0x180ab42d0, 0x180ab1a60, 0x180ab2e10 | with "Sync UI" an editor reads the shared settings (session +0xe38, saved as Cloth.clothChainUi) when it is made and writes them on a change; an open editor does not follow another | `cloth-chain-ui.ts`, `quietChange` in `modeldoc-history.ts` |
-| 10 | `nw/ClothNodeListEditor.tsx:10` outliner drop | 0x180152fd0, 0x180152e20, 0x1800f7cc0, 0x180152c10, 0x1805e5520, 0x1801516a0, flags 0x1800f3ef0 | a dropped cloth node is renamed to a node name of its bone and added; the list change joins the step before, the renames are "Add Nodes to list". Order: the selection order of Qt's QItemSelectionModel | `outliner-drag.ts`, `outliner-selection.ts`, `dropClothNodes` |
+| 10 (narrowed, see Audit) | `nw/ClothNodeListEditor.tsx:10` outliner drop | 0x180152fd0, 0x180152e20, 0x1800f7cc0, 0x180152c10, 0x1805e5520, 0x1801516a0, flags 0x1800f3ef0 | a dropped cloth node is renamed to a node name of its bone and added; the list change joins the step before, the renames are "Add Nodes to list". Order: the selection order of Qt's QItemSelectionModel | `outliner-drag.ts`, `outliner-selection.ts`, `dropClothNodes` |
 | 11 | `node-placement.ts:15` | 0x1805e0ce0, 0x1805e13c0, 0x1805dc550, 0x180034df0, 0x1805dbca0, 0x1805e3df0, 0x1805e5750, 0x1805e21d0, 0x1805ddf80 | a new node is appended, a removed one is swapped with the last, a move changes nothing | `node-order.ts`, kept up to date by the history |
 | 12 | `props/prop-choices.ts:24` | as 11 | as 11 | as 11 |
 | 13 | `preview/md-attachment-camera.ts:19` | as 11 | as 11 | as 11 |
@@ -81,3 +81,13 @@ Item 3:
   rebuild (0x18014a9d0, 0x18014ab40, 0x18014acb0). Ported.
 - The Outliner now takes the focus before its press, as Qt does. Before, a weight edit left by a click on another node committed
   to that node.
+
+## Audit (2026-12-23)
+
+**10 closed.** 3, 6 and 10 are narrowed:
+
+- **6:** the presets live in the browser's storage, not in the content file Hammer reads and writes; a preset made in Hammer is not seen.
+- **10:** the order of nodes that one change selects together is not Hammer's (`syncSelection`).
+- **7 settled:** 0x180ab1070 puts the rows of the selected cells into a sorted list without repeats, so the new chain has them in
+  ascending order, as `extractSubChain` does.
+- **15** holds. The marks need the shared thumbsrv restarted with this code.

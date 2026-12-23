@@ -476,12 +476,13 @@ All commands do nothing with zero targets (`tool+0x148 == 0`). Undo uses `UndoRe
   - Targets are not rebuilt here.
 - **BakeAmbientOcclusion** 0x180351f00 [D]
   - Undo **"Bake Ambient Occlusion"**.
-  - Builds a raytrace environment (web/src/features/paint/ao-raytrace.ts) [D]:
-    - trace mode (block+0x24) 0: the whole raytrace mesh (mesh+0xf8) of every target that passes the material filter FUN_18034acd0, through the node transform (vf 0x58); 1: the world environment (world+0x2bd0, every CMapMeshBase in the world, hidden meshes included), identity transform;
+  - Builds a raytrace environment (web/src/features/paint/ao-environment.ts) [D]: an environment of its own (0x1803574e0, flags 0), built by 0x1813982d0:
+    - trace mode (block+0x24) 0: per target that passes the material filter FUN_18034acd0, in target order, the raytrace mesh (vf 0x58, mesh+0xf8) as an instance (0x181396d50) with the node's 3x4: a mesh with two such targets is in it twice; 1: the document world's environment (0x180885640 → 0x18092d790, world+0x2bd0) once at the identity, so every raytrace provider: meshes, model helpers, cables, prefab worlds and smart prop instances (SMART_PROPS_HAMMER.md §6.1 to §6.3). A node that does not show (+0x370) has no placement. CMapDoc::FrameUpdate 0x180883e60 flushes the pending providers (0x1809312e0) every frame, after the smart prop jobs;
+    - an environment's flags are tested by the mask too: a mesh (0x1808f08c0) or model helper with `disableShadows` 1 has 0xa000 and lets every ray through; 2 (0x2000) and an entity's mesh (0x4000) do not;
     - raytrace triangles 0x180d3b2d0 (lib/mesh/raytrace-triangles.ts): faces with material index < 0 or face flags & 3 skipped; subdivided faces as their displaced corner grids, cells (A,B,C)+(A,C,D); other faces a polygon from corner 1 with the 2^level points a subdivided neighbour puts on each edge, Newell normal of all points, triangulated by 0x180d25020;
     - triangle flags = material flags 0x1808dbb20 (1 alphatest/translucent/bShaderBlended, 8 NeedsDynamicShadows, 0x10 mapbuilder.visblocker, 0x20 nodraw, 0x40 blocklight, 0x100 tools.toolsmaterial, 0x200 tools.reference_notrace, 0x800 detail, 0x1000 sky) | 0x20 for face flag bit 2;
-    - precompute 0x181397a90 (float32 normal, plane d, dominant axis, two edge equations scaled to 1 at the opposite vertex; non-finite triangles removed); the batch tracer (mode +0x420 = 0, mask +0x424 = 0x8070, no callback) skips flags & 0x8070 and hits on |n·dir| > 1e-10 (float32), 0 < t (0x181391fa0; the nearest t is dropped above the length, 0x18139e280; the direction by rcpps + one Newton step), b1 ≥ 0, b2 ≥ 0, b1 + b2 ≤ 1 (two-sided; alpha-tested and translucent faces occlude). [O] Hammer traces each mesh as an instance in its local space (world mode 1, 0x181395140) and four rays to a packet; the port traces world-space triangles one ray at a time, so grazing rays can differ in the last bit.
-  - Auto Ground Plane (block+0x3c) adds two triangles (features/paint/ao-ground.ts): the active selection set's vf 0x158 box (0x18089f2b0: object sets their cached box, vertex / edge / face sets the selected vertices / edge end points / face vertices), in float32 x0 = min.x + (min.x − c.x)·10 (likewise x1, y0, y1), z = ((min.z − c.z) + min.z) − (off + off) with off = block+0x30; triangles (x0,y0)(x1,y0)(x1,y1) and (x0,y0)(x1,y1)(x0,y1). Their flags argument is the uninitialised stack slot holding x0, and the precompute keeps its low 16 bits as the flags, so the plane is dropped when bits(x0) & 0x8070 ≠ 0. An empty set (FLT_MAX box) gives infinite corners, which the precompute removes.
+    - precompute 0x181397a90 (float32 normal, plane d, dominant axis, two edge equations scaled to 1 at the opposite vertex; non-finite triangles removed); the solver's packet stream (mode +0x420 = 0, mask +0x424 = 0x8070, no callback: alpha-tested and translucent faces occlude) is SMART_PROPS_HAMMER.md §6.3 (`smart-props/rt-packet.ts`). The solver job on the port's environments gives the dll's floats bit for bit (`tools/re/smartprops/ao_emu.py`, ao-solver.test.ts: 48 corners kept, 800 run; a second check on map-like worlds, `ao_map_emu.py`: grid boxes, mirrored and nested placements, starts on corners, up to 32 samples a side, 258 corners, all equal). rcpps is the Zen 4's table: another CPU's Hammer can differ in a last bit. [I: trace mode 1 on an edited map: the order of instances with equal box centres follows the edits' history and heap addresses in Hammer, the document order here.]
+  - Auto Ground Plane (block+0x3c) adds two triangles (features/paint/ao-ground.ts): the active selection set's vf 0x158 box (0x18089f2b0: object sets their cached box, vertex / edge / face sets the selected vertices / edge end points / face vertices), in float32 x0 = min.x + (min.x − c.x)·10 (likewise x1, y0, y1), z = ((min.z − c.z) + min.z) − (off + off) with off = block+0x30; triangles (x0,y0)(x1,y0)(x1,y1) and (x0,y0)(x1,y1)(x0,y1). Their flags argument is the uninitialised stack slot holding x0, and the precompute keeps its low 16 bits as the flags, so the mask passes the plane by when bits(x0) & 0x8070 ≠ 0. An empty set (FLT_MAX box) gives infinite corners, which the precompute removes.
   - Shows a QProgressBar "Bake Ambient Occlusion..." with max = Σ element counts.
   - Per target, `FUN_1803583e0` takes each element's position and normal from CPaintTargetMesh vf12 (0x1808db0b0: the corner normal stream through the node's 3×3 matrix, VectorNormalize 0x18009f970) and runs the solver job 0x180d3a7c0 (features/paint/ao-solver.ts) with N = block+0x28, distance = block+0x2c, offset = block+0x30 [D]:
     - VectorVectors 0x180bfd030 on the normal; t1 = −right, t2 = up;
@@ -745,8 +746,22 @@ of the 23,982 vmat_c (csgo + core).
   What IMaterial2's getters return at runtime [D 2026-12-23, materialsystem2 20261124]: CMaterial2 (vtable 0x180129ae0)
   vf +0x48 0x18000ba80 (bool) and +0x50 0x18000bb80 (int) read one hashed int store at material +0x180, +0x60
   0x18000bd80 the strings at +0x3c0. 0x18000cb40 fills it from the vmat_c's m_intAttributes, then 0x18000e690 (per
-  shader stage from 0x18000fa90, and from 0x180038000) with the attributes of the chosen shader combo. [I] RED2 holds
-  the same values: the material compiler that writes m_SearchableUserData was not read; every case checked matches.
+  shader stage from 0x18000fa90, and from 0x180038000) with the attributes of the chosen shader combo. **RED2 is the same
+  list as it stood when the .vmat was compiled [D 2026-12-24, resourcecompiler.dll].** CResourceCompilerMaterial::
+  CompileResourceInternal calls 0x18010cad0, which walks the attributes of the chosen feature combo (+0x120 count, +0x128,
+  0x58 bytes each): an expression is evaluated (0x181f8b7a0), a constant taken, a parameter (+0x30) looked up; Bool
+  becomes 0 / 1, Int is cut to an int, Float and strings stay, a texture attribute becomes its .vtex name, vectors and
+  matrices are left out. The runtime evaluates the attributes of the shaders the game has now, so an old compile can
+  differ. Compared over all 23,994 vmat_c of csgo + core against the shipped programs: the VertexPaint names are equal in
+  all but 2 (generic.vfx: primary_white_vertexcolor and one more have VertexPaintUIPickColor 1 in RED2, the shader none);
+  MaterialLayerCount differs in 35 (hrts2_blend_*: RED2 1, the shader 2 or 3). Other names differ in more (BindlessResources is in no
+  RED2; HasTexCoordTransform in 33 blend materials). Why RED2 differs there [I: older compiles are likely; no build of the old shaders to check against] does not matter to Hammer: no runtime
+  getter reads RED2, the store alone answers. The VertexPaintUI names are declared by the
+  vertex programs only (all programs of the 237 shipped shaders read, 2026-12-24: no other stage has a VertexPaint name). Port: `features/paint/paint-attributes.ts` answers from the shader's table with the
+  material's features (`/matinfo` `features`). 0x18000e690 writes over m_intAttributes, so the shader's value wins over the material's own. A shader the
+  game cannot load is replaced by error.vfx (0x18000fe60), which declares none of these: such a material offers only Detail
+  Density (its own strings). RED2 is read only from a server without `features` (browser-only). An addon's own compiled .vcs is not
+  in the table and counts as missing [I: no such addon at hand to see what Hammer loads].
 
 **Extraction recipe (per material):**
 1. Read `<path>.vmat_c` from the VPK (ValvePak `Package.FindEntry/ReadEntry`, as in tools/thumbsrv).
@@ -831,6 +846,5 @@ CQPaintToolUI 0x180086270 writes tool fields directly; each write then calls FUN
     redraw (0x181420500). g_nToolsVisMode (0x50e7f81d) is not in hammer.dll.
 
 #### Unsettled
-- Proof that RED2 SearchableUserData, written by the material compiler, equals the store the IMaterial2 getters read (§ above): only consistent values, no code path.
 - RefreshActiveMaterial's fallback-mode tie-break, and the decompiled tail after line 400.
 - The stream-descriptor field layout (0x181769da0) beyond name and default.

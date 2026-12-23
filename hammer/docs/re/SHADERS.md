@@ -86,6 +86,9 @@ With `S_MODE_TOOLS_VIS=1,S_SHADER_QUALITY=1,D_BAKED_LIGHTING_FROM_PROBE=1`:
 - `nInstanceIdx` is `gl_InstanceID`: equal draws go out as one, their transforms and tints in the instance and transform buffers
   (`lib/cs2-shader/translate.ts`, docs/PERFORMANCE.md "Instanced CS2 draws").
 - The vfx expression MatrixColorTint2 is ported (`lib/vfx/color-matrix.ts`), as are the pivot and foliage vertex streams.
+- An expression's matrix is transposed before it goes into the constant buffer [D 2026-12-23: materialsystem2 20261124 0x18002cb00
+  evaluates types 0x11..0x13 with 0x18009ca80 (four slots), then 0x18002d845 -> 0x180082d00 swaps rows and columns, then copies].
+  Without it (2026-12-22 to 12-23) every material with a Saturation other than 1 had a green cast. Port: `material-values.ts stored`.
 - csgo_water_fancy draws, with its refraction and reflection (§7.10); alpha-tested csgo_environment casters draw in the shadow
   views with their shader's own Depth programs (§7.1).
 
@@ -493,13 +496,19 @@ sway and flutter term is multiplied by PerViewConstantBufferCsgo_t +0x120.x and 
   scanned; of the pixel programs 16 static combos a shader, with no reader among them. The browser draws no grass tiles.
 
 Port: `materials/view-wind.ts` (the values), `engine-buffers.ts` fillPerView. A still view and its shadow views draw what sways in
-ticks: PERFORMANCE.md "Foliage in the wind" [browser-only: Hammer repaints every frame]. Model thumbnails take the same buffer,
-so an animated plant's thumbnail holds the pose of the moment it was drawn, as in Hammer [D 2026-12-23, 20261124]: the thumbnail
-render (assetpreview 0x180025f20 → 0x1806c4810) starts a scene system frame with FLT_MAX (0x1806c4b08, slot 0xc8 = scenesystem
-0x1800fc550), which stands for the process clock (Plat_FloatTime, stored at +0x1364). 0x18010070a → 0x1800e9750 → 0x1800e8e40 writes
-that as g_flRealTime, and view attribute "GameTime" (0xc4eabee1), else the same clock, as g_flGameTime; client 0x18120af26
-sets the attribute from the same clock unless one of the view's scene worlds is a game world. The two steps of 0.1 s the render
-takes first (0x1806c6420) move the preview scene (animation, particles), not this clock.
+ticks: PERFORMANCE.md "Foliage in the wind" [browser-only: Hammer repaints every frame].
+
+**Model thumbnails** take the same wind, in Hammer and in the port: a plant's thumbnail holds the wind-bent pose of the moment it
+was drawn [D] (20261124; client.dll as installed 2026-12-17). Not compared with a picture of Valve's thumbnail cache.
+- assetpreview's render (0x180025f20) draws its CToolScene (0x1806c4810): 0x1806c2b00 makes the view "ScenePreview", and 0x1806c1980 adds
+  the layers of the pipeline "tools" (0x785be7a7), the client's CSGO one that Hammer's views use.
+- That pipeline sets the wind of the view's first world without a condition (0x1811de870 → 0x18120bee0 → 0x18121c9f0). A world has
+  a wind of its own only after SetWind (vf 0x188): assetpreview, assetbrowser and assetsystem never use WorldRendererMgr001, and
+  toolscene_thumbnail.vmap holds lights, a probe volume, a post-processing volume and a sky. So it is the convars' defaults.
+- Time: scenesystem 0x1800e8e40 writes +0x128 RealTime and +0x12c GameTime (what csgo_foliage reads). RealTime is CSceneSystem +0x1364,
+  set by FinishRenderingViews 0x1800fc550 to Plat_FloatTime() when its argument is FLT_MAX, which the tool scene passes
+  (0x1806c4afd). GameTime is set by the pipeline (client 0x18120af45), for a world without client entities to the same +0x1364
+  (scenesystem vf 0x468 0x1800fbf90). The tool scene's own two 0.1 s steps (0x1806c6420) move its simulation clock, not this one.
 
 #### 7.11.1 The depth prepass of alpha-tested materials [D] (client, scenesystem 20261124)
 
@@ -526,7 +535,60 @@ Render state (each shader's _psrs program, D_OPAQUE_FADE 0):
 | --- | --- | --- | --- | --- |
 | prepass (S_MODE_DEPTH 1 or csgo_depth_only, S_ALPHA_TEST 1, D_DISABLE_DEPTH_BIAS 1) | LessEqual | yes | on | none (slope 5 without the attribute) |
 | forward, S_ALPHA_TEST 1 | Equal | no | on (the program's alpha is 1) | |
-| forward, csgo_lightmappedgeneric S_OVERLAY 1 | LessEqual | no | on | -64, slope -2, clamp -0.0005 (not ported) |
+| forward, csgo_lightmappedgeneric S_OVERLAY 1 | LessEqual | no | on | -64, slope -2, clamp -0.0005 |
+
+Depth bias [D] (each _psrs program's render state variables per static and dynamic combo; all csgo and core shaders read). Every bias
+below is DepthBias -64, SlopeScaleDepthBias -2, DepthBiasClamp -0.0005, and D_DISABLE_DEPTH_BIAS changes none of them:
+
+| shader | combos |
+| --- | --- |
+| csgo_lightmappedgeneric | S_OVERLAY 1, alpha-tested or translucent (literals) |
+| generic (csgo) | S_OVERLAY 1 (literals) |
+| csgo_static_overlay, csgo_decalmodulate | all (literals) |
+| csgo_complex, csgo_vertexlitgeneric, csgo_environment_blend | all, `F_DEPTH_BIAS ? … : 0`; environment_blend's S_MODE_DEPTH 1 too |
+| csgo_depth_only | S_ALPHA_TEST 1, `F_DEPTH_BIAS ? … : 0` |
+
+So the prepass of an alpha-tested F_DEPTH_BIAS material is biased like its forward draw (which tests Equal), and the prepass of a
+csgo_lightmappedgeneric overlay is not: that shader has no F_DEPTH_BIAS. Users in the base game: 542 csgo_lightmappedgeneric
+materials with F_OVERLAY (5 of them alpha-tested), 20 csgo_complex and 1 csgo_vertexlitgeneric with F_DEPTH_BIAS (on 56 model
+references: the dust_kasbah trims, vertigo's sign_number).
+
+Port: `materials/depth-bias.ts`, on every material built from a recipe but the shadow views' (their bias is the view's). The numbers go
+to polygonOffset as they are: Hammer's depth is D24S8 (rendersystemdx11 0x18003eb80: R24G8_TYPELESS unless gameinfo sets
+RenderSystem/Use32BitDepthBuffer, which CS2's does not), not reversed, as the views' canvas; measured in Edge (D3D11): units -64 =
+-64 / 2^24 at any depth, factor -2 = -2 × the depth slope per pixel, and with EXT_polygon_offset_clamp never past -0.0005.
+[I] The format was read for the render system's own depth buffer; the scene view's multisampled target was not traced to its
+creation. Were it D32F, the constant part would be the same for window depth 0.5 to 1 and smaller nearer than that.
+Map overlays (CMapStaticOverlay) [D 2026-12-23]: vf1 0x1808fcde0 -> FUN_180b9e9c0 adds a render order (FUN_180b9bc70, attribute
+0x4b753e21), the tint (FUN_180b9b590), object flags and a lighting origin to each draw, and no depth bias, so an overlay has its
+material's: `materials/material-depth-bias.ts`, read by `static-overlays/overlay-batches.ts` (a batch draws once it is read). All 62
+overlay materials of train_zoo, cache_zoo and ancient_zoo (csgo_static_overlay, two csgo_lightmappedgeneric with F_OVERLAY) have
+-64 / -2 / -0.0005; the browser's own (-1, -4) is gone.
+
+### 7.11.2 Map overlays: blend modes [D 2026-12-23]
+
+BlendStateDesc and render states of the _psrs programs (static combos and expressions on the features), D_OPAQUE_FADE 0. All: no
+depth write, the bias above, stencil NotEqual 3, cull off only with F_RENDER_BACKFACES.
+
+| csgo_static_overlay S_BLEND_MODE | source, destination | the program writes |
+|---|---|---|
+| 0 Opaque | no blending | rgb |
+| 1 Translucent | SrcAlpha, InvSrcAlpha | rgb, a |
+| 2 Alpha Test | no blending, alpha to coverage | rgb, a |
+| 3 Mod2x | DestColor, SrcColor | mix(0.5, rgb, a) |
+| 4 Additive | SrcAlpha, InvSrcAlpha | rgb, a |
+| 5 Multiply | Zero, SrcColor | mix(1, rgb, a) |
+| 6 ModThenAdd | DestColor, InvSrcAlpha | mix(0, rgb, a), a |
+
+"Additive" draws as Translucent: its DstBlend is `F_BLEND_MODE == 3 ? One : InvSrcAlpha`, and 3 is Mod2x. csgo_decalmodulate is always
+DestColor, SrcColor. csgo_lightmappedgeneric with S_OVERLAY: SrcAlpha, InvSrcAlpha when translucent; alpha to coverage and LessEqual,
+with a test of its own, when alpha-tested.
+
+Port: `materials/overlay-draw.ts` (state, and a vertex program that reads the tint from the batch's vertices), `static-overlays/`
+(`overlay-looks.ts` materials per view mode, `overlay-batches.ts`). Mod2x, Multiply and ModThenAdd are multiplied in linear space
+through a copy of the image (`materials/destination-blend.ts`, as env_decal's Mod2X); Translucent and Additive blend the encoded
+colours, as every translucent CS2 surface of the views does (browser-only: the views have no linear target).
+[I] The order of overlays with the same Render Order was not read; the browser keeps the order their batches were made in.
 
 The stencil state is the same in both. The prepass program: with a multisampled target c = saturate(0.5 + (alpha - g_flAlphaTestReference) /
 max(fwidth(alpha), 1e-6)), else c = alpha - reference; it discards for c < 0.001 and writes c (or 1) as its alpha, which becomes the
@@ -552,11 +614,15 @@ are equal. Cost: docs/PERFORMANCE.md "Alpha-tested prepass".
 
 ### 7.8 Still to trace [O]
 
+**Fullbright brightness** (measured 2026-12-23 against Hammer, build 2026-12-17): Hammer's 3D Fullbright view shows our colours
+sRGB-encoded once more: ours 44 / 64 / 84 / 104 / 124 / 144 / 224 of 255 are 115 / 136 / 152 / 167 / 184 / 194 / 239 there (one more encode:
+115 / 137 / 155 / 171 / 185 / 197 / 240), the sky too, black stays black. Where the second encode comes from was not traced, and the
+other render modes were not photographed.
+
 The barn light record writer and the CsgoForward lit path (maps with lights, the worklight), envmap records
 (FUN_1801b0fb0), PerViewConstantBufferCsgo_t +132 / +136, the shadow compare state, `MatrixColorCorrect2` /
 `MatrixColorTint2` / `MatrixMultiply` (materialsystem2 0x18009c090 / 0x18009c3c0 / 0x18009bf90;
 environment and foliage expressions), what the GPU process does at the weapon program's first draw (§7.9.1), S_SHADER_QUALITY in Hammer, the default of view `+0xc5` (worklight), render modes 1, 2, 5
 (the `FullBright` / `HighContrast` layer string at SetupRenderLayers), Hammer's post-processing after the
 forward pass, the 16-unit limit (character, weapon, environment), sampler states per texture use, and
-D_COMPRESSED_NORMALS_AND_TANGENTS=1 with the raw packed stream. Material thumbnails (ASSETBROWSER.md §4.1) need the lit path too: the material's program under the
-`MaterialThumbnail` rig, then the thumbnail's double sRGB encode.
+D_COMPRESSED_NORMALS_AND_TANGENTS=1 with the raw packed stream. Material thumbnails draw with the material's program since 2026-12-24 (ASSETBROWSER.md §4.1).

@@ -21,12 +21,18 @@ foreach (var mod in new[] { "csgo", "core" })
             var full = e.GetFullPath().Replace("\\", "/");
             if (!full.EndsWith("_features.vcs")) continue;
             using var c0 = ShaderCollection.GetShaderCollection(full, p0);
-            if (c0.Pixel == null) continue;
-            foreach (var id in c0.Pixel.StaticComboEntries.Keys)
-                foreach (var a in c0.Pixel.GetStaticCombo(id).Attributes)
-                    if (a.VfxType.ToString() is "Bool" or "Int") wantSet.Add(a.Name0);
+            foreach (var prog0 in new[] { c0.Pixel, c0.Vertex, c0.PixelShaderRenderState })
+            {
+                if (prog0 == null) continue;
+                foreach (var id in prog0.StaticComboEntries.Keys)
+                    foreach (var a in prog0.GetStaticCombo(id).Attributes)
+                        if (a.VfxType.ToString() is "Bool" or "Int") wantSet.Add(a.Name0);
+            }
         }
 }
+// and the texture attribute IMaterial2::GetTextureAttribute (vf 0x80, materialsystem2 0x18000c0b0) is asked for by the
+// preview's size (vf 0xa8 0x18000b660): "@" and the texture variable it names
+wantSet.Add("RepresentativeTexture");
 string[] want = [.. wantSet];
 Console.WriteLine("A\t" + string.Join("\t", want));
 var seen = new HashSet<string>();
@@ -43,27 +49,33 @@ foreach (var mod in new[] { "csgo", "core" })
             name = name[..name.IndexOf("_vulkan")];
             if (!seen.Add(name)) continue;
             using var c = ShaderCollection.GetShaderCollection(full, p);
-            // MODES: the ToolsWireframe mode's program ("" = the shader's own S_MODE_TOOLS_WIREFRAME combo or itself;
+            // MODES: the ToolsWireframe and Depth modes' program ("" = the shader's own S_MODE_ combo or itself;
             // no line = no such mode, CMaterial2::GetMode gives null)
             if (c.Features?.FeaturesHeader is { } fh)
                 foreach (var m in fh.Modes)
-                    if (m.Name == "ToolsWireframe") Console.WriteLine($"M\t{name}\t{m.Shader}\t{m.StaticConfig}");
-            var prog = c.Pixel;
+                    if (m.Name is "ToolsWireframe" or "Depth") Console.WriteLine($"M\t{name}\t{m.Shader}\t{m.StaticConfig}\t{m.Name}");
+            // the pixel program, then the vertex program (its lines start with "V"): materialsystem2 0x18000fa90 gives the
+            // material the attributes of every stage, and the vertex programs hold the VertexPaintUI ones (PAINT.md §2.2)
+            // and the render state program ("S"), which alone declares csgo_complex's overlay. The stages it walks, in the
+            // order of its name table 0x180148f48: vs, ps, gs, cs, psrs, rtx, ms, each writing over the one before; gs / cs /
+            // rtx declare nothing of use (LPV debug, BindlessResources, RayTypeCount) and no shipped shader has an ms
+            foreach (var (prog, stage) in new[] { (c.Pixel, ""), (c.Vertex, "V"), (c.PixelShaderRenderState, "S") })
+            {
             if (prog == null) continue;
             var rows = new List<string>();
             foreach (var id in prog.StaticComboEntries.Keys)
             {
                 var sc = prog.GetStaticCombo(id);
                 var vals = want.Select(w => sc.Attributes.FirstOrDefault(a => string.Equals(a.Name0, w, StringComparison.OrdinalIgnoreCase)))
-                    .Select(a => a == null ? "-" : a.DynExpLen > 0 ? "=" + Expr(a.DynExpression, prog, c) : a.ToString().Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries)[^1]).ToArray();
+                    .Select(a => a == null ? "-" : a.VfxType.ToString() == "Sampler2D" ? "@" + prog.VariableDescriptions[int.Parse(Last(a))].Name : a.DynExpLen > 0 ? "=" + Expr(a.DynExpression, prog, c) : Last(a)).ToArray();
                 if (vals.All(v => v == "-")) { rows.Add(null); continue; }
                 var combo = new List<long>();
                 long rest = id;
                 foreach (var cb in prog.StaticComboArray) { var n = cb.RangeMax - cb.RangeMin + 1; combo.Add(rest % n + cb.RangeMin); rest /= n; }
-                rows.Add($"R\t{name}\t{string.Join(",", combo)}\t{string.Join("\t", vals)}");
+                rows.Add($"{stage}R\t{name}\t{string.Join(",", combo)}\t{string.Join("\t", vals)}");
             }
             if (rows.All(r => r == null)) continue;
-            Console.WriteLine($"C\t{name}\t{string.Join(",", prog.StaticComboArray.Select(x => x.Name))}");
+            Console.WriteLine($"{stage}C\t{name}\t{string.Join(",", prog.StaticComboArray.Select(x => x.Name))}");
             // StaticCombo( S_X, F_X ): the combo is the material's feature (the reconstructed .vfx's lines)
             var links = new List<string>();
             try
@@ -72,7 +84,11 @@ foreach (var mod in new[] { "csgo", "core" })
                     if (!links.Contains($"{m.Groups[1].Value}={m.Groups[2].Value}")) links.Add($"{m.Groups[1].Value}={m.Groups[2].Value}");
             }
             catch (Exception ex) { Console.Error.WriteLine($"{name}: {ex.Message}"); }
-            Console.WriteLine($"F\t{name}\t{string.Join(",", links)}");
+            // the defaults of the parameters the expressions read (a vmat_c leaves out what it does not set)
+            var exprs = string.Join(" ", rows.Where(r => r != null).SelectMany(r => r.Split('\t')).Where(v => v.StartsWith('=')).Distinct());
+            foreach (var v in prog.VariableDescriptions.Where(v => v.Name.StartsWith("g_") && System.Text.RegularExpressions.Regex.IsMatch(exprs, $@"\b{v.Name}\b")).DistinctBy(v => v.Name))
+                Console.WriteLine($"D\t{name}\t{v.Name}\t{string.Join(",", v.VfxType.ToString().StartsWith("Float") ? v.FloatDefs.Select(x => x.ToString(System.Globalization.CultureInfo.InvariantCulture)) : v.IntDefs.Select(x => x.ToString()))}\t{v.VfxType}");
+            Console.WriteLine($"{stage}F\t{name}\t{string.Join(",", links)}");
             // a combo declaring none of the wanted attributes still counts (all "-")
             var k = 0;
             foreach (var id in prog.StaticComboEntries.Keys)
@@ -82,10 +98,13 @@ foreach (var mod in new[] { "csgo", "core" })
                 var combo = new List<long>();
                 long rest = id;
                 foreach (var cb in prog.StaticComboArray) { var n = cb.RangeMax - cb.RangeMin + 1; combo.Add(rest % n + cb.RangeMin); rest /= n; }
-                Console.WriteLine($"R\t{name}\t{string.Join(",", combo)}\t{string.Join("\t", want.Select(_ => "-"))}");
+                Console.WriteLine($"{stage}R\t{name}\t{string.Join(",", combo)}\t{string.Join("\t", want.Select(_ => "-"))}");
+            }
             }
         }
 }
+
+static string Last(object a) => a.ToString().Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries)[^1];
 
 // a dynamic attribute's expression as VfxEval text over the material's features (F_ names)
 static string Expr(byte[] code, VfxProgramData prog, ShaderCollection c)

@@ -405,7 +405,8 @@ element load 0x180987350 / save 0x1809876a0, destructor sequence in RemoveConnec
     +0x582 loadIfNested, +0x583 loadAtRuntime, +0x584 prefabRuntimeEntity. They are known from
     their GetSet setters: 0x18099bef0, 0x18099c380, 0x18099bf60, 0x18099bf00, 0x18099bfd0. The
     ctor sets the first four to 1, 0, 1, 0.
-  - Otherwise the target is looked up by name (0x180aa9a90). Not found means invalid.
+  - The source must have the output (vf 0x840). Otherwise the target is looked up by name among the **visible** nodes (0x180aa9a90
+    with bVisibleOnly 1; class names are not looked up; MAP_CHECK.md "Where names are looked up"). Not found means invalid.
   - Every matching entity must have the input (node vf 0x830 FindInput). Any miss means invalid.
   - The message is `Output connection "%s" to the input "%s" of entity "%s" is invalid.`
     (0x180bba860). The fix deletes the connection.

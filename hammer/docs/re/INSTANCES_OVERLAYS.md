@@ -184,6 +184,40 @@ loaded but not open are walked in their own node lists (`prefab-maps.ts loadedPr
 prefab of the session's own map file targets that session's world: the port compares the account map's content path
 (`maps/<name>.vmap`). A map outside the account has no content path in the browser, so no prefab can name it.
 
+### 2.2 References of pasted and cloned nodes
+
+[D, build 20261112] **0x1808686b0(root, clear, by node id, by referenceID)** walks a copied subtree and calls vf66
+RemapReferences (0x210) on every node. The tables come from the cloner 0x18085ff20. Callers: the clipboard's copy
+0x1809f1e10 and CloneObjects 0x18087cf50 (clear 0), CMapDoc_PasteNodes 0x18088ad30 (clear = the clipboard's source world
+is not the destination's), collapse / bake 0x18087a230 and the tile mesh bakes (calls at 0x18087a0bc and 0x1802c914a) (clear 0).
+- CMapNode 0x18084fbc0: each CMapNodeReference (+0x2d8: transform pin, shape list) whose referenceID was copied gets the
+  copy's; others are left as they are, the clear flag is not read.
+- CMapGameDataNode 0x18082a000: `node_id` keys (GDIV 0x1f, V_atoi, "%d"): the copy's nodeID, else -1 with clear (a
+  missing key too); `node_id_list` keys (0x29, " " joined): copied ids replaced, others dropped with clear.
+- CMapStaticOverlay 0x1808fc520: projectionTargets, others -1 with clear.
+- CMapInstance has no override: its `target` handle is copied as it is (CopyFrom 0x18098a6f0). In one map a pasted
+  instance keeps the original target, also when the target was copied with it.
+- **Targets of another world [D 2026-12-23].** PasteNodes 0x18088ad30 makes one table for the whole paste and calls
+  0x18087ec60 with it for every pasted root, before it adds any of them: an instance whose target sits in another world
+  (another map, an open prefab's map, the clipboard's own) is pointed at a clone of it (0x18085ff20 with no reference
+  tables), **one clone per target and paste**; the instances inside a clone do the same first. 0x1808794d0 adds each
+  clone where new nodes go (the open instance's target, else the world). So the clones come before the pasted nodes, an
+  inner one before the one it is in, and take the lower ids. (An earlier reading, one clone per pasted instance behind
+  its root, was wrong: it followed 0x18098fc40, which runs when an instance enters a world and by then finds its target
+  there.)
+- 0x18098fc40 (vf71 0x18098c150) is what other ways into a world meet: it moves a target with fewer than two referrers
+  (0x180864c00) and clones any other.
+- The clipboard's world is new per copy (0x1809f1a40 drops the old one, 0x18092ae40 makes it in the file "hammerClipboard"),
+  so 0x1808658a0 numbers the copied nodes from 2 on: the selected ones in selection order (0x180934200), each before its
+  children. SetData's remap keeps an id that was not copied; the paste's remap then finds it among those numbers, if it is
+  one of them, and the copy names that unrelated copied node (instead of the old node, or -1 in another map).
+
+**Port**: `features/instances/remap-references.ts` (used by `instantiate`, bake, collapse, prefab enter / leave) and
+`features/edit/foreign-targets.ts`; `Clipboard.source` is the source session. A source map that was closed or reloaded
+gives no targets (the clone source is gone with its session); those of a prefab closed since the copy are kept in `Clipboard.left`. Tests: `features/edit/foreign-targets.test.ts`, `paste-references.test.ts`,
+`paste-worlds.test.ts`. Not modelled: a prefab closed and opened again between copy and paste is the same world
+in Hammer (the target is kept); the port clones the target into it.
+
 ## 3. Editing scope (selectable flag)
 
 [D] 0x180894ca0(mgr, node) per node after a visibility change:
@@ -393,9 +427,21 @@ the messages and undo texts; registered in `instance-commands.ts`. Collapse uses
     place. The target of a cloned instance is copied along, once per target and unmoved (0x18087e550, reached because
     the prefab's world is not the document's), and joins the prefab's world with the first instance that names it
     (0x18098c050 → 0x18098fc40). The nodes take new nodeIDs as they are added, from 2, a node before its children and an
-    instance's target between the two (0x1809292e0 → 0x1808658a0, 0x180925a91). Port `prefab-create-content.ts`.
-    [I: an instance inside a copied target: 0x18098fc40 moves its target instead of copying it when fewer than two
-    instances name it, which would take it out of the session's map; the port copies it.]
+    instance's target between the two (0x1809292e0 → 0x1808658a0, 0x180925a91). The clones' references are remapped
+    (0x1808686b0, clear 0, §2.2), those of the targets' copies are not. Port `prefab-create-content.ts`.
+    **An instance inside a copied target [D 2026-12-23; was [I]].** It still names the session's node T2. 0x18098fc40, as it
+    joins the prefab's world, counts the instances of a world whose `target` attribute is T2 (0x180864c00; not itself, vf70
+    0x18098c0b0 cleared it; the clones 0x18087e550 still has in the session count): fewer than two → AddChild(T2), so **T2
+    itself leaves the session's map**; two or more → a new clone per instance. The same goes for what is inside T2. The
+    history does not record the move; an undo brings T2 back only when it adds T1 again (T1's inner instance joins the session
+    and moves T2 there) or restores an older state of T2 (0x18152bb50). An instance that stays in the session (the copied
+    target T1 lives on through another instance) goes on drawing T2 from the prefab's world (+0x550) and is saved with an
+    external reference (0x180617e00: -2 and the GUID); the saved map no longer holds T2. This loses content in Hammer.
+    **The port does not do that (user decision, 2026-12-24):** the prefab's map gets the same nodes and ids
+    (`prefab-target-moves.ts`), and the session's map keeps its own T2; it goes only when its last instance does, and undo
+    brings it back.
+    The clones of 0x18087e550 also lose their referenceIDs in the session (0x1808658a0: the originals hold them), so pins
+    and shape lists inside such a clone name nothing afterwards; those in a T2 that moved or was cloned straight in hold.
     The originals go through RemoveNode (0x18088efb0, flags 3), which also takes a group or brush entity
     it empties and the target of a last instance (`edit/remove-node.ts`); the prefab is selected and its map saved. 0x1801427d0 only asks whether to
     add the file to Perforce.
@@ -403,8 +449,9 @@ the messages and undo texts; registered in `instance-commands.ts`. Collapse uses
     to prefab", 0x18087e1b0), ReplaceInstanceWithPrefab 0x180142b30 (open dialog, undo "Replace instance with
     prefab", the prefab at the instance transform, selected; both through 0x180890580: every instance of the target is
     replaced, not only the picked one, all the prefabs are selected, and the target goes with the last instance [D
-    2026-12-23]. Not checked: Convert clones the target group itself into the prefab's map without moving it, the port
-    writes its children relative to it), ImportPrefab 0x180141ff0 ("Import Prefab",
+    2026-12-23]. Convert clones the target group itself and moves nothing: a closed target sits at the origin (above), and
+    the clone hooks vf77 / vf76, AddChild 0x180925f70 and 0x1808686b0 write no transform [D, G26 audit]. The hooks do run:
+    a single path entity's clone gets a new name (`clone-fixups.ts`)), ImportPrefab 0x180141ff0 ("Import Prefab",
     "Map file(*.vmap)", undo "Import Prefab", 0x180880210: a new CMapPrefab added where new nodes go, default
     transform), OpenPrefabs 0x180142e20 (each selected prefab's map opens as a session), ReloadPrefabs
     0x180142fa0 (asks "All prefabs referencing maps used by the selected prefabs will be reloaded from disk.

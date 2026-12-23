@@ -45,9 +45,7 @@ Closed by reading the binary; the port does what was read. Addresses are hammer.
 - INSTANCES_OVERLAYS.md:183 a prefab of the session's own map file: the paste check knows it for account maps
   (`paste-cycle.ts` `own`). A map outside the account has no content path in the browser (a browser limit). OpenReference
   itself was not read again here.
-- PAINT.md:742 RED2 user data against the IMaterial2 getters: the getters' store and its two writers are read
-  (materialsystem2 20261124 0x18000ba80, 0x18000bb80, 0x18000bd80, 0x18000cb40, 0x18000e690). Left: the material
-  compiler's writing of RED2 m_SearchableUserData.
+- PAINT.md:742 RED2 user data against the IMaterial2 getters: closed, see "Narrowed rows, continued".
 - ENTITIES.md:1479 the map-variable link of a smart prop parameter: the mechanism and its key are read (0x180a8bca0,
   0x180a8bbe0, 0x180a8a340, 0x180a8ef40, 0x18140e130). Left: which attribute list a parameter's attribute is made in, which
   decides between the name and the path as the key. No code change (another session owns map variables).
@@ -94,3 +92,47 @@ BUILD_TONEMAP_MISC.md:400 and :534.
 
 Count: 5 closed rows hold (3 of them after fixes, 1 of these with a narrowed part), 7 confirmed, 4 narrowed (3 + row 6), 5 not
 closed.
+
+## Audit (2026-12-23)
+
+**4 counted: 1, 3, 4, 5.** 2 and 6 are narrowed.
+
+- **5 settled:** tools_selection_overlay's stored blend state is on, source SrcAlpha, destination InvSrcAlpha, add, and its pixel program
+  returns the vertex colour. A fill with alpha 0 changes nothing. The second check had inferred this from how the fill looks.
+## Narrowed rows, continued (2026-12-23)
+
+- **Row 2, an instance inside a copied target: read and ported, with one deliberate difference.** Read 0x18087e550 to its end,
+  0x18098c050 → 0x18098fc40 (`iVar4 < 2` → vf 0x1c8 AddChild), 0x180864c00, 0x18098fea0, 0x18098c0b0, 0x18092f420, 0x1808794d0,
+  0x1808658a0, 0x1809292e0, 0x180617e00, 0x180618870. "Instances that name it" are the instances in a world whose `target`
+  attribute is the node; a clone that has not joined is not counted, one that 0x18087e550 has put in the session is. Fewer
+  than two: the target moves out of the session for good (undo brings it back only with the outer target), which loses content when the outer target
+  lives on. The user decided against that (2026-12-24): the prefab's map gets what Hammer gives it, the session's map keeps its own
+  node. Port `instances/prefab-target-moves.ts`; `prefab-target-moves.test.ts`, cases worked out from the decompiled steps.
+- **Row 6, material thumbnails: still narrowed, but the fit is gone for most materials.** A tile is the material's own CS2 program on
+  a plane (or its PreviewModel) under the model thumbnails' light: assetpreview 20261124 0x180025f20, 0x18001b230, 0x1806d04a0,
+  0x1806d2590, 0x1806d1590, 0x1806da5a0, materialsystem2 0x18000b660. Blend materials show their layers in bands. Port
+  `assets/material-plane.ts` (equal to the dll's code in unicorn, `material-plane.test.ts`), `models/material-thumbnail-render.ts`.
+  Left (ASSETBROWSER.md §4.1): sky and cable tiles, the shaders the translator or WebGL2 does not take (customweapon,
+  composite_inputs, customglove, customglove_preview, most weapons, ui) keep the fitted look; translucent tiles blend the encoded
+  colour; no picture was compared, and Hammer's own caches disagree with each other (171 / 177 / 212 for reflectivity_30).
+- **PAINT.md:742, RED2 against the IMaterial2 getters: closed here, narrowed by the second check below.** The compiler's loop is read (resourcecompiler.dll 0x18010cad0,
+  called at 0x180110fe9 from CompileResourceInternal): the chosen feature combo's attributes, evaluated. The getters evaluate
+  the shipped programs' attributes (materialsystem2 0x18000e690), so the two are equal only while the .vmat was compiled
+  against the same shader. Compared over 23,994 vmat_c (pixel and vertex programs): the VertexPaint names differ in 2. The
+  port now answers from the shader (`paint/paint-attributes.ts`, `materials/shader-attributes.ts` with the vertex programs);
+  `shader-attributes.test.ts`, values from the shipped vmat_c. The same table answers the smart prop filter, which threw for
+  csgo_environment materials before (an expression over g_nUVSet1).
+- **I_CLOSED_G26_HAM.md row 1 (the streams follow the materials): still narrowed, not worked on here.** Its four points in PAINT.md stand.
+
+## Checked again (2026-12-24)
+
+- **PAINT.md:742: narrowed (not counted), after a fix.** What is left is the last sentence.
+  Read materialsystem2 0x18000cb40, 0x18000fa90, 0x18000e690, 0x18000fe60 and resourcecompiler
+  0x18010cad0. RED2 for a shader CS2 does not ship was a rule of the port's own: Hammer loads error.vfx, which has no paint attribute, and the port does
+  so now. The shader's value is written over the material's own (it was the other way round). All stages were read: no VertexPaint name outside
+  the vertex programs (csgo_static_overlay's one also in the pixel program); the render state programs alone declare csgo_complex's `overlay` and csgo_beachfoam's
+  `translucent`, now in the table. Not in the table: a shader an addon compiled itself [I: none at hand].
+- **Row 2: holds, counted.** The placement rule and the loss were read again; the port's one difference, that the session keeps its
+  node, is the user's decision.
+- **Row 6: narrowed, as the row says.** The plane's 441 vertices with every stream were compared with the dll's; its one stream the port
+  lacks has no reader (ASSETBROWSER.md §4.1). A preview model that fails to load no longer leaves its material on the GPU.

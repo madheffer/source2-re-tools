@@ -9,7 +9,7 @@ question is left. "Confirmed" = read, and the port already did it.
 | # | marker | answer | port |
 |---|---|---|---|
 | E1 | LIGHTS.md §10 cookie sampler | the programs' own sampler states | border and wrap addressing, `lib/lights/cookie-layer.ts` |
-| E2 | `engine-buffers.ts` 112 / 114 / 116, SHADERS.md §7.4 PerView fields | writer 0x1800e8e40: viewport / target, target size, sample count and its inverse | `ViewState.samples`, target sizes |
+| E2 (narrowed, see Audit) | `engine-buffers.ts` 112 / 114 / 116, SHADERS.md §7.4 PerView fields | writer 0x1800e8e40: viewport / target, target size, sample count and its inverse | `ViewState.samples`, target sizes |
 | E3 | `thumb-view.ts:16` envmap tint | the tool object's colour, (1, 1, 1) (client 0x1801e5e40); record writer scenesystem 0x1801b0fb0 | value the same; the record's position, FLT_MAX fade and 0.1 box growth added |
 | E4 | `thumb-view.ts:19` `_m7` | client 0x180230d50: signs of L11 / L1-1, luma weights, entity rotation, 0.99 w scaling were all missing | `envmapNormalization` |
 | E5 | `thumb-view.ts:22` `_m15.y` = last mip (6) | log2(face size) - 3 = 5, in every view (0x1801af7b0) | `engine-buffers.ts` |
@@ -23,22 +23,22 @@ question is left. "Confirmed" = read, and the port already did it.
 | # | marker | answer | port |
 |---|---|---|---|
 | E10 | `decal-targets.ts:14` MODEL_REACH | a model is a target once loaded, with the box of its shown meshes | `static-overlays/model-triangles.ts` `modelWorldBox`, `decalTargets(…, models)` |
-| E11 | `toolscene-lighting/lighting-images.ts:91` first 32 lights | the engine uploads every record (scenesystem 0x1801b2450) and has one bit per record | `map-lights/light-binning.ts`, shared with the map views: a word per 32 records, up to the browser block's 64 |
+| E11 (narrowed, see Audit) | `toolscene-lighting/lighting-images.ts:91` first 32 lights | the engine uploads every record (scenesystem 0x1801b2450) and has one bit per record | `map-lights/light-binning.ts`, shared with the map views: a word per 32 records, up to the browser block's 64 |
 | E12 | BUILD_TONEMAP_MISC.md §2.4 0x180886560 | "a scene light exists" (hammer 0x181442440 AllViewsDirectLight, scenesystem 0x180148e80), not "baked lighting" | `map-lights/unlit-map.ts`. The port had taken every map as unlit for the tonemap (a post_processing_volume never widened the exposure in All Lighting, the Scale was skipped in mode 4), counted hidden and disabled lights as light, and ignored the option |
 | E13 | `tonemap/components/TonemapExposure.tsx:13`, BUILD_TONEMAP_MISC.md §2.6 luminance pass | client 0x181215e80 + histogram_cs.vfx (all three modes read), call site 0x1811ec4d8-0x1811ec7e3, read-back 0x18120c060 | `tonemap/luminance-histogram.ts`, `tonemap/view-meter.ts`, `materials/linear-view.ts`. The port metered the display-encoded colour of a 32 × 32 draw (arithmetic mean, never above 1). Checked in headless Edge on cache_zoo: the GPU's average equals the bins counted on the CPU from the same image to the last bit (1.3183149), image maximum 6.1 |
 | E14 | `ModelDocScenePost.tsx:10`, MODELDOC_PREVIEW.md auto exposure luminance | the same pass ("Tools" pipeline = "CSGO") on the preview's own HDR target, sky included | the histogram of `ToolScenePipeline.color`; not tried in a browser |
 | E15 | `toolscene-post/tool-scene-pipeline.ts:127`, PET_LIGHTING.md §9 UnlitPostPass depth test | it tests against the scene: the pipeline renders into scratchDepth itself unless the multisample types differ, and they cannot in a tool view (client 0x1811dd635, 0x18120abe9) | the pipeline copies the scene's depth to the canvas first; the axes and ModelDoc's depth-tested helpers were drawn over everything. Checked in headless Edge with the pipeline alone (a bar behind and in front of a box, two sizes); not in PET or ModelDoc themselves |
-| E16 | `mesh/subdivision-node.ts:8`, MESH.md §0x1809b5fc0 "a scaled node's no-scale M is unconfirmed" (two markers) | CMapMesh's frame vf 0xa0 0x1809eb280 has no scales, the draw pushes that matrix (0x1808f8cb6, 0x180b9ac90), SetScales 0x1809a2670 stores nothing, and only the collision build 0x180ab2510 reads +0xb8; csgo_complex's vertex shader takes the normal through the same matrix | `vmap/mesh-node-scales.ts`: a file mesh with scales draws unscaled and collides scaled (it drew scaled); its value is kept for copies and saves |
+| E16 (narrowed, see Audit) | `mesh/subdivision-node.ts:8`, MESH.md §0x1809b5fc0 "a scaled node's no-scale M is unconfirmed" (two markers) | CMapMesh's frame vf 0xa0 0x1809eb280 has no scales, the draw pushes that matrix (0x1808f8cb6, 0x180b9ac90), SetScales 0x1809a2670 stores nothing, and only the collision build 0x180ab2510 reads +0xb8; csgo_complex's vertex shader takes the normal through the same matrix | `vmap/mesh-node-scales.ts`: a file mesh with scales draws unscaled and collides scaled (it drew scaled); its value is kept for copies and saves |
 | E17 | HELPERS_LIGHTS.md §2 `breakList` "the field name" | model +0x60 is the parsed m_keyValueText; FUN_1810aa0c0 finds a top-level member by the hash of its name with A-Z folded (0x18009d960, 0x1813ed540) | thumbsrv `ModelKeyValues.HasMember` (was: the text contains the word; the same answer on all 14,007 base models, 200 with one), and `gather/model-keyvalues.ts` `kvFind`: nav_data lookups were case-sensitive |
 | E18 | `SkyboxSky.tsx:8`, SKYBOX.md "The Sky layer's camera" (depth range) | the note described scenesystem's Forward pipeline, which no Hammer view runs. The CSGO one's sky layers (client 0x1811d63e0) have the view's camera and a viewport of depth 1..1 | `view-sky.ts` `SKY_DEPTH_RANGE`, `SkyboxSky.tsx`: the sky no longer cuts off the world past ~7150 units |
 | E19 | SKYBOX.md "Several skies" [O] (which one shows) | a selected sky draws in "HammerSelectedSky" after "Sky"; within a layer the object made last (creation counter, Fullsort 0x18010c730), and every helper rebuild makes a new one | `sky-order.ts` |
 | E20 | PET_LIGHTING.md §4, THUMBNAIL_LIGHTING.md lighting 0x120 (tagged [D], wrong) | view attribute 0xff90c40e or 0 (client 0x18121a310), not the linear ClearColor | `toolscene-lighting/lighting-images.ts` (PET, model thumbnails: was + 0.045 of flat light), `map-lights/lighting-images.ts` |
-| E21 | `model-thumbnail-render.ts:19` the bounds query (and the [O] editor_camera) | assetpreview 0x180025a50, 0x1806cb700 -> 0x1806a06d0, meshsystem 0x180029ff0, 0x1806da5a0: the vertices of all render meshes, authored cameras, the push out from the world origin (which was missing) | thumbsrv `ModelFrame.cs`, `models/thumb-camera.ts`, `lib/geometry/fit-bounds.ts` |
+| E21 (narrowed, see Audit) | `model-thumbnail-render.ts:19` the bounds query (and the [O] editor_camera) | assetpreview 0x180025a50, 0x1806cb700 -> 0x1806a06d0, meshsystem 0x180029ff0, 0x1806da5a0: the vertices of all render meshes, authored cameras, the push out from the world origin (which was missing) | thumbsrv `ModelFrame.cs`, `models/thumb-camera.ts`, `lib/geometry/fit-bounds.ts` |
 | E22 | ASSETBROWSER.md §1.1 +0x50 "it is the tool-context chip" (wrong: the chip is +0x10) | assetbrowser 0x18004e8a0, 0x18006ffa0, 0x180045fb0, 0x180048d30, 0x18013c010, 0x18004d240, page builder 0x180042870 | `AssetPane.tsx`: Materials, Decals and Prefabs have the toggle, on at first; Models starts with "props" typed in its filter line; each tab has its own line and toggle |
 | E23 | ASSETBROWSER.md §2.2 the picker's flag byte (vf10) | assetbrowser 0x18006f020, OnBrowse 0x18006f3b0, 0x18003e160, 0x18003e270, 0x18013bfd0 | with E24 |
 | E24 | ASSETBROWSER.md §2.3 the accept plumbing | assetbrowser 0x180043574, 0x18004da70, 0x180011d18, 0x18006f560: the listener also gets the window's filter text, which the next Browse shows, all selected | `workspace-api.ts` browseMaterials, `AssetBrowser.tsx`, `ActiveMaterial.tsx` |
 | E25 | PAINT.md §3 "0x220..0x223 are the base tool's highlight flags" (wrong) | every store and read of tool+0x220..0x223 (0x1803529f0, 0x18034be20, 0x18029b240; read at 0x18034c7e8..0x18034c939 in the paint tool's own view drawing 0x18034c4c0), 0x18091f690, 0x1809188e0, 0x180910860, 0x180865690, 0x181412b60 | `paint/target-boxes.ts`, `TargetBoxes.tsx`: Paint On "Selected Objects" draws each target's world box in white (missing before) |
-| E26 | UI.md "Viewport text" TextLayout's glyph loop | materialsystem2 20261124 0x180060830, 0x180061580, 0x18004aba0, 0x18006b850: every corner is floor(origin + position + corner + 0.5) as one sum, '\n' starts a line, control characters advance 0 | `viewport-font.ts` textTopLeft, `gdi-font.ts`, `ScreenText.tsx`, `EntityNames.tsx` (the port rounded the parts apart: 1 px off on odd font heights) |
+| E26 (narrowed, see Audit) | UI.md "Viewport text" TextLayout's glyph loop | materialsystem2 20261124 0x180060830, 0x180061580, 0x18004aba0, 0x18006b850: every corner is floor(origin + position + corner + 0.5) as one sum, '\n' starts a line, control characters advance 0 | `viewport-font.ts` textTopLeft, `gdi-font.ts`, `ScreenText.tsx`, `EntityNames.tsx` (the port rounded the parts apart: 1 px off on odd font heights) |
 | E27 | DEFORMERS.md "the view of a mesh under a flipped lattice keeps its winding" (wrong) | 0x1808faf20 (0x1808fb591), 0x180b994d0 +0x18, 0x180b94f48; models 0x181430420, 0x1814309e0; what reads the ctx's deformer: every call of 0x18141d1f0 / 0x18141d250 | `deformed-streams.ts`, `deformed-copies.ts` reversedIndex, `mesh-view-parts.ts`, `mesh-stream-cache.ts`, `MeshNode.tsx`, `MeshDisplay.tsx`: faces turn round, UVs / normals / tangents are the undeformed mesh's through the skinning, plain lines and points stay undeformed |
 | E28 | PARTICLE_RENDER.md §10, `rope-vertices.ts` the rope's size measure (box diagonal / distance) | particles 0x1802d9a50, 0x18001e530, 0x1800c2460: √(screen fraction of the padded box's diagonal) · 1024 / count; the maximum is applied before the minimum | `rope-size.ts` ropeMeasure, `rope-vertices.ts` ropeLevel, `cable-tess.ts` screenFraction |
 | E29 | PARTICLE_RENDER.md §10, `rope-vertices.ts` the carried V offset | 0x1802d9a50 (0x1802dac58), state +0x4 / +0x8 / +0xc (0x1802d7be0), writers 0x180333300 / 0x18032e030 | `rope-size.ts` carryV, `rope-state.ts` |
@@ -220,3 +220,49 @@ Each row read again from the binaries. "Holds" = the named code says what the ro
 | C38 | holds, reason corrected | the picker shows when 0x180ad0360 finds kind 1: a type 0x18128e010 does not list, or targets whose types differ. The whole typed widget needs an **input** with `pulse_inparams` (0x180ad0620), which no installed .fgd has; `point_pulse` graphs are the other source and no .fgd declares that class. ENTITY_UI.md corrected |
 | C39 | conclusion holds, reason wrong for trails, fixed | ropes: alpha 0. Trails: the radius is not 0 (minimum length, ε); the four corners fall on one point. The port's guard let such trails through |
 | C40 | holds | 20261124: 0x1801c454e / 0x1801c456c register 0x1801c56e0, 0x1801c420a / 0x1801c4228 take it off; 0x1801c52e0's one reference is 0x1801c4bf3, in the constructor's connect |
+
+## Audit (2026-12-23)
+
+A third reader went over the second check's reservations. Read again and **settled**:
+
+| # | what was read |
+|---|---|
+| E1, C2 | the slot numbers too: `g_sCookieSampler` is slot 3, `g_sTrilinearWrap` 8, `g_tShadowDepthBufferCmpSampler` 11. In csgo_complex, csgo_environment and csgo_simple (101 static combos, every dynamic one) slot 3 gets AddressU / V / W 3, BorderColor 0, Filter 20; slot 8 AddressU / V 0, Filter 21; slot 11 AddressU / V 2, ComparisonFunc 3, Filter 149 |
+| E3, E6, E7 | client 0x1801e5e40 and 0x18023a740 (both objects' colour is 1, 1, 1 at +0x70), 0x1802823a0: box_mins / box_maxs default -72 / 72, and no fade key among its strings |
+| E12 | the rect (0x180808c80) and omni (0x18080b5f0) helpers make a light when the node is visible, enabled (+0x9c) and one of the three shares 0x180802d20 / 0x180802fa0 / 0x1808046c0 is not 0, as `hasSceneLight` has it. External maps: 0x180a26320 → 0x180a9cda0 takes a loaded map (+0x16b0) with a shown reference and leaves out type 1 (the 3D skybox) for this world |
+| E31 | 0x180208070 and 0x1800ed480 agree with `attribute-writes.ts` |
+| E36 | csgo_tools_wireframe's own state variables: FillMode 1, CullMode by F_RENDER_BACKFACES, SlopeScaleDepthBias -0.5, DepthBiasClamp -0.0005, stencil on, func 5, ref 1 |
+
+**Moved to narrowed** (no longer counted):
+
+| # | what is left |
+|---|---|
+| E2 | PerView 0x110, 0x190, 0x1e0, 0x210, 0x230 are not written; programs read 0x1e0 (generic) and 0x210 (spritecard's refraction) |
+| E11 | the engine uploads every record; the port's uniform block stops at 64 barn lights |
+| E16 | the answer for the draw holds. "Only the collision build reads +0xb8" does **not**: CMapPoint vf 0xb0 (0x1809eb2d0) multiplies the frame by the scales when vf 0xd8 is true, and both are the same bodies in CMapMesh. Its 84 call sites in Hammer's own code were not followed, so which of them get a mesh is unknown |
+| E21 | a cloth model's bounds in a thumbnail [O] |
+| E26 | the glyph quads of 0x7f and 0x80-0x9f, characters outside 32..126 ('?' in the port), and the culling 0x18143c7d0 |
+
+Still true of E9, E10, E14, E15, E25, E27, E36, E38 and E40: read and ported, not looked at in a browser. E41's sweep was not repeated (it is
+not counted).
+## Narrowed rows, continued (2026-12-23)
+This section replaces what the rows above say about these items.
+
+| # | result | decided by | port |
+| --- | --- | --- | --- |
+| E35 | closed [D] here, **narrowed** by the second check below (not counted) | solver 0x180d3a7c0; stream 0x18139cd80 / 0x18139d3a0, packet 0x18139de80, walks 0x181390c10, 0x181394130, 0x181385cb0, 0x181398910; environment 0x180351f00, 0x181396d50, 0x1813982d0; mesh flags 0x1808f08c0; smart prop instances 0x1809ea2a0, 0x1809e7ee0, 0x1809e7d40 | `smart-props/rt-packet.ts` (the walk), `paint/ao-environment.ts` (meshes as instances in their own space; the document world with its models, cables, prefab worlds and smart prop parts), `smart-props/instance-trace-env.ts`. The solver job's floats are the dll's bit for bit (`ao_emu.py`, 800 corners) |
+
+Found on the way, both fixed: with trace mode "world" only meshes occluded, hidden ones too (Hammer: every raytrace provider,
+nothing that does not show); a mesh with `disableShadows` 1 occluded (Hammer: its environment's 0x8000 is in the mask).
+Named limits [browser]: the bake's world lists its providers in document order, as a freshly loaded map has them. Hammer's list
+after a session's edits can be in another order, which shapes the instance tree; only a ray on a triangle's very edge can tell
+(2 of 24,266 rays aimed at edges and corners differed between a packet and a ray alone). A model or a prefab map still
+loading is waited for.
+
+## E35, checked again (2026-12-24)
+
+Holds for trace mode 0 and for a map as loaded: 258 more corners of the solver job, on map-like worlds the first run did not have
+(`tools/re/smartprops/ao_map_emu.py`; `ao-solver.map.vectors.json` keeps 42), equal the dll's floats. V_sincosf is answered from the port's own
+table in both runs, so its bits rest on `crt-sincosf.test.ts`. **Narrowed part**: trace mode 1 on an edited map, where Hammer's order of
+instances with equal box centres depends on the edits' history and on heap addresses (world-order.ts); the port builds the world in
+document order.

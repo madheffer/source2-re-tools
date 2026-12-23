@@ -522,19 +522,57 @@ The "Load Source Asset in Associated Editor" buttons in hammer.dll (`0x180203d80
 - Options: Show Full Paths, Show Raw Output, Show Original Contents, Show Debug Feature/Variable/Aggregate
   States, Sanitize Materials, Suppress Compilation, Force Compile, Auto Reload Shaders.
 
-### 4.1 Material thumbnails (2026-11-29)
+### 4.1 Material thumbnails (2026-11-29, rewritten 2026-12-24)
 
 The Active Material preview and the asset browser tiles show the asset system's thumbnail of the material.
+Addresses: assetpreview.dll 20261124 unless named.
 
-- **Light rig** [D, `core/toolscenelightrigs.vdata`, the file the browser's "Reload Thumbnail Config"
-  reloads]: `MaterialThumbnail` (`m_nRigType` MATERIAL_THUMBNAIL). It has a sun at (300, 0, 0) along
-  (1, 0, 0.3) with shadows, and two point lights at brightness 0.5, placed relative to the camera at
-  (0, 200, 0) and (0, 0, 200), distance 2. The background is enabled, colour (60, 60, 60), and the grid
-  colour is (90, 90, 90). Exposure is enabled, EV −6..6. assetpreview.dll also names
-  `materials/tools/ui_material_preview_on_model.vmat` (shader `ui_texture_on_model.vfx`); its role is [O].
+- **One path with the models** [D]: `0x180025f20` (256 x 256) builds the scene (`0x180025860` -> `0x18001b230`), sets the camera
+  (`0x180025a50`) and renders (`0x1806c4810`) for both. The material draws with its own CS2 programs in the CSGO pipeline.
+- **Rig** [D]: `MaterialThumbnail` (MATERIAL_THUMBNAIL) of csgo's `toolscenelightrigs.vdata`: no suns, no point lights, grid and
+  exposure off, background (57, 57, 57), background map `maps/editor/toolscene_thumbnail.vmap`, the map that lights the model
+  thumbnails (§4.2). core's file of the same name still has a sun, two point lights, (60, 60, 60) and EV -6..6; this section
+  described that one before.
+- **Background** [D]: `0x1806c51d0` stores the bytes / 255 without decoding them and they reach the pipeline as ClearColor, so 57
+  is 0.2235 in the linear target and displays as 129..130. Every thumbnail with background in the user's caches of csgo and
+  dkr_remix holds 129 [C]; one addon cache (ze_doom_p2) has 65 [O].
+- **What is drawn** (`0x18001b230`) [D]:
+  - shader attribute `Sky` (0xf6c4aab0; sky.vfx, 64 materials): a CToolSceneSky (`0x1806d4030`), FOV 120, looking along +x;
+  - `bPreviewAsCableParticleSystem` (0x59200c29; cables.vfx, 8 materials): `particles/dev/dev_cables_preview.vpcf`;
+  - else a CToolSceneMaterialPreview (`0x1806d04a0`). String attribute `PreviewModel` (0x5eec6431, `0x1806d2200`; 407 shipped
+    materials) naming a .vmdl: that model with the material on every part, framed by all its vertices (framing mode 1). Otherwise a
+    plane (shape 2).
+- **Plane** (`0x1806d2590`, mesh `0x1806d1590`) [D]: from (0, 0) to (32, 32) at z 1; the shorter side is 32 x its share of the
+  representative texture (IMaterial2 vf 0xa8, materialsystem2 `0x18000b660`: the shader's texture attribute
+  `RepresentativeTexture`, 128 x 128 without one). Attributes MaterialEditorPreviewUMin / VMin / UMax / VMax, RectangleWidth /
+  Height and Centered change it; no shipped shader or material has one. 20 x 20 quads. VertexPaintBlendParams go up in five
+  bands of v (none, x, y, z, w), so **a blend material shows its layers one above another**. Tint and colour are 1.
+  The layout 0x182c67e40 also has LowPrecisionUv1 (the uv again) and VertexPaintBlendParams1 (the first three band weights): no
+  vertex program of the 237 shipped shaders takes the latter (their input signatures read, 2026-12-24), so the port leaves it out.
+  MaterialEditorPreviewYSwingAmount / YSwingPeriod (default 2) turn the plane by amount · sin(2πt / period) only while the object's
+  +0x140 is set (0x1806d30de); the ctor 0x1806d04a0 clears it, and no direct write to it was found in 0x1806c0000..0x1806e0000.
+- **Camera** (`0x1806da5a0` mode 2) [D]: straight down, +y up, FOV 30, so high that the longer side fills the view; the other axis
+  sits at the left / top edge, the rest is background.
+- **Port**: `assets/material-plane.ts` (all 441 vertices, 2,400 indices and 8 cameras equal the dll's own code run in unicorn,
+  `tools/re/assetpreview/plane_emu.py`), `models/material-thumbnail-render.ts` in the model thumbnails' worker,
+  `shader-attributes.ts representativeTexture`. Cached per path in this browser until Clear Thumbnail Cache; Hammer draws a tile
+  again when the asset's fingerprint changes, the port does not.
+- **Which materials it reaches** (2026-12-24, 6 shipped materials of each shader through the program selection, translation and
+  constants; nothing was drawn): all six of character, complex, unlitgeneric, simple, textile_layer, water_fancy, lightmappedgeneric,
+  vertexlitgeneric, 2way_blend, foliage, static_overlay, environment, environment_blend, 3layer_parallax, decalmodulate, weapon_sticker;
+  part of glass, water, effects, simple_liquid, projected_decals, generic (its F_UNLIT combo has no program with the probe) and weapon.
+- **Left** [O], these keep the look below: customweapon, composite_inputs, customglove, ui, unlit and copytexture (their vertex
+  program takes a screen position), customglove_preview and some weapons (more than 16 samplers), expressions with `lerp`, `time`,
+  `$NAME` or `exists`, sky and cables. Translucent materials blend the encoded colour, as in the editor's views.
+- **Not checked** [O]: no browser run was possible (cs2.exe open). The caches also disagree among themselves: reflectivity_30
+  is 171 in the base game's capture, 177 in ze_doom_p2, 212 in four other addons. The rig's diffuse light alone (1.373) gives 170.
+  Which state gives 212 is open; 255 (171 / 255)^(1 / 2.2) is 212.7, but the background of the same tiles is encoded once.
 - **Cache** [D, assetpreview.dll strings, `toolutils2/assetthumbnailcache.cpp`]: thumbnails are stored in
   `game/<mod>/tools_thumbnail_cache.sqlite3`, `CREATE TABLE Thumbnails (AssetPath TEXT PRIMARY KEY,
   Fingerprint INTEGER, PNGData BLOB)`.
+
+**The look for a material the worker cannot draw** (a fit, not Hammer's picture; its background and light are those of core's rig):
+
 - **Picture** [C, refitted 2026-11-30 on an 80-material capture of the base game's thumbnails, compared
   with the colour textures]:
   - Each thumbnail is a 256×256 RGB PNG; the material's tile fills the frame and is lit evenly.
@@ -579,12 +617,12 @@ The Active Material preview and the asset browser tiles show the asset system's 
     decalmodulate, weapon_sticker, textile_layer and solidcolor were not read; they tint everywhere.
   - Port: `thumbnail-tint.ts` (the weight), `thumbnail-mask.ts` (the mask, read as stored floats: the height texture's alpha is
     near 0 and a 2D canvas would wipe its colour).
-- **Not reproduced** [O]: shaders whose output is more than albedo × light. This covers metalness
+- **Not reproduced by the look** [O]: shaders whose output is more than albedo × light. This covers metalness
   (`metal_door`), transmissive foliage (RMS 16 after alpha test), `csgo_customweapon` paints (Hammer draws
   the composited paint, 2:1, in the top half) and `csgo_composite_inputs`. These need the material's own
   lit program under the rig, which waits on the CsgoForward lit path (SHADERS.md §7.8).
 
-Browser: `web/src/features/assets/lit-thumbnail.ts` (the rule above) and `thumbnail-look.ts` (tint and
+Look: `web/src/features/assets/lit-thumbnail.ts` (the rule above) and `thumbnail-look.ts` (tint and
 alpha mode from `/material` and `/shaderinfo`).
 
 ### 4.2 Model thumbnails (2026-12-04)
@@ -626,8 +664,8 @@ The asset browser's Models tiles show the asset system's render of the model (as
 - **Light** [D, `toolscenelightrigs.vdata`]: the THUMBNAIL rigs have no suns; their map
   `maps/editor/toolscene_thumbnail.vmap` has a key light_environment (brightness 1.6, angles 50 219.7, sky
   211 226 248 x 0.96) and a fill (0.4, angles 4.1 46.0 -22.9), plus a baked light probe volume and env_sky
-  (toolscene_nuke_environment). "Light (Thumbnail)" background (128, 128, 128); the base game's cached model
-  thumbnails show that grey (129) [C].
+  (toolscene_nuke_environment). The cached model thumbnails' background is 129 [C]: what (57, 57, 57), "Dark (Thumbnail)",
+  displays as, for the bytes are not decoded (§4.1); "Light (Thumbnail)"'s 128 would display as 187.
 - **Indirect light: the map's light probe volume** [D unless marked; csgo_complex D_BAKED_LIGHTING_FROM_PROBE
   pixel shader, scenesystem / client.dll 20261124]:
   - Texture: the env_combined_light_probe_volume (node 47, box +-2048, voxel 108, no edge fade) bakes to
@@ -650,7 +688,7 @@ The asset browser's Models tiles show the asset system's render of the model (as
   - [D 2026-12-23] The record is written by client.dll `0x1802813c0`: _m5 / _m7 are 1 / 0 for this volume and the clamp
     is half a texel inside a face (THUMBNAIL_LIGHTING.md §2.1).
   - Diffuse = albedo x (1 - metalness) x (sum of light colour x N.L + probe irradiance x AO), with no 1/pi.
-- Which THUMBNAIL rig the browser picks is [O].
+- Which THUMBNAIL rig the browser picks: "Dark (Thumbnail)" by its background [C]; the code that picks it is [O].
 - **Specular: the parts draw with their own CS2 programs** (2026-12-04). The full reversing log, every [I] with its reason, and the dead ends are in THUMBNAIL_LIGHTING.md. Each part is drawn with its material's
   CsgoForward programs (`features/materials/cs2-material.ts`), through an engine view of the thumbnail scene's own
   (`features/models/thumb-view.ts`), so normal maps, metalness and the cubemap reflection are the shaders' own:

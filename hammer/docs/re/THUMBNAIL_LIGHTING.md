@@ -15,6 +15,8 @@ Tags: [D] read from a binary or a program; [I] inferred, with the reason given; 
 
 ## 1. The scene
 
+- The `MaterialThumbnail` rig has the same background map and no lights either, so material thumbnails use this scene too
+  (ASSETBROWSER.md §4.1).
 - The THUMBNAIL rigs in `tools/toolscenelightrigs.vdata` (core and csgo) have no lights of their own. Their
   background map, `maps/editor/toolscene_thumbnail.vmap`, holds:
   - light_environment "key": colour 255 255 255, brightness 1.6, angles 50 219.71 0, castshadows 1.
@@ -273,6 +275,8 @@ Means of the non-grey pixels, against the base game's `tools_thumbnail_cache.sql
 | --- | --- | --- | --- |
 | nuke_sign_arrow_down | 220 | 227 | 234 |
 | maptoken_chinatown / downtown / overgrown | (199, 171, 104) | (167, 143, 89) | (159, 145, 107) |
+
+Wind: a plant is drawn wind-bent, at the clock of the moment, as in Hammer's (SHADERS.md §7.11 "Model thumbnails").
 
 - [O] The coins' rims shade with more contrast than Hammer's.
 - [O] Thumbnail shadows.

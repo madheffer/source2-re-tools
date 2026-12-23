@@ -651,8 +651,9 @@ synchronous update job would have finished). The editor's own draw of the same p
   +0x8a. CModelHelper::vf4 0x1807ebf40 maps each model material through the instance paths' material remaps
   (+0x4f0 / path +0xf8) and the skin (0x1810ab340 / 0x1810ab630) into the placement's hit-material table
   (0x180b68950): the hit's material is the drawn one.
-- Env flags of a mesh = CMapMeshBase::vf6 0x1808f08c0: 0x20 hidden (+0x278), 0x4000 CMapEntity parent; scope bits and
-    +0x3a74's 0x2000 / 0x8000 are outside every smart prop mask; +0x3508 (0x1808dba40) has no writer in .text.
+- Env flags of a mesh = CMapMeshBase::vf6 0x1808f08c0: 0x20 hidden (+0x278), 0x4000 CMapEntity parent, 0xa000 / 0x2000
+    for +0x3a74 (the mesh's +0x3b6c, `disableShadows`) 1 / 2, which the ambient occlusion mask 0x8070 tests (§6.3); scope
+    bits are outside every mask of the port; +0x3508 (0x1808dba40) has no writer in .text.
   - Equal-distance hits keep the first found in Hammer's own walk order: the port builds and walks Hammer's kd-tree
     and instance BVH (§6.2), so ties resolve as in Hammer.
 - 0x1813b4820(output, xf) [D] copies the 0x20-byte transform into the output at +0x70.
@@ -715,6 +716,27 @@ placements; records, kd nodes and refs, boxes, instance order and world boxes, i
   loads prefabs during the attach, before any evaluation).
 - [browser] A leaf env's kd-tree is built when a walk first reaches it (the records, bounds and box are fixed by the
   build, so the tree is the same).
+
+## 6.3 Packets of four rays, and the instance environments [D, 2026-12-24] — `rt-packet.ts`, `instance-trace-env.ts`
+The ambient occlusion bake (PAINT.md, 0x180d3a7c0) casts through mode 0 of the same environments. Bit-exact against the
+dll under unicorn: `tools/re/smartprops/packet_emu.py` (400 worlds, 24,266 rays, 10,834 hits; 27 worlds kept in
+`rt-packet.vectors.json`) and `ao_emu.py` (the whole solver job, 800 corners). A ray sent alone gives another answer in 2 of
+the 24,266 rays, and both worlds are among the kept ones.
+- 0x18139cd80(env, stream, start, end, out): the ray joins the packet of its direction's octant; the fourth ray sends it.
+  0x18139d3a0 sends what is left, the empty lanes copies of lane 0. Stream: +0x420 mode, +0x424 mask.
+- 0x18139de80: length, direction (rcpps + Newton), the env's own triangles 0x181390c10, its instances 0x181394130; a hit
+  beyond the length is none.
+- 0x181390c10 / 0x181394130: skipped when env flags & mask (no op-6 filter here, so a smart prop instance's env is hit).
+  A kd node, a leaf and an instance that one lane needs is taken by all four.
+- 0x181385cb0 (an instance's env): lanes whose local directions fall in different octants are walked one octant after the
+  other; the lanes outside the group keep their start and take the direction of the group's first lane.
+- A smart prop instance's env 0x1809ea2a0 (+0x250, flags 0x70000), rebuilt after an evaluation and flushed into the world
+  (0x18092e0e0): per part with a vmdl model the matrix 0x1813aa9d0(part, identity) (deform mode 1: through 0x180c226a0 with
+  the object matrix of the instance's xf) and the model's env there (0x181433b60 → 0x181446400, flags 0, no deformer);
+  deform mode 2 with a valid lattice (0x180c268c0): the masked meshes' triangles (0x181435b60, 0x181445ba0), each corner
+  through the matrix and then the lattice, into the instance's env itself. Provider (vtable 0x18178e258): vf0 the env,
+  vf2 0x1809e7ee0 = 0x1808a4550 with its 3x3 times the node's scales x, vf3 0x1809e7d40 one placement when the node and
+  its path show, vf6 0. The world of the smart prop traces leaves them out, as their filter skips them.
 
 ## 7. Load / save (vf245 / vf246) — `lib/vmap/smart-prop-node-data.ts`, `kv3-dm.ts`
 See the code comments: nodeData KV3 ↔ DmElement (writer 0x180b73b90, reader 0x180b72b00 / 0x180b72f00); corpus
@@ -879,7 +901,29 @@ its new place; the only other differences to the live data are what vf245 leaves
 read, paint of parts that are gone). Deformed parts: a map of
 24 props made for it matches the output of Valve's map compiler (DEFORMERS.md §1.2), and the browser's scene matches that too: all
 91 parts, within 0.043 units (the view's draw path 0x1809e8810 takes the node's angles where the compile takes the
-decomposed matrix). None of it was compared side by side with a running Hammer window.
+decomposed matrix). Compared with a running Hammer: §8.4.
+
+### 8.4 Compared with Hammer (2026-12-23, build 2026-12-17)
+
+The same maps opened in both, every smart prop turned into plain objects with Collapse Smart Props, both saved and compared
+value by value; and four views photographed from the same camera (`cs2 -tools -insecure`).
+
+- smartprop_zoo (835 props, 3,527 objects) and the same with other random seeds and parameters (3,430 objects), and a map of deformed
+  parts (24 props; Hammer's Select All leaves out the 7 inside map deformers, so 17 are compared). Both zoo files are equal in every attribute but the
+  random seeds; the deformed parts' positions and models are equal too, but for parts that depend on a random seed the map does not store
+  (Valve's pipe kits).
+- `randomSeed` of new nodes is drawn anew by each program: not a difference.
+- What it found, all fixed: 46 of the 835 props had missing or other parts (definitions in the older KV3 formats, and
+  definitions placed inside others: SMART_PROPS_RUNTIME.md §2); angles were kept as text of 6 decimals, now as the exact
+  float32 (`f32Text`), and matrices are made from float32 angles (`angleMatrix`), without which traces onto a turned mesh were
+  off by 1e-6; map groups drew a coloured box at their origin, where Hammer draws nothing (CMapNode's 0x180853870,
+  NodeObject.tsx); model parts with a `csgo_static_overlay` material (the stains on street signs) drew opaque white, without
+  the program's blend state (overlay-draw.ts); path nodes drew their pick sphere in white (HELPERS_LIGHTS.md §2.8).
+- [O] not smart props: Hammer's Fullbright view is brighter than ours by exactly one linear -> sRGB encode (medians within 4 of
+  255 at every level, four views): SHADERS.md §7.8. point_worldtext (19 in the zoo) draws its text in
+  Hammer, nothing here. Hammer showed no 3D grid because its own setting was off (`ShowGrid3D = false` in
+  game/_toolsettings/hammer/settings.txt), which also holds the other view settings a comparison needs.
+- Hammer needs a mapper's definition as `.vdata` and `.vsmart` beside each other to compile it.
 
 Port choices to know: a browser loads definitions and models asynchronously, so a job runs again when they arrive;
 Hammer's crashes are avoided, not ported (each named at its place); isEditorView is the default launch's false (§8.1);

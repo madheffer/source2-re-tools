@@ -14,6 +14,10 @@ Tags: [D] decompiled or read from the PE (capstone on tools/re/binaries/hammer_2
   cursor; with no progress object passed, a CMapCheckProgresDialog under a stall-monitor scope "Check For
   Problems" (5000 ms); the checker **0x180acd7b0**(window+0x70, document, options, progress); then the table
   is refilled when visible (0x1801ff0c0).
+- The rows belong to the document at +0x60: an issue finds its node in its own context's world (0x180ace110). When that
+  document closes (0x180200080) the list is emptied, the title reset and the window hidden. Port: `checked-map.ts`;
+  [browser] with another map active the rows, Go to error and Fix do nothing (ids name other nodes there), and Refresh
+  checks the active map.
 - **Build Map**: HammerBuild_RunMapCheck 0x1800e32c0 (pre-build and the panel's Check Now 0x1800e3a20)
   forces options = 1 (visible parts only), runs, counts severity 2 / 1 (0x180acdd20) and sets the panel's
   notice: "Map check found %i errors and %i warnings" / "… %i errors" / "… %i warnings" (no issues: the
@@ -116,16 +120,27 @@ for map-level issues.
   option on and a prefab open the root is not checked. The table is sorted by column 1 (Severity) descending after
   every fill (0x1801ff0c0), which the browser's list is not yet [O]: the fill turns sorting off, inserts, turns it on
   (which sorts by the header's current indicator, section 0 descending the first time), then sortItems(1, descending).
-- [D 20261112, 2026-12-23, G26] **Where names are looked up**: never in the checked list. 0x180aa9dc0(context, world,
-  bVisibleOnly) collects the entity lists (+0x1828) of the document's world and of every nested prefab world (0x1808833f0:
-  tile-editor worlds skipped; with the flag the world's and the node's +0x370 must be set; an entity of a prefab
-  whose names are fixed up counts only when its name is empty or starts with one of ! * ? @ (0x180989f50), or when
-  its `targetname` key is set from an existing map variable (0x180a8bbe0)). Invalid Target
-  (0x180bbc650) passes 1, Invalid Outputs (0x180bbb8b0) passes **0**, so an output to a hidden entity is fine and a
-  `target` key naming a hidden one is not. Movable nav mesh (0x180bbcbd0) reads the visible entities (0x18092b4e0 /
-  0x18092b240, flags 3): `ref_ent` with wildcards, **no match reports nothing**, `navgen_on_ref_ent` "true" or atoi ≠ 0.
-  Ported for the root map (`all` / `visible` of map-check-rules.ts, `map-check-nav-mesh.ts`); before, all three looked in
-  the checked nodes. The entities of prefab worlds are not looked up yet [O].
+- [D 20261112, 2026-12-23, G26 audit] **Where names are looked up**: never in the checked list. 0x180aa9dc0(context, world,
+  bVisibleOnly) → 0x1808833f0 collects the entity I/O lists (+0x1828: every CMapEntityIONode, prefabs and instances too, the
+  content of instance targets as well) of the map's world and of every loaded prefab world under it (tile-editor worlds
+  skipped). With the flag the world and the node must be visible (+0x370). Behind a prefab with fixupEntityNames, on any level,
+  an entity counts only when its name is empty or starts with one of ! * ? @ (0x180989f50), or when its `targetname`
+  is bound to an existing map variable (0x180a8bbe0). A node's name is vf 0x7e0: a prefab's is its targetName.
+  Port: `map-check-names.ts` over the prefab worlds of the nav gather (`navGatherDoc`); the check waits for their files.
+  - Invalid Target (0x180bbc650) passes 1. A class name counts for **both** target types (0x180bbcb36), not for a node without a
+    game data class (0x180bbca53). The port had it for target_name_or_class only.
+  - Invalid Outputs (0x180bbb8b0) passes 0, but 0x180aaa530 then looks a target up with bVisibleOnly 1 (0x180aaa7cd,
+    0x180aaa848): **an output to a hidden entity is invalid**. The note before this audit said the opposite, and the port did
+    that. The same function also reports an output the source does not have (vf 0x840), an empty target unless every
+    visible node has the input, and `!self` from a prefab that may not use it. A class name is never a target here.
+  - Movable nav mesh (0x180bbcbd0) reads the visible CMapEntity nodes (0x18092b4e0 / 0x18092b240, flags 3) of the map and of
+    shown prefabs, without the name rule: `ref_ent` with wildcards, **no match reports nothing**, `navgen_on_ref_ent` "true" or
+    atoi ≠ 0.
+  - No Player Start (0x180bbd220) walks the whole world (0x180860620, no flags), instance targets too, for a visible node.
+  - [O] Left: the names of overridden map variables (vf 0x7f0, 0x180993330; the variables are on branch claude/g25-with-g24);
+    I/O of asset game data (+0x570), of an entity's own relay plugs and of the point_pulse entities a prefab
+    relays (+0x510): an output or input that only those declare is reported here and not by Hammer. While a prefab is open its
+    content counts as it was entered.
 - [D 2026-12-11] The node list (map-check-store.ts checkedNodes): CMapWorldCheckContext 0x180acc940 →
   0x180860300(world, list, 0, 0x1d or 0x3d, 1): pre-order; flag 1 skips worlds, 4 instance targets, 0x10 generated
   nodes (vf 0x188), 0x20 ("Check only visible parts", static 0x1824c947f) nodes whose visibility state +0x370

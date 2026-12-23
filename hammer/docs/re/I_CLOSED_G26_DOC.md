@@ -1,6 +1,6 @@
 # G26: the [I] slots of the map node vtable (DOCUMENT.md)
 
-Hammer 20261112. 29 rows closed. They are **notes, not port features**: each says what a virtual function of Hammer's map
+Hammer 20261112. 30 rows closed. They are **notes, not port features**: each says what a virtual function of Hammer's map
 node classes is for, read from its body and from the code that calls it. One row (75) led to a port change; the
 others needed none, because the port either already did what the caller does or has no counterpart.
 
@@ -106,3 +106,12 @@ Prefab 0x180880290, which moves its clones by the prefab's inverse. The port wro
 Seen, not changed:
 - The outliner's refusal of nodes under an instance target outside the active stack (0x18085e960) has no counterpart in the port's outliner.
 - A pin to a smart prop locator resolves only after the first sync, not at load.
+
+## Audit (2026-12-23)
+
+**30 rows stand.** The two reservations are settled:
+- **7:** the second walker 0x18061a710 is reached through 0x18061a700 from 0x1806112e0, which is slot 5 of `CDmSerializerKeyValues2`: the
+  text serializer.
+- **16:** reason 1 has a branch in the body and no caller. Every call through +0x80 with the constant 1 was searched: one, 0x18164c073, in
+  runtime-library code. In the map code no vf16 call passes a reason that is not a constant.
+- Convert Instance To Prefab ("Fixed after the check") also runs the clone hooks now (0x18087cf50); see INSTANCES_OVERLAYS.md.

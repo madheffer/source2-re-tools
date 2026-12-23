@@ -61,10 +61,13 @@ draws, Translucent the translucent draws, and Reflective every draw (overlay one
 reflective material. Two exceptions do not reach the editor's map objects (alpha 1): an object with flag
 0x20000000 and view alpha < 1 drops the 4 requirement; the view object's +0x65 clears both.
 
-**The attributes come from the shader [D].** IntAttribute / BoolAttribute read the material's own
-m_intAttributes, then its shader's: each pixel-program static combo carries an attribute list (VRF
+**The attributes come from the shader [D].** IntAttribute / BoolAttribute read one store: the material's own
+m_intAttributes (materialsystem2 20261124 0x18000cb40), written over by its shader's (0x18000fa90 → 0x18000e690, stages in the order
+vs, ps, gs, cs, psrs, rtx, ms of the table 0x180148f48; the render state program alone has csgo_complex's `overlay`, F_DEPTH_BIAS &&
+F_TRANSLUCENT, and csgo_beachfoam's `translucent`: `renderState` in the table): each static combo carries an attribute list (VRF
 `VfxStaticComboData.Attributes`), constants or dynamic expressions over the features. `tools/re/shader_attrs`
-(VRF over shaders_vulkan_dir.vpk, csgo before core as the search path) dumps them for every CS2 shader and
+(VRF over shaders_vulkan_dir.vpk, csgo before core as the search path) dumps them for every CS2 shader (since 2026-12-24
+the vertex programs too, `vertex`, and the defaults of the parameters the expressions read, `defaults`) and
 `compress.mjs` keeps the combos each value depends on → `web/src/data/shader_attributes.json`. Every such combo
 is a material feature (StaticCombo( S_X, F_X )). The attributes found: `translucent` (31 shaders: true under
 S_TRANSLUCENT, F_BLEND_MODE 1/3–6 for csgo_static_overlay / csgo_unlitgeneric, csgo_glass unless
