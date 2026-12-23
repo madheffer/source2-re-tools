@@ -370,7 +370,7 @@ or UI).
 | Collapse | 0x1803830b0 | CollapseFaces 0x1809ab480 (20261112) | §4.26; port `lib/mesh/collapse-faces.ts` | D |
 | Combine | 0x180382e00 | CombineFaces 0x1809ab680 | DissolveEdges (CombineFaces calls 0x1808cbce0) | D |
 | QuadSlice | 0x1803817f0 | QuadSliceFaces 0x1809b6330 | 0x1808e2da0; §4.27, port `lib/mesh/quad-slice-faces.ts` | D |
-| RemoveBadFaces | 0x180385440 | RemoveBadFaces 0x1809b75e0 | 0x1808e3f10 | D |
+| RemoveBadFaces | 0x180385440 | RemoveBadFaces 0x1809b75e0 | 0x1808e3f10 (MESH_COMMANDS_G25.md §4) | D |
 | RadialAlign (Alt+S) | 0x180388010 | 0x1809b7530(faces, frame): the faces' boundary edges (0x180caeba0) → 0x1809b7240 | §4.34; port `features/mesh/radial-align-commands.ts` | D |
 | Thicken / ThickenTool | 0x180387d40 / 0x18038b500 | ThickenFaces 0x1809ba640 (1112 0x1809ba650); CToolThicken §4.31 | 0x1808e85c0 (1112 0x1808e85d0), §4.2 | D |
 | FaceBevelTool | 0x18038b590 | → CToolFaceBevel, tool 21 (§4.18; UpdateBevelParameters 0x18032cdd0 → ExtrudeFaces 0x1808ce7e0 in 20261112) | OffsetFacesAlongNormal §4.1a | D |
@@ -393,7 +393,7 @@ or UI).
 |---|---|---|---|---|
 | Merge / MergeTarget / MergeFixed | 0x180393d60 | 0x180b1c2b0 → MergeVertices 0x1809b5d40 (§4.8b) | MergeVerticesWithinDistance 0x180cd26e0; port `features/mesh/vertex-commands.ts`, `vertex-merge.ts` | D |
 | SnapToVertex (B) | 0x180395930 (20261112) | sets every selected vertex to the last one's world position (§4.8b) | | D |
-| CreateNewEdge | 0x180393450 | "ConnectVertices" | | S |
+| CreateNewEdge (Connect Vertices) | 0x180393450 (20261112) | "ConnectVertices" | 0x180ca4cb0 per record; MESH_COMMANDS_G25.md §2 | D |
 | WeldUVs | 0x180395d70 | | AverageVertexUVs 0x1808bc600 | D |
 | Bevel (F) | 0x1803952a0 (20261112) | BevelVertices 0x1809aa460 (20261112) → BevelVertex(v, remove 1, grid) (§4.24) | port `lib/mesh/bevel-vertices.ts` | D |
 | Extrude / Extend | | ExtrudeVertices / ExtendVertices 0x1809b0630 | ExtrudeVertex 0x1808cee20 | S |
@@ -730,6 +730,7 @@ exactly.
   1. Group the edges per mesh into chains (0x180cb0d90).
   2. For each chain, get the ribs on both sides (0x180cb2950 → two lists).
   3. Add both with mode 2.
+- The walks in full, and the port: MESH_COMMANDS_G25.md §1.
 
 ### Topology helpers used below [D]
 

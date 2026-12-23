@@ -549,7 +549,7 @@ Generic steps call `DmxUpdate_VisitAllElements(visitor, root, set)` (180640fc0).
 | v19->v20 | 18062b120 (visitor 1806460c0) | CMapEntity, box_maxs, box_mins, boxproject_maxs, boxproject_mins, classname, entity_properties, env_cubemap_box |
 | v20->v21 | 180642f40 | CMapProxyInstance, hiddenFlags, nodes, visbility |
 | v21->v22 | 180643160 | children, world |
-| v22->v23 | 18062b1e0 (visitor 180646290) | %s:%s, CMapVariableSet, variableSubTypes, variableTypeNames, variableTypes |
+| v22->v23 | 18062b1e0 (visitor 180646290) | %s:%s, CMapVariableSet, variableSubTypes, variableTypeNames, variableTypes (ported on load: `lib/vmap/upgrade-variable-types.ts`) |
 | v23->v24 | 18062b2a0 (visitor 180646620) | CMapEntity, castshadows, classname, entity_properties, fog_lighting, light_environment, light_omni, light_ortho, light_spot, volumefogenabled |
 | v24->v25 | 18062b360 (visitor 180646980) | CMapEntity, classname, entity_properties, info_particle_system, snapshot_file, vsnap |
 | v25->v26 | 18062b420 (visitor 180646ba0) | CMapEntity, CMapPrefab, CMapWorld, connectionsData, targetType |

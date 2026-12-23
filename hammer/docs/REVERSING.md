@@ -888,3 +888,9 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   traces; docs/re/SMART_PROPS_RUNTIME.md, GENERIC_EXPR.md) and Hammer's side (hammer.dll 20261112: CMapSmartProp, update job,
   drawing, locators, configuration helper, Collapse, bounds, trace providers; docs/re/SMART_PROPS_HAMMER.md). Emulation
   harnesses and vector generators in tools/re/smartprops/. Ported in cs2-hammer-browser, branch claude/smart-props.
+- 2026-12-23 Map Variables, Compiled Vis Data and the missing mesh commands (hammer.dll 20261112): docs/re/MAP_VARIABLES.md,
+  VIS_DATA.md, MESH_COMMANDS_G25.md. `allow_linking` is set per attribute: on a mesh only `rendercolor` (0x1809b1460), on every node
+  origin, angles, scale, Transform Locked, Force Hidden and Editor Only (0x180861b30). CMapVisCluster::SetBoxes 0x180bb24a0 builds
+  the faces and edges. Move Object Down by Trace passes the selected objects (flag 0x800, 0x18142a280). The Rescale checkbox of
+  Replace Textures is read by nothing. Not verified: a real `.los` file (none at hand). Each port was read a second time against the decompile by
+  another agent. Ported in cs2-hammer-browser, branch claude/g25-with-g24 (not merged).

@@ -343,8 +343,9 @@ token list.
   - `map_variable_select_node` "Select Locator" (`displacement_tool_move.png`);
   - `reset_attr`, `remove_attr`, `remove_key`.
 - **Clicking** runs `ExecuteAttributeCommand` (`0x180158be6`), one undo each (D):
-  - create: undo `Connect key '%s' to new variable '%s'` (a new variable named `<key>_var`, as in
-    `0x1801fa2eb`) or `Connect key '%s' to '%s'` (an existing one);
+  - create: asks for the variable in `QChooseMapVariableDialog` (0x180228840), then undo `Connect key '%s' to
+    new variable '%s'` or `Connect key '%s' to '%s'` (an existing one). The name `<key>_var` (`0x1801fa2eb`)
+    belongs to the linked editor's own Create button, not to this one (MAP_VARIABLES.md §6);
   - break: undo `Disconnect variable from to key '%s'` [sic];
   - show: opens the world popup at its Map Variables tab (`setCurrentWidget`, `show`, `raise`);
   - select locator: undo `Select locator for '%s'`;
@@ -855,9 +856,9 @@ Built in `web/src/features/entities/` and `web/src/features/entity-io/`, checked
 | Alt+Enter and every shared chord | `lib/keybind/bind-manager.ts` | HandleInputCode 0x18130f050: one drag-kind and one plain command per press, innermost target first; `drags: false` marks held execute-only commands |
 
 Not built: the Pulse parameter-map widget (FGD inputs carry no typed parameters in fgd.json), the Tile Set tabs
-(tile sets are not modelled), map-variable linking and the Map Variables tab (map variables are not modelled), the
+(tile sets are not modelled), the
 Entity Report's Animation Events (no model animation events in the browser) and its asset-type picker (a path
-field stands in), prefab worlds in the Map Properties popup.
+field stands in). Map variables: MAP_VARIABLES.md.
 
 ## Open
 

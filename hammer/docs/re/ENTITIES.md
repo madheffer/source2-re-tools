@@ -784,7 +784,7 @@ for mode < 2 and closes for modes 0 and 3.
     4. links with 0x180227c70.
   - `map_variable_link_break`: undo `Disconnect variable from to key '%s'` (sic). Each node is
     marked, then unlinked (0x180a8ad60).
-  - `show_map_variables`: opens the map variables UI [I].
+  - `show_map_variables`: opens the Map Properties window at its Map Variables tab [D].
   - `map_variable_select_node`: undo `Select locator for '%s'`, selects the locator nodes
     (0x1808a3050).
   - `remove_key`: on nodes that are `CMapGameDataNode` (vf 0x770 IsA) and have the key
@@ -901,7 +901,7 @@ the key from attr slot 1. Names carrying a sub-key are split at the first `#` (0
 | 1 Set | 0x1808409e0 | see the Set rules below the table |
 | 2 ResetToDefault | 0x180840690 | **writes** the default string with SetKeyValue (it does not remove the key). Flag bit → the item's default. Tag → add if the tag is in the default list, else remove |
 | 3 IsDefault | 0x1808400d0 | a disabled row counts as default. Plain: the default string (`GetDefaultValueString`) is compared **case-sensitively** with the stored value; boolean variables compare by `V_StringToBool`. Flag bit: `(default & v) == (cur & v)`. Tag: membership equals default membership. Out-param = "modified" |
-| 4 IsDisabled | 0x180840450 | GDvar metadata `enabled { variable = "<key>", value = "x" \| values = [...] }` → disabled unless that key's current value (through its ToolAttr, 0x1808643f0) matches case-blind. `enabled { function, functionParams }` → disabled when node vf271 returns false |
+| 4 IsDisabled | 0x180840450 | GDvar metadata `enabled { variable = "<key>", value = "x" \| values = [...] }` → disabled unless that key's current value (through its ToolAttr, 0x1808643f0) matches case-blind. `enabled { function, functionParams }` → disabled when node vf271 returns false (`fgd-conditions.ts`, MAP_VARIABLES.md §9) |
 | 5 IsHidden | 0x18083ff90 | disabled and `hidden_when_readonly` |
 | 6 IsSuppressed | 0x18083e040 | false |
 | 7 GetChoices | 0x18083ef00 | the GD item set, or dynamic lists: sequence (empty item + model sequences), parentAttachment (empty item + sorted attachments), materialgroup (model groups), animgraph_enum, animgraph, npc_ability_name |
@@ -2714,10 +2714,9 @@ index**; all other fields use op 0. `DoesMatchString` (tier0 0x18009c150):
 - **Keys**: its bind descriptor uses context **`HammerObjectPropertyPopup`** (class
   `CQHammerWorldPropertyPopup`, command `HidePropertyWindow`, bindings.json), so the object popup's
   keys apply: Alt+Enter, Alt+NumEnter, Esc hide it.
-- **Map Variables tab** (placeholder level): a `CQMapVariablesWidget` hosting a property editor
-  over a `CHammerSessionPropertyDomain` with `CMapVariableToolAttrs` on the world's `mapvars`
-  element (D class names, I layout); bind context `MapVariablesEditor` (shared with the relay
-  widget's Add/Delete).
+- **Map Variables tab**: `CQMapVariablesWidget`, bind context `MapVariablesEditor`; ported, see
+  MAP_VARIABLES.md. Correction: the set is the **root element's `mapVariables`** (`CMapVariableSet`),
+  there is no `mapvars` element on the world.
 
 ### 16.5 Closing the §16 opens (D unless marked)
 
@@ -2745,6 +2744,8 @@ index**; all other fields use op 0. `DoesMatchString` (tier0 0x18009c150):
 
 ### 17.1 Map Variables tab layout (`CQMapVariablesWidget`, build 0x180224f40, D)
 
+Superseded by MAP_VARIABLES.md (§7), which was read function by function.
+
 - A `QSplitter` holding:
   1. a `QTableWidget`, **5 columns `#`, `Name`, `Type`, `Value`, `Override`** (0x181e180c0), sorting
      enabled, last section stretched, columns 3–4 Stretch, icon size 16×16; `itemSelectionChanged` →
@@ -2754,7 +2755,7 @@ index**; all other fields use op 0. `DoesMatchString` (tier0 0x18009c150):
   3. the reference list (`HammerMapVariableReferenceList`, header `HammerMapVariableReferenceListHeader`,
      builder 0x180222750, min width 200; header text `%1: %2 references%3`; double-click →
      `OnListItemDoubleClicked`).
-  The splitter sizes are set twice with 2-entry lists (values not read).
+  Two nested splitters, table over the rest and properties beside references, each `setSizes(1, 1)`.
 - Tool buttons (bound `CQBindableCommandAction`s, context `MapVariablesEditor`, bind target
   registered at 0x180223770): **`Add Variable`** (`AddVariable`, 0x180224340, undo `Add new map
   variable`), **`Add Choice Group`** (`AddChoiceGroup`, 0x1802244d0, undo `Add new map choice group`),
@@ -2762,5 +2763,5 @@ index**; all other fields use op 0. `DoesMatchString` (tier0 0x18009c150):
   variable is referenced), **`Move Up`** / **`Move Down`** (`MoveUp` 0x180224b60 / `MoveDown`
   0x180224bb0, undo `Reorder map variables`).
 - Cell edits use the undo texts `Rename Variable`, `Rename Choice Group`, `Set Variable Value`,
-  `Set Choice Group`; a variable in a choice group shows `(Choice Group)` (strings at 0x180226411 /
-  0x180226c9a, S).
+  `Set Choice Group`; the Type of a **choice group's** row is `(Choice Group)` (0x1802262d0); a driven
+  variable keeps its own type and shows the current choice's value, italic and read-only.

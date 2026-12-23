@@ -224,13 +224,16 @@ dist = the registration's float: `movss xmm6, [0x181e51e80]` = −1.0 at 0x18039
   S + tFar·dir. Local mode: dir = dist·frame column[axis]; local box centre with [axis] = max / min (same rule) for
   start / anchor, both through the frame (with the w divide). Trace: CTraceRay 0x181429cb0(view, start, start +
   (dir·g_flConfigMaxCoord + start − start), flags 0x880), run by 0x18092f920 (the pick's raytrace, PickObjectsAtPoint's);
+  0x18142a280 then drops, for flag 0x800, every hit whose IHitTestable vf3 (0x180855400: node +0x1f0, the selection state,
+  set down a selected node's subtree) is true;
   hits of 0xd0 bytes, +0x14 distance, +0x18 point; skip hits whose node (RTDynamicCast of +0) is the item's vf54 node;
   the nearest moves the item: matrix translation = hit − anchor. Apply: vf59 (CObjectSelectionSet 0x180933580 → per
   node 0x1809eb800 = vf25 Transform(M, 0) + vf 0x80(3) OnTransformChanged; CMapMesh::DoTransform with flags 0 only moves
   the node frame (no 0x10 ApplyTransform), children recursively; vertex set 0x18090d0e0 → 0x1809a8490 →
   ApplyTransformsToVertices, face flag 4), vf60 the pivot through item 0's matrix (the vertex set is a temporary one).
 Port: `selection-tool/trace-down.ts` (+ test), `trace-down-commands.ts`; `ViewCtl.traceRay` (map meshes through
-`nodeMeshHits`). A group item's own children are not its vf54 node, so its trace can hit them, as in Hammer.
+`nodeMeshHits`). The selected objects and what is under them stop no trace (corrected 2026-12-23: it skipped only the
+item's own node); in the mesh tools no object is selected, so only the vertex's mesh is skipped.
 
 ## 8.2 MergeMeshesByEdge 0x1803a13b0 [D]
 The tool panel's "Merge Meshes by Edge" (ToolSelection, flags 1, execute). Undo **"Merge Meshes by Edge"**
@@ -299,6 +302,7 @@ segment-box.ts` (+ test), `move-selected-state.ts` (NodeTargetScope draws no giz
 LassoSelect carry mask 1. The option is the existing Options field `bMoveSelectedEnabled`.
 
 ## 8.4 MoveToFurthestFace 0x180389010 / MoveToFurthestFace_Lcl 0x180389480 [D]
+The edge and vertex tools' versions: MESH_COMMANDS_G25.md §3.
 Alt+W (_Lcl unbound; the menu's "Local" item). No face (set vf 0xe0) → **"At least one face must be selected."**
 (level 3). Else a CQRadialWidget with items in slot order: Right 'r', Vertically 'v', Down 'd', Horizontally 'h',
 Left 'l', an empty slot (type 3), Up 'u', and in the non-local menu the command item **"Local"** (hash 0x61210957 =
@@ -358,11 +362,12 @@ must be selected." (level 3).
   new faces, 2, 0) adds them to the selection, hidden ones left out; the clone destroyed; slice: op "MergeFaces",
   0x180cd2640(list + new faces, 0.001) = MergeVerticesWithinDistance(their vertices, 0.001, 0, average 1).
 Port: `lib/mesh/reflect-faces.ts` (+ test), `features/mesh/reflect-pie.ts` (+ test), `reflect-pie-commands.ts`,
-`components/ReflectMarker.tsx`. The marker goes with the menu (Hammer's stays until the view's next paint). The slice has
+`components/ReflectMarker.tsx`, `reflect-frame.ts` (scaled nodes), `reflect-store.ts`. The marker goes with the menu (Hammer's stays until the view's next paint). The slice has
 no operation of its own: each SplitEdge ("AddVertexToEdge" 0,1), SplitFace ("AddEdgeToFace" 1,1) and RemoveFace
 ("RemoveFace" 0,1) records and ends one, so the displacement refresh runs on every mesh in between, which changes the
-samples (`stepped-mesh.ts`). A mesh with no subdivision, no stored normals and current open rows ends alike either way
-(`endsAlike`, compared on random meshes in `stepped-mesh.test.ts`) and is cut in one operation.
+samples (`stepped-mesh.ts`). A mesh with no subdivision and current open rows ends alike either way but for its
+stored normals, which are dropped per primitive (`stepped-normals.ts`); it (`endsAlike`, compared on random meshes in
+`stepped-mesh.test.ts`) is cut in one operation.
 Float and order [D 2026-12-23]: the vertex lists of 0x180cbef90 and 0x1800bf5a0 start at the head of a face's first
 half-edge (PolyMesh loop[1] … loop[0]), which settles ties of the furthest vertex and of the nearest corner; every
 sum is float (0x1808c35b0: value (z·nz + y·ny) + x·nx, mean (y + z) + x; plane d (y + z) + x), the merge's average is
