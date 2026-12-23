@@ -896,3 +896,11 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   `-oldvis` writes one (visbuilder 0x18004abb4); CS2's DeterministicBuild takes 0x180019760, which hands the writer no rays. Tool layers
   (0x181444d80): layer flag 2 = opaque, unsorted, object order (scenesystem 0x1800ed4c0); flag 1 = sorted far to near. Each port was read a second time against the decompile by
   another agent. Ported in cs2-hammer-browser, branch claude/g25-with-g24 (not merged).
+- 2026-12-23 Particle simulation inputs and frame (particles.dll 20261124): docs/re/PARTICLE_SIM.md §1-3, §6, §11.1-11.2. The float
+  inputs' types and maps (0x18005b350, 0x18005ad30), how a run of new particles is split and reads its inputs (0x1800a0e60),
+  the frame, seeds and seed slots, stop / endcap, removal order, transform inputs at a particle's time (0x1800bad20 / 0x1800bb470), and
+  InitVec, PositionOffset, VelocityRandom, CreateWithinSphereTransform (0x18012ffe0, blocks 0x180131110), CreateWithinBox (0x180136e60)
+  and InitialVelocityNoise (0x18013f030, blocks 0x18013e1d0). Checked bit for bit under unicorn with tools/re/particles/
+  (`float_input_emu.py`, `init_emu.py`, `shape_emu.py` on `emu_base.py`): unicorn's dpps adds in turn where the processor adds in
+  pairs, so the harness runs it natively, and the dll's constant initializers (table 0x180467a08) must run in their order. Open items: §10.
+  Ported in cs2-hammer-browser, branch particle-float-inputs (not merged).
