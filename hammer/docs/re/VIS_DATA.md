@@ -129,7 +129,7 @@ boxes and read "Vis Cluster -1". The port does the same.
 p95 / max in ms over 24 runs each, production build, headless Edge, models drawn. "CPU" is the operation with the frame that
 shows it; "GPU done" lasts until the GPU has finished that frame.
 
-- **cache_zoo** with de_dust2's vis data (4,094 clusters, 137,043 boxes), camera inside the map.
+- **cache_zoo** with de_dust2's vis data (4,094 clusters, 137,043 boxes), camera inside the map. Measured with 64 quads a chunk, before the change to 32; not measured again.
 - **de_cache's vis data** (4,094 clusters, 244,624 boxes, the largest tried) in the small tool scene.
 
 | operation | cache_zoo: CPU | GPU done | de_cache: CPU | GPU done |
@@ -152,8 +152,10 @@ shows it; "GPU done" lasts until the GPU has finished that frame.
 | Redo of the load | 20.8 / 21.1 | 28.9 / 29.7 | 13.6 / 17.6 | 43.7 / 43.9 |
 
 The lines of sight were 300,000 made-up ones. The operation with its frame stays under 27 ms everywhere. Until the GPU is done, the
-undo of a clear and the redo of a load reach 44 ms with the camera over the whole of de_cache: 3.5 million quads, ~30 ms for an RTX
-4070 that rests between the operations and ~3 ms for the same view while it draws all the time. Tried on that view: a lighter vertex shader
+undo of a clear and the redo of a load reach 44 ms with the camera over the whole of de_cache: 3.5 million quads. An RTX 4070
+that rests between the operations takes ~30 ms for that view. While it draws all the time (24 runs each, before the last chunk change) the camera
+turn took p50 3, p95 17 to 20 ms, the undo of a clear p95 24 to 25 and the redo of a load p95 17 to 21; why the resting GPU is slower was not
+settled (its clock alone does not explain it: spaced runs at 210 MHz were once as fast). Tried on that view: a lighter vertex shader
 (no gain), 32 instead of 64 quads a chunk (10 % less, kept), edges that lie end to end joined (a third less, not kept: another
 cluster's colour won on shared edges).
 A hover trace that ends on a cluster takes p95 0.7 ms (cache_zoo, 60 points). While a map's vis data loads (3 s) the
