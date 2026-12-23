@@ -19,7 +19,9 @@ CParticleCollection fields used (offsets into the collection):
 | +0x18 | the definition (`**(+0x18)` = CParticleSystemDefinition) |
 | +0x40..0x50 | current time (×4 for SIMD, +0x50 scalar) |
 | +0x54 | previous time |
+| +0x58 | the frames' time added up |
 | +0x5c | endcap start time; flag +0x8c1 bit 6 = in endcap |
+| +0x60 | the time the operators' clocks count from (§4) |
 | +0x64 | dt of this step; +0x68 dt of the previous step |
 | +0x74 / +0x7c | active count / max particles |
 | +0x8c | particles created this step |
@@ -37,23 +39,39 @@ saved after each (previous step length 0.05), then m_nInitialParticles. Then dt 
 (default 0.1; a missing value reads as 0.1) and split into steps; the children's frames follow; the control points are
 saved (0x180043ed0) with the frame's length as the previous one; +0x88 grows by +0x8c. With m_flMaximumSimTime set, the
 first m_nMinimumFrames + 1 frames run up to it, at least m_flMinimumSimTime each time it cuts one; past
-m_flStopSimulationAfterTime (+0x8c1 bit 0x10) no frame runs until a stop. m_flMinimumTimeStep (66 files) is **open**: its
+m_flStopSimulationAfterTime (+0x8c1 bit 0x10) no frame runs until a stop. +0x58 grows by the capped dt of each such frame
+(not while the collection waits; pre-simulation sets it to its time): when it lies at or after the previous time +0x54 and
+before the time +0x50, the frame runs no steps, which a delayed child that started past 0 can meet. m_flMinimumTimeStep (66 files) is **open**: its
 convar's default (DAT_18065aac8) and the renderers' interpolation between steps are not read.
 
 **Step**: previous time = time, time += dt, +0x64 = dt; +0x918 = 0; the pre-emission operators (def+0x10), each with
 +0x918 += 0x11; **emission** 0x180044630; +0x918 = 0; the **operators** (def+0x58) over all particles if any;
 renderers' zero-dt hooks.
 
-**Pre-simulation** 0x18001b0b0 takes the place of the first frame when m_flPreSimulationTime > 0: the collection at that
-time, each child at it less its delay (an endcap child only in the endcap). Hammer's emitters jump there (vf 0x130,
-**open**); the port runs the steps.
+**Pre-simulation** 0x18001b0b0 takes the place of the first frame when m_flPreSimulationTime is not 0: the first
+frame's pass, then the collection at that time with (time − the old one) as the previous step length, each child at it less
+its delay, below 0 too (an endcap child only in the endcap). A time not after the collection's own does nothing, so with a
+negative one the first frame never comes. Hammer's emitters jump there (vf 0x130, **open**); the port runs the steps.
 
 **Emission** 0x180044630: for each emitter (def+0x28) that passes the strength check (§4): its emit
 (vtable +0x110). The particles it made (count after − before) go to **InitializeNewParticles**
 0x18001a850 with the emitter's m_nEmitterIndex: the attributes any initializer needs are first filled
 from the constant table (0x18001b760: particle id = (seed + id counter++) & 0xfff, creation time =
 the current time, everything else the constant), then each initializer (def+0x40) whose
-m_nAssociatedEmitterIndex is −1 or the emitter's index and whose strength check passes runs on them.
+m_nAssociatedEmitterIndex is −1 or the emitter's index and whose strength check passes runs on them (`new-particles.ts`).
+The strength is evaluated before the index is tested, so its draws count either way.
+
+**The mask**: an initializer is handed the attributes the particles still need: (+0x2b8 | +0x2b0) without what the emitter
+set (the creation time, 0x100; nothing for m_nInitialParticles), less, after each initializer that ran, what it writes
+(vf 0xf0, `init-writes.ts`: all 111 classes, run in unicorn over random fields, `tools/re/particles/init_writes_emu.py`,
+2,323 cases). The port starts from what the initializers write together: nothing tests another bit. With
+m_nBehaviorVersion < 6 one before m_nFirstMultipleOverride_BackwardCompat (all of them when that is negative) that writes no
+attribute still needed does not run.
+
+**The load** (0x1800abe10, `particles/load-filter.ts`) has already removed from every list the empty records, the disabled
+functions when m_nBehaviorVersion > 4, the classes outside their MParticleMinVersion / MaxVersion, and in a GPU system those
+of lists 2..6 without MGPUParticleFunction; they take no seeds, order nothing and mark no control point. An initializer removed
+below m_nFirstMultipleOverride_BackwardCompat takes one off it.
 
 An initializer's vf 0x120 (0x1800a0e60, the same for every C_INIT class; `initializer-pieces.ts`) splits the run: fewer
 than 16 particles go to vf 0x110 (particles) in one call; from 16 on the ones up to a multiple of four go there, the whole
@@ -83,13 +101,26 @@ takes one only for RANDOM_UNIFORM / _BIASED in constant mode (0x180384b30, offse
 passes it on to its three components or its interpolation input when its type reads them (0x18038e310). The order within a
 function is the one its class registers its inputs in (vf 0x50, into +0x1c8), which for 38 classes is not the fields' by
 offset (`seed-order.ts`, read out of the 376 classes' code by script): in CreateWithinSphereTransform and
-InitialVelocityNoise the floats come before the vectors, C_OP_CreateParticleSystemRenderer registers none.
+InitialVelocityNoise the floats come before the vectors, C_OP_CreateParticleSystemRenderer registers every m_vecCPs entry's m_Pos before its own two (0x180304890).
+Inputs in arrays take slots as well (`input-lists.ts`, `texture-layers.ts`): C_OP_RenderCables' material variables last, floats then
+vectors (0x1800c3300); the sprite, trail and rope renderers' texture layers behind m_flMotionVectorScaleV (0x1802c4fe0, the
+layers of 0x1802c4d00). A renderer reads its own seeds (0x1800436c0 hands it its function's context).
 **Seeds** (0x180038bc0, `collection-seeds.ts`): made with a seed S, the child of the k-th m_Children record (from 1, disabled
 ones counted) is made with S + 0x81·k and the collection itself takes S + 0x81·(number of records); made with 0, each takes
 its address + Plat_USTime(). Restart 0x18003b070 (Restart Sim) makes the collection again with the seed it has and the
 children anew, so only a system without children replays the same numbers, and copies control points 0..k back through 0x18003eb10, which stamps their change time (k = +0x944:
-m_nSnapshotControlPoint with a definition snapshot, else 0); 0x18003ff50 mode 2 (the thumbnail capture, the preview's
-loop) resets in place: clock 0, the points kept, their change times −1. Stop 0x18004c500 / start 0x18004c720 go down to the
+m_nSnapshotControlPoint with a definition snapshot, else 0). The asset preview's loop (assetpreview 0x1806c7e00 → 0x1806c7220)
+makes a new collection. A child without a delay gets one of 1.1920929e-07, so waits its first frame, when the parent has a
+C_OP_SetControlPointsToModelParticles (+0x8c0 bit 0x20: an operator's vf 0x128).
+**Restart in place** 0x18003ff50 (`restart-in-place.ts`, children too): the emitted counts and +0x900 go to 0, the endcap state
+is off, and every function's seeds are drawn again from the stream as it stands, then its vf 0xa8 runs. Mode 2 also sets the
+clocks to 0 (an endcap child's to −FLT_MAX), saves the control points with change times −1 and lets the first frame's pass run
+again; mode 0 leaves time, particles, points and the first pass, and sets +0x60 = time. Vf 0xf8 is mode 0 and vf 0x100
+(0x18003ff10) a stop with a kill, mode 2 and a start: the thumbnail capture's first and second restart. Vf 0xa8 is empty
+(0x180018100: the state goes on) but for InitFromCPSnapshot, InitSkinnedPositionFromCPSnapshot,
+MovementSkinnedPositionFromCPSnapshot, SetFromCPSnapshot, SetSingleControlPointPosition, CreateSequentialPathV2, PositionLock and
+RopeSpringConstraint (the context init again), LightningSnapshotGenerator (0x18028b390: next time and pool) and the emitters
+(§5). Stop 0x18004c500 / start 0x18004c720 go down to the
 children (`stop-emission.ts`): a stop of either kind sets the endcap state on every collection but the endcap children;
 one that plays the endcap sets it on those too, starts them at time 0 and stores the endcap's time; C_OP_StopAfterCPDuration (0x180282170) stops once the time is past (strictly) the duration.
 
@@ -129,7 +160,7 @@ m_flCompareValue +0x170.
 0x18005da30, REMAP_BIASED 0x18005e4a0, CURVE 0x18005f0d0, NOTCHED 0x18005fb00, ROUND 0x180060390,
 MIN 0x180060d60, MAX 0x180061610, MOD 0x180061ec0. Each switches on the type:
 - LITERAL: the literal, whatever the map (read in DIRECT, MULT, REMAP).
-- COLLECTION_AGE: time − evaluator+0x6c (0 for these evaluators).
+- COLLECTION_AGE: time − evaluator+0x6c (0, but the start time for the continuous emitter's rate, 0x180107838).
 - ENDCAP_AGE: time − endcap time while in endcap, else 0.
 - CONTROL_POINT_COMPONENT: the CP position component, clamped to 0..3.
 - PARTICLE_AGE (0x13): time − creation time. AGE_NORMALIZED (0x14): that / lifetime, 0 when the
@@ -183,7 +214,12 @@ CreateWithinSphereTransform, CreateWithinBox and InitialVelocityNoise; block 0 i
 block versions of CreateWithinSphereTransform and InitialVelocityNoise, whose run's i-th particle so reads particle i.
 A block path without its own first particle (InitialVelocityNoise's, 0x1800e7250) reads its floats from particle 0 as well.
 InitVec, PositionOffset and VelocityRandom's box are checked bit for bit against the dll's code through 0x1800a0e60
-(`tools/re/particles/init_emu.py`: 2,100 random cases; `initializers-vec.test.ts` keeps 105).
+(`tools/re/particles/init_emu.py`: 2,100 random cases; `initializers-vec.test.ts` keeps 105), and 17 classes with their
+scalar and vector fields, at strength 1, in both the block and the single paths, by `attr_emu.py` (`initializers-dll.test.ts` keeps 170).
+
+**Vectors and scalar attributes** (`attr-lanes.ts`). A vector read of a scalar attribute takes the first block for every
+particle, lanes l, l + 4, l + 8 (0x1800bf090). A vector written to a scalar field goes one block on per component; in whole
+blocks (0x180171bd0, 0x180143e40) every block lands on the first.
 
 **Vector inputs** (`vec-input.ts`, `vec-input-eval.ts` evalVecAt; 2026-12-19, particles 20261124): the build
 0x1800bfa20 and the 4-lane fill 0x1800bf090 are read and ported for LITERAL, LITERAL_COLOR (bytes · 0.003921569, a
@@ -263,23 +299,29 @@ period returns `fmod(time / period, 1)`. All **read** and ported.
 m_flEmitRate +0x4d8, m_flEmissionScale +0x650, m_flScalePerParentParticle +0x654,
 m_bInitFromKilledParentParticles +0x658, m_nLimitPerUpdate +0x670, force first/last +0x674/+0x675):
 - post-load 0x180104b70: 0x1803849d0 on the emit rate → +0x676 "settles", +0x678 its time, +0x677 =
-  not (settles at ≤ 0).
+  not (settles at ≤ 0); m_flEmissionScale = 0 when m_nBehaviorVersion > 1, else at least 0.
 - context init 0x180104de0: accumulator (double) 0, emitted 0, start −1, start offset 0, duration 0,
   active 1, force-once 0.
-- emit 0x180106c40: duration = eval(duration) (stored); if not +0x677 it becomes +0x678 (when 0) or
-  min with it; start = offset + eval(start time); nothing before the start. rate = max(0, strength ·
-  eval(rate)), × per-parent scale (× parent count) or × emission scale × (instances + 1). While
+- emit 0x180106c40: start = offset + eval(start time), then duration = eval(duration) (both stored); if not +0x677 the
+  duration becomes +0x678 (when 0) or min with it; nothing before the start. rate = max(0, strength ·
+  eval(rate)), × per-parent scale (× parent count) or × emission scale × (+0x944, the highest control point set, + 1), × the
+  points of m_nSnapshotControlPoint's snapshot or subset (0 without one). A start of exactly −1 is only refused when stopped
+  past time 2 (0x1801081ac). While
   active or forced, when (duration = 0 or time − dt ≤ start + duration), not past the operator's
   fade-out end (without oscillation), and (not settled, or before the settle time, or still
   positive): window [max(prev time, start), min(time, start + duration)] (clamped only when the
   duration is set or the rate ends), span = min(window, dt); accumulator += max(0, rate · span);
   n = floor(acc + 0.001) − emitted; force-first gives ≥ 1 on the first update, force-once ≥ 1 once;
   m_nLimitPerUpdate caps; emitted += n (before the max-particles cap); n capped by free room;
-  creation times `min(end, begin + span/n · (i+1))`.
-- start 0x180104d90 (active = 1, calls +0x130 = 0x1801058f0, which simulates up to 4 s of catch-up
+  creation times t = min(t, end), from begin + step on, t += step = span / n. Single precision but for the window and the
+  accumulator.
+- restart 0x180104e00: nothing with a stored duration of 0 and a rate that does not end; else start = time + eval(start time),
+  duration again, accumulator and emitted 0, offset = time.
+- start 0x180104d90 (active = 1, calls +0x130 = 0x1801058f0: evaluates the start time again unless the duration is 0, the rate
+  does not end and the collection is out of its endcap; it then simulates up to 4 s of catch-up
   when the start lies in the past — **open**), stop 0x180104d50 (force-last sets force-once; active
   = 0), may-create-more 0x180106ae0.
-- **Partly read**: the parent / killed-parent paths, the snapshot CP and the catch-up are open.
+- **Partly read**: the killed-parent paths and the catch-up are open.
 
 **C_OP_InstantaneousEmitter** (vtable 0x1804e6990; m_nParticlesToEmit +0x1e8, m_flStartTime +0x360,
 m_flInitFromKilledParentParticles +0x4d8, m_nMaxEmittedPerFrame +0x658, snapshot +0x65c/+0x660):
@@ -288,19 +330,28 @@ m_flInitFromKilledParentParticles +0x4d8, m_nMaxEmittedPerFrame +0x658, snapshot
 - 0x180103820: start = offset + eval(start time); once time ≥ start: remaining = (int)(parent scale ·
   eval(count)).
 - emit 0x180104690: nothing before the start or with nothing left; take min(remaining, per frame);
-  n = min((int)(take · strength), room); all created at the **start time**.
+  n = min((int)(take · strength), room), the product in single precision; all created at the **start time**.
+- restart 0x180103690: the context init, then offset = time (0 in an endcap child).
 - stop 0x180102e40: active = 0; at time 0 a count starting at 0 still emits once.
-- **Partly read**: killed-parent emission and snapshot are open.
+- **Partly read**: killed-parent emission and the parent scale are open.
+
+**C_OP_MaintainEmitter** (vtable 0x1804e6b00, `maintain-emitter.ts`): emit 0x18010ae50; the duration is evaluated with the
+count and again once the live count is below it, the second value is stored and tested. Restart 0x180109560: offset = time,
+active, duration again, remainder 0; the offset moves the start and the creation times, not the duration's end.
+
+The three emits and restarts are checked bit for bit against the dll's code (`tools/re/particles/emitter_emu.py`: 4,500 runs of
+eight steps, 166,351 particles; `emitters.test.ts` keeps 75 runs), with literal, varying random and collection-age inputs;
+the parent and snapshot scales are read, not run.
 
 ## 6. Initializers
 
 | class | address | behaviour (read) |
 | --- | --- | --- |
-| C_INIT_RandomLifeTime | 0x180141ee0 → 0x1801233b0 | lifetime = min' + (max' − min')·r^exp, r = stream(), min/max × strength |
+| C_INIT_RandomLifeTime | 0x180141ee0 → 0x1801233b0, blocks 0x1801235a0 | lifetime = min' + (max' − min')·r^exp in float32, min / max × strength. Single: r = stream(), the CRT's powf unless exp is 1. Blocks: one thread SIMD draw per four; exp clamped to 0..20, exp(log(r)·exp) by 0x1803612e0 / 0x180361070, exp ≤ 0 gives 1 (convar particle_powsimd_random_range_exp, on by default; off: quarter powers) |
 | C_INIT_RandomRadius | 0x180142c10 → 0x1801233b0 | the same on the radius |
-| C_INIT_RandomColor | 0x180143c30, post-load 0x1801437d0 | colours / 255; one r = stream(); rgb = min + (max − min)·r; alpha untouched. The tint path (m_flTintPerc ≠ 0, 0x180143890 / 0x180143510) is **open** |
+| C_INIT_RandomColor | 0x180143c30, blocks 0x180143e40, post-load 0x1801437d0 | colours / 255; one r (blocks: a SIMD draw per four); rgb = min + (max − min)·r; alpha untouched. m_flTintPerc ≠ 0: towards the blend (0x180143510) with the light at m_nTintCP (0x180143890): white in Hammer's map view (0x1807f33e0), black in the tool scenes (0x18146dcf0); `random-color.ts` |
 | C_INIT_InitFloat | 0x18016dc10, post-load 0x18016db10 | v = m_InputValue, w = m_InputStrength (per particle); k = π/180 for rotation outputs unless scaling; replace `cur + (v·k − cur)·w`, scale `cur + (v·cur·k − cur)·w`, add `cur + v·k·w`, ramp `cur + v·dt·k·w` |
-| C_INIT_RandomVector | 0x1801420a0 | per axis `min + (max−min)·T[counter + 2·seed + i]`, counter += 3. m_bDistributeEvenly (Halton bases 5, 3, …) **open** |
+| C_INIT_RandomVector | 0x1801420a0 | per axis `min + (max−min)·T[counter + 2·seed + i]`, counter += 3; m_bDistributeEvenly: the Halton point of the particle's number (`random-box.ts`) |
 | C_INIT_CreateWithinSphereTransform | 0x18012ffe0, speed 0x1800a0390; blocks 0x180131110 | below (`create-within-sphere.ts`) |
 
 CreateWithinSphereTransform **per particle** (re-read 2026-12-23): u = seed + counter; z = 2(T[u]·0.9999 + 0.0001) − 1,
@@ -372,7 +423,7 @@ rendersystemdx11 keeps; `web/src/features/particle-render/`.
 | `sim-function.ts`, `function-registry.ts` | function instances, seeds, the ported classes |
 | `particle-system.ts` | §1 (ParticleSystemSim: restart, stop, step, advance, stats) |
 | `emitters.ts`, `initializers.ts`, `operators.ts` | §5–7 |
-| `preemission.ts`, `initializers-place.ts`, `initializers-attrs.ts`, `operators-scalar.ts`, `operators-fade.ts`, `operators-motion.ts`, `sim-helpers.ts` | §11.1–11.6 |
+| `preemission.ts`, `random-color.ts`, `random-sequence.ts`, `init-float.ts`, `velocity-random.ts`, `ring-wave.ts`, `unit-ball.ts`, `attr-lanes.ts`, `texture-layers.ts`, `input-lists.ts`, `initializers-attrs.ts`, `operators-scalar.ts`, `operators-fade.ts`, `operators-motion.ts`, `sim-helpers.ts` | §11.1–11.6 |
 | `system-group.ts` | §11.7 (ParticleSystemGroup: a system and its children) |
 | `components/ParticleSimScene.tsx` | runs the group, draws each renderer through `features/particle-render/sprite-renderer.ts` (§8) |
 
@@ -385,8 +436,9 @@ Sim does beyond stopping emission is **open**.
 
 - The constant table builder (+0x8a8), m_flMinimumTimeStep and the emitters' jump in pre-simulation (§1).
 - The float input types listed open in §3; the vector input types listed open in §3.
-- Continuous emitter catch-up (0x1801058f0), parent / snapshot / killed-parent emission (§5).
-- RandomColor tint, RandomVector even distribution (§6); VelocityRandom's random direction in single precision (§11.2).
+- Continuous emitter catch-up (0x1801058f0), killed-parent emission (§5).
+- StopEmission's flag bit 1 of +0x8c1, written by 0x18004c840 (not ported).
+- RandomColor's blend mode outside 0..4 (§6).
 - Constraints, BasicMovement's new code path, InterpolateRadius ease, Decay rope (§7).
 - §11: ported from ZE Browser's reverse of an older particles.dll and not re-read against 20261124, but for the rows that
   name a 20261124 address.
@@ -424,22 +476,22 @@ Pre-emission operators run before the emitters each step, +0x918 growing by 0x11
 | class | ZE source | behaviour |
 | --- | --- | --- |
 | C_INIT_CreateWithinBox | 0x180136e60 (`create-within-box.ts`) | the random box of m_vecMin .. m_vecMax (§2, m_randomnessParameters) at the control point as it was at the creation time: added to it, or through its rows with m_bLocalSpace; position and prev |
-| C_INIT_RingWave | initializers.js (RE) | a ring of m_flInitialRadius at an even or random angle, rotated by pitch / yaw / roll, plus a point in a ball of m_flThickness; prev = position − outward·speed·previous dt (z kept with m_bXYVelocityOnly) |
+| C_INIT_RingWave | 0x180125160 (`ring-wave.ts`) | a ring of m_flInitialRadius at an even or random angle, turned by pitch / yaw / roll, plus a point of a ball of m_flThickness (3 draws, then the angle, then the speed); prev = position − outward·speed·previous dt (z kept with m_bXYVelocityOnly), only where the particles still need one |
 | C_INIT_PositionOffset | 0x1801391e0, blocks 0x180139bb0 | position and prev += the random box of the two vector inputs, × radius with m_bProportional, turned by m_TransformInput with m_bLocalCoords; the block path draws lane 3 first |
-| C_INIT_VelocityRandom | 0x18013d230 | velocity = the random box of the local speeds (no draw when all six are 0) in the CP's axes at the particle's creation time + a random direction × lerp(speed min, max) (its trigonometry in double precision); prev −= velocity × previous dt (unless m_bIgnoreDT) |
+| C_INIT_VelocityRandom | 0x18013d230 (`velocity-random.ts`) | the random box of the local speeds (none when all six are 0) in the CP's axes at the creation time + a random direction × lerp(speed min, max), float32; prev −= velocity × previous dt (unless m_bIgnoreDT) |
 | C_INIT_InitialVelocityNoise | 0x18013f030, blocks 0x18013e1d0 (`initial-velocity-noise.ts`) | value noise 0x1803666a0 at (position + m_vecOffsetLoc)·m_flNoiseScaleLoc + (creation time + m_flOffset)·m_flNoiseScale, the parts at (0, 0, 0), (100000.5, 300000.25, 9000001) and (110000.25, 310000.75, 9100000) further; −1 .. 1, or 0 .. 1 for the parts of m_vecAbsVal, over the output range; m_vecAbsValInv 1 − noise in a block, but per particle noise + 1 for the parts it names and −noise for the others (Hammer's masks are the other way round there); × the previous dt unless m_bIgnoreDt; turned by m_TransformInput; prev −= it |
 
 ### 11.3 Attribute initializers
 
 | class | ZE source | behaviour |
 | --- | --- | --- |
-| C_INIT_RandomSequence | initializers.js (VRF) | a weighted list (random or linear), a shuffled / linear deck of min..max, or a uniform pick in min..max |
-| C_INIT_RandomSecondSequence | ported_motion.js (RE) | sequence 1 = trunc((max − min + 1)·stream()) + min |
-| C_INIT_RandomYawFlip | ported_motion.js (RE) | with probability m_flPercent, yaw = (yaw mod π) + π |
+| C_INIT_RandomSequence | 0x180144d40 (deck), post-load 0x180144ab0 (`random-sequence.ts`) | a weighted list (random or linear), a shuffled / linear deck of min..max (shuffled from the collection's stream at its init), or a uniform pick in min..max |
+| C_INIT_RandomSecondSequence | 0x1801509f0 (`random-sequence.ts`) | sequence 1 = trunc((max − min + 1)·stream()) + min |
+| C_INIT_RandomYawFlip | 0x1801508b0 | with probability m_flPercent, yaw = (yaw mod π) + π |
 | C_INIT_InitVec | 0x1801713c0, blocks 0x180171bd0 | the vector input per particle through the set method (3: · dt + current), normalised with m_bNormalizedOutput (blocks: rsqrtps and one Newton step), also into prev with m_bWritePreviousPosition when the output is the position |
-| C_INIT_InitFloatCollection | — | the collection input into the output field of every new particle |
-| C_INIT_InheritFromParentParticles | ported_parents.js (RE) | the field of parent particle (i · m_nIncrement) mod count (or a random one) × m_flScale |
-| C_INIT_GlobalScale | ported_remap.js (RE) | radius, offset from the CP and velocity × m_flScale (each switchable) |
+| C_INIT_InitFloatCollection | `init-float.ts` | the collection input into the output field of every new particle, raw bits |
+| C_INIT_InheritFromParentParticles | 0x180152410 | the field of parent particle (i · m_nIncrement) mod count (or a random one) × m_flScale; vector fields by the mask 0x10e0140628045 |
+| C_INIT_GlobalScale | 0x180162740 | radius, offset from the CP and velocity × m_flScale (each switchable) |
 
 ### 11.4 Scalar operators
 
@@ -492,10 +544,17 @@ the tool-scene pipeline PET's preview uses (`features/toolscene-post/tool-scene-
   FUN_180025500's moment (the middle of the live-count peak over 0.1 s steps, or 0.01 s steps when the peak is at the
   start) and frames CToolSceneParticleSystem's bounds (FUN_1806c6bf0) with FUN_1806da5a0 at fov 30; the Preview dock
   auto-frames as PET's widget does (`AssetPreviewCamera.tsx`) and loops once the system is finished.
-- **Thumbnails** are 160 px WebP (quality 0.7, about 1 KB; `particle-thumb-format.ts`, versioned). They come from, in
+- **Thumbnails** are 160 px WebP (lossless, about 2.4 KB; `particle-thumb-format.ts`, versioned). They come from, in
   order: the pre-rendered set `public/game/particle_thumbs` and its manifest (`npm run particle-thumbs`, which drives
   a headless Edge / Chrome page of the dev server through the same renderer); the browser's Cache Storage of ones it
   drew before; the thumbnail worker (`particle-thumb-worker.ts` → `particle-thumbnail-render.ts`, OffscreenCanvas).
+- **Textures.** Block textures start with their mips of 64 texels and below; a thumbnail is drawn once, so it waits for the
+  whole chains first (`features/particle-render/whole-textures.ts`, 2026-12-23).
+- **Blank pictures of systems with visible particles** had three causes (2026-12-23, 103 systems checked):
+  trails got m_flMaxSize 0, so every one with m_bEnableFadingAndClamping shrank to nothing (PARTICLE_RENDER.md §8; most of
+  them); a trail's or rope's sheets went into the shared atlas after its upload, so the first draw sampled an empty one
+  (env_sparks_a: blank, then right the second time); WebP at quality 0.7 flattened faint and few-pixel particles to the
+  background (23 of the 63 that showed on the canvas).
 - **Stalls.** The GPU's first compile of a translated spritecard program takes 3–10 s (translation itself ~30 ms).
   A draw that has to compile waits inside the GPU process every tab shares, so even from a worker the page stops
   presenting frames (measured: 5 s gaps). Every draw is therefore preceded by `compileAsync`

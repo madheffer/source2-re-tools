@@ -47,7 +47,7 @@ instance one record a particle, layout `spritecardparticlesfast` (0x1800b0d70, s
 | 0x10 / 0x14 | TEXCOORD2.xy | seq0 / seq1 = round(SEQUENCE_NUMBER / SEQUENCE_NUMBER1) through the sheet remap (§6.1) unless m_bSequenceNumbersAreRawSequenceIndices; m_nSequenceOverride (truncated, ≠ −1, with a sheet) replaces both, always remapped |
 | 0x18 / 0x1c | TEXCOORD2.zw | never written (stack); the port writes 0 |
 | 0x20 | COLOR0 RGBA8 unorm | below |
-| 0x24 | POSITION0 | XYZ − (P − eye)/\|P − eye\| · VisibilityInputs.m_flCameraBias (rsqrtps; the port is exact) |
+| 0x24 | POSITION0 | XYZ − (P − eye) · rsqrtps(dz² + (dy² + dx²)) · VisibilityInputs.m_flCameraBias, float32, the bare `rsqrtps` estimate with no Newton step (0x180029591). **[D]** (2026-12-16; was "the port is exact"): `rsqrtps.ts` carries the Zen 4 table measured on the machine (§1.1) |
 | 0x30 | TEXCOORD3 | (ROLL · m_flRollScale, YAW (0 for orientation 3/4 without m_bUseYawWithNormalAligned), PITCH, RADIUS · visibility radius · m_flRadiusScale) |
 | 0x40 | TEXCOORD4 | NORMAL raw for orientation 3/4, else (1, 1, 1) |
 
@@ -64,6 +64,18 @@ PARTICLE_SORTING_NEAREST (and gameinfo DisableSorting off), heap sort on |P − 
 end (far first); unsorted from the highest index down. **[O]**: the visibility record's active byte (taken
 inactive: alpha and radius 1), the scene alpha at render context +0x5c (1), the interpolated fills (a browser step
 is one step), the gate in 0x1802c7510.
+
+### 1.1 The camera bias's rsqrtps [D] (2026-12-16)
+
+The sprite templates (0x180029591 and the other `rsqrtps` sites 0x18002a172 … 0x18002e69e) and the trail builder
+(0x18034b936) compute the bias as d = P − eye, r = `rsqrtps`(dz² + (dy² + dx²)), P − (d·r)·bias, all float32 and with
+no Newton–Raphson step, so the hardware estimate is what reaches POSITION0. RSQRTPS is implementation-defined (Intel
+and AMD tables differ). Measured on this machine's AMD Ryzen 7 7800X3D (Zen 4) by running the instruction from
+executable memory over all 2^24 floats in [1, 4): the result depends only on the exponent's parity and the top 12
+mantissa bits, scales exactly by 4^−k (every 7th positive normal float checked, 3.0·10^8 inputs, 0 mismatches), and
+its mantissa has 12 significant bits; zero / denormal → ±inf, negative → default NaN, +inf → 0. `rsqrtps.ts` stores
+that table (8192 entries as 2-bit decrements, 2.7 KB base64) and `cameraBiased` (sprite-vertices.ts) runs the float32
+sequence; trail-vertices.ts uses the same. On an Intel CPU Hammer's own result differs in the last bits.
 
 ## 2. Layers and texture slots
 
@@ -152,7 +164,7 @@ Defaults: c2.w, c3.y, c3.w = 1; each layer's scale c5..c9 .zw = 1.
 | c1.x | −m_flDepthBias | slot 69 |
 | c1.yz | m_flCenterXOffset / YOffset | 0x1802c5880 |
 | c1.w | m_flAnimationRate, 1 for MANUAL_FRAMES | slot 69 |
-| c2 | (StartFadeDot, EndFadeDot, 1 or 0, SubPixelAAScale × (bloom-pass-only ? 2 : 1)) | slot 69; c2.z is 0 when the system definition's vfn 0x50 is true (**[I]** m_bScreenSpaceEffect) |
+| c2 | (StartFadeDot, EndFadeDot, 1 or 0, SubPixelAAScale × (bloom-pass-only ? 2 : 1)) | slot 69; c2.z is 0 when the system definition's vfn 0x50 is true: **[D]** (2026-12-16; was [I]) `**(collection+0x18)` is the CParticleSystemDefinition (vtable 0x1804d5278), slot 0x50 = 0x1800a9ad0 returns def+0x360 = m_bScreenSpaceEffect (schema offset 864); 1 without a definition |
 | c3.x | m_flLightingDirectionality | slot 69 |
 | c3.y / c3.w | layer 0 / layer 1 zoom | 0x1802c5880 |
 | c4.xyz | floats of +0x2d28, +0x2d2c, ((+0x2d30 << 8 \| gamma ? 0x10 \| alpha-ref window) << 4 \| alpha-ref) | 0x1802c5880 |
@@ -273,13 +285,19 @@ slot 69 (+0x228) **0x1802d35a0** the vertex controls, slot 70 (+0x230) **0x1802d
 pixel controls, layers, sheets and render state are the sprites', §2–§6).
 
 **Flags** (0x1802d7440): the shared word and features (0x1802c9580), then `F_DRAW_AS_TRAIL`, bit 0x4000
-(ADDRESS_V_CLAMP) when `m_bClampV`, and the trail's own `m_nOrientationType` (1..5) << 1. Unlike the sprites' slot
-70 it does not set HAS_NO_NORMAL_FOR_LIGHTING (0x2000).
+(ADDRESS_V_CLAMP) when `m_bClampV` (+0x3350), the trail's own `m_nOrientationType` (+0x2ed8, 1..5) << 1, and last
+FUN_1802c9400(0x1c, orientation != 3): HAS_NO_NORMAL_FOR_LIGHTING (0x2000) unless aligned to the particle normal
+(corrected 2026-12-16: an earlier note said it is never set). Unlike the sprites' slot 70 (0x1802cb350) it sets none
+of F_NORMAL_MAP, F_PARTICLE_SHADOWS, F_PER_PIXEL_LIGHTING, F_DIRECTIONAL_LIGHTING (the port's trailFlags had them
+through spritecardFlags; fixed).
 
 **Vertex controls** (0x1802d35a0), written before the shared fill 0x1802c5880: c0 = (m_flMinSize,
 m_flStartFadeSize, m_flEndFadeSize, m_flMaxSize), c1.x = −depth bias, c1.w = the animation rate (1 for
 MANUAL_FRAMES), c2 = (m_flStartFadeDot, m_flEndFadeDot, m_bEnableFadingAndClamping as 0 / 1, sub-pixel AA scale ×
 (bloom-only ? 2 : 1)); c3.x is not written; after the shared fill c3.w = 0 (the program's trail V mode off).
+m_flMinSize and m_flMaxSize are plain float32 fields of CBaseTrailRenderer (default 0 and 2000), the fade sizes
+collection inputs; on the sprites all four are inputs. (2026-12-23: the port read all four as inputs, so a trail's
+maximum was 0.)
 
 **Geometry.** One quad per particle: `spritecardtessvb` (0x180305700, 128 rows of two vertices,
 (±1, row/127·2 − 1)) drawn with the one-segment range of `tes_index_buffer` [DAT_18065c740, DAT_18065c744):
@@ -342,8 +360,11 @@ by particle id, desaturation / style / renderer tint (taken as 0 / 1 / 1).
 ## 10. Ropes (C_OP_RenderRopes)
 
 Read from particles.dll 20261124 (2026-12-01). Vtable 0x180527e88; the draw is slot 37 (+0x128) **0x1802d9a50**,
-slot 69 (+0x228) **0x1802d8c70** the vertex controls, slot 70 (+0x230) **0x1802db1f0** the flags (it sets
-`F_DRAW_AS_TRAIL`; **[I]** the rest taken as the trail's, §8). Ropes use the trail program and the
+slot 69 (+0x228) **0x1802d8c70** the vertex controls, slot 70 (+0x230) **0x1802db1f0** the flags. **[D]** (2026-12-16;
+was [I] "the rest taken as the trail's"): the shared part 0x1802c9580, `F_DRAW_AS_TRAIL`, ADDRESS_V_CLAMP for the
+rope's m_bClampV (+0x34ec), its m_nOrientationType (+0x351c) << 1, then FUN_1802c9400(0x1c, !m_bGenerateNormals
+(+0x3525)) = HAS_NO_NORMAL_FOR_LIGHTING and FUN_1802c9400(0xf, m_bDrawAsOpaque (+0x3524)) = the material feature
+`F_OPAQUE` (name table 0x18052aa40[0xf]). Port: `ropeFlags`. Ropes use the trail program and the
 `spritecardparticlesfasttrail` layout (§8), but one instance per **segment** between consecutive particles.
 
 **Writers.** 0x180333300 (screen-aligned and the other non-normal orientations) and 0x18032e030 (orientations 3 / 4,
