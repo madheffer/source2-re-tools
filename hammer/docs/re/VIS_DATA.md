@@ -120,7 +120,7 @@ CMapVisData::vf2 0x180a04670: with exactly two of its clusters selected, the lin
 (0x20, 0xff, 0x20), 1 px, no depth test (hit tests 0x180bb2090, 0x180c38650, whose `rcpps` step is ported with the
 processor's table, `lib/tier0/rcpps.ts`).
 
-**Order.** Hammer makes its tool layers in 0x181444d80 from the table 0x182215f00. The opaque ones get layer flag 2 (0x181444e54), the
+**Order.** Hammer makes its tool layers in 0x181444d80 from the table that 0x181444fc0 builds. The opaque ones get layer flag 2 (0x181444e54), the
 translucent ones 1 (0x181444e4d).
 - Flag 1 sorts the whole layer (scenesystem 20261124 0x18010c730): translucent draws go farthest first by
   0x7fffffff - trunc(distance x 100). A 2D camera stands 56755.84 / 2 before the origin (0x180171540).
@@ -167,11 +167,14 @@ shows it; "GPU done" lasts until the GPU has finished that frame.
 | Undo of the load | 13.1 / 13.4 | 14.3 / 14.4 | 6.7 / 7.8 | 7.7 / 9.9 |
 | Redo of the load | 20.8 / 21.1 | 28.9 / 29.7 | 11.3 / 18.4 | 43.5 / 44.0 |
 
-The lines of sight were 300,000 made-up ones. The operation with its frame stays under 27 ms everywhere. The de_cache column is
+The lines of sight were 300,000 made-up ones. In the table the operation with its frame stays under 27 ms. The de_cache column is
 from 2026-12-23, with the covered edges left out: the undo of a clear went from 43.7 to 32.9 ms until the GPU is done.
 The redo of a load (43.5) was measured before its last fix: a cluster was selected, and the selection box's dimension lines moved a
-frame late, so both views drew twice. With the fix it took 28.7 / 28.9 (all operations: p95 30.5 or less), but in a run beside
-a game, which keeps the GPU's clock up. **Still to do: that run on a quiet PC**, and cache_zoo.
+frame late, so both views drew twice. After that fix there are only two runs, both beside a running CS2, so neither settles it:
+the first had every operation at p95 30.5 or less until the GPU was done (redo of the load 28.7 / 28.9); in the second, with more
+load on the PC, five went past 40 (select a cluster 48.6, add a second 45.6, shrink 43.7, whole-map camera 43.5, select the
+CMapVisData 42.1; CPU of add 45.0 and shrink 41.5) and it was cut off before the undo and redo rows. **Still to do: a run of the final build on a quiet PC**, on
+de_cache and cache_zoo, and the picture comparison of the 2D views after the edges along the axis were left out.
 Tried on that view: a lighter vertex shader (no gain), 32 instead of 64 quads a chunk (10 % less, kept), edges that lie end to
 end joined (a third less, not kept: another cluster's colour won on shared edges).
 A hover trace that ends on a cluster takes p95 0.7 ms (cache_zoo, 60 points). While a map's vis data loads (3 s) the
