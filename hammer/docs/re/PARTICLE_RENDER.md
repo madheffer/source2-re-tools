@@ -79,7 +79,8 @@ sequence; trail-vertices.ts uses the same. On an Intel CPU Hammer's own result d
 
 ## 2. Layers and texture slots
 
-**TextureGroup_t defaults** (constructor 0x1803525e0; the schema dump could not run MGetKV3ClassDefaults
+**TextureGroup_t defaults** (constructor 0x1803525e0: m_hTexture `materials/particle/base_sprite.vtex`, so an entry that names no
+texture draws that sprite, 69 game files; an entry that names an empty one has none; the schema dump could not run MGetKV3ClassDefaults
 0x1803539c0): m_bEnabled 1, m_bReplaceTextureWithGradient 0, type DIFFUSE, m_nTextureChannels 1
 (RGBA), m_nTextureBlendMode 0, m_flTextureBlend literal 1. **TextureControls_t** (0x180351620): scale U/V 1,
 offset U/V 0, rotation 0, zoom 1, distortion 1, bools 0, every per-particle selector 0 (NONE). (ZE took these from

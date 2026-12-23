@@ -544,6 +544,29 @@ the tool-scene pipeline PET's preview uses (`features/toolscene-post/tool-scene-
   FUN_180025500's moment (the middle of the live-count peak over 0.1 s steps, or 0.01 s steps when the peak is at the
   start) and frames CToolSceneParticleSystem's bounds (FUN_1806c6bf0) with FUN_1806da5a0 at fov 30; the Preview dock
   auto-frames as PET's widget does (`AssetPreviewCamera.tsx`) and loops once the system is finished.
+  Every step of a thumbnail is the scene's 0x1806c6420, whose tick 0x1806c7e00 (the particle object's vf 0x78) runs before the
+  simulation, so its loop works there too **[D 2026-12-23]**: +0xe0 = 1 from the ctor 0x1806c6760; the only other writer,
+  0x1806cd9d0, is called for another class (0x18001c35b). The watches stop at a finished collection; in the replay one that
+  finishes is made anew (`captureSteps`). A system that never finishes and bursts now and then (m_flOpFadeOscillatePeriod, which
+  reads the collection's time +0x50) can still be caught between bursts: the middle restart (mode 0) keeps the clock, the last
+  one sets it to 0, so the moment of the peak differs (nuke_sparks1_core).
+- **The thumbnail's rig and background.** 0x180024030 makes the rigs of the thumbnail cache, type 1 (THUMBNAIL) and 2
+  (MATERIAL_THUMBNAIL), index 0, and nothing sets another; 0x180025860 applies the first to a vpcf **[D]**. In the csgo
+  `toolscenelightrigs.vdata` that is "Dark (Thumbnail)": map `toolscene_thumbnail.vmap` (key 1.6, fill 0.4), background 57, grid
+  off (rig +0x1909, so no CToolSceneGrid). The background goes in as byte / 255, not decoded (0x1806c51d0) **[D]**. It shows
+  as 129 **[C]**: every picture with a background in the game's `tools_thumbnail_cache.sqlite3` (34 models, and
+  default_composite_inputs.vmat, whose rig has 57 as well) is a flat (129, 129, 129), which is 57 / 255 in R11G11B10F through the
+  engine's default curve (129.4); the map's vpost curve would give 122, and there is no sky. So thumbnails draw without the
+  volume's curve and bloom and without the env_sky. Why the volume and the sky are off there was not followed **[O]**.
+- **What the pictures show (2026-12-23, 2,676 game systems).** 574 of 2,488 pictures were blank (no channel more than 3 from the
+  background); 570 once an unnamed texture draws base_sprite.vtex. Of the 574, drawn over black and white too, 73 of them do show there and vanish on the grey, 26 are faint on anything, 147 have
+  no live particle at the captured moment, 314 have particles and no pixel. Of those last: m_bInfiniteBounds systems have no
+  bounds (0x18004a190), so the box stays (0, 0, 0) and the camera sits at the origin (0x180025a50 passes no previous box,
+  0x1806da5a0) **[D]**; zero radius or alpha; ropes with all points in one place; lights and cables with nothing to draw.
+  C_OP_RandomForce draws from a per-thread generator, so a system with it is a little different on every render.
+- **Classes not ported [O].** 1763 of the 2,676 systems (452 of the 574 blank ones) run at least one class the simulation or the renderers do not
+  have, 139 classes in all, so their pictures are not Hammer's yet. By systems: C_INIT_PositionWarp 209, C_OP_SetVec 199, C_INIT_DistanceToCPInit 156, C_OP_RenderModels 156, C_OP_SetControlPointToPlayer 153, C_INIT_CreationNoise 150, C_INIT_RemapScalarToVector 140, C_INIT_AgeNoise 136, C_OP_TurbulenceForce 135, C_INIT_VelocityFromNormal 126, C_OP_CurlNoiseForce 123, C_OP_SetControlPointOrientation 122, C_OP_RemapDotProductToScalar 120, C_INIT_SequenceLifeTime 118, C_OP_PerParticleForce 111, C_OP_RemapCPtoVector 108, C_OP_SetControlPointPositions 98, C_INIT_PositionPlaceOnGround 96, C_OP_ExternalWindForce 93, C_OP_RotateVector 90.
+  333 systems have a gradient texture layer (0x1802be660, PARTICLE_RENDER.md §2), not ported either.
 - **Thumbnails** are 160 px WebP (lossless, about 2.4 KB; `particle-thumb-format.ts`, versioned). They come from, in
   order: the pre-rendered set `public/game/particle_thumbs` and its manifest (`npm run particle-thumbs`, which drives
   a headless Edge / Chrome page of the dev server through the same renderer); the browser's Cache Storage of ones it
