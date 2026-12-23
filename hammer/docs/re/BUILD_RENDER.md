@@ -311,7 +311,8 @@ CUtlString.
   `ToolService_001` vf 0xb8, which executes an engine console command, and waits on the timer
   ("Still waiting for VPK to be unmounted").
 - CopyOutCompiledMap copies temp -> game dir (with p4 checkout through VP4003 vf 0x118 when enabled). It
-  calls ResourceSystem vf 0x70 twice first, probably to flush or unload resources the old vpk backed [I].
+  first calls ResourceSystem vf 0x70 twice (0x1800df640's first two calls): resourcesystem 0x18001b970 =
+  CResourceSystem::FrameUpdate 0x18001ba40(budget 10,000,000, 0, 1), two whole resource frames before the copy [D].
 
 ### 1.5 Launch in game ("Load in engine after building") [D]
 
@@ -335,6 +336,21 @@ LoadMapInEngine (0x1800e15a0) runs, in order:
 
 `-insecure` and `-tools` are not added by Hammer. They belong to how the tools process was started.
 The post-load queue (+0x228/+0x230) is sent later by `CHammerEditorSession::Think`, see 1.6.
+
+Who calls it, and the usage-type rules [D 2026-12-16]:
+- **ShouldLoadInEngine 0x1800e14f0**: true when the world's map usage type (0x18092d680) is 1 (background) or 3
+  (minigame); otherwise the "Load in engine after building" box (Build Actions +0x88). It gates the Console Commands
+  preview (0x1800dc8d0), Build's empty-line path ("Compile skipped." → LoadMapInEngine(1)) and CopyOutCompiledMap.
+- **Run ( Skip Build )** is moc slot 6 of qt_static_metacall 0x180073fd0 = `LoadMapInEngine(false)`: no "Compile
+  skipped." and no ShouldLoadInEngine test.
+- **BuildMapCommand(postBuild, out)**: nothing without the map path (+0x120); usage 1 / 3 set `out` to
+  `map_enable_portrait_worlds 1`; any usage ≠ 0 stops there unless postBuild and both "Load in engine" and "Build
+  cubemaps on load" (+0x90) are ticked; then ` ; ` (when out is not empty) and the map command.
+- **BuildPostLoadCommands(postBuild)**: buildcubemaps / buildsparseshadowtree only with postBuild; usage ≠ 0 returns
+  after them. LoadMapInEngine sends the map command only when it is not empty, and queues the post-load commands
+  only then.
+Port: `features/build-map/build-console-commands.ts` (`shouldLoadInEngine`, `buildMapCommand`, `postLoadCommands`,
+`consolePreview`), `build-run.ts`, `hooks/use-build-runner.ts` (I_CLOSED_G22_CORE.md §6).
 
 ### 1.6 LoadMapInEngine / ReloadMapInEngine session commands [D]
 
@@ -549,6 +565,141 @@ MaterialSystem2, RenderDevice003 (Vulkan/DX). Hammer adds the editor layers and 
 Editing mesh geometry turns into render meshes in hammer's mesh code (see docs/re/MESH.md), uploaded as
 CRenderMesh / SceneSystem objects. Static overlays use `materials/tools/static_overlay_*.vmat`.
 
+### 3.3 The grid [D]
+
+Read in build 20261112 (the Ghidra project) and mapped to 20261124 by byte match; the addresses
+below are 20261124. The shader was read back from `core/shaders_vulkan_dir.vpk`
+(`tools_grid_vulkan_50_{vs,ps}.vcs`, SPIR-V → GLSL with VRF's SpirvCross reflection).
+
+**Who draws it.** Every CMapView owns a `CGridSceneObject` (view+0x4f8; created by
+`CGridSceneObjectDescriptor` 0x180a9a7e0 into scene layer "HammerGrid"). `CMapView::UpdateGridDesc`
+0x180171b90 fills a 0xa0-byte descriptor (defaults: `GridDesc_Init` 0x180a9a940) and passes it to
+`CGridSceneObject::SetDesc` 0x180a9c2a0. ShowGrid2D (settings+0x96) and ShowGrid3D (+0x104), both on
+by default, set the object's hidden flag (0x180177320).
+
+**Analytic or lines.** `CGridSceneObject::Update` 0x180a9c590 uses the analytic shader when gameinfo
+`Hammer/UseAnalyticGrid` (default 1) and the convar `hammer_analytic_grid` (0x180055a40, default 1) are
+both set and the descriptor's 2D flag (+0x6c) is clear. 2D views set that flag, so **3D views use the
+analytic shader and 2D views use lines**. `hammer_analytic_grid_transparent` (0x180055ae0, default 1)
+selects the translucent material (D_TRANSLUCENT).
+
+**Colours.** SetViewType calls `CMapView::UpdateGridColors` 0x180178780 with the WhiteOnBlack flag.
+It copies the active colour table (settings+0x120, defaults from `HammerSettings_SetDefaultColors`
+0x180847d50) into the view. Each entry whose `ScaleGrid*` flag is set goes through
+`Color_ScaleByIntensity` 0x18016b450: `f = whiteOnBlack ? I : 100 − I`, clamped to 0..100, then
+`rgb = min(255, trunc(c·f/100))`. I is GridIntensity: 2D (+0x8c) or 3D (+0xe4), both default 30.
+
+| view field | table entry | default (WhiteOnBlack) | scaling | result at I = 30 |
+|---|---|---|---|---|
+| +0x68 | Grid | (255,255,255) | ScaleGrid on, I | (76,76,76) |
+| +0x6c | GridFractional | (200,200,200) | ScaleGrid on, I | (60,60,60) |
+| +0x70 | Grid1024 | (100,50,5) | ScaleGrid1024 off | (100,50,5) |
+| +0x74 | Grid10 | (255,255,255) | ScaleGrid10 on, trunc(1.5·I) | (114,114,114) |
+| +0x78 | GridDot | (255,255,255) | ScaleGridDot on, I + 20 | (127,127,127) |
+| +0x7c | Grid0 | (0,100,100) | ScaleGrid0 off | (0,100,100) |
+
+With WhiteOnBlack off (black on white) the defaults change: Background (255,255,255), Grid
+(50,50,50), GridFractional (128,128,128), GridDot and Grid10 (40,40,40), Grid1024 (200,100,10). With
+the default work plane (session+0xd80 set), the descriptor uses: +0x68 for whole-unit lines, +0x6c for
+fractional lines, +0x7c for the origin lines, +0x74 for the 64-unit and GridHighSpec lines, and +0x70
+for the 1024-unit lines.
+
+**View options** (`CHammerSettings` loader 0x180848e20, "2D Views" / "3D Views"):
+
+| option | offset | default |
+|---|---|---|
+| WhiteOnBlack | +0x7e | 1 |
+| GridHigh1024 | +0x7f | 1 |
+| GridHigh10 (the GridHighSpec·grid highlight) | +0x80 | 1 |
+| HideSmallGrid | +0x81 | 1 |
+| Gridhigh64 | +0x85 | 0 |
+| GridHighSpec | +0x90 | 8 |
+| SelectionOverlayAlpha_2 | +0xfc | 0.18 |
+| DrawMeshEdges | +0x105 | 0 |
+
+`Hammer/GridDisplayExtent` (read at 0x18097d600) defaults to tier0's `g_flConfigMaxCoord`, 16384.
+CS2's gameinfo does not set it.
+
+**2D views (lines).**
+- Spacing: g starts at the grid size and doubles while `pixelsPerUnit·g < 2`.
+- Whole-unit lines are drawn only when `pixelsPerUnit·g ≥ 4` or HideSmallGrid is off.
+- Extents (`CMapView::GetGridExtents2D` 0x1801717f0): the four view corners are snapped to the grid
+  (`floor(p/g + 0.5)·g`). The integer extents are `floor(min) − max(1, (int)g)` and
+  `floor(max) + max(1, (int)g)`, clamped to ±GridDisplayExtent.
+- `CGridSceneObject::UpdateVertices` 0x180a9ae50 walks x = min..max in steps of g, first the lines of
+  constant u, then those of constant v. Each line takes the first colour that applies:
+  1. x = 0: origin colour;
+  2. GridHigh1024 and `|fmod(x, 1024)| < 0.001`: 1024 colour;
+  3. Gridhigh64 and fmod 64: 64 colour;
+  4. GridHighSpec: spec = GridHighSpec·g > 0 and fmod spec: spec colour;
+  5. `floor(x) ≠ x`: fractional colour (always on in 2D);
+  6. otherwise the whole-unit colour, if whole-unit lines are drawn.
+- The plane sits 0.95 of the camera depth range away, behind the scene.
+
+**3D views (analytic).**
+- One quad (6 vertices of a unit square) is spread over ±GridDisplayExtent on the work plane (origin
+  and axes at session+0xda8 / +0xdb4 / +0xdc0).
+- There are no fractional lines. The highlight flags keep `GridDesc_Init`'s values (64 and 1024 on,
+  spec off), whatever the 2D options say.
+- `CGridSceneObject::Draw` 0x180a9b770 sets the shader constants:
+  - g_vGridAxis0/1/2 (axes and origin) and g_vGridMin/Max;
+  - `g_fGridSpacing = max(1, g)` without fractional lines, and `g_fInvGridSpacing`;
+  - g_vSmallGridColor (times the whole-unit flag), g_vFractionalGridColor, g_v64InchHighlightColor,
+    g_v1024InchHighlightColor and g_vOriginColor;
+  - `g_n64InchMask = 0x3f` and `g_n1024InchMask = 0x3ff` (0x7fffffff when off);
+  - D_SHOW_FRACTIONAL_GRID.
+- The pixel shader takes 3×3 samples per pixel at NDC offsets (−0.25, 0, 0.25) × invViewportSize.
+  For each sample:
+  1. the ray through the sample hits the grid plane;
+  2. `g = (dot(axis0, hit), dot(axis1, hit)) · invSpacing`;
+  3. coverage per axis is `1 − saturate(|g − round(g)| / (fwidth(gridCoords) · 0.7 · invSpacing))`,
+     and the axis with the larger coverage wins;
+  4. the colour is the small colour, or `mix(small, 64-colour, 1 − saturate((fwidth − 12)/12))` when
+     `(int(line) & mask64) == 0`. The 1024 colour wins when `& mask1024 == 0`, the origin colour at
+     0, and the fractional colour off whole units (fractional variant only).
+- The output is the mean colour, with its alpha multiplied by the mean coverage. **There is no
+  distance fade**: far lines thin out only through coverage.
+
+Port: `web/src/lib/grid/*` (descriptor, colours, lines), `web/src/config/hammer-colors.ts`
+(tables), `web/src/features/viewport/grid-shader.ts` (shader), `AnalyticGrid.tsx`, `LineGrid.tsx`.
+
+### 3.4 Map meshes [D unless marked]
+
+- **Faces** are drawn by the engine with the face materials (§3.1). Corner texture coordinates are
+  stored per face-vertex ("texcoord:0"). On the installed template map they satisfy
+  `u = (dot(p_world, U)/su + U.w)/texWidth`, up to a whole-tile shift per face. This was checked on
+  all 112 faces of 15 meshes of template_defuse.vmap; a corner's face-vertex row is its half-edge's.
+- New faces use world alignment and `GetDefaultTextureScale` 0x18097c310, which returns gameinfo
+  `DefaultTextureScale` (loader default 0.25; **CS2 sets 0.125**). A 512-texel texture therefore
+  repeats every 64 units.
+  The browser's vmap writer (`web/src/lib/vmap/polygon-mesh-writer.ts`) writes textureScale 0.125,
+  world-aligned axes with no offset, and the corner UVs (the stored ones, or this default mapping).
+- **Edges** (`CMapMeshBase::RenderTools` 0x1808eda70, tools pass 5):
+  - 2D views draw every edge in `CMapNode::Get2DWireColor` 0x180865590: (220,220,220), or
+    SelectionWireframe (80,200,255) when selected (node+0x1f0), or (100,100,100) when the node is
+    not selectable (+0x371 clear).
+  - 3D views draw no edges unless byte 5 of the view's 'viewport' property is set (CMapView+0xd1 =
+    DrawMeshEdges, default off); then they are black at alpha 0x30. The other 3D branches depend on
+    render flags (+0x3908) and node flags (+0x380). +0x3908 is never set [D 2026-12-11: a scan of every
+    instruction in hammer.dll finds no store to [reg+0x3908]; its only accesses are RenderTools' reads at
+    0x1808edc10 / 0x1808edd1b / 0x1808ede97 and three `lea`s whose pointer is only tested (0x1808ededa, 0x1808edef6)].
+    +0x380 is not constructor-only (correction): CMapNode::vf199 0x180854ba0 stores it and recurses into the
+    children (slot 199) and the +0x188 list (slot 17); CObjectSelectionSet vf94 0x180936de2 / vf82 0x1809381a0 pass
+    the set's +0xcc (ctor 0x180932db0: 0) to its members, CMapTileMesh::vf199 0x1809fc8d0 forwards it. RenderTools
+    tests bit 4 (0x1808edb44) and bit 2 (0x1808edd31), and neither is ever set: every caller of vf199 but Dota's tile
+    instance set passes 0, 1 or the set's own 0 / 1 (COLLISION_SUBDIV_UV.md §2.6)
+- **Selection (3D):** only the selection outline pass (docs/re/ENTITIES.md "Selected objects").
+  No tint: every reader of SelectionOverlay (settings+0x150) and SelectionOverlayAlpha_2 (+0xfc) is
+  outside CMapMesh: the face tool and face set (selected faces in face mode), static overlays,
+  CMapTile / CMapNavLink / CMapChoreoAnchor vf2, the helper box draw 0x1807d20b0, and the
+  CMapMeshLocator factory registration 0x180b28e70. The SelectionOverlayLayer shader only passes vertex
+  colours through, so it cannot tint a scene object by itself.
+  **Corrected (2026-12-01, TOOLBAR.md Appendix B §5):** the tint comes from COverlayRenderable
+  (vf2 0x18089009a): a full-viewport rectangle of SelectionOverlay at round(0.18·255) = 46 alpha drawn
+  into SelectionOverlayLayer, stencil-tested (ref 5, EQUAL) against the depth-tested SelectionStencil,
+  while DrawSelectionOverlay (+0xe8) is on. So selected scene objects are tinted.
+- **Components:** docs/re/SELECTION.md §6.
+
 ---
 
 ## 4. Asset loading
@@ -560,9 +711,9 @@ CRenderMesh / SceneSystem objects. Static overlays use `materials/tools/static_o
     by name (vf 0x278) and waits (vf 200). Hammer loads **compiled** `vmdl_c`.
   - Materials: `MaterialFindOrBlockingLoad` 0x1809eac40: a type check ('vmat'), then the blocking load
     vf 0x140. Tool and editor materials are the `materials/tools/*.vmat` set, compiled to `vmat_c`.
-  - Textures: `vtex_c`, through materials. `CToolTextureCache` (IAssetFileListener) keys entries by an
-    FNV-1a hash of the path and drops them when the asset system reports the file changed
-    (0x181449f00) [I].
+  - Textures: `vtex_c`, through materials. `CToolTextureCache` (IAssetFileListener) keys entries by path under
+    an FNV-1a hash (h ^ h << 17, + h >> 21) and removes the entry of every changed asset (its vf 0x30 name) when
+    the asset system reports files (vf0 0x181449f10 → 0x181449a60) [D].
 - **Hot reload of assets.** `IAssetFileListener` / `IToolsResourceListener` (CToolSceneMaterialPreview,
   the resource picker combos) are notified when the AssetSystem001 / asset browser recompiles a source file.
   The resource system then reloads the `_c` and the scene objects follow through their handles.
@@ -690,6 +841,22 @@ scopes wrap long operations.
 | 0x180070fc0 | Tools_LoadModelBlocking | vmdl_c load | D |
 | 0x1809eac40 | MaterialFindOrBlockingLoad | vmat_c load | D |
 | 0x181449f00 | CToolTextureCache::OnAssetFilesChanged | invalidation | I |
+| 0x180171b90 | CMapView::UpdateGridDesc | grid descriptor per view (3.3) | D |
+| 0x1801717f0 | CMapView::GetGridExtents2D | 2D grid extents | D |
+| 0x180178780 | CMapView::UpdateGridColors | view grid colours | D |
+| 0x18016b450 | Color_ScaleByIntensity | GridIntensity scale | D |
+| 0x180a9a940 | GridDesc_Init | descriptor defaults | D |
+| 0x180a9a7e0 | CGridSceneObjectDescriptor::CreateObject | layer "HammerGrid" | D |
+| 0x180a9ae50 | CGridSceneObject::UpdateVertices | 2D line colours | D |
+| 0x180a9b770 | CGridSceneObject::Draw | tools_grid constants | D |
+| 0x180a9c2a0 | CGridSceneObject::SetDesc | material and descriptor | D |
+| 0x180a9c590 | CGridSceneObject::Update | analytic switch | D |
+| 0x180055a40 / 0x180055ae0 | hammer_analytic_grid(_transparent) | convars, default 1 | D |
+| 0x180847d50 | HammerSettings_SetDefaultColors | colour table | D |
+| 0x180848440 | CHammerSettings::LoadColors | Custom2DColors, ScaleGrid* | D |
+| 0x180865590 | CMapNode::Get2DWireColor | 2D mesh wire colour | D |
+| 0x1808eda70 | CMapMeshBase::RenderTools | mesh edges | D |
+| 0x18097c310 | GetDefaultTextureScale | gameinfo DefaultTextureScale | D |
 
 ### Interfaces (connect table g_HammerAppSystemInterfaces 0x181a3bb60)
 `{name, void** global}` pairs. The ones this area uses: VProcessUtils002 0x182737b88,

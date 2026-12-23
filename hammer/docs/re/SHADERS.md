@@ -39,7 +39,12 @@ material half and handed it to three's lighting; that is not done here.
   records, `g_transformBuffer` mat3x4) become fixed-size uniform blocks (buffers.ts STORAGE_COUNTS).
 - Instance record (VS) [D]: `_m0` RGBA8 colour (decoded sRGB -> linear per channel in the VS: the entity's
   rendercolor, alpha = renderamt), `_m1` transform index, `_m5` flags (bits 16-19: 1 = skinned by
-  vBlendIndices), `_m7` an alpha scale.
+  vBlendIndices), `_m7` an alpha scale. **`_m7` is the LOD cross-fade factor** [D, scenesystem 20261124, 2026-12-23]: the
+  record writer 0x18007eb00 copies it from the draw primitive's +0x54 (its colour from +0x50, `_m6` = the object's
+  +0x90); GeneratePrimitives 0x180078170 fills +0x54 from its context's +0x3c, or 1.0 for a mesh part with flag bit 11;
+  the gather loop 0x1800f3e28 sets the context's +0x3c to 1.0 (0x1800f4181) and only while an object fades between two LODs
+  (0x1804aff30 gives both LODs and the fraction, the object not fading out itself) draws the second LOD with −f
+  (0x1800f432c) and the first with +f (0x1800f433d). The viewport draws LOD 0 only, so it writes 1 [O: LOD selection].
 
 ## 3. Textures [D]
 
@@ -81,8 +86,8 @@ With `S_MODE_TOOLS_VIS=1,S_SHADER_QUALITY=1,D_BAKED_LIGHTING_FROM_PROBE=1`:
 - `nInstanceIdx` is `gl_InstanceID`: equal draws go out as one, their transforms and tints in the instance and transform buffers
   (`lib/cs2-shader/translate.ts`, docs/PERFORMANCE.md "Instanced CS2 draws").
 - The vfx expression MatrixColorTint2 is ported (`lib/vfx/color-matrix.ts`), as are the pivot and foliage vertex streams.
-- Open, on master too: csgo_water_fancy reads named textures (g_tZerothMoment, g_tBlueNoise, g_tMoitFinal) of passes the editor
-  does not draw (refraction, scene depth, MBOIT); alpha-tested csgo_environment casters have no shadow program.
+- csgo_water_fancy draws, with its refraction and reflection (§7.10); alpha-tested csgo_environment casters draw in the shadow
+  views with their shader's own Depth programs (§7.1).
 
 ## 6. Open [O]
 
@@ -101,7 +106,17 @@ MurmurHash2, seed 0x31415926 (checked: `CsgoForward` in client 0x1801285e0 hashe
 
 ### 7.1 Material modes [D]
 
-- Every model shader's `MODES` block: `CsgoForward(); RayTrace(); Depth("csgo_depth_only.vfx");
+- The Depth mode differs per shader (tools/re/shader_attrs, `depth` in data/shader_attributes.json; 47 shaders): csgo_complex,
+  csgo_simple, csgo_vertexlitgeneric, csgo_lightmappedgeneric, csgo_static_overlay … name `csgo_depth_only.vfx`, csgo_black_unlit
+  and simple_water `depth_only.vfx`; csgo_environment, _blend, csgo_foliage, csgo_glass, csgo_character, csgo_weapon,
+  csgo_unlitgeneric and the csgo waters have `Depth( S_MODE_DEPTH )`: their own programs with S_MODE_DEPTH 1. The combo's rules
+  then drop what the mode does not allow (`Allow1( S_MODE_DEPTH, S_SHADER_QUALITY )`, `Requires( S_STICKERS, S_MODE_DEPTH==0 )`;
+  materialsystem2 FUN_1800a59f0, `lib/vfx/combos.ts resolveStatics`, with the rule records
+  of the compiled program: a Requires with several conditions keeps its subject when its stored threshold of them hold, 1 for most,
+  which the .vfx text does not say). An opaque csgo_environment has no pixel program there
+  (depth alone); the alpha-tested one discards by its own g_tColor. A shader without the mode, or a material with
+  DoNotCastShadows (0xe0be7b6e; scenesystem 0x1800d40f0 / 0x1800d5de0), casts nothing.
+- csgo_complex's `MODES` block: `CsgoForward(); RayTrace(); Depth("csgo_depth_only.vfx");
   ToolsVis(S_MODE_TOOLS_VIS); ToolsWireframe("csgo_tools_wireframe.vfx");
   ToolsShadingComplexity("csgo_tools_shading_complexity.vfx");`. So `S_MODE_TOOLS_VIS=1` is the
   **ToolsVis mode**, not every tools draw: the normal lit draw is the `CsgoForward` mode (S_MODE_TOOLS_VIS=0).
@@ -135,7 +150,7 @@ A member at buffer offset o is Ghidra's stack variable at -(0x17a68 - o). Offset
 | 0x60 | [_m4].xy | cubemap normalisation: (max - 1) / (1 - begin), max - that (lb_cubemap_normalization_max 32, _roughness_begin 0.1) |
 | 0x70-0xa0 | [_m5] | sun object (`[param_1+0xebd8]`) attributes 0xe3e2f785, 0xa9844f8b, 0xbf7a0f9a summed (+ a debug flash when cvar DAT_180923c88), then their Rec.709 lumas at 0xa0 (min(a, 0.95 b)). Zero without the object |
 | 0xb0-0x120 | [_m6] [_m7] [_m8] | FUN_180050830(view): [O] |
-| 0x120 | [_m9] | view attribute 0x8310aef1 (16 bytes) |
+| 0x120 | [_m9] | attribute 0x8310aef1 (16 bytes) = view attribute 0xff90c40e, else 0 (PET_LIGHTING.md §4) |
 | 0x130-0x15c | [_m10]-[_m12] | light binning: words per tile `[param_1+0xf398]` (= _m12.z), tile / slice word bases (`*0xf380`, `0xf38c`, `0xf390`, `0xf394`) |
 | 0x160 | [_m13] | tile shift and tiles per row (`param_1+0xf374..0xf37c`) |
 | 0x170 | [_m14] | depth slice scale 1 / (FUN_1801b5410 / slices), slices - 1 |
@@ -161,9 +176,12 @@ barn lights (g_BarnLights, [O]) and whatever FUN_180050830 puts at 0xb0-0x120 [O
   `PerViewLightProbeVolumeConstantBuffer_t`, `BakedLightingConstantBuffer_t`, and object attributes the
   game sets on players (`BloodDefaultColor`, `LastDecalTime`, `FrostState`, `RainExposureToSkyWetness`,
   `SpawnInvulnerability`, `HighlightTimePatch0-2`, `WeaponOcclusion*`, `PlayerOcclusion*`, ...). In Hammer
-  nothing sets those, so they keep the variable table's defaults [I].
+  nothing sets those, so they keep the variable table's defaults [D 2026-12-23: their tokens (e.g. BloodDefaultColor
+  0x33d19ae8) occur only in client.dll, in game entity code (0x180358310, 0x18082879c, 0x180c99ddf, 0x180c99f70,
+  0x180d43450, 0x180e6d061, 0x180e6de9d); no tool DLL holds a token or a name].
 - `BlueNoise` (0x88243422) is a view attribute (read by scenesystem 0x1801afec9 live). client.dll's
-  precache table (live 0x1811ce0f0) lists `textures/dev/blue_noise_256.vtex` [I: the texture bound to it].
+  precache table pairs `textures/dev/blue_noise_256.vtex` (0x181d2b608) with the handle 0x1825efa80
+  (0x1811ce180..0x1811ce195), and 0x1811ca379..0x1811ca3ac sets that handle as the attribute [D 2026-12-23].
 
 ### 7.4 AO proxy defaults: lighting buffer 0xb0-0x114 [D] (scenesystem 20261015 FUN_180050830)
 
@@ -174,14 +192,16 @@ convar (value at handle + 0x58), then replaced by a view attribute when the view
 |---|---|---|---|
 | 0xb0 | r_aoproxy_default_light_position_0 (0x180002d40) | normalize(0.816497, 0, 0.57735), w 0 | 0x88efe6bf |
 | 0xc0 | _position_1 (0x180002e20) | normalize(-0.408248, 0.707107, 0.57735) | 0xa27ce389 |
-| 0xd0 | _position_2 (0x180002f00) | normalize(-0.408248, -0.707107, 0.57735) | (constant at 0x180600cc0) |
+| 0xd0 | _position_2 (0x180002f00) | normalize(-0.408248, -0.707107, 0.57735) | 0x6f6213fd |
 | 0xe0 | _position_3 (0x180002fe0) | (0, 0, 1) | 0xd5ecef27 |
 | 0xf0 | r_aoproxy_default_light_cone_angles (0x1800030c0) | (0.3, 0.3, 0.3, 1.0) | 0x80b6e6a5 |
 | 0x100 | r_aoproxy_default_light_cone_strengths (0x180003180) | (3, 8, 1, 4) | 0x0ae9489c |
 | 0x110 | r_aoproxy_default_ambient_strength (0x180003240) | 1.0, max(0.01, ·) | 0x4c9f9d2f |
 
-The positions are normalised (a zero vector stays zero). Hammer sets none of these attributes [I: no
-reference in hammer.dll to the hashes].
+The positions are normalised (a zero vector stays zero). No Hammer view has these attributes
+[D 2026-12-23]: hammer.dll holds none of the tokens, and their one writer, client 0x1801df000 (from AddLayersToView at
+0x1811ddef1), runs only while the entity handle 0x1821bb590 is valid (0x1803728d0). A game entity component writes that
+handle (0x1801bee85 in 0x1801bec60; cleared at 0x1801e3a48), and a tool has no game entities.
 
 ### 7.5 What Hammer's 3D view draws [D] (hammer 20261112, ReVa :8081)
 
@@ -189,8 +209,8 @@ reference in hammer.dll to the hashes].
   SetupRenderLayers `0x180173d60`) takes, for render mode `+0x88` not in {1, 2, 5, 7, 8} (so the default
   "3d All Lighting", 6), the fullbright path when the General option **"Render unlit maps as fullbright"**
   (`bRenderFullyUnlitAsFullbright`, g_HammerSettings+0x17 = `0x1824c9487`; loader `0x180848e30` gives it
-  the default **true**) is set and the document's lighting worlds (`doc+0x6b8`, `0x180886560`) hold no
-  light. With the worklight off (view `+0xc5` == 0) it sets view attributes `0xff90c40e` = (1,1,1,1),
+  the default **true**) is set and the document's and its external maps' direct-light worlds (`0x180886560`, `doc+0x6b8`) hold no
+  scene light (BUILD_TONEMAP_MISC.md §2.4). With the worklight off (view `+0xc5` == 0) it sets view attributes `0xff90c40e` = (1,1,1,1),
   **`ToolsVisMode` (0xc6767b23) = 1**, `0xce9ccc93` = view `+0xc0` && convar `0x18677ac48`,
   `ToolsVisSSAORadiusScale` (0x399352ff) = settings `0x1824c9578` ×4, `ToolsVisSSAOPowerScale`
   (0xe270fa24) = settings `0x1824c957c` ×4. With the worklight on: `0xff90c40e` = 0 and the lit path.
@@ -207,8 +227,8 @@ reference in hammer.dll to the hashes].
   (csgo_complex PS s5121 d2) writes `albedo * (dot((0.6,0.4,1), sat(N)²) + dot((0.6,0.4,0.2), sat(-N)²)) *
   mix(0.3, 1, sat(dot(N, V))) + 0.05 * pow(sat(dot(V, reflect(-V, N))), 4)`, after every non-zero mode set
   the colour to 0.1 first. So Hammer's default picture of an unlit map is the material's own ToolsVis
-  program, `S_MODE_TOOLS_VIS=1`, whose lighting buffers do not reach the output in mode 1 [I: the
-  branches before it are overwritten; checked for csgo_complex only].
+  program, `S_MODE_TOOLS_VIS=1`. The port runs that program with the engine's lighting buffers bound
+  (`engine-buffers.ts`), so whether a branch before mode 1 reads them changes nothing.
 - The same function sets, every frame, `HighlightDeprecated` (0x3a2b6e77) = view `+0xce`,
   `EnvironmentMaps` (0xae401481), `ClearColor` (0x3bd56002) and further unresolved flags.
 - [D] 2026-12-16, **how view attributes reach material variables**: a variable binds to the token of its own
@@ -235,25 +255,36 @@ reference in hammer.dll to the hashes].
   `g_flViewportMinZ` 0x170, `_MaxZ` 0x174, `g_flNearPlane` 0x178, `g_flFarPlane` 0x17c, `g_vCameraPositionWs`
   0x1a0, `g_vCameraUpDirWs` 0x1b0, `g_vCameraDirWs` 0x1c0, `g_vFogColor` 0x1f0, `g_flNegFogStartOverFogRange`
   0x1fc, `g_flInvFogRange` 0x200, `g_flFogMaxDensity` 0x204, `g_flFogExponent` 0x208. The base 0x8c0 is the
-  one that makes the programs' reads agree (PS 0x128 float = the time the deprecated-highlight pulse uses,
-  PS 0x1a0 vec3 = the camera for V, VS 0x0 mat4 = the projection) [I]. The four matrices before 0x100 are
+  argument the writer gets [D]. **The writer** is scenesystem 20261124 0x1800e8e40 (called by 0x1800e9750 with view
+  +0x8c0) [D, read to its end 2026-12-23]:
+  0x100 = the inverse projection's [2][2], [2][3], [3][2], [3][3]; 0x130 = viewport size / target size; 0x138 =
+  1 / (MaxZ − MinZ), −MinZ / (MaxZ − MinZ); 0x140 = the viewport's corner; 0x148 = its size; 0x150 = 1 / its size; 0x158 = the
+  target's size; 0x160 = 1 / that; 0x1d0 = near · far, far − near, −far (view z of a depth d = x / (y · d + z)); 0x124 =
+  1 / 0x120; 0x1cc = 1 / samples, 0x1dc = samples (int); 0x180 and 0x220 = four zeros; 0x190 = the view angles in
+  radians and 0x1e0 / 0x1e8 = a noise texture's size and index; 0x110 = the clip plane; 0x230 = the previous view's world-to-projection.
+  Its caller 0x1800e9750 adds 0x210 / 0x218 = `g_vFrameBufferCopyInvSizeAndUvScale` and 0x270 = `g_vWireframeColor`, view
+  attribute 0xd8f8986e "wireframecolor", else (1, 1, 1, 1). The port writes 0x270 and leaves out 0x110, 0x190, 0x1e0 / 0x1e8, 0x210 /
+  0x218 and 0x230 (0x210 is read by spritecard's refraction, whose frame copy the port does not bind; 0x1e0 by generic's vertex program).
+  The matrix at 0xc0 is copied as it is, the other three are transposed, so a program reads
+  `M * p` there and `p * M` elsewhere. The four matrices before 0x100 are
   `g_matWorldToProjection`, `g_matProjectionToWorld`, `g_matWorldToView`, `g_matViewToProjection` in
-  materialsystem2's reflection table order (live 0x103a33) [I: offsets 0, 0x40, 0x80, 0xc0]. 0x140 vec2,
-  0x148 vec2, 0x160 vec4 are read as the viewport offset (light tile = fragcoord - it), the viewport size
-  (clamp to size - 1) and 1 / render-target size (screen texture UVs) [I from the code], VS 0x180 vec4 is
-  added to the world position before the projection [O: zero in the browser].
+  materialsystem2's reflection table order (live 0x103a33), at 0, 0x40, 0x80 and 0xc0 [D: the writer's stores
+  param_2[0..7], [8..0xf], [0x10..0x17], [0x18..0x1f]]. The programs read 0x140 as the viewport offset (light tile =
+  fragcoord - it), 0x148 for a clamp to size - 1 and 0x160 for screen texture UVs. VS 0x180, added to the world
+  position before the projection, is zero.
 - **Clip space** [D]: every vertex program ends with `gl_Position.y = -gl_Position.y` (Vulkan's NDC is
   y-down). The browser runs the program unchanged and turns the clip position back after it (WebGL is
-  y-up): the same picture. The projection the browser writes is three's (GL depth -1..1) [I: CS2's depth
-  convention (S_REVERSE_DEPTH_BUFFER) is not reproduced; nothing in the fullbright output reads depth].
+  y-up): the same picture. The projection the browser writes is three's (GL clip z −1..1, window depth 0..1). Hammer's
+  is 0..1 in both and not reversed [D 2026-12-23: rendersystemdx11 0x18003d047, SKYBOX.md §4 "No reversed depth"], so a surface's
+  depth value is the same number, f·(z − n) / (z·(f − n)); a program that turns a depth back into clip space reads the scale and
+  bias at 0x138 (Hammer 1, 0; here 2, −1), and 0x100 / 0x1d0 take the depth itself.
 - **Well-known textures** [D names, O indices]: the engine's fallback textures (`[DAT_180897be0] vf
   0x198(index)`: 2, 8 and 0xb in the lighting buffer, §7.2) are scenesystem's `wellknown_*` set created by
   20261015 `FUN_1800c07e0` (`wellknown_grey_1x1`, `_black_1x1`, `_white_1x1`, `_white_array_1x1x1`,
   `_transparent_black_1x1(x1)`, `_grey_1x1x1`, `_one_16bit_1x1`, `_opaque_black_2x2x2`, `_black_cube_1x1`,
   `_black_2x2x2`, `_transparent_black_array_1x1`, `_black_cube_array_1x1x1`, `_white_1x1x1`,
   `_one_array_16bit_1x1x1`, `_depth_d32_white`, `_depth_d32_black`, `_checker_2x2`, `_zero_1x1_uint`). Which
-  index is which is not traced; the browser leaves every engine texture unbound (WebGL's incomplete-texture
-  (0,0,0,1)), which the fullbright output does not read [I, csgo_complex].
+  index is which is not traced [O]. The browser binds the engine textures the programs declare (`engine-textures.ts`).
 
 ### 7.7 The browser runtime (web/src/features/materials/)
 
@@ -268,10 +299,11 @@ reference in hammer.dll to the hashes].
 - `engine-buffers.ts`: the byte images (§7.2, §7.4, §7.6 values; instance tint RGBA8 from rendercolor /
   renderamt; transform = the entity's pose).
 - `cs2-material.ts`: RawShaderMaterial (GLSL3), blocks bound by hand at binding 12+ with each block's
-  driver size (UNIFORM_BLOCK_DATA_SIZE), the Vulkan clip fix above, and the output encoded linear -> sRGB
-  [I: Hammer's post-processing in this mode, §7.8].
+  driver size (UNIFORM_BLOCK_DATA_SIZE), the Vulkan clip fix above, and the output through the pipeline's post
+  step (LIGHTS.md §6: one program for every view; ToolsVis modes 1 and 5 up take no exposure) [D].
 - `cs2-geometry.ts` + /model `tan` / `uv1` / `col`: the streams the vertex program declares
-  (D_COMPRESSED_NORMALS_AND_TANGENTS=0: VRF's decoded normal and tangent [I]); a missing stream is zeros.
+  (D_COMPRESSED_NORMALS_AND_TANGENTS=0: the normal and tangent VRF decodes, equal to the D_...=1 vertex program's own
+  unpacking within 8e-7 over every packed normal, 2^21 frames, no sign differs [D, 2026-12-23]); a missing stream is zeros.
 - EditorModel uses it in render modes Direct / Indirect / All Lighting when the map has no light entity
   (§7.5); otherwise, and for a part whose material cannot be drawn exactly (logged), the colour-texture
   look stays.
@@ -299,7 +331,12 @@ reference in hammer.dll to the hashes].
   `water_waves.vtex`, `water_flowing.vtex`, `snow_sparkle.vtex`, `rain_ripples.vtex`. +72 a view cube, else
   well-known 7. +76 / +80 / +84 / +88 the view attributes DynamicAmbientOcclusion / ...Depth /
   SsaoOcclusionFactor / ParticleShadowBuffer, defaults well-known 0 / 11 / 0 / 0 (FUN_1811c9aa0 sets the
-  same defaults). +92..+100 well-known 2 unless set, +108 well-known 1. +132 / +136 are not written there
+  same defaults). **DynamicAmbientOcclusion is the AO proxy pass** [D, 2026-12-23], not an SSAO: AddLayersToView
+  0x1811dd410 runs 0x1811d3e50 ("Ambient Occlusion Proxies Downsample Depth", then the proxies' splats) when the view attribute
+  0x89b86670 is on, its default being gameinfo `Engine2/RenderingPipeline/AmbientOcclusionProxies` (csgo: 1), r_aoproxy_enable,
+  and a view that sets neither 0x09fa9a71 nor 0xbad93cb2; hammer.dll writes none of the three, so its views run it. The proxies come
+  from models with `ao_proxy_capsule_list` / `ao_proxy_box_list` key values (scenesystem ambientocclusionproxy.cpp);
+  without one the target stays white, the browser's constant. The browser draws no proxies [O]. +92..+100 well-known 2 unless set, +108 well-known 1. +132 / +136 are not written there
   [O].
 - The browser (features/materials/engine-textures.ts) folds every slot that holds a well-known 1x1 texture
   into its texel (lib/cs2-shader/fold.ts: any filtered or fetched read of a one-texel texture is that texel,
@@ -309,8 +346,11 @@ reference in hammer.dll to the hashes].
 - **TextureAverageColor** [D] (materialsystem2 20261015 expression table 0x1800fa100: name, arg count,
   function): `0x18009bb70` asks RenderDevice003 vf 0x2d8 for the texture's colour, w = 1, and gives 0 for a
   non-texture argument. rendersystemvulkan (live) vf 0x2d8 `0x18008b090` -> `0x180101870` reads a
-  per-texture 16-byte value that texture creation copies from the description at +0x3c (`0x1800f523e`)
-  [I: the vtex's stored reflectivity, VRF `Texture.Reflectivity`; thumbsrv /texture info `reflectivity`].
+  per-texture 16-byte value that texture creation copies from the description at +0x3c (`0x1800f523e`).
+  [D 2026-12-23, rendersystemdx11 20261124] It is the vtex's stored reflectivity: the vtex loader 0x18006bf90 fills the
+  description from the DATA block with 0x18006a7b0, which copies the header's four floats at +4 to +0x3c (0x18006a8f9),
+  and passes it to texture creation 0x180067c00 (stored at 0x180068171..0x180068199; read by vf 0x2d8 0x180030750 ->
+  0x180074ab0, (1, 1, 1) for a handle that is not loaded). VRF `Texture.Reflectivity`, thumbsrv `reflectivity`.
 - **SrgbGammaToLinear** [D] (`0x18009b580` -> `0x180082e60`): x, y, z each clamped to 0..1, then
   c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055)^2.4; w unchanged.
 - **Vertex streams by semantic** [D] (the .vfx inputs): csgo_character `flSSSCurvature : TEXCOORD2`
@@ -326,10 +366,9 @@ reference in hammer.dll to the hashes].
   through one sampler (lib/cs2-shader/fold.ts aliasTexture; same file, colour space and kind). With the
   engine folds the AK-47 / M4A1-S programs need 11 material + 5 engine = 16 units.
 - **Linking**: the weapon pixel program (~11,500 lines) lost the WebGL context twice at its first draw in
-  the browser pane (ANGLE D3D11) [I: Chrome's GPU watchdog during the synchronous link]. Materials are now
+  the browser pane (ANGLE D3D11). Materials are now
   linked with three's compileAsync (KHR_parallel_shader_compile) before any part uses them
-  (features/materials/hooks/use-cs2-materials.ts). Not yet verified: the pane then blocked WebGL for its
-  process after the crashes.
+  (features/materials/hooks/use-cs2-materials.ts); what stalled was measured afterwards, §7.9.1.
 
 #### 7.9.1 The weapon stall (measured 2026-11-29; ANGLE D3D11, RTX 4070, Edge/Chrome)
 
@@ -345,7 +384,8 @@ reference in hammer.dll to the hashes].
   - the other model programs: 5-16 s.
   - Without the macro, every program fails with X3511 ("unable to unroll loop") after 5-12 s. ANGLE's
     HLSLCompiler retries without the macros only for X3531, X4014 and X3504.
-  - [I] ANGLE's exact optimisation flags are not in the files read (ANGLE_COMPILE_OPTIMIZATION_LEVEL).
+  - ANGLE's own level is /O2: `Renderer11::compileToExecutable` starts from D3DCOMPILE_OPTIMIZATION_LEVEL2 [D: ANGLE
+    source, main, read 2026-12-23]. The times above were taken with /O1.
 - **Where it stalls** [D: measured; scratchpad cdp-stall.mjs, headless Edge with its own profile, real
   links]:
   - The links themselves run in parallel off the GPU process's main thread. All 11 programs link with
@@ -388,6 +428,127 @@ reference in hammer.dll to the hashes].
   - `mip=all` returns every mip in one response (uint32 count, then length + PNG per mip): 159 requests.
   - Its PNGs use zlib level 1. That is still lossless (pixel-identical to the float decode) and encodes
     about 2.5x faster; encoding was about 80% of a request's cost.
+
+### 7.10 The water layer [D] (client 20261124; Hammer's "Tools" pipeline shares the CSGO one, 0x1811dd410) (2026-12-22)
+
+Order in the frame: opaque layers, "Sky" (0x1811d63e0), then 0x1811d94f0: the dynamic and character layers, the decals
+(0x1811d7300), and, with view attribute 0x7cc6c504 and r_csgo_water_refraction, "water_refract_color_resolve" and
+"water_refract_depth_resolve": copies of the finished opaque colour and depth. Then WriteWaterDepth (0x1811f5b40), the
+translucent layers as moment-based transparency (MBOIT), and **Water Forward** (0x1811f5d80, layer id 0x596e5326): the objects
+whose material has bCsgoWater (0x181204770), no blending, LessEqual, depth written. The tool layers come later.
+
+| attribute | variable | bound | browser |
+| --- | --- | --- | --- |
+| FramebufferColorTexture 0x2de612b9 | g_tRefractionMap | the colour copy, else well-known 1 (black) | `scene-copy.ts` |
+| FramebufferDepthTexture 0x16d441c0 | g_tSceneDepth | the depth copy, else well-known 0 (white) | `scene-copy.ts` |
+| WaterEffectsTexture 0x8f87c249 | g_tWaterEffectsMap | a target cleared to (0.5, 0.5, 0.5, 0) that particles of the game draw into | that constant |
+| zeroth_moment 0x8c3871a3, MoitFinalTex 0x75966d29 | g_tZerothMoment, g_tMoitFinal | the MBOIT targets, else well-known 2 (0x1811ca270) | constant 0: full transmittance |
+| ViewportExtents 0x1b0404d7 | g_vViewportExtentsTs | the viewport in the target, half a pixel in | per draw |
+| ForceMixResolutionScale 0xc71a9efc | g_flForceMixResolutionScale | 1 (0.5 with r_csgo_mboit_force_mixed_resolution) | 1 |
+| BlueNoise | g_tBlueNoise | blue_noise_256; PerViewConstantBufferCsgo_t +0xb0 / +0xb4 = its size − 1 (0x181202c70) | same |
+
+- F_REFLECTION_TYPE 2 marches the reflection through the depth copy (g_nSSRMaxForwardSteps) and reads the colour copy where it hits;
+  the environment map under it has no records in the editor, as for every other shader.
+- ToolsVis mode 1 (3d Fullbright) of this shader is 0.5 × a hemisphere term with no albedo: the water is plain grey there.
+- Browser-only, `layer-order.ts`: decals and water draw in three's opaque list, after the world and the sky and before the
+  tool layers. The editor has no MBOIT targets, so the translucent draws blend over the finished water, tested against its depth;
+  in Hammer the water program composites them. Helper boxes drawn with the world show in the refraction.
+- The views hold display-encoded 8-bit colour, so the copy is decoded; a value past the tonemap's white point is lost.
+- An expression's scalar result fills a vector variable (`.x` is xxxx): g_vRoughness (Float2) = `max(.01,1-g_flGlossiness).x`.
+  One value failed the uniform's upload, and the roughness stayed 0, in every shader with such a variable.
+
+### 7.11 Material volume textures; the foliage noise [D] (2026-12-23)
+
+csgo_foliage's g_tNoiseMap is a Texture3D (perlin_a_z000: 64 x 64 x 256, RGBA8888, 9 mips), read in the vertex program only,
+always `textureLod(…, 0.0)` with g_sTrilinearWrap (45 reads over the animation, depth and ToolsVis combos).
+`materials/volume-texture.ts` uploads its top level as a WebGL 3D texture. Before, it went up as a flat texture, which WebGL
+refuses for a sampler3D (~250 errors per train_zoo session).
+
+**The wind [D]** (2026-12-23; the DLLs installed 2026-12-17, whose addresses differ from the archived 20261124 build's). Every
+sway and flutter term is multiplied by PerViewConstantBufferCsgo_t +0x120.x and uses the direction at +0x110.
+- **Source.** worldrenderer.dll `CWorldRendererMgr` (interface WorldRendererMgr001, vtable 0x1801a6178), vf 0x198 0x180028660
+  GetWind(world, strengthFreq, offset, dir). A world has a wind of its own only as a record of the manager's (count +0x200, array
+  +0x208, 0x40 bytes: +0x08 target direction, +0x14 target strength, +0x20 / +0x2c the current ones, +0x30 offset), made by
+  vf 0x188 0x1800284f0 SetWind and moved by vf 0x150 0x18002a960 (r_world_wind_smooth_time 2). With no record: strength
+  r_world_wind_strength 40 / 100, frequencies r_world_wind_frequency_grass 0.03 and _trees 0.003, direction r_world_wind_dir
+  (0.707, 0.707, 0) normalised (0x18002c6d0), offset r_world_wind_offset_speed (0.25, 0.3, 0.2) x time.
+  Convar constructors: 0x180001a50, 0x180001be0, 0x180001c90, 0x180001d40, 0x180001b00, 0x180001e20. No .gi or .cfg of the game sets them.
+- **Hammer never calls SetWind**: its uses of the interface are vf 0x198 (0x1801733a0) and vf 0x160 (grass, 0x180b5b7f0,
+  0x180be3520). So every Hammer view has the default wind, constant, with no gusts, **with or without a wind_controller**.
+- **wind_controller** is another system: scenesystem's volumetric wind (compute programs wind_update_cs, wind_noise_cs, written at
+  0x1801754e0), gated by the gameinfo key `WindController`, which no CS2 .gi has; the entity is not in CS2's FGDs. No foliage program
+  reads it.
+- **Who writes the constants.** client.dll `CRenderingPipelineCsgo::AddLayersToView` 0x1811de870 -> 0x18120bee0 -> 0x18121c9f0 sets the
+  view attributes WindStrengthFreq (0xeb0d997e: strength, grass, trees, max(strength, 0.25)), WindDir (0x0bb9ee08, w 0) and WindOffset
+  (0xcde54581); 0x1812040d0 copies WindDir to +0x110 (0x18120482e) and WindStrengthFreq to +0x120 (0x181204865). The views of the
+  Particle Editor take the same pipeline (PET_LIGHTING.md §10); with no world they get the same defaults. hammer.dll 0x1801733a0
+  sets them for its selection stencil layers only (six calls from SetupRenderLayers 0x180173d60).
+- **Shadow views too.** `CRenderingPipelineCS2Shadows` 0x1811f23f0 chains the shadow view's attributes to its parent view's before
+  it fills the buffer. csgo_foliage's Depth programs sway the same with S_ANIMATED_SHADOWS 0 and 1 (the texts are equal for both
+  S_VERTEX_ANIMATION values), so foliage shadows move whatever F_ANIMATED_SHADOWS says. That switch also sets the attribute
+  DoNotRenderIntoSST, a name found in none of the game's win64 DLLs, client.dll or hammer.dll.
+- **Readers.** +0x110 and +0x120 are read by the vertex programs of `csgo_foliage` (all 22 animated static combos: S_VERTEX_ANIMATION
+  1 / 2, S_FOLIAGE_ANIMATION 1; forward, Depth and ToolsVis) and `grasstile`. csgo_foliage reads +0x110.xyz and +0x120.x only.
+  WindOffset is read by `grasstile` alone, as its variable g_vWindOffset, not from the buffer. All vertex and compute programs were
+  scanned; of the pixel programs 16 static combos a shader, with no reader among them. The browser draws no grass tiles.
+
+Port: `materials/view-wind.ts` (the values), `engine-buffers.ts` fillPerView. A still view and its shadow views draw what sways in
+ticks: PERFORMANCE.md "Foliage in the wind" [browser-only: Hammer repaints every frame]. Model thumbnails take the same buffer,
+so an animated plant's thumbnail holds the pose of the moment it was drawn, as in Hammer [D 2026-12-23, 20261124]: the thumbnail
+render (assetpreview 0x180025f20 → 0x1806c4810) starts a scene system frame with FLT_MAX (0x1806c4b08, slot 0xc8 = scenesystem
+0x1800fc550), which stands for the process clock (Plat_FloatTime, stored at +0x1364). 0x18010070a → 0x1800e9750 → 0x1800e8e40 writes
+that as g_flRealTime, and view attribute "GameTime" (0xc4eabee1), else the same clock, as g_flGameTime; client 0x18120af26
+sets the attribute from the same clock unless one of the view's scene worlds is a game world. The two steps of 0.1 s the render
+takes first (0x1806c6420) move the preview scene (animation, particles), not this clock.
+
+#### 7.11.1 The depth prepass of alpha-tested materials [D] (client, scenesystem 20261124)
+
+The forward programs of csgo_foliage, csgo_complex, csgo_environment, csgo_environment_blend and csgo_vertexlitgeneric have no
+alpha test in S_ALPHA_TEST 1 (0 discards, CsgoForward and ToolsVis). csgo_lightmappedgeneric's has the prepass's own test. A
+depth prepass cuts the shape out, and the forward draw keeps the pixels of equal depth. Before the port these materials drew whole quads in every CS2 view; only their shadows were cut out.
+
+Who sets D_ALPHA_TEST_PREPASS (token 0xf23adf41, in client.dll only):
+- `AddLayersToView` 0x1811dd410 (Hammer's "Tools" pipeline shares it, §7.10) calls the prepass builder 0x181205430 at 0x1811de504
+  (world) and 0x1811de71d (view model). Gate 0x1811de4d0: convar `r_csgo_depth_prepass` (0x180122620, default 1), byte +0x1c7 of the
+  pipeline struct 0 (0x18120aa80 copies view attribute 0xbad93cb2 there) and view attribute 0x72d3f5e0 0. Neither attribute's
+  token occurs in hammer.dll, toolscenenodes, toolframework2 or scenesystem, so Hammer's views have the prepass. [O] their names.
+- The builder makes three layers through 0x1811d80a0: material mode "Depth", no colour target, the forward layers' depth
+  target, layer attribute D_DISABLE_DEPTH_BIAS (0x6432a6a2) 1. "Depth Prepass Large" and "Depth Prepass Small" exclude object
+  flag bit 29. "Depth Prepass AlphaTested" requires it and sets D_ALPHA_TEST_PREPASS 1.
+- Bit 29 is ALPHA_TEST_ZPREPASS (names: 0x1800c7c30). scenesystem 0x1800d40f0 sets it for a material with the attributes NoZPrepass
+  (0xf9f526f8) and AlphaTestZPrepass (0x42e422cc): F_ALPHA_TEST 1 of the five shaders above and csgo_lightmappedgeneric. NoZPrepass
+  alone sets bit 42, NO_Z_PREPASS (csgo_weapon, csgo_character, cables): the "Alpha Test" forward layers (0x1811d3830) take those, and
+  their forward programs discard by themselves.
+
+Render state (each shader's _psrs program, D_OPAQUE_FADE 0):
+
+| | DepthFunc | depth write | alpha to coverage | bias |
+| --- | --- | --- | --- | --- |
+| prepass (S_MODE_DEPTH 1 or csgo_depth_only, S_ALPHA_TEST 1, D_DISABLE_DEPTH_BIAS 1) | LessEqual | yes | on | none (slope 5 without the attribute) |
+| forward, S_ALPHA_TEST 1 | Equal | no | on (the program's alpha is 1) | |
+| forward, csgo_lightmappedgeneric S_OVERLAY 1 | LessEqual | no | on | -64, slope -2, clamp -0.0005 (not ported) |
+
+The stencil state is the same in both. The prepass program: with a multisampled target c = saturate(0.5 + (alpha - g_flAlphaTestReference) /
+max(fwidth(alpha), 1e-6)), else c = alpha - reference; it discards for c < 0.001 and writes c (or 1) as its alpha, which becomes the
+coverage. "Multisampled" is PerViewConstantBufferCsgo_t +0x18 (word 6), param_8 of the writer 0x181202c70; 0x1811d3830 passes whether the
+pipeline's sample type (+0x198) is not 0.
+
+csgo_environment and csgo_environment_blend compile one Depth pixel program for both values of the combo: dynamic combos share compiled
+files. thumbsrv took a combo's index for its file's, and so called these missing (fixed in ShaderService.cs). The same fault served
+csgo_depth_only's opaque combo (static 0, dynamic 0: ShaderFileId -1, no pixel program) the D_OPAQUE_FADE program: LIGHTS.md §8's
+"Depth-only programs" note was read from that wrong pair.
+
+**Depth mode pairs [D 2026-12-23].** `tools/re/shader_interface` compares the stages of every Depth mode program of the csgo and
+core shaders: each vertex program with each pixel program that has the same value for every combo both have. Of 583 pairs of
+interfaces, 565 give every pixel input a vertex output of the same location and type. The other 18 are in tools_wireframe,
+lpv_debug_grid, visualize_physics, visualize_cloth, tools_sprite and test, whose shaders have a geometry program between the two.
+So a draw without one never lacks an input, and `translate.ts` treats a pair that does as an error (it used to draw depth alone).
+
+Port: `materials/alpha-prepass.ts`. The prepass is drawn right before each forward draw of the same objects instead of in a layer of
+its own (browser-only: the nearest surface wins at each sample either way). The Large and Small layers are not drawn: they change no image.
+Checked on train_zoo (RTX 4070, D3D11): drawing the prepass in colour changes no pixel by more than 8/255 among ~920,000 covered ones in
+30 views, for all five program pairs of the map (15 pixels differ at all; 121 do between two equal draws), so the two programs' depths
+are equal. Cost: docs/PERFORMANCE.md "Alpha-tested prepass".
 
 ### 7.8 Still to trace [O]
 

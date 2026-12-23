@@ -634,8 +634,12 @@ Per column x: `y = (int)((1.0 - v)*100.0)` (trunc):
   eb460(updateHover 0); if 0x10f8 valid: LUT from (op==3 ? Smooth block : mode block), curve redraw if UI,
   tool+0xfc = eaee0(), StartOperation (the sculptor guard; else Warning "Cannot call StartOperation() while in an operation,
   call FinishOperation() first."), stroke step FUN_1802ebf30(0.25, -camFwd), ring(1), redraw.
-- Paint release 0x1802ea610 (only with a latched op): eb460(0), FUN_1802ebf30(1.0, -camFwd), ring(project unless
-  Move), redraw. (Stroke end/finish happens on the next press or elsewhere [I: not traced].)
+- Paint drag-move 0x1802ea610 (the 0xc0 slot; only with a latched op): eb460(0), FUN_1802ebf30(1.0, -camFwd), ring(project
+  unless Move), redraw.
+- Paint end 0x1802ea760 (the 0x1c0 slot, registered at 0x1802e859a) [D 2026-12-23]: with tool+0xfc == 0 nothing. Else
+  tool+0xfc = 0; with sc+0x14 != 0 and a mesh in sc+8: AdaptFacesToDisplacement 0x180cf4480 over the stroke's faces
+  (tool+0x10c8, count +0x10c0), the bounds cleared 0x1808e0630, 0x180861860(node, 1), 0x1808ccfd0; then sc+0x10 = 0,
+  sc+0x14 = 0, sc+8 = 0, the cache freed (0x180aa0770), count 0. No ring, no redraw request. The port's `paintEnd` does this.
 - AdjustRadius press 0x1802ea820: tool+0x100 = 1 + SmoothModifier; tool+0x254 = tool+0x25c = mouse.
 - AdjustRadius drag 0x1802ea8e0 (bound as CmdRelease; per-move handler) with `dx = x - last.x`, `dy = |y - last.y|`,
   last = mouse:
@@ -657,7 +661,7 @@ Per column x: `y = (int)((1.0 - v)*100.0)` (trunc):
 - FUN_181429f90 hit ordering (assumed nearest first).
 - pm+0x1b38 per-face byte meaning ("displaced" assumed) and what FUN_18018baf0/FUN_180d03d80 (flags 0x121) count.
 - FUN_181422400 axis used by Move+Reverse's degenerate branch; FUN_1814a7130(view+0x500, p) purpose.
-- Who sets sc+0x14 and resets tool+0x100 / finishes the operation (stroke code beyond this scope).
+- (Settled) sc+0x14: §2.2; tool+0x100 = 0: 0x1802eab40; the operation ends in 0x1802ea760 or 0x180186640 (§1.7).
 - CPolyFaceSelectionSet::vf29 conversion for each selection mode (object vs face vs vertex/edge selections).
 
 ## Displacement smooth target (FUN_180cf7760, 0x180d04280, 0x180d04070)
@@ -883,8 +887,8 @@ Source file: `src/tools/hammer/toolterrain.cpp` (assert strings). All addresses 
 | +0x140 | Vector | (0,0,0) | brush centre (world, hit point) = brush+0x8 |
 | +0x14c | float | **128.0** (0x43000000) | radius = brush+0x14 |
 | +0x150 | float | **1.0** | "pressure" = brush+0x18 (only adjusted/drawn; NOT used by the dab) |
-| +0x154 | float | 1.0 | brush+0x1c, unused by anything decompiled [I] |
-| +0x158 | float | 1.0 | brush+0x20, unused [I] |
+| +0x154 | float | 1.0 | brush+0x1c; never read [D 2026-12-23]: only the 16-byte copy at AdjustBrush press (0x1803b904d) touches it |
+| +0x158 | float | 1.0 | brush+0x20; the same: the dab 0x1803b87f0 and Render 0x180106e00 read brush+8..+0x18 and +0x24 only |
 | +0x15c | int | 0 | mode = brush+0x24 (table below) |
 | +0x160 | Vector2D | 0 | mouse pos at AdjustBrush press |
 | +0x168 | float | 128.0 | radius at AdjustBrush press |
@@ -899,8 +903,8 @@ Mode (+0x15c) [D], recomputed on every modifier press/release (0x1803b9230), App
   else IsHeld(ApplyBrushAlternate=Alt) -> **4 alternate**; else **1 paint**.
 - IsHeld = 0x1813069d0 -> InputBindManager 0x18130fcc0(target, modifierIndex) (modifier indices 0..3 from bindings.json).
 - A mode change invalidates the views (render registration +0x178).
-- Note: AdjustBrush end (0x1803b9180) passes target 0 for the Erase check (`FUN_1813069d0(0,0)`) [D as decompiled;
-  could be a decompiler register artefact — verify in disasm before copying].
+- AdjustBrush end (0x1803b9180) checks Erase on the tool like the others: rcx still holds the tool at 0x1803b91b1 (the
+  decompiler's `FUN_1813069d0(0,0)` is an artefact) [D 2026-12-23].
 
 ### 2. Panel: CQToolTerrainUI (0xb0 bytes, ctor 0x1802ac6b0, vtbl 0x181e2b978) [D]
 
@@ -918,7 +922,8 @@ Top-to-bottom VBox:
 4. HBox: "New Feature" (0x5e3f54aa), "Delete Feature" (0xa5bc7025).
 5. QTableWidget (+0x78): same setup, header tr("Layers").
 6. HBox: "New Layer" (0xf7a6ee42), "Delete Layer" (0x82754ae3).
-7. HBox with CQTexturePreviewWidget (QWidget+0x30 = 0x200, sizePolicy(4,4) = Expanding/Expanding) [I: 0x200 = 512 preview size].
+7. HBox with CQTexturePreviewWidget (QWidget+0x30 = 0x200, sizePolicy(4,4) = Expanding/Expanding). Its sizeHint
+   0x180258d70 is (0x200, 0x200) and heightForWidth 0x180258d80 returns the width: a square, 512 preferred [D 2026-12-23].
 8. addStretch.
 Connections: Layers itemSelectionChanged -> slot 0 0x1802ad780; Features itemSelectionChanged -> slot 1 0x1802adaa0
 (qt_metacall CQToolTerrainUI::vf2 0x180088430 dispatches index 0/1).
@@ -977,8 +982,10 @@ Modifiers ApplyBrushErase/Smooth/Alternate/AdjustBrushPressure (begin+end both 0
 
 #### Dab 0x1803b87f0(brush, strokeList) [D]
 For each {terrain, elements}:
-- M = terrain vf 0xa8 (vf21 transform, 0x80-byte matrix); p = 0x180bfde00(M, brush.pos) -> 2D point in terrain
-  local space (wraps 0x180bfcfe0 with matrix rows 0,4,8 — world->local transform of x,y) [I exact semantics].
+- M = terrain vf 0xa8 (CMapTerrain vtable 0x1817c7e90 slot 21 = 0x1809eb2a0: the node matrix of vf 0xa0, inverted by
+  0x180bfa9b0; a 3x4); p = 0x180bfde00(M, x, y, z of brush +0x8 / +0xc / +0x10) = the full affine transform M·(p, 1):
+  it loads M's three rows and calls 0x180bfcfe0, which sets lane 3 to 1 and dots each row. World to terrain local, with
+  the terrain's rotation and scale. Only the local x and y are used; z is dropped [D 2026-12-23].
 - R = brush radius (+0x14).
 - For each element: only if IsA "CMapTerrainLayerPaintable" (vf 0x770) AND vf 0x850 == 1
   (vf 0x850 = numFloatsPerSample, layer+0x4f0) — i.e. **only "Value" paintable layers; Color (3 floats) layers are
@@ -1021,7 +1028,8 @@ Create Terrain 0x1803b92d0 (button "New Terrain"):
   SetOrigin vf17 = (0,0,0); add to world; mark created.
 - children of the terrain, each named with FUN_180add740 and marked created:
   1. CMapTerrainLayerWorldHeight "World Height".
-  2. CMapTerrainLayerPaintable "Ground Height", resolution **512 x 512** (floats/sample default [I] 1).
+  2. CMapTerrainLayerPaintable "Ground Height", resolution **512 x 512** (0x180b4c550; floats per
+     sample 1 from the factory 0x180b47770, +0x4f0 = 1 [D 2026-12-23]).
   3. CMapTerrainGround "Ground", material = current material (0x180b53590); input +0x4d8 (displacementInput)
      <- "Ground Height" output "Out".
   4. if DefaultGrassMaterial non-empty: CMapTerrainLayerPaintable "Grass Density" 512x512, and CMapTerrainGrass
@@ -1037,9 +1045,10 @@ New Layer 0x1803b9890: requires session, selection set and a single terrain. Dia
 undo "New Layer", mark the terrain, parent = terrain vf 0x4f8(0) (world); create by type index:
 0 Paintable floatsPerSample 1, 1 Paintable floatsPerSample 3, 2 CMapTerrainLayerImage, 3 WorldHeight,
 4 Composite; name = edit text; add under the terrain; mark created; select the new layer.
-(Paintable created here keeps the factory's default resolution [I].)
-Delete Layers 0x1803b9c80 / Delete Features 0x1803ba300: selected nodes (features list via 0x1803ba920 [I filters
-to features]) ; select the terrain; undo "Delete Layers" / "Delete Features"; delete each (0x180880d70).
+A Paintable made here is **256 x 256** [D 2026-12-23]: the factory 0x180b47770 leaves +0x4e0 / +0x4e4 at 0, and its
+SetParent (vf63 0x180b47d60, run by the add) sets 0x100 x 0x100 when either is not above 0.
+Delete Layers 0x1803b9c80 / Delete Features 0x1803ba300: selected nodes (features list via 0x1803ba920: the
+selected nodes that are a CMapTerrainFeature, vf 0x770) ; select the terrain; undo "Delete Layers" / "Delete Features"; delete each (0x180880d70).
 New Feature 0x1803b9dd0: dialog "New Feature", default name "NewFeature", combo = every node factory whose
 type chain contains CMapTerrainFeature (excluding itself; 0x1802c3ab0) with the factory as item data —
 i.e. "Ground" (CMapTerrainGround), "Grass" (CMapTerrainGrass), "Detail Objects" (CMapTerrainDetail) [D factories].
@@ -1058,8 +1067,15 @@ Class tree (factory display names, [D] from CMapNodeFactoryDesc::Init/SetDisplay
 - CMapTerrain (0x4e8 bytes; vtbl 0x1817c7e90) — the container; size = node scales (default 1024^3 in vf10
   InitAttributes; Create Terrain sets 4096x4096x2048). Holds a cell grid: +0x4b8 x +0x4bc cells, array +0x4d8,
   0xd8 per cell (each with its own render registration at +0x70, dirty byte +0x38) [D vf236/vf74]; rebuilt on
-  SetOrigin/SetScales (0x180ae1200 pushes the transform to every element). Renders a grid ("TerrainGrid",
-  CGridRenderBlock) [I]. ConVar `hammer_parallel_terrain_update`; job "UpdateTerrainElements"; post-load vf74
+  SetOrigin/SetScales (0x180ae1200 pushes the transform to every element). Each cell is a CGridRenderBlock and draws a
+  grid ("TerrainGrid" is the name of its line buffers) [D 2026-12-23]:
+  - Build 0x180ae1340: cells = ceil(scale * 1/1024) per axis from the corner (-scaleX/2, -scaleY/2), each 1024 units,
+    clipped to the terrain; segments per line = ceil(size * 1/16) per axis; inner lines = max(0, ceil((size - 1) * 1/256) - 1).
+    0x180ae0230 builds two line lists: the cell border (the far edge only on the last cell) and the inner lines.
+  - Vertices 0x180ae1f70 (when dirty +0x38): points every 16 units along each line, inner lines every 256 units, clamped to
+    the cell's far corner; heights from the terrain's ground (0x180ae04e0, 0x180adfce0).
+  - Render CGridRenderBlock::vf2 0x180added0: only while the terrain or a node under it is selected (+0x1f0 != 0: the selection state, which 0x18086bf80 also sets on every child), in render
+    mode 8; border colour RGBA (255, 255, 255, 192), inner lines (192, 224, 255, 192). ConVar `hammer_parallel_terrain_update`; job "UpdateTerrainElements"; post-load vf74
   re-evaluates dirty elements in dependency order.
 - CMapTerrainElement (base, 0x4d0): DM attrs `displayName`, `graphPosition` (Vec2D, node position in the graph).
   Inputs are CTerrainInput structs: `sourceNodeId`, `sourceOutputName` ("Out"), labels "Source Node"/"Source Output".
@@ -1099,7 +1115,17 @@ Class tree (factory display names, [D] from CMapNodeFactoryDesc::Init/SetDisplay
   Shift+A) / FitAllInView (A).
 - Node types = the 12 element factories above (Paintable, World Height, Image, Composite, Ground, Grass, Detail Objects,
   Group, Prefab Group, Group Inputs, Group Outputs, + Feature base hidden).
-- Evaluation = per-element update jobs in dependency order (CMapTerrain vf74, UpdateTerrainElements) [I detail].
+- Evaluation (CMapTerrain vf74 0x180ade8d0 → 0x180ae18a0) [D 2026-12-23]:
+  1. 0x180adfad0 collects the terrain's elements (0x180adb680 from +0x498: child order, a group's content after the group,
+     vf 0x7f0). 0x180adf5c0 visits each once, its inputs first (0x180adb930, connected element 0x180ada7b0). An element gets
+     a 0x58-byte record when its own dirty byte (+0x498) is set or an input got one. 0x180ad8920 then links each record to
+     its inputs' records (count +0x28, pointers +0x30).
+  2. Rounds: take every record that is not done and whose linked records are all done (0x180adc990), in list order. Each
+     element makes its jobs (vf 0x800). With two or more jobs and threads on (0x1824fd608 +0x58) they run in the thread
+     pool as "UpdateTerrainElements" (0x1817c88d8), else one after the other (job vf 1). After all jobs of the round, in list
+     order: element vf 0x808 takes the results, vf 0x810 announces them, the dirty byte is cleared, the record is done
+     (0x180addc90). The rounds end when none is ready.
+  3. vf74 then marks the ground cells over the outputs that changed (0x180ae04e0, 0x180ae0660) and returns 2.
 
 ### 8. Sizes (port estimate, Generic-Internal parity)
 - Tool + brush + panel + dialogs (§1-5): small/medium, ~600-900 lines TS: settled except the items in §9.
@@ -1110,10 +1136,7 @@ Class tree (factory display names, [D] from CMapNodeFactoryDesc::Init/SetDisplay
 - For CS2 parity: **zero** — the tool, its panel and the graph pane are never created (game id 7).
 
 ### 9. Open / not settled
-- Exact world->local transform in the dab (0x180bfde00/0x180bfcfe0) and the source of layer sizeX/sizeY
-  (+0x4d8/+0x4dc; likely from the terrain scales) — not decompiled.
-- vf23 Deactivate, 0x1803ba920 (feature filter), CMapTerrain cell sizing (0x180ae0230 ctor, "TerrainGrid") not read.
-- compressedValues encoding, paintable default resolution from the factory, Ground quadSize default, Grass/Detail
+- The source of layer sizeX/sizeY (+0x4d8/+0x4dc; likely from the terrain scales) — not decompiled.
+- compressedValues encoding, Ground quadSize default, Grass/Detail
   generation: not read.
-- The `FUN_1813069d0(0,0)` in AdjustBrush end: confirm in disasm.
 - Whether CS2 Hammer draws terrain nodes from a vmap that has them: untested (needs such a vmap).

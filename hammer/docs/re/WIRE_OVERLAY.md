@@ -92,6 +92,14 @@ The csgo materials' ToolsWireframe mode (SHADERS.md: ToolsWireframe("csgo_tools_
 SlopeScaleDepthBias −0.5, DepthBiasClamp −0.0005, StencilEnable 1, StencilFunc 5, StencilRef 1 (the raw var
 table; VRF's .vfx printer shows float states as 0).
 
+**Rasterizer state [D].** rendersystemdx11 20261124 0x180047420 builds the D3D11 state (device vf 0xb0) from a 0x10-byte
+description, one for each handedness (FrontCounterClockwise 1, then 0): FillMode +0 (0 → solid 3, 1 → wireframe 2;
+table 0x1803f3870), CullMode +1 (0 → none, 1 → back, 2 → front; 0x1803f3860), DepthClipEnable +2, MultisampleEnable +3,
+DepthBias +4, DepthBiasClamp +8, SlopeScaledDepthBias +0xc, ScissorEnable 1, AntialiasedLineEnable 0. materialsystem2
+0x18000a250 and 0x1800a2fc0 start the description as solid, back, depth clip on, multisample on, biases 0; the program
+sets none of the last two switches. The browser sets the same through `materials/line-fill.ts`: WEBGL_polygon_mode's
+line mode, POLYGON_OFFSET_LINE and EXT_polygon_offset_clamp.
+
 **Stencil [D].** Source 2 comparison enum 0 Never, 1 Less, 2 Equal, 3 LessEqual, 4 Greater, 5 NotEqual,
 6 GreaterEqual, 7 Always; op 0 Keep, 1 Zero, 2 Replace, 3 IncrSat, 4 DecrSat, 5 Invert, 6 Incr, 7 Decr; masks
 default 0xff, ops Keep. So a line draws where the stencil is not exactly 1. The wireframe layers run before
@@ -143,14 +151,24 @@ PerViewConstantBuffer_t name table (0x18010d485). csgo_tools_wireframe's vertex 
   `wireClassOf` (material → draw flags, reflective, cull, ToolsWireframe mode, stencil) through
   `materials/shader-attributes.ts`, and `layersOf(class, objectReflective)`; `wire-class-cache.ts` learns each
   material from thumbsrv `/material` once (and an own-mode shader's stencil from `/shaderinfo`).
+  A material that is missing is the error material (resourcesystem 0x180008220 gives a failed load the type's error
+  resource; materialsystem2 0x1800022f0 names it "VMatError", `materials/error.vmat`), whose shader `error.vfx` has the
+  Default mode only (csgo and core, by their features files): its draws have no lines [D 2026-12-23]. [browser] One not
+  fetched yet draws none either, until its parameters arrive.
 - `wire-batches.ts`: per view, one BatchedMesh per layer and cull mode (at most 6 draws whatever the map). A part is
   its render triangles (position only, unindexed; model draws unindexed once per model + body-group mask + draw and
   shared by every placement), its transform and instance colour. Owner keys are `<object>:<part>`: an object counts
   its reflective parts, and its first (last) one puts (takes) every part of it in (out of) Reflective. Reservations are multiples of 3 vertices, so
   `gl_VertexID % 3` is the corner.
-- `wire-material.ts`: csgo_tools_wireframe's state: barycentric edges within a pixel (≈ the rasteriser's lines, as
-  decal-wire.ts), cull back unless F_RENDER_BACKFACES, depth test from the layer, no depth write, no blend, slope
-  bias −0.5 [I: sign], stencil NotEqual 1 (`CSGO_WIRE_STENCIL`), colour = instance colour × layer colour; drawn
+- `wire-material.ts`: csgo_tools_wireframe's state: the rasterizer's wireframe fill (`line-fill.ts`, §3
+  "Rasterizer state"; [browser] barycentric edges within a pixel where WebGL has no polygon mode), cull back unless F_RENDER_BACKFACES, depth test from the layer, no depth write, no blend, slope
+  bias −0.5 toward the camera [D: plain [0, 1] depth in Hammer (SKYBOX.md "No reversed depth": UseReverseDepth 0,
+  clear 1.0), so D3D11's SlopeScaledDepthBias −0.5 lowers depth like GL's polygon offset factor −0.5; the program's
+  RenderState vars (ShaderDump 2026-12-11: BlendEnable, CullMode, DepthBiasClamp, DepthEnable, DepthWriteEnable,
+  FillMode, SlopeScaleDepthBias, StencilEnable, StencilFunc, StencilRef) hold no DepthBias, so the constant bias is
+  0 (the port's units −1 had no source, now 0); solidcolor's and simple_water's wireframe programs declare no bias
+  state at all (now none in the port; `WireProgram.slopeBias`, test `wire-programs.test.ts`). DepthBiasClamp
+  −0.0005 is EXT_polygon_offset_clamp's], stencil NotEqual 1 (`CSGO_WIRE_STENCIL`), colour = instance colour × layer colour; drawn
   after the scene (render order 1e6 + layer). `wire-programs.ts` holds the reachable programs' states
   (csgo_tools_wireframe, solidcolor, simple_water); a non-csgo program gets its own batch with its colour, blend,
   depth and stencil, and the overlay value moves only csgo_tools_wireframe's depth test.

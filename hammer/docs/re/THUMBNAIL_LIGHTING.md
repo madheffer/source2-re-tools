@@ -40,7 +40,16 @@ Tags: [D] read from a binary or a program; [I] inferred, with the reason given; 
   - A TinyBC decode matches VRF's decode, so the repetition is in the bake, not a decoder bug.
 - Encoding: `WorldRenderer/LightProbeVolumeAlgorithm` defaults to "None" and `.../ColorSpace` to "linear"
   (scenesystem `0x18019cd40`). gameinfo sets neither, so the texels are linear irradiance.
-- Entity colour × brightness: client.dll `0x18021a1d0`. The defaults (255 255 255 255, 1.0) are at `0x18022d980`.
+- Which object draws it [D 2026-12-23]: toolscenenodes `0x18023ac30` (the bakeresource helper) hands the entity's keys
+  (KV3) to a client.dll tool object: `ToolObjects/LightProbeVolume` (CBaseLightProbeVolume, constructor `0x18023a740`,
+  key parser `0x1802823a0`) and `ToolObjects/CubeMap` (CBaseCubemap, constructor `0x1801e5e40`, parser `0x180231540`).
+  - Colour: +0x70 = (1, 1, 1) from both constructors; neither parser reads a colour or a brightness.
+  - The volume's fade distances +0x50 stay (0, 0, 0): its parser has no edge_fade_dists. The cubemap's +0x54 is
+    `edge_fade_dists` (default 0 0 0).
+  - Boxes: `box_mins` / `box_maxs`, default ∓72. Projection type +0x6c = 1 (box) for env_cubemap_box,
+    env_combined_light_probe_volume and func_combined_light_probe_volume, else 0 (sphere).
+- The game's own entity (C_EnvCombinedLightProbeVolume, not used by the tool scene): colour × brightness `0x18021a1d0`,
+  defaults (255 255 255 255, 1.0) at `0x18022d980`.
 - C_EnvCombinedLightProbeVolume schema [D]:
   - Color +0x718, Brightness +0x71c, box mins / maxs +0x768 / +0x774.
   - `m_Entity_nLightProbeSize*` +0x7a4, `m_Entity_nLightProbeAtlas*` +0x7b0.
@@ -67,10 +76,15 @@ Program: p′ = `_m0`(p, 1); z ÷ 6; clamp to `_m1` .. `_m2`; z × 6; × `_m5` +
 take Σ n² × sample; multiply by `_m4`. The visibility sample is at saturate(p′) × `_m5` + `_m7`, so p′ ∈ [0, 1]³
 is the volume.
 
-- [I] Atlas: `_m5` = 1, `_m7` = 0, because the texture holds one volume. The clamp is half a texel inside a face:
-  (0.5/w, 0.5/h, 0.5/d) .. (1 − 0.5/w, 1 − 0.5/h, 1/6 − 0.5/d).
-  - Why [I]: scenesystem's writer for +0x130 .. +0x1bf was not found. The search scripts (sweep*.py: immediate
-    and displacement scans for the record offsets around 0x1801baa00) found no store.
+- [D 2026-12-23] The writer is client.dll `0x1802813c0` (volume, CSceneLightProbeVolumeObject, entity matrix), which
+  fills the object's +0x130 .. +0x1bf (`0x1802818f4` .. `0x180281cb5`):
+  - `_m0`: 1 / (maxs − mins) and −mins × that, after world → entity.
+  - Clamp: (0.5/w, 0.5/h, 0.5/d) .. (1 − 0.5/w, 1 − 0.5/h, 1/6 − 0.5/d) of the texture's own size (0 without one).
+  - `_m5` = 1 and `_m7` = 0, unless light_probe_size_x/y/z (+0x80 .. +0x88) are above 0 and smaller than the texture:
+    then size / texture and light_probe_atlas_* / texture (z × 6).
+  - `_m4`.xyz = the colour; w = 1 only when is_selected_in_hammer without show_lpv_sample_grid.
+  - The voxel_size / 128 factors are used only by the selected volume's sample grid.
+  - gameinfo WorldRenderer/LPVEdgeBlending (csgo: 0) would grow the boxes by the fade distances (`0x180274fc0`).
 - [D] Visibility: no visibility texture, so the slot stays the ZERO well-known texture. `_13140` is then 0, and
   `1 − dot(visibility, _m20)` is 1.
 
@@ -81,7 +95,7 @@ is the volume.
 | `_m4` vec4 | 0x60 | cubemap normalization: (`lb_cubemap_normalization_max` − 1) / (1 − `_roughness_begin`), max − that; defaults 32 and 0.1 |
 | `_m5` vec4[3] | 0x70 | sky ambient rows (dot with (N, 1)); weighted by 1 − probe weight |
 | 0xa0 | | their lumas |
-| 0x120 | | ClearColor, linear |
+| 0x120 | | view attribute 0xff90c40e, else 0: 0 here (PET_LIGHTING.md §4) |
 | `_m10` uvec4 | 0x130 | barn cluster header: slice word base, tile word base, words per cluster |
 | `_m11` uvec4 | 0x140 | envmap cluster header |
 | `_m12` uvec4 | 0x150 | probe-volume cluster header |
@@ -150,15 +164,23 @@ Program (csgo_complex, D_SPECULAR_CUBE_MAP_STATIC 0):
 8. Diffuse = (Σ direct + irradiance × (1 − (A + ms)) × AO) × albedo × (1 − metalness).
 9. Direct specular is GGX with Schlick Fresnel. The sun term is skipped when N·L ≤ 0 or the visibility is 0.
 
-### 4.1 Where the record comes from [D, partly]
+### 4.1 Where the record comes from [D 2026-12-23]
 
-- `AddEnvironmentMapsForView` lambda: vtable `0x1805fdb90`, `_Do_call` `0x1801c9f70`. It copies from each
-  CEnvMapSceneObject:
-  - the matrix at +0x30 .. +0x5f, the texture at +0x270, the projection type at +0x280, +0x284;
-  - mins at +0x288, maxs at +0x294, +0x2a0 .. +0x2b4, a flag at +0x2cc, a vec4 at +0x2d0 (likely `_m7`'s source).
-- It pushes the entry through `0x1801c78e0` into the view's list at view +0xe3e8 (at most 0x400 entries).
-- [O] The GPU writer that turns these entries into `_m16[i]` was not followed, so `_m5`, `_m6` and `_m7` are
-  inferred (§6).
+- `AddEnvironmentMapsForView` lambda: vtable `0x1805fdb90`, `_Do_call` `0x1801c9f70`. It pushes each
+  CEnvMapSceneObject through `0x1801c78e0` into the view's list at view +0xe3e8 (at most 0x400 entries).
+- The writer is scenesystem `0x1801b0fb0`, called by the lighting writer `0x1801af7b0` for the record at 0x190 + i · 0x90:
+  - +0x00 world → box from the object's matrix +0x30; +0x3c the layer (+0x2b0); +0x4c the texture (+0x270).
+  - Box projection (type +0x280 = 1): mins (+0x288) − 0.1, maxs (+0x294) + 0.1; +0x50 .. +0x58 = 1 / fade distance
+    (+0x2bc ..), FLT_MAX for a 0 distance; +0x5c = 0.
+  - +0x60 .. +0x68 the object's position; +0x70 the tint (+0x2a0); +0x80 the vec4 +0x2d0.
+- Probe box records (same function, 0x4990 + i · 0x60): mins (+0xd0) − 0.1, maxs (+0xdc) + 0.1, 1 / (+0xe8 ..) or FLT_MAX.
+- `_m15` (0x180) = (face size, log2(face size) − 3, log2(face size), 0), face size = gameinfo
+  WorldRenderer/EnvironmentMapFaceSize (`0x18019c5d0`; csgo 256): **`_m15`.y = 5**, in every view.
+- `_m7` is made by client.dll `0x180230d50` (`0x180231256` .. `0x1802313d6`) from the stored radiance SH (§4.2, read by
+  `0x180228b00`; a cubemap without it gets L00 = 2 per channel and an error log):
+  - L = 0.2126 · tint.r · R + 0.7152 · tint.g · G + 0.0722 · tint.b · B for L00, L1−1, L10, L11;
+  - M = the entity's rotation, v = 0.325735 (⅔ Y1) · M · (−L11, −L1−1, L10), w = 0.282095 (Y0) · L00;
+  - w > 0: v × 0.99 w / |(v, w)| (when that length is above 0.99 w, i.e. always); else (0, 0, 0, 0.01).
 
 ### 4.2 The stored radiance SH [D]
 
@@ -185,7 +207,7 @@ Program (csgo_complex, D_SPECULAR_CUBE_MAP_STATIC 0):
 | `_m1` | 0xb0 | AO-proxy lights |
 | `_m2` | 0x100 | cone strengths |
 | `_m3` | 0x110 | ambient strength |
-| `_m4` | 0x120 | ClearColor |
+| `_m4` | 0x120 | 0 (PET_LIGHTING.md §4) |
 | `_m5` | 0x130 | barn header |
 | `_m6` | 0x150 | probe header |
 | `_m7` | 0x160 | tile |
@@ -199,34 +221,31 @@ Program (csgo_complex, D_SPECULAR_CUBE_MAP_STATIC 0):
   - Then by normalize(L + 0.001) × clamp(|L|, 0, 1.75), with L = direct diffuse + probe irradiance.
   - Then by (1 + normalize(irradiance + 0.001) × 0.5) × AO.
 
-## 6. What the browser fills that is inferred [I]
+## 6. What the browser fills
 
-| value | filled with | why it is inferred |
+| value | filled with | source |
 | --- | --- | --- |
-| dynamic combos | D_BAKED_LIGHTING_FROM_PROBE 1, D_SPECULAR_CUBE_MAP_STATIC 0 | the combo selection for the tool scene's objects is not traced; STATIC 1 would read a per-object cube (`_m15._m0[input_6]`) instead of the binned records |
-| probe atlas `_m5` / `_m7` | 1 / 0 | the record writer was not found (§2.1) |
-| probe clamp | half a texel inside a face | same |
-| envmap box | the volume entity's box_mins / maxs in entity space | combined volume, same entity; the copy reads mins / maxs at +0x288 / +0x294, their source not followed |
-| envmap fade `_m5`, probe fade `_m3` | 1 / max(edge_fade_dist, 1e-6) | the entity's edge_fade_dists are 0; 1e6 stands for "no fade" |
-| envmap tint `_m6` | (1, 1, 1) | CEnvMapSceneObject +0x2a0.. → record not followed |
-| envmap `_m7` | luma of the SH convolved to irradiance / π: (⅔Y1·L11, ⅔Y1·L1−1, ⅔Y1·L10, Y0·L00), Y0 = 0.282095, Y1 = 0.488603 | no SH constant (0.282095, 0.488603, 0.886227, 1.0233 …) exists in scenesystem or worldrenderer; the probe light is irradiance / π (albedo × probe, no 1/π), so the cubemap's term must be in the same units |
-| `_m15.y` | the cubemap's mip count − 1 (6) | its writer was not found |
-| sun / barns | toolscene-lighting's PET fill (pickSun, directional barn records) | PET_LIGHTING.md [D] for PET's view; assumed the same for the thumbnail view |
+| dynamic combos | D_BAKED_LIGHTING_FROM_PROBE 1, D_SPECULAR_CUBE_MAP_STATIC 0 | [D] scenesystem `0x180079ec0`, below |
+| probe and envmap records | §2.1, §4.1 | [D] |
+| sun / barns | toolscene-lighting's PET fill (pickSun, directional barn records) | PET_LIGHTING.md [D]: the same toolscenenodes map node |
 | cascade count | 0 | Hammer's thumbnail CSM pass is not ported [O] |
 | visibility textures | ZERO well-known (folded) | none is baked |
 
+The combos [D 2026-12-23], from the draw primitive's flags (+0x62):
+
+- FROM_PROBE = bit 6 = the object's flag bit 41 (`0x180078b29`), set by `0x1800d41a9` when a material has
+  `NeedsLightProbe` and its mesh has no lightmap or vertex light (draw flags 0x18). Every lit CS2 shader declares it.
+- CUBE_MAP_STATIC = bit 12 = the object's flag bit 40, with gameinfo
+  `ResourceCompiler/WorldRendererBuilder/UseStaticEnvMapForObjectsWithLightingOrigin` (csgo: 1). `0x1800d41a9` sets
+  bit 40 for an `environmentmapped` material that is not `environmentmappeddynamic`; every CS2 shader with the first
+  has the second. Otherwise the bit comes from the model helper, for a model with a lighting origin
+  (assetpreview `0x1806a1380`, hammer `0x181430410`: the origin is not FLT_MAX). A thumbnail's model has none.
+
 ## 7. Searches that found nothing
 
-- The scenesystem record writer for the probe `_m5` / `_m7` / clamp: scripts sweep130.py, sweep18c.py,
-  sweep190.py, sweep718.py, sweepm5.py and sweeprec.py over the 20261124 binaries. No store to those offsets was
-  found next to 0x1801baa00.
-- SH constants: shconst.py found none in scenesystem or worldrenderer.
-- Rec.709 luma (0.2126 / 0.7152 / 0.0722) is referenced together at scenesystem `0x18008ce05`, `0x18015e650`,
-  `0x1801a9ebd` and `0x1801b02dc`:
-  - `0x18008ce05` was disassembled. It computes luma(+0x134..) / max(ε, luma(other)) × a colour, stores the
-    result at +0xc0, writes attributes through vf 0xf0 into +0x150 / +0x160, and sets flags at +0x1d8 (8; | 0x10
-    from bit 23 of +0x78). That is a light object's colour normalisation, not the envmap record.
-  - The other three were not examined [O]. They are the candidates for the SH → `_m7` conversion.
+- The record writers were looked for in scenesystem only; the probe record and `_m7` are made in client.dll (§2.1, §4.1),
+  which also holds the SH constants (0.282095, ±0.325735).
+- Rec.709 luma at scenesystem `0x18008ce05` is a light object's colour normalisation, not the envmap record.
 - 0.299 / 0.587 luma appears in many render functions and was not followed.
 
 ## 8. Browser engineering found on the way
@@ -259,4 +278,3 @@ Means of the non-grey pixels, against the base game's `tools_thumbnail_cache.sql
 - [O] Thumbnail shadows.
 - [O] The three luma candidates in §7.
 - [O] The envmap GPU record writer.
-- [O] `editor_camera` keyvalues and the bounds query (ASSETBROWSER.md §4.2).

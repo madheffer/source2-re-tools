@@ -106,7 +106,8 @@ If any locators were placed, `FUN_1808a3060(selSet, list, 1, 1)` runs on the cur
 | vf 0x38 | add the list (mode 2) |
 | vf 0x228 | end |
 
-There is no undo record. Then `SetActiveTool(g_SelectionModeToToolId[mode], 0, 0, 1)`.
+A component set's vf 0x38 only takes CMapMesh nodes (and their children), so placed locators leave it empty
+([G21 backup](I_CLOSED_G21_MISC.md)). There is no undo record. Then `SetActiveTool(g_SelectionModeToToolId[mode], 0, 0, 1)`.
 
 ## 3. Hover FUN_180336890 [D]
 
@@ -135,8 +136,13 @@ Failure gives out = (0, 0, 0) and frac = the parameter of the closest point.
 
 The CSnapContext is (GetGridSize(), FUN_180886290, a copy of the work plane at doc+0xda8, tool+0x98).
 
-Port: `features/locator/locator-snap.ts` meshHoverPoint. [I] The plane distance is −d of the Newell plane
-(n·x = −d, through the centroid).
+Port: `features/locator/locator-snap.ts` meshHoverPoint. [D] (2026-12-11; was [I]) The plane distance is −d of the
+Newell plane: 0x180cc2c40 gathers the face's world points (0x180cc3290) and calls 0x180bfb320, which returns the
+Newell normal / (len + FLT_EPSILON) and d = −(n_raw·Σp) / (count·(len + FLT_EPSILON)); 0x180cc2c40 stores
+plane+0xc = d ^ 0x80000000 = n̂·centroid. 0x1808afd30 reads the plane as n·x = plane[3] (line 121: dot(p, n) −
+param_3[3]; grid branch lines 130–133 map n·plane[3] to work-plane space). Port already matched (`newell` in
+lib/mesh/f32.ts, `snapOnPlane(hit, n, −d)`); test: locator-snap.test.ts, a face at z = 40 off the grid planes
+(fails with the sign flipped).
 
 ### 3.3 FUN_180336330 (path)
 
@@ -172,9 +178,19 @@ CMapPath::vf2 0x18080e0e0 → FUN_18081d2d0(path, ctx, draw, …, hitTest = 1) �
     (0, 1, 0), up = (−dz, 0, 0)); vertex k = p + r(sin a·right + cos a·up), a = k·2π/4 (0x18141b755: 2π).
 - The hit is the cursor ray's nearest crossing of the tube's triangles; the hit point goes to FUN_180336330 (§3.3).
 
+- The tube has no index buffer: FUN_18141b690 writes a plain triangle list of (n − 1) · sides · 6 vertices (0x38 bytes
+  each, allocated at 0x18141b9e2) and hands it to the context's vf 0x20 (0x18141c122). Rings are built two at a time
+  into a ping-pong pair (FUN_18140f4c0 at 0x18141b9a1 for ring 0, 0x18141ba91 per next ring); vertex k of a ring is
+  angle k (sin table at +0, cos at +4, 0x18141b78c / 0x18141b798). Per ring pair A = ring i, B = ring i + 1 the inner
+  loop walks (kp, k) = (sides − 1, 0), (0, 1), … and copies, in order, **B[kp], A[k], A[kp]** and **B[k], A[k], B[kp]**
+  (0x18141bb4d … 0x18141c0a0). So every side quad is split on the diagonal **A[k]–B[kp]**. **[D], port already
+  matched** (its triangles were (A[k], A[k+1], B[k]) and (B[k], A[k+1], B[k+1]), the same diagonal); `tubeHit` now
+  lists them in Hammer's vertex order.
+
 Port: `features/locator/locator-path-hit.ts` (ray vs tube, a box reject per segment first; the hit sorts with the mesh
-hits by distance from the eye). [I] The diagonal that splits each side quad (a near-planar quad) was not taken from
-the index writer. Measured on cache_zoo: 3 px off the curve hits, 12 px misses.
+hits by distance from the eye). Measured on cache_zoo: 3 px off the curve hits, 12 px misses. Cost (node, 50 runs):
+one hover tick's tube tests on a 12-node path p95 0.004 ms, max 0.02 ms; 1001 segments that all pass the box reject
+(184 triangles each) p95 14.7 ms, max 18.0 ms.
 
 ## 4. Render [D]
 
@@ -279,7 +295,7 @@ clear. Then:
 FUN_180b29290.
 
 Port: `lib/mesh/mesh-locator.ts`. In the browser, world = origin + Σ w_i · display_i, and the weights are taken in
-mesh-local space through the node's angles and scales.
+mesh-local space through the node's angles.
 
 ### 5.3 Follow triggers
 
@@ -326,8 +342,22 @@ Port:
   FUN_180b29290. LocatorData keeps `handle` (face) and `verts` (vertex handles, `mesh-locator.ts` vertexHandles); the
   face index is `faceOfHandle` in the mesh as it is (`half-edge-order.ts`).
 
-[I] With a dead handle the browser keeps the last face index for faceIndex on save (Hammer writes FUN_180cdabc0 of the
-dead handle).
+**faceIndex of a dead handle [D], port changed to −1.** FUN_180cdabc0(mesh, handle) returns the dense index only when
+index != 0x3fffff, index < the slot count (+0xa0) and the slot's handle (+0xa8 table, +8) has the same index and serial
+(bits 22+); otherwise **0xffffffff** (0x180cdabc0). PreSave vf125 0x180b279e0 writes that as `faceIndex`, so a dead
+handle saves −1 (and with no parent mesh, vf 0x138 = 0, PreSave adds no attribute). On load, PostLoad vf127 0x180b27ae0
+takes FUN_180ce3430(mesh, index): an index outside [0, count (+0x88)) gives the invalid handle 0x3fffff, and
+FUN_180b29290 returns at its head (0x180b29290: counts cleared, `(+0x4a8 & 0x3fffff) == 0x3fffff` → return), so the
+locator keeps the file's origin and the next save writes −1 again. A later parent change (FUN_180b29680) lists 0
+vertices for it, equal to the cleared count, and FUN_180b29890 places it from 0 weights at the mesh origin, as for a
+dead handle; a move of its own (FUN_180b29290) leaves it where it was moved.
+
+Port: `locator-follow.ts` followMesh sets face −1 for a dead handle (handle kept) and for the invalid one (no handle, its
+own move keeps the new origin); `lib/vmap/locator-data.ts` settleMeshLocators turns a loaded index out of range into
+face −1 and keeps the file's origin. The old behaviour kept the stale index, which also drew the old face's highlight
+(SelectedLocatorFaces) for a locator whose face was gone. Cost (node): followMesh on a dead / invalid handle with a
+20k-face parent p95 0.010 / 0.006 ms, max 0.039 / 0.012 ms (50 runs); settleMeshLocators with 500 out-of-range
+locators p95 0.11 ms, max 0.16 ms (30 runs).
 
 ### 5.4 Serialization
 
@@ -388,7 +418,7 @@ An embedded property: float, "Path Parameter", range 0..1, registered by FUN_180
 element.
 
 **FUN_180b71880**:
-1. Clamps t to [0, 1].
+1. Clamps t to [0, 1] (maxss 0, minss 1: NaN → 0, §7.2).
 2. Only if t changed and the parent is a CMapPath (and the flag is clear): builds the curve (path, 1), evaluates
    0x180c1aa50(t, flags 0), sets angles = VectorAngles(tangent), and calls SetOriginAndAngles.
 
@@ -406,7 +436,20 @@ path is re-evaluated (CMapPath vf74 on a dirty path). Port: `locator-tool.ts` pl
 Port: `features/locator/locator-path.ts`, `locator-follow.ts` (dirty path), `locator-move.ts` (vf26, from the gizmo's
 begin state).
 
-[I] A zero-length curve keeps t.
+**A zero-length curve [D], port changed (it kept t; Hammer resets it to 0).** vf26 0x180b70bb0 evaluates the tangent
+at t (0x180c1aa50, flags 0) and calls FUN_180b71880((y·ty + z·tz + x·tx) / FUN_180c1d740 + t) with no guard. A
+zero-length curve has curve+0x48 = 0 and a zero tangent (the derivative is exactly 0, below 1e-17), so the step is
+0 / 0 = NaN. FUN_180b71880 clamps with `maxss xmm1, 0` then `minss xmm1, 1.0` (0x180b71898 / 0x180b7189c): maxss returns
+its second operand on NaN, so t becomes **0**. The ucomiss at 0x180b718a4 then places the locator only when 0 differs
+from the stored t; at t = 0 nothing is set and the locator keeps its begin state (vf26 does not call the generic
+transform). An empty curve (fewer than 2 records): 0x180c1aa50 finds no segment (FUN_180c1cf50 = −1) and returns 0
+without writing, so vf26 sees tangent 0 and length 0 (NaN → 0 the same way), and FUN_180b71880 / FUN_180b71a00 place
+the locator at the zeroed outputs: origin 0 0 0, angles VectorAngles(0 0 0) = (90, 0, 0).
+
+Port: `locator-path.ts` clampParameter (maxss / minss), movedParameter (no guard, Hammer's sum order), pathPlace (an
+empty curve gives origin 0 0 0, angles 90 0 0); `locator-move.ts` returns the begin state when the clamped t is
+unchanged or the parent is not a CMapPath. Cost (node, 50 runs): the vf26 step on a 12-node path p95 0.009 ms, max
+0.011 ms; on a zero-length curve p95 0.003 ms, max 0.020 ms.
 
 **Load.** PostLoad of a path locator is CMapNode's (vf127 0x180852430): it applies the embedded pathParameter through
 its setter FUN_180b71230 → FUN_180b71880, which places the locator when t differs from the constructor's 0. A t = 0
@@ -482,6 +525,46 @@ Costs (headless Edge, 1600 × 1000, the full cache_zoo document):
 
 ## 11. Open items
 
-- [I] §3.4: the tube side quads' diagonal.
-- [I] §5.3: faceIndex written for a dead face handle.
+None. Settled 2026-12-10 from the binary:
+- §3.4 the tube side quads' diagonal: A[k]–B[kp] (FUN_18141b690), the port already matched.
+- §5.3 faceIndex of a dead handle: −1 (FUN_180cdabc0), port changed; a loaded out-of-range index is the invalid handle.
+- §7.2 a zero-length curve: vf26's 0 / 0 is clamped to t = 0 (FUN_180b71880 maxss), port changed; an empty curve places
+  at 0 0 0 with angles 90 0 0.
 
+Ported 2026-12-11 (was a port gap): PreSave vf125 0x180b279e0 (20261112, read again) writes `faceIndex` only when the
+parent's vf 0x138 (GetMapMesh: CMapMesh, CMapStaticOverlay, CMapTileMesh) is non-null; a mesh locator under a group or
+the world saves none. `lib/vmap/locator-data.ts` writeLocator(el, n, parent) drops the attribute there (PostLoad had
+removed the loaded one); test locator-data.test.ts. Cost: one Set lookup per locator per save.
+
+
+## 12. Performance pass (2026-12-10)
+
+Steps written (activate, hover tick, place, Enter, gizmo move of a locator, mesh drag with locators following, gizmo
+begin + end, undo, redo; 20-30 repeats to the frame), not yet measured: the run on train_zoo was cut short when CS2
+started (no Edge runs while it is open). From the code: a hover tick changes only the Locator store (no document write)
+and traces the views' hit list; place appends one node with a trail (`placeLocator`: one O(N) id scan and array copy);
+the follow (`locator-follow.ts`) patches its index from the trail and touches only locators of changed parents. The
+document-wide costs every write paid on train_zoo (docs/PERFORMANCE.md "Idle frames and per-edit costs") applied to
+these operations too.
+
+Measured 2026-12-11 (docs/PERFORMANCE.md "Second pass"), train_zoo, 20-30 repeats, p95 to frame. Before = commit
+7f623e7, same harness, machine and hour. Finish was the slow one: the placed locators' labels mounted drei `<Html>`,
+whose mount runs `scene.updateMatrixWorld()` over the whole scene (~75 ms per view; now `ViewHtml`), Finish made two
+selection writes (now one), and the gizmo of the selected locators linked three programs in its frame each time (its
+JSX materials die with it; now held by the gizmo keepers), as did the preview model's parts (now kept per model).
+
+| operation (p95 to frame, ms) | before, dev | after, dev | after, production |
+| --- | --- | --- | --- |
+| first activation | 184 | 149 | 96 |
+| activate | 213 | 151 | 98 |
+| hover tick | 125 | 75 | 40 |
+| place | 224 | 207 | 96 |
+| Finish (Enter) | 1478 | 232 | 117 |
+| gizmo move of a locator (tick) | 247 | 156 | 68 (one GC rep: 420) |
+| mesh drag, locators follow (tick) | 259 | 145 | 62 |
+| gizmo begin + end | 781 | 696 GC (≤ 200 the rest) | 84 |
+| undo | 253 | 156 | 60 |
+| redo | 258 | 138 | 53 |
+
+cache_zoo, development, after: every row 33-71 ms but the mesh drag (235, one GC rep). Development Finish and place
+sit at ~200-230 ms on train_zoo: ~90-100 ms of development React work plus two frames of ~40 ms.

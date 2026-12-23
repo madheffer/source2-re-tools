@@ -597,7 +597,12 @@ ENTITIES.md §4 `Cmd_MakeRelay`.
   `Hammer_EntityIOParameterInfoCommand` (`0x18021378a`). That shows the raw parameters (title `Raw Parameters`,
   text adds `\nOld Param: %s\nSingle Compat Param: %s`, `0x180214f23`) [D strings, I dialog form].
 - **Parameter eyedropper** (`CQPulseSingleParameterCommandWidget::SetParameterByEntity`, `0x180213350`):
-  picking an entity writes its targetname into a single typed parameter [I].
+  picking an entity writes its targetname into a single typed parameter [D 2026-12-23]: the slot 0x18007b3c0 takes a
+  CMapEntityIONode, its vf 0x7e0 targetname ("" when missing) as a KV3 string (0x1813e9810 / 0x1813f9210) and calls
+  0x180ad2200(param, value), undo "Set '%s' to Value '%s'". The picker is hidden unless 0x180ad0360 (ctor 0x180213350):
+  the parameter's kind (+0xa8) is 1, set by 0x18128e010 for a type outside 0…8, 0xb, 0xd, 0x12, 0x19 and by 0x180ad0620 /
+  0x180acf480 when the targets' types differ. The widget itself needs an input with `pulse_inparams` on every target that has
+  the input (0x180ad0620); no installed .fgd has the key, nor the class `point_pulse`, whose graph is the other source.
 - **The eyedroppers' pick** (2026-12-05, [D], 20261112). `SetTargetnameByEntity` (0x180211440) and
   `SetParameterNameByEntity` (0x180211730) take only a `CMapEntityIONode` and write node vf 0x7e0
   (CMapGameDataNode::vf252 0x180829430: the `targetname` keyvalue, "" when missing) through

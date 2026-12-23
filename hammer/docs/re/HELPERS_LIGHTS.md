@@ -41,7 +41,7 @@ Factory → class (from factory bodies and vtable neighbours): `box_oriented` an
 
 **vf47 / vf48 [D]** (missed in the first pass, the cause of an always-drawn point_camera frustum): CBaseHelper::vf43
 continues, while the entity is visible (+0x370): `vf47() && entity+0x1f0 == 0` (not selected, 0x180865560) →
-hidden; `vf48() && entity+0x380 == 0` (0x180864bf0, not traced: taken as 0) → hidden. vf47 is true for
+hidden; `vf48() && entity+0x380 == 0` (0x180864bf0; +0x380 = 1 while the node is selected with the Selection tool in an object mode, vf199, port `helpers/highlight-enabled.ts`) → hidden. vf47 is true for
 CFrustumHelper / CFrustumHelperBase / CSavedCameraFrustumHelper, CBaseTileHelper, CAxisRotatorHelper,
 CCameraPathNodeHelper, CProxySelectionHelper, CSmartPropConfigurationHelper, CTileHeightHelper,
 CTileToggleHelper; CLineHelper's vf47 (0x1807df7f0) returns its selected_line flag; vf48 is true for
@@ -252,7 +252,8 @@ blue 16-unit axes. Colour: helper +0xb8 if +0xbe, else **the colour table's +0x7
   a `break_list` in the model's keyvalues: FUN_18019e240 walks the entity's helpers (+0x180/+0x188), takes the
   first CModelHelper, its model (FUN_1807e89f0) and `FUN_1810aa0c0(model, "break_list") != 0`; no model: hidden.
   Port: `text-labels.ts`, `components/TextLabels.tsx` (drei Html labels); thumbsrv `/model` now returns
-  `breakList` (ModelExport.cs: `m_modelInfo.m_keyValueText` contains "break_list" [I: the field name]; built and
+  `breakList` (`ModelKeyValues.HasMember`: the parsed `m_modelInfo.m_keyValueText`, model +0x60, has a top-level
+  member "break_list", its name matched with A-Z folded: FUN_1810aa0c0 → 0x18009d960, 0x1813ed540; built and
   compiled, takes effect when thumbsrv is next rebuilt and restarted; until then the flag is absent and the label
   shows). `lib/vmdl/model-json.ts` carries it.
 - **CLightConeHelper** (factory 0x1807d8590, vf15 0x1807d8800, vf2 0x1807d8a50) [D]: only when selected; keys
@@ -550,7 +551,7 @@ shows only for a node that is selected and has +0x380 (`helpers/highlight-enable
 ## 3. Force all lights on (+0x40)
 
 - Rules (TOOLBAR.md D §1, [D]): CS2 lights `on = enabled || Force`; direct 1 for directlight 1, 0 for 0, else
-  on; bounce 0 for bouncelight 0, else on ? bouncescale : 0; fog likewise; the scene light exists only when one is
+  on; bounce 0 for bouncelight 0, else on ? bouncescale : 0; fog likewise (`fog`, default 0; × 2^`fogstrength`); the scene light exists only when one is
   non-zero. Legacy CLightHelper (`light_environment`): directlight 1/3 → 2, light only when directlight 2 && on.
 - **The listener, settled [D].** The setter 0x18084b750 dispatches `EventForceLightsOnChange_t` through
   0x180843740. Registered by `FUN_18012d0e0` (called from the CHammerEditorSession constructor 0x180132a90) via
@@ -564,39 +565,11 @@ shows only for a node that is selected and has +0x380 (`helpers/highlight-enable
 
 ## 4. Map lights in the lit render modes
 
-> Superseded 2026-12-02: the lit views now draw through the materials' CsgoForward programs with the engine
-> buffers filled as scenesystem fills them (docs/re/LIGHTS.md). The three.js approximation below is history; §4.1's
-> barn F is corrected there (it carries D).
-
-Hammer renders lights through scenesystem (clustered / deferred, shadow maps, baked lighting, auto exposure);
-none of that is in hammer.dll's helper code beyond the parameters above. The port is a forward three.js
-approximation (`map-lights/light-rig.ts`, `components/MapLights.tsx`, Viewport adds it in modes Direct /
-Indirect / Direct + / All Lighting). Approximations, all [I]:
-- **Intensity [D]** (§4.1): the description's scale S from FUN_1807dc910, relative to 100² (`light-units.ts`).
-  The colour is `color` (sRGB bytes to linear, FUN_180bfdbe0) or, colormode 1, FUN_18009a650's blackbody fit
-  (ported exactly). light_environment: colour x brightness x brightnessscale (FUN_1807dcac0).
-- **Exposure.** S / d² with S = 100² for EV 0 gives 1 at 100 units; three.js intensity π·S. The view's tonemap
-  scale is applied by the tonemap agent's `TonemapExposure` (renderer exposure; the browser's auto scale is 1),
-  so the lights follow the Tonemap Scale popup. [I] how scenesystem's auto exposure would meter the scene.
-- **Shapes.** omni2 → PointLight (sphere/tube shapes and outer_angle only in the intensity); barn → SpotLight from
-  its frustum apex (1/size_params.z behind the near plane),
-  half-angle atan(size_params.x·z) (the spread the v37→v38 conversion writes, ENTITIES.md §8.1), penumbra 0.25,
-  no rectangle / shear / cookie; rect → hemisphere SpotLight (penumbra 1); light_environment → DirectionalLight
-  along its forward axis, intensity π·brightness. Range → three's distance window (stands in for range + skirt).
-- **Modes.** Direct: direct lights only. Indirect: only a sky ambient (light_environment skycolor × skyintensity
-  × bouncescale; no baked bounce exists in the browser). Direct +: direct + that ambient (a constant 0.08 grey
-  when there is no light_environment). All Lighting: direct + ambient.
-- **Count.** Pools of 16 point and 8 spot lights (no shader recompiles); the lights nearest the camera (distance
-  minus range) are chosen, re-chosen every 0.5 s. No shadows.
-- **Unlit maps.** A map with no light entity keeps the old fixed rig; NodeObject's "Render unlit maps as
-  fullbright" path is untouched.
-- **Default keys and exposure (checked on the sample map).** Missing keys are filled with the FGD defaults on load
-  (FillMissingKeysWithDefaults, as Hammer does), so a bare light_environment is brightness 1, colour white:
-  scene light = colour × 1 (FUN_1807dcac0), i.e. a white surface facing the sun reflects its albedo; the
-  light_omni2 defaults (1000 lm) give 1 at 100 units. The view's exposure is the tonemap agent's: in Auto its
-  CTonemapSystem measures the scene and scales the view's lights (0.18 / mean luminance), so the defaults no
-  longer saturate (headless Edge, All Lighting: floor ≈ 154/255, sky-facing and side faces distinct). [I] the
-  sky ambient (π·0.25 × skycolor × skyintensity × bouncescale): Hammer's unbaked indirect was not reversed.
+The lit views draw through the materials' CsgoForward programs, with the engine buffers filled as scenesystem fills
+them: docs/re/LIGHTS.md (descriptions, records, shadows, sun, sky ambient, binning) and BUILD_TONEMAP_MISC.md §2
+(exposure). The three.js light rig this section described (`map-lights/light-rig.ts`, 2026-12-01) and its approximations
+were removed. Missing keys are filled with the FGD defaults on load (FillMissingKeysWithDefaults), so a bare
+light_environment is brightness 1, colour white: scene light = colour × 1 (FUN_1807dcac0).
 
 ### 4.1 The light description's intensity (FUN_1807d9a60 → FUN_1807dc910) [D]
 `FUN_1807dc910(entity, P, F, A, Ω)` by `brightness_units` (missing → 0): 0 EV `2^brightness · P`; 1 Lumens

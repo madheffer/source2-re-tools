@@ -88,8 +88,8 @@ scenesystem / client **20261124**, tier0 **20261124** exports. [D] = read in the
   branch zeroes every attribute); view type 5 → 1; view type 3 when vf 0x20 (0x18016b370 `render mode == 0`) is
   false and (render mode ≠ 9 or sub-mode 2) → the view's **Draw Skybox** byte +0xcb; else 0. The ctor 0x18016d3b0
   writes 0x01010101 at +0xc8, so Draw Skybox starts on.
-- scenesystem's **"Sky"** layer (0x1800bbf2a) filters on tag 0xe5fd3c88; no layer in hammer or scenesystem takes
-  0x881ee9e, so a Hammer view draws only the first object.
+- The **"Sky"** and **"HammerSelectedSky"** layers (client.dll 0x1811d63e0, §5) filter on tag 0xe5fd3c88; no layer
+  Hammer's views get takes 0x881ee9e, so a Hammer view draws only the first object.
 - **ToggleSkybox** (PaneContainer, label "Draw Skybox", Display Options submenu): handler 0x1801ee010 flips the
   byte, `view(+0x58 → +0x48)+0xcb = !+0xcb`; the QAction's slot is OnToggleSkybox(bool) 0x181464d50, and the next
   handler, 0x1801ee040, does the same for +0xcc. Browser: `ViewState.drawSkybox` (unset = on),
@@ -131,67 +131,74 @@ sky.vfx (thumbsrv `/shaderinfo?name=sky`, `/shader?name=sky&combo=…`; offsets 
 **Render state** (VRF VfxRenderStateInfoPixelShader, the same for every pixel combo): cull none, depth test
 LessEqual, no depth write, no blending.
 
-**Layer order:** SetupRenderLayers (scenesystem 0x1800babc0) makes "Sky" only when rendersky ≠ 0
-(`cmp [rbp+0x10], 0` at 0x1800bbea5). It comes after Forward, Decals, PostDecal and OcclusionQueryIssueLayer, with
-layer flags |= 0x1804 and tag +0x6dc = 0xe5fd3c88. The gather 0x1800f3b10 compares the object's tag +0xc4 with
-+0x6dc only while layer bit 26 (0x4000000) is clear, checks the required flags at +0x480 and the excluded flags at
-+0x488, and ORs 0x1000000000000000 (hidden) into the view's exclusion mask (0x1800f5496). CSkyBoxObjectDesc's
-vtable is 0x1805f6508; its sort key vf 0x60 (0x1800369a0) returns the key unchanged.
+**The sky layers** [D 2026-12-23, client.dll 20261124]. Hammer's views do not run scenesystem's own pipeline
+(CRenderingPipelineForward 0x1800babc0): csgo's gameinfo has `RenderPipelineAliases { "Tools" "CSGO" }`, so they run
+client.dll's CRenderingPipelineCsgo, AddLayersToView 0x1811dd410. (Until 2026-12-23 this section described the Forward
+pipeline's "Sky" layer, with a camera of its own at near 1 / far 1000. No Hammer view has that layer.)
+- Gate: `rendersky` ≠ 0 (0x1811dd857 → [rbp-0x5f], tested at 0x1811dedeb) and view attribute 0x72d3f5e0 = 0 (hammer and
+  scenesystem never name it). Both layers come after the opaque layers, before the decals and the water (SHADERS.md §7.10).
+- **"Sky"** (0x1811dee8e): only when the 3D skybox layer 0x1811d21a0 drew nothing (its return value, `sil`). Excluded
+  flags +0x488 |= 0x100000 (SelectionStencil), so the selected skies are left out. Its material override (+0x6e0) is the
+  view's attribute 0x8208b76f, which hammer never sets.
+- **"HammerSelectedSky"** (0x1811def2e): only with view flag 0x10 (view vf 0xc8). Hammer's SetupRenderLayers sets that
+  flag on both of its views (0x180173df6: 0x12, or 0x212 in render mode 0, plus 0x100 for view types 0..2). Required
+  flags +0x480 |= 0x100000: it draws exactly the selected skies, over the others, also when a 3D skybox drew.
+- Both through **0x1811d63e0**: the view's viewport is copied and its min depth (+0x14) and max depth (+0x18) are both
+  set to 1.0; layer +0x48 |= 0x403801; tag +0x6dc = 0xe5fd3c88; colour and depth targets are the main layer's.
+- No frustum override (layer vf4) is set, so the box uses the **view's camera**: g_flNearPlane + g_flFarPlane of the view
+  around the eye, and fog type 1 measures with the view's far plane.
+- **Result:** every sky pixel has depth 1.0. LessEqual against the cleared 1.0 lets it show only where nothing wrote depth.
+  It never covers world geometry, whatever its distance. sky.vfx's rasterizer state has DepthClipEnable, so the box is
+  still clipped by the view's planes first.
+
+The gather 0x1800f3b10 compares the object's tag +0xc4 with +0x6dc only while layer bit 26 (0x4000000) is clear, checks
+the required flags at +0x480 and the excluded flags at +0x488, and ORs 0x1000000000000000 (hidden) into the view's
+exclusion mask (0x1800f5496). CSkyBoxObjectDesc's vtable is 0x1805f6508; its sort key vf 0x60 (0x1800369a0) returns the
+key unchanged.
 
 **Selection:** Hammer's stencil-layer helper 0x180173970(name, ref, flag, tag) ORs 0x1000000 into +0x48 and the
 flag into +0x480. Tag 0 sets +0x48 bit 0x4000000, which means any tag. SelectionStencil (ref 5) and
 SelectionStencilNoDepth (ref 6) pass tag 0 (r9d = edi = 0), so a selected sky object (flag 0x100000) is drawn into
 both stencils whether or not the view draws the sky. The outline then tints the sky like any selected object.
 
-**Several skies** (`sky-order.ts`) [D unless marked]:
-- **Sort.** The Sky layer's +0x48 starts at 0 (CSceneLayer base ctor 0x1800c6f90) and gets 0x1804. So
-  FUN_1800ed4c0 (per 256-record chunk) picks Batchsort, 0x18010c950 (std::sort). Layer bit 0 would pick
-  Fullsort (0x18010c730); bit 1 would skip the sort.
-- **Comparator.** Batchsort's comparator (insertion leaf 0x1801112a0) checks, in order:
-  1. the object's desc (record +0x18 → +0x18);
-  2. record flag bits 3 and 10 (+0x62);
-  3. the record's +0x08 resource (null when +0x00 is null), compared as pointers when either is null;
-  4. then +0x28, flags & 0x1344, +0x48, +0x20, flags & 0xecbb, the resource's +0x64, and last the int key at +0x58.
-- **Sky records compare equal.** CSkyBoxObjectDesc vf4 (0x180036c00) writes 0 at +0x00 and +0x08 (and +0x20,
-  +0x28, +0x38), so step 3 returns "not less" for any two sky records. Below 33 records (0xe70 bytes) std::sort is
-  only the insertion sort, which keeps equal records in place.
-- **The key never decides here.** The gather's key (0x1800f3b10) is computed only while layer bit 1 is clear and
-  +0xb48 is 0. It is (√distSq + the object's extra +0x440) × 100, capped to int, and inverted (0x7fffffff − k)
-  unless layer bit 36, layer +0x480 bit 1 and object flag bit 1 (without bit 0) are all clear. vf 0x60 returns
-  it unchanged.
-- **The creation counter.** CreateSkyBoxObject (CSceneSystem vf 0x138 = 0x180155aa0) gives each sky object bounds
-  ±100000 (0x1805f64e0 / 0x1805f64f0) and flag 0x2000000000000000. It also stores a global counter, +1.0 per
-  object (0x180923edc), at extra +0x440. That counter only matters in a Fullsort layer.
-- **Gather order.** Thread_CullView (0x1800ef980) splits each world partition (view +0x1e0 count / +0x1e8
-  entries) into blocks of 96 cull records. 0x1800f0130 culls block b into slot b (0xc18 bytes each), and the
-  results are joined by index. So the gather sees the partition's 0x30-byte cull records in array order: bounds,
-  flags at +0x20, object at +0x28, and the object's +0x20 points back at its record.
-- **Array upkeep.** Each world keeps two such arrays: +0xa0 for objects with flag 0x4000000, +0xc0 for the rest
-  (records at +0x18, count at +0xc). DeleteObjectForReal (0x1800d6350) removes a record by copying the last one
-  into its slot, fixing that object's +0x20, and lowering the count. DeleteSceneObject (0x1800d7250) defers
-  objects that have a record (the CSceneSystem +0xf00 list, processed in order by 0x1800d6a40). The array is
-  dense over [0, count), so a new record goes at the end [I: the insert site is not traced].
+**Several skies** (`sky-order.ts`) [D 2026-12-23]:
+- **Sort.** Flags 0x403801 have bit 0, so FUN_1800ed4c0 picks **Fullsort** (0x18010c730; leaf 0x18010f4e0), which compares
+  the int key at +0x58 first, ascending.
+- **Key.** The gather computes it because layer bit 1 is clear and +0xb48 is 0: (√distSq + the object's extra +0x440) ×
+  100, capped to int. It is inverted (0x7fffffff − k) only when layer bit 36, layer +0x480 bit 1, or the object's flag
+  bit 1 without bit 0 is set; none is here (CreateSkyBoxObject passes flags 0). vf 0x60 returns it unchanged.
+- **distSq is the same for every sky.** CreateSkyBoxObject (CSceneSystem vf 0x138 = 0x180155aa0) writes the world bounds
+  ±100000 (0x1805f64e0 / 0x1805f64f0) into the cull record (vf 0xe0 = 0x1800d5410). Hammer's container sets the
+  transform (0x1814420b0) and calls the desc's vf 0x70 to follow it, which is empty (0x18001c240) for skies.
+- **The creation counter** therefore decides: a global float, + 1 per CreateSkyBoxObject (0x180923edc), stored at extra
+  +0x440. The sky object made last is drawn last, and the last one shows (same depth, no depth write).
+- **When an env_sky gets a new object.** Every rebuild of the helper's render registration runs vf2, which creates one.
+  The helper's vf 0x200 (0x180820210) marks it dirty. CMapNode::vf236 InvalidateRender 0x180855eb0 calls that on
+  every helper: after a selection change (0x18086bf70), a transform change (vf16 0x180851500), a visibility change (vf193
+  0x180854980), a changed `rendercolor` or `renderamt` (CMapEntity::vf267 0x180898ba0). vf15 calls it itself for each key it
+  handles, `targetname` left out. SetKeyValue notifies only when the value differs case blind (0x18083e420).
+- So selecting and deselecting an env_sky, or editing it, makes it the one that shows.
 - **Hammer's side.** CSkyboxHelper::vf2 hands its objects to the binding's CSimpleSceneObjectContainer list
   (0x18143f1a0 → 0x1814470d0). Destroying a container deletes its object (container vf4 0x18143f370 → scenesystem
-  vf 0x80). On an update, the new objects are appended, then the deferred delete moves them into the old slots.
-  So an env_sky keeps its place from its first scene objects on, and a new one goes last.
-- **Result.** Every sky covers the view at the same depth and writes none, so the last in cull-record order is
-  the one seen.
-- **Browser.** The order is kept per session. env_skys present when the document is first drawn take node order.
-  Hammer's load updates the bindings in parallel (CToolScene::UpdateDirtySceneObjects 0x181444750), so in Hammer
-  the order among them is a race [I]. An env_sky that appears later (created, pasted or undeleted) goes after all
-  present ones.
-- [O] Deleting any scene object of the world moves the array's last record into its slot. When that record is a
-  sky's, the sky jumps ahead of the others. That depends on every scene object of the map, which the browser does
-  not keep.
+  vf 0x80).
+- **Browser.** A counter per session; an env_sky takes the next number whenever one of the changes above happens to it.
+  Several made in one update take node order.
+  Hammer's load updates the bindings in parallel, so in Hammer the order among them is a race [D 2026-12-10]:
+  CToolScene::UpdateDirtySceneObjects 0x181444750 runs the dirty bindings one by one (0x181444220) only when
+  CToolScene +0xe0 is 0; else the CParallelProcessor job 0x181443d50 (thread pool vf 0x98, the main thread joining,
+  one binding per claim when there are few) runs 0x181444010 on each: a binding whose registration flags (+0x18)
+  have bit 2 is pushed onto a list for afterwards (the bakeresource helper 0x1807d2ee0 and the ortho volume helpers
+  0x180b675e0 set it; CSkyboxHelper's registration keeps the CBaseHelper ctor's 1, 0x18081f5f0 → 0x18141fff0), the
+  rest run 0x181444220 → the renderable's vf0 (CSkyboxHelper vf2, which creates the sky object) on whichever thread
+  claims them. +0xe0 is the ctor's third argument (0x181442520); the map document's scene (0x180876bc0) passes
+  CommandLine()->vf 0x50(token 0x6a97085a, 1) != 0, so the job is parallel unless that parameter turns it off.
+  The port's node order is one possible outcome and stays.
 
 **Browser** (`SkyboxSky.tsx`, `view-sky.ts`):
-- It draws the SkyBox object of the drawn env_sky that is last in creation order (above) on the scenesysBox mesh
-  (`SKY_BOX_VERTICES` / `SKY_BOX_INDICES`), with sky.vfx's VS and render state, through the Sky layer's camera
-  (below): world matrix = translation to the eye × scale 1001 (`SKY_NEAR` + `SKY_FAR`). Its projection
-  (`uSkyProjection`) is the view's, with the z row of near 1 / far 1000. g_flFarPlane = 1000 and
-  g_vCameraPositionWs = 0. The view's depth is three.js's standard one, which maps to the same [0, 1] window depth
-  as Hammer's. `view-sky.test.ts` checks the cover distances below.
+- It draws the SkyBox object that shows (above) on the scenesysBox mesh (`SKY_BOX_VERTICES` / `SKY_BOX_INDICES`), with
+  sky.vfx's VS and render state and the view's camera: world matrix = translation to the eye × scale near + far of the
+  view, g_flFarPlane = the view's far plane. The draw runs under `gl.depthRange(1, 1)` (`SKY_DEPTH_RANGE`), the layer's
+  viewport.
 - The draw order is renderOrder 0.25: after the opaque world, before the grid and the tool layers.
 - The pixel program is the one above, with all fog combos as uniforms (one program, linked through compileAsync),
   and the view's own encode (view-encode.ts: tonemapped in the lit modes, sRGB otherwise).
@@ -200,65 +207,18 @@ both stencils whether or not the view draws the sky. The outline then tints the 
 - When the env_sky is selected, a colour-less copy of the box sits on the pick layer under its node group, so the
   selection outline's stencil passes take it.
 
-**The Sky layer's camera** (scenesystem 20261124, rendersystemdx11 20261124) [D unless marked]:
-- **The frustum.** SetupRenderLayers (0x1800babc0) builds a CFrustum at rbp+0x20 just before it makes "Sky"
-  (0x1800bbeae–0x1800bbf17). It starts from the default frustum (FUN_1804a7160, a copy of the static at
-  0x180897470). Then it sets these fields (float offsets):
-  - +0x00 origin = (0, 0, 0) (0x1805e4770).
-  - +0x0c angles, +0x18 FOV and +0x1c aspect, copied from the view's own CFrustum at view +0x10 (+0x1c..+0x2f).
-  - +0x20 zNear = 1, +0x24 zFar = 1000, +0x28 / +0x2c = −1, −1 (0x180601050: 1.0, 1000.0, −1.0, −1.0). The last
-    two are the ortho sizes, unused while FOV ≠ −1.
-  - +0x170 = (−1, −1, 1, 1) (0x180600ae0): the projection window in NDC, i.e. the whole viewport.
-- **The matrices.** FUN_1804a9a10 makes the view matrix from origin and angles (FUN_180499c20 → +0x1a8). Then
-  FUN_1804a94d0 builds the projection, with FUN_1804a9000(near, far, fov, aspect, window).
-  - Its z row is f / (n − f), n·f / (n − f), with w = −z. That is [0, 1] depth: 0 at near, 1 at far.
-  - A second copy with far = ∞, times the reverse-Z matrix at 0x1805acd60 (z' = w − z), goes to +0x308. Byte
-    +0x181 = 1 marks a perspective frustum.
-- **Handing it to the layer.** The view's vf1 AddRenderLayer("Sky") returns the layer, and the layer's vf4
-  (0x1800c72a0) copies the 0x420 bytes into a new block at layer +0x8b0. The layer report (0x1800c8490) prints that
-  block as "Frustum Override Count".
-- **The layer's per-view buffer.** FUN_1801004c0 calls FUN_1800e9750(layer + 0x8c0, view, layer, …). It uses
-  layer +0x8b0 instead of view +0x10 when the override is set. It rebuilds the matrices only when layer +0x48 bit 38
-  is set; the Sky layer's flags are 0x1804, so it is not. 0x1800e8e40 then fills PerViewConstantBuffer_t from the
-  frustum:
-  - g_vCameraPositionWs 0x1a0 = origin = 0.
-  - g_flNearPlane 0x178 = +0x20 = 1.
-  - g_flFarPlane 0x17c = +0x24 = 1000.
-  - World-to-projection (0x1800e8c90) = +0x288, and the projection = +0x208.
-  - The 0x1d0 depth-linearisation terms = n·f, f − n, −f.
-  - The infinite reverse-Z copies (+0x388, +0x308, far = ∞) are used only when CSceneSystem +0x2a50 is set.
-- **No reversed depth.** CSceneSystem +0x2a50 comes from IRenderDevice ("RenderDevice003") vf 0x540 (0x1800e5eb4).
-  In CRenderDeviceDx11 that is 0x180039400, which returns +8. The device's vf 0x7d8 (0x18003af90) sets +8 at
-  0x18003d047:
-  - The value is GetGameInfoBool("RenderSystem/UseReverseDepth"), and its default is the value of
-    "RenderSystem/Use32BitDepthBuffer", whose own default is 0.
-  - Neither key is in game/csgo/gameinfo.gi (or in core's), so both are 0.
-  - The depth clear value +0x1688 is then 1.0 (0x1803fceb4); it would be 0 with reversed depth.
-  So the world and the sky both use plain [0, 1] depth.
-- **The viewport.** The Sky layer gets the same viewport arguments (rbp−0x20 / rbp−0x40) as the other layers
-  (ToolsUtil Opaque at 0x1800bbfe6). [I: the viewport's depth range is not read; it is the one the world's layers
-  use.]
-- **Depth clamp.** Not needed. The box spans 500.5 to 866.9 units from its camera, inside near 1 and far 1000, so
-  no visible part is clipped.
+**The selection stencils** draw the same object in Hammer's own stencil layers (hammer 0x180173970), with the view's
+camera and viewport [D 2026-12-23]: the function and its callees 0x1801733a0 / 0x1801730f0 never call the layer's vf4 (the
+frustum override, 0x1800c72a0) or write +0x8b0, SetupRenderLayers 0x180173d60 does not either on the four layers it
+gets back, and the viewport it passes is the [rbp-0x20] of all its layers. So the stencil box is near + far of the view
+around the eye, at its own depth.
 
-**What that does to the picture.** sky.vfx's VS places the box at 0 + corner × (1 + 1000), so it spans ±500.5
-around the sky camera. It projects the box with the view's rotation, FOV and aspect, so every pixel shows the same
-direction as in the view. Its depth is the sky camera's: d_s = 1000·(z − 1) / (999·z), where z is the box point's view
-depth. LessEqual against the world's depth d_w = f·(D − n) / (D·(f − n)) (view near n = 10, far = BackPlane) means
-the sky covers any world surface where d_s ≤ d_w.
-- With the default BackPlane (25000), looking straight at a box face (z = 500.5), the sky covers surfaces past
-  D ≈ 7150. Toward a box corner (z = 866.9) it covers them past ≈ 18050.
-- With BackPlane 1000 the face threshold is ≈ 910.
-- So it is not (near + far) / 2 of the view, which the view's own camera would give: distant map geometry is cut
-  off by the sky, in a box-shaped pattern.
-- Fog type 1 measures |n × g_flFarPlane| with the sky's far (1000), not the view's.
+**No reversed depth.** CSceneSystem +0x2a50 comes from IRenderDevice ("RenderDevice003") vf 0x540 (0x1800e5eb4). In
+CRenderDeviceDx11 that is 0x180039400, which returns +8. The device's vf 0x7d8 (0x18003af90) sets +8 at 0x18003d047:
+GetGameInfoBool("RenderSystem/UseReverseDepth"), default the value of "RenderSystem/Use32BitDepthBuffer", whose own default
+is 0. Neither key is in game/csgo/gameinfo.gi (or in core's), so the depth is the plain [0, 1] one, cleared to 1.0
+(+0x1688, 0x1803fceb4).
 
-**The selection stencils** draw the same object in Hammer's own stencil layers (0x180173970). No frustum override
-is set on them [I: not traced beyond SetupRenderLayers], so they use the view's camera: the box is near + far of
-the view around the eye.
-
-- [O] An orthographic view (FOV −1 copied into the sky frustum) would get FUN_1804a94d0's ortho branch, with sizes
-  −1, −1. It is not ported, because the sky draws only in view types 3 and 5. The browser uses the view's camera
-  there.
+- An orthographic view gets no sky: `rendersky` is 1 only in view types 3 and 5.
 - [O] Render mode 8 (Asset Tag View) and the GPU modes set rendersky, but the browser has no CS2 rendering for
   them, so there is no sky in those modes.

@@ -784,7 +784,7 @@ for mode < 2 and closes for modes 0 and 3.
     4. links with 0x180227c70.
   - `map_variable_link_break`: undo `Disconnect variable from to key '%s'` (sic). Each node is
     marked, then unlinked (0x180a8ad60).
-  - `show_map_variables`: opens the Map Properties window at its Map Variables tab [D].
+  - `show_map_variables`: opens the map variables tab: 0x1801593b9 does what Cmd_ShowMapVariablesPopup 0x1801277a0 does (window+0x5f8: setCurrentWidget(+0x98), show, raise) [D 2026-12-23].
   - `map_variable_select_node`: undo `Select locator for '%s'`, selects the locator nodes
     (0x1808a3050).
   - `remove_key`: on nodes that are `CMapGameDataNode` (vf 0x770 IsA) and have the key
@@ -1139,8 +1139,13 @@ widget `CQAssetSelectionWidget`; D):
   - then looks the asset up by name (asset system vf 0xc0) to show it.
 - Commits come from the widget's `editingFinished(bool)` / `valueEdited()` signals.
 - **Picking an asset** (0x18014d7f0) puts the asset's own name (`IAsset` vf0, through the same
-  optional converter) into the line edit, and that text is what gets stored. The exact form of
-  that name (path, extension) is set by assetsystem.dll and was not read [I].
+  optional converter) into the line edit, and that text is what gets stored. IAsset vf0 (assetsystem 20261124 0x180057ad0 →
+  0x180093a90) joins the string-table parts packed in the asset id with '/', then adds '.' and the extension: a path with
+  its extension. It is counted from the mod's folder (`materials/dev/x.vmat`): of the id's five fields (bits 61-63
+  a root, its names content and game taken from a two-entry table [I], not needed here, 52-60 mod, 33-51 folder, 10-32 file, 0-9 extension) the first two are always "none" in an asset's own id
+  (+0x18, stored by 0x1800502d0), because 0x18008e480 makes that id as the found file's id | 0xfff0000000000000. The same in the
+  shipped index: all 142,403 ids of csgo's and 1,630 of core's readonly_tools_asset_info.bin have both fields at "none"
+  [D, F 2026-12-23].
 - Clear (0x18014d320) stores `""`.
 
 **What a port must store, byte for byte:**
@@ -1474,8 +1479,13 @@ All addresses in this table are smartprops.dll addresses.
 - `smartPropFilename` is a static GetSet attr: getter 0x1809d30f0, setter 0x1809d6490, display
   "Smart Prop File", subtype `vsmart`.
 
-Map-variable link: every parameter has `allow_linking = true`. The link uses the generic node
-mechanism keyed by attr name (= descriptor name) [I].
+Map-variable link: every parameter has `allow_linking = true`. The link is the node's binding map (+0x3d0, key →
+variable name) [D 2026-12-23]: 0x180a8bca0 (called by CQAttributeEditor_LinkedProperty vf48 0x1801fa170) takes the
+attribute's name as the key when the attribute sits in the node's own list (node +0xe8), else the path name
+0x18140e130 finds for it from the node ("Ids_"); 0x180a8bbe0 looks the key up case-blind (0x180a8a340) and answers
+only a name the owning world's variable set holds (0x180a8ef40).
+[I] that a smart prop parameter's attribute takes the first way, so its key is the descriptor name: which list the
+attribute is made in was not read.
 - Map variables: `CMapVariableSet : IUndoable` with DmElement storage `CMapVariableSetStorage`,
   `CMapVariableChoiceStorage`, `CMapVariableChoiceGroupStorage` (S: variableNames, variableValues,
   variableTypes, variableSubTypes, variableTypeNames, variableTypeParameters, variableGroupNames,
@@ -2080,7 +2090,11 @@ Session part (0x180141450):
    8 skips the removal events (0x180870950 / 0x18086f500); an unrecorded node without 4 / 0x10 is destroyed
    (element system vf 0xa0). vf 0x118 is IsGroup (CMapGroup 0x180089680 returns 1, the base 0x18009db60 0) and
    0x180866bc0 = 0x180864c00(p, 0) > 0, the instance referrer count (DEFORMERS.md §path). Port `tieRemovals`
-   (tie-eligibility.ts), test.
+   (tie-eligibility.ts), test. The detach 0x180887ef0 it starts with also removes the **target of a CMapInstance that was
+   its last one** (vf 0x858 == 0, 0x180866bc0(target, 0) false after 0x18098fea0 cleared the reference), with the same
+   flags, before the emptied parent, after giving the clipboard's instances of it a copy (0x1809f2560) [D 2026-12-23].
+   Delete / Cut 0x1808a0570 asks 0x180866bc0 per node when its turn comes. Port `edit/remove-node.ts`,
+   `edit/clipboard-targets.ts`; a paste copies such a target back (0x18088ad30 → 0x18087ec60).
 6. Select the entity, replacing the selection (`CSelection::SelectNode(entity, op 1, notify)`).
 7. Fire `EventMeshesTiedToEntity_t {nodes, entity, bCreatedNew}` to the document listeners (S for
    the name, D for the payload). Return true.
@@ -2287,7 +2301,10 @@ context's view +0x68 == −1) vf2 calls 0x1807d20c0 instead (a shaded box FUN_18
 ### 10.8 Helpers CS2 does not use (S/I, brief)
 
 - `door_helper` → `CDoorHelper` (factory 0x1800f9dd0; keys `ajarangle`, `spawnpos`, `hinge_axis`;
-  vf2 0x1800f9f10): a wire box of the door turned by the ajar angle about the hinge [I].
+  vf2 0x1800f9f10): in pass 5, only while the entity's `spawnpos` is 3 [D 2026-12-23]: the entity's local box (node +0x14c)
+  in its transform turned by the helper's angles (+0xa8, matrix 0x180bf51f0 about the box frame's origin 0x181dced00, joined
+  by 0x180bf8700), in the entity's colour (0x1808655a0); while the entity is selected (0x18081fe90) filled in mode 0x13 with
+  alpha 0x40 and outlined with alpha 0x80; unselected it draws nothing. No CS2 FGD class has it, so not ported.
 - `door_handle` → `CDoorHandleHelper` (0x1800fa500, key `hardware_key`; vf2 0x1800faeb0).
 - `axis` / `localaxis` → `CAxisHelper` (0x1800a0de0): one key holding two points
   `"%f %f %f, %f %f %f"`, with draggable ends (CBasePointGizmoHelper); vf2 0x1800a1180.
@@ -2703,7 +2720,9 @@ index**; all other fields use op 0. `DoesMatchString` (tier0 0x18009c150):
 - **Title** (0x1801f7b30): `Map Properties`, or **`Prefab Properties: <file name>`** while a
   prefab's world is the active world (`V_UnqualifiedFileName` of the prefab path).
 - **Node**: the tabs edit the active world, i.e. the `CMapWorld` of the open prefab or the root map
-  [I: target set through 0x1801cbbd0 with the active world]. `CMapWorld` is a `CMapGameDataNode`
+  [D 2026-12-23: 0x1801f7b30 sets the three tabs' node to 0x180885640(doc): the world of the innermost entry of
+  the document's active-instance list (doc+0x98, 0x180931a90) that has one, else the root world doc+0x88; 0x1801cbbd0 only fills
+  the instance bar above the tabs]. `CMapWorld` is a `CMapGameDataNode`
   (RTTI), so worldspawn's keyvalues are the world element's own **`entity_properties`**
   (`EditGameClassProps`, `classname` = `worldspawn`), with its connections in `connectionsData` and
   its relay plugs in `relayPlugData` on the same `CMapWorld` element (§3, §4; the browser's

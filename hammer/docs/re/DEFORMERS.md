@@ -60,7 +60,7 @@ packing). This found the swapped bend axis (§3) and parts drawn at the map's or
   - walking up, every intermediate ancestor needs (mode & ~2) != 0;
   - the first CMapDeformer reached must be shown (+0x4b1) and its lattice valid.
 - Edit scope (IMapEditScope): vf5 0x1809dbc70 opens (deformation hidden while the deformer is open), vf6 0x1809dbcb0
-  closes and sets show = 1. The lattice's vf5 0x180a29d30 then selects its control points (0x180a2ecb0).
+  closes and sets show = 1. The lattice's vf5 0x180a29d30 then queues its control points for the visibility pass (0x180a2ecb0 → 0x180894820, doc+0x660).
 - ToolSelection/ToggleDeformation 0x1803a1e40: show / hide the deformation of the open deformer (the doc+0x98 scope
   top) through SetShowDeformation 0x1809ddab0. Hiding works only while open; there is no undo record. The context menu
   row is present only when that top is a CMapDeformer.
@@ -433,8 +433,26 @@ These [I] items remain, each a browser difference:
 - §3 the bend under 0.1° [D] (2026-12-11; was [I] "keeps the session's previous handles"): 0x180c28240 tail-jumps to
   0x180c248e0, so the handles are reset to the rest grid too; no session state, and the port (rest lattice) matches.
 - §7 non-mesh creation bounds [D] (2026-12-11; was [I] "world box +0x134"): local box +0x14c through the node frame, §7.
-- [I] the view of a mesh under a lattice with `flipFaces` keeps its winding. Hammer's view deforms on the GPU
-  (ComputeShaderSkinning), outside hammer.dll; bake and compile flip (§8).
+- [O 2026-12-23] a closed lattice's control points can be picked in Hammer (vf150 0x180a27230, 15 px, while the lattice or
+  one of its points is selected and its deformation is shown); the port's (`ControlPointHandle.tsx`) only while it is open.
+- [D 2026-12-23] (was "[I] the view of a mesh under a lattice with `flipFaces` keeps its winding": wrong.) hammer.dll turns
+  the triangles round itself, before the GPU skins them:
+  - a map mesh: the render-mesh build 0x1808faf20 reads the active deformer's +0x70 (0x1808fb587..0x1808fb597) and hands it
+    to 0x180b994d0 as argument 8, kept at the render cache's +0x18 (a change rebuilds it). With it set, the face loop
+    writes the face's triangle indices from the last to the first (0x180b94f48, both index lists); the outline and the
+    subdivision wire are not touched;
+  - a model: 0x181430420 gives the scene object's draws the instance's reversed index buffers
+    (`CBaseToolsModelInstance::CreateReversedIBs` 0x1814309e0: each triangle (a, b, c) as (c, b, a));
+  - the skinning program turns the normal (sign −1, §1.1).
+  Port: `deformed-streams.ts` reverseFaces, `deformed-copies.ts` reversedIndex.
+- [D 2026-12-23] What of a mesh goes through the lattice: the render mesh is built from the **undeformed** polymesh, so the
+  texture coordinates, normals and tangents are the undeformed ones carried through the skinning program (the port
+  recomputed the normals and default UVs from the deformed positions). The descriptor is asked for as
+  "AnimatableSceneObjectDesc" when the ctx has a deformer (0x180b9ac90 → 0x180b93370, 0x180b96540 for the wireframe).
+  Face fills and face outlines of the tools push the deformer too (0x1808fa040). Plain lines and points (0x181415c40,
+  0x181415920) never read it: the tool's points, normals, hard / soft edges (0x1808fa230, 0x1808f9c50, 0x1808f9880), the vertex
+  tool's marks (0x180393050), the edge tool's edges and measures (0x1800b91c0, 0x18036ba10) show at the undeformed
+  positions. Port: `MeshNode.tsx` (`m0`), `MeshDisplay.tsx` (`shown`), `mesh-view-parts.ts`.
 - §6 the Path target's same-root test [D] (2026-12-11; was [I] "not made: the browser document has a single root",
   which was wrong: instance targets are roots too). 0x180a33ce0 lines 51–59 keep the target only when it is a CMapPath
   (vf 0x770) and 0x1808651b0(path) == 0x1808651b0(deformer); 0x1808651b0 walks from the node's parent (+0x198) up to

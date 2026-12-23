@@ -57,8 +57,8 @@ Checked again on 2026-12-23 by a second reader (every function re-read). "Second
     Hitbox, Material, Foot, IKChain and Physics Bodies, the KV3 text widget; the 32 classes without attributes show none.
   - Left: the rows of PhysicsBody (bounds, vphysics2 body vf 0xf0), the physics shapes (surface name; mass, shape vf 0xb0), Mesh
     (triangle and vertex counts, draw calls), PoseParameter (min / max), Sequence and the cloth classes. The browser does not hold
-    these values in full; such an item opens with its label and name and an empty property list. BreakPiecePreview (a 3D view) is
-    not ported.
+    these values in full; such an item opens with its label and name and an empty property list. BreakPiecePreview was
+    not ported (it is a button, not a 3D view; see I_CLOSED_G26_MDP.md).
   - Input skeleton bones: the plan and the step are ported. No text reaches them yet: the browser's input skeleton only copies
     the document's own bones, and the document is walked last (0x1802519c0). It needs the skeletons of imported source files.
     Two gaps stay for that day: a new editor cannot hold such a bone, and the Outliner's highlight does not follow the selection.

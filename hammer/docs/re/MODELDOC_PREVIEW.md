@@ -400,7 +400,9 @@ Ported 1:1 in web/src/features/modeldoc (address next to each piece in the code)
 - **Attachments**: width 2 when selected or hovered, else 1 (pixel-wide lines); 60 / 24 px through 0x180b1af50;
   labels " name" 12 px, colours c8c8c8 / e0e0e0 hovered / white selected.
 - **Bounding Volumes** (CModelDocEditorModelBounds render 0x18020f960): hull m_vHullMin/Max 0xff6496ff, view
-  m_vViewMin/Max 0xffff6464 (untransformed), active sequence white (sequence bounds, else the meshes' union, through
+  m_vViewMin/Max 0xffff6464 (untransformed), active sequence white (0x18091df20: the active slot's sequence, else
+  sequence 0, its vf 0xc0: per bone the animation's m_vecBoneWorldMin/Max grown by the mesh bones' sphere radius,
+  animationsystem 0x180079bd0; the meshes' union without those; thumbsrv ModelSequenceBounds.cs), through
   the root-motion transform); wire box in mode 0x14; drawn when set and the mode is not 9.
 - **Smooth Camera** 0x180b4b5e0: per-frame quaternion blend with the polynomial weight, pivot lerp at the orbit
   distance scaled by 0x180528d00, t = clamp(avgDt·5, 0.05, 0.5) (0x180b47b90, last ≤ 10 paint times); a view-mode
@@ -435,8 +437,8 @@ Still open (exact reasons):
   layout is a local; the popup vtable 0x181394180 has only the build (+0x48) and refresh 0x18011ccf0 (+0x50).
 - [I] Stream Visualizer / UV Map combos, their draws and Copy UV Snapshot: need per-vertex streams and UVs of the
   compiled meshes, which `/modelparts` does not serve yet (the combo text and draw rules are in the RE notes above).
-- [I] Auto exposure's luminance: the engine's measure was not reversed; the preview measures a 32 × 32 draw every
-  250 ms in Auto (as the map views do).
+- [D 2026-12-23] Auto exposure's luminance: the pipeline's histogram pass over the finished scene colour
+  (BUILD_TONEMAP_MISC.md §2.6; gameinfo maps "Tools" to "CSGO"), `tonemap/luminance-histogram.ts`.
 - [D] Pan trace 0x180b95160: the scene trace 0x180b4ae10 with mask 0x10000 (MODELDOC_PREVIEW_TOOLS.md §8.2), ported in
   preview-tools/scene-trace.ts and used by PreviewPane.tsx cursorTrace.
 - [D 2026-12-23] The attachment's prism tubes (mode 0x1f) and the influence lines 0x180055280 are both drawn (§4.1).

@@ -454,9 +454,30 @@ The per-tool rules (all distances are screen pixels; "proj" = view vf7 WorldToSc
 Candidate meshes:
 - every visible (+0x370) `CMapMesh` in the world, not hidden, whose bounds touch the lasso
   (0x18015c8c0);
-- with **occlude** they come from 0x18015ccb0, which also **rasterizes each candidate mesh into the
-  lasso's depth buffer** (0x18015d140, [I] for the raster);
-- meshes under an active deformer are skipped.
+- with **occlude** they come from 0x18015ccb0, which leaves static overlays out and also **rasterizes each
+  candidate mesh (0x18015d140) and every model whose node's bounds touch the lasso (0x18015d610) into the lasso's
+  depth buffer** (below);
+- meshes under an active deformer are skipped (after they were rasterized, deformed).
+
+The depth buffer [D, run in unicorn against the port: `tools/re/lasso/lasso_emu.py`]:
+- **Pixels** are device pixels: the view is the widget's size times devicePixelRatioF (0x181422e20) and the points come in
+  scaled the same way (port: `viewport/region-lasso.ts`). The projection's jitter (camera +0x414 / +0x418, added by
+  0x180c33e40) is 0: the camera's constructor 0x180c31b70 clears it (0x180c31ba5) and nothing else stores there.
+- **End 0x181425700:** bbox + 2 px clamped to the view, w · h floats set to 0; the camera copied with that sub-window
+  and rebuilt (0x180c33e40), so clip z runs over [0, w]. Depth = 1 − z/w: nearer is larger, 0 is the far plane. A 2D
+  camera has near = NearPlane, far 16384 and its origin 8192 behind the plane through the world origin.
+- **Triangles:** a mesh's faces in handle order without flag bits 0–2 and with a shown slot (0x180ccf5b0), as
+  0x180cc7fa0 gives them: no level at the first half-edge's corner → triangulated (0x180d25020) from loop[1] round;
+  else each corner's displaced cells (A, B, C), (A, C, D). A model: all meshes, every LOD and mesh group. Under an
+  active deformer the world points go through the lattice, and a flip (+0x70) turns the triangle round.
+- **RasterizeTriangle 0x181426810:** skipped when the camera is behind its plane; clipped (0x181426270) against
+  z ≥ 0, z ≤ w, x ≥ −w, x ≤ w, y ≤ w, y ≥ −w with in > 0.01 and out < −0.01 (z itself, then distances divided by w; the
+  cut from the undivided ones); x, y clamped to [0, size − 0.001].
+- **Rows 0x181426450:** left x from the row's end the edge leans to, right x likewise, truncated; z steps from the
+  left by (zr − zl)/(xr − xl) over [xl, xr); a pixel takes z when it is larger than its own. **No bias.** An edge's
+  running x / z start at the end point, not at the row's border (0x181426e36), so later rows lag by that part of a row.
+- **Compare 0x1814284f0:** a span is visible when, at any of its pixels, that pixel or the one above, below, left or
+  right holds ≤ depth + 1e-5 (left only when the span starts past column 0, right only when it ends before the last).
 
 Per component:
 
@@ -467,7 +488,7 @@ Per component:
 | **Face** (0x18037f510) | the polygon is triangulated, each triangle clipped to the lasso rectangle and rasterized (0x181428c90). Fully inside: every row of every surviving triangle lies fully inside the polygon, and at least one pixel passes depth. **Triangles clipped away entirely are ignored.** Intersecting: any row with overlap and depth pass | the camera is on the face's front side |
 
 `CLasso::TestPoint` and the span tests with occlude:
-1. The point is moved **1 unit toward the camera**, then projected (w ≥ 0 required).
+1. The point is moved **1 unit toward the camera**, then projected (clip z ≥ 0 required, 0x181426085).
 2. It is visible when the depth-buffer value at the pixel or at any of its 4 neighbours is
    `≤ depth + 1e-5`.
 3. When the centre fails, the 3×3 block of rows and columns is tried.
@@ -1319,6 +1340,14 @@ quick-hide sets, one per set type** (type = set vf 0x250, compared by its first 
 
 ### 8.5 Selection sets [D] (build 20261112; handler addresses are the same in 20261124)
 
+**Whose sets [D 2026-12-23].** Every map root has its own manager (root +0x250). The commands take the active root
+(0x180885690: the innermost open prefab's root, 0x180931a90, else the document's; none while the document is not active),
+and the pane shows the root of EventActiveMapRootElementChanged_t (0x180249890: +0x78 = root+0x250, tree cleared and
+rebuilt), posted by Activate 0x1808786a0 → 0x18086f370. So while a prefab is open its own map's sets and its own world's
+CVisibilityMgr are the ones shown, changed and saved. Port: `instances/prefab-sets.ts` (entering swaps them into the store).
+A closed prefab's copies follow those sets too: IsNodeVisible 0x180891cd0 asks the manager of the node's own world
+(0x18092da70, 0x180b76080), so what the prefab's map hides is not drawn. Port: `shownPrefabNodes`, `prefabSource`.
+
 Port: `web/src/features/selection-sets/`, file format `web/src/lib/vmap/selection-sets.ts` and
 `face-flags.ts`. The set manager is the document's +0x250 (its first field is the map root; 0x180a2xxxx).
 
@@ -1697,7 +1726,9 @@ Constants are in `docs/data/selection_rules.json`. "op" is the selection operati
    - `occlude = 3D && !selectThrough`.
    - `cullBack = occlude && !selectBackfacing`.
    - Candidate meshes are all visible meshes whose bounds touch the lasso.
-   - With occlude, build a depth buffer of those meshes over the padded lasso rect.
+   - With occlude, build a depth buffer of those meshes and of the models over the padded lasso rect (§3.5).
+   - Port: `viewport/component-region.ts`, `mesh-region.ts`, `region-occluders.ts`, `lib/lasso/lasso-depth.ts`,
+     `lasso-scan.ts`, `lasso-camera.ts`. A model whose LODs are not loaded yet is waited for before the op applies.
 7. The per-component tests:
    - **Vertex:** not hidden; the projected point (moved 1 unit toward the camera) is inside; with
      occlude, visible within the 5-tap/3×3 tolerance and 1e-5 depth slack; with cullBack, at least one

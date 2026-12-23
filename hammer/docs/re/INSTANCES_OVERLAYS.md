@@ -12,7 +12,7 @@ Builds on TOOLBAR.md Appendix B §5 (COverlayRenderable, SetupRenderLayers) and 
 - Interface vtable 0x18177d9e8 [D]: vf0 0x18098cde0 → the instance (this−0x528); vf1 0x1807570a0 →
   +0x28 = the target (+0x550); vf3 0x18098cdf0 CanActivate = instance vf267 != 1; vf5 0x18098ce10 /
   vf6 0x18098ce20 → **0x18098f980(instance, 1 / 0)** (OnActivate / OnDeactivate); vf7 0x18098ce30
-  refresh; vf8 0x18098cea0 GetName = "Instance" (or "Instance %i" of +0x300); vf9 0x18098ced0 icon
+  (its activation changed: node vf166 on the target and what is under it, from 0x180931ee0); vf8 0x18098cea0 GetName = "Instance" (or "Instance %i" of +0x300); vf9 0x18098ced0 icon
   `instance_path_instance.png`; vf10 0x18098cee0 Contains(node, recurse) → 0x18085e9b0.
 - Where the target lives [D]: CreateInstanceFromSelection (0x18087f830, "Create instance from %d
   objects") makes a CMapGroup at the selection centre (or the single object's transform), adds it to
@@ -132,6 +132,29 @@ ToolSelection/ActivateObject (double-click: empty pick → close; instance with 
 open; mesh → nothing; other nodes → Object Properties) and HammerEditorSession/ExitActiveEditScope
 (`app/register-commands.ts` [shared]).
 
+### 2.2 The instance path bar (CQHammerInstancePathToolbar) [D, 20261112]
+
+- Place: the frame ctor 0x1801f1690 makes it (0x78 bytes, fixed height 28, hidden) and adds it to the frame's upper box
+  layout (+0x40), which 0x181316dc0 fills with the "Layout:" bar (fixed height 22) and puts above the views. The Object
+  Properties style "Map Properties" window owns a second one (0x1801f6e00, 0x1801f7b30).
+- Filled by 0x1801cbbd0 from 0x180138510, which runs for EventActiveEditScopeChanged_t (0x180138ad0), a save, a reload,
+  and in the frame after EventMapDocumentModified_t (0x180147d90 → 0x1801272c0 → AppRunFrame). Flags of this one: +0x70
+  Local Workplane button on, +0x71 only-nodes-with-vf33 off, +0x72 show-with-an-empty-stack off.
+- Empty scope stack: hidden. Else: a button for the map's file name (index -1), then per scope the arrow
+  `instance_path_next.png` and a button (vf9 icon, vf8 text with flag 1, colour ButtonText = style colour 32). The last
+  scope is no button: 0x1801cba20 draws `instance_path_prefab.png` (20 wide, whatever the scope's own icon) and the text
+  in colour 47, then a 6 px gap, two separators, a 6 px gap and the " Local Workplane" button.
+- Texts: "Instance %i" / "Deformer %i" of the node id (+0x300), "Prefab: %s" of the map's file name.
+- A click: OnInstancePathButtonClicked → 0x180890e70(doc, i): scopes close (0x18088bc60, a record each) while more than
+  i + 1 are open.
+- A deformer last (0x1801cb2b0): a checkable button (checked = the deformer is selected, 0x1801cc650 on selection
+  changes; a click selects it alone), "Enable Deformation" (0x1801cc4f0: SetShowDeformation 0x1809ddab0, then selects it)
+  and for a lattice "Show Lattice Cage" (0x1801cc5c0 → 0x180a2e670, +0x5e0; the box reads 0x180a2e090). No Local
+  Workplane button. +0x5e0 is 1 from the ctor and set again on close (vf6 0x180a29d50); while it is 0 and the lattice is
+  open, vf2 0x180a28850 draws nothing and the control points are off (vf107 0x180a271b0, vf150 0x180a27230).
+- Port: `instance-path.ts`, `components/InstancePathBar.tsx`, `deformers/components/DeformerPathTools.tsx`,
+  `closeScopesAbove` (`scope-stack.ts`), `setShowCage` (`deformers/deformer-scope.ts`).
+
 ### 2.1 Pasting an instance inside of itself
 
 [D, build 20261112, reached through tools/re/reva_call.py] CMapDoc_PasteFromClipboard 0x18088a9f3's callee
@@ -157,9 +180,9 @@ TOOLBAR.md App. G §4).
 copy [shared]): instance targets by node id; prefab targets by file (`prefabKey`); an open prefab's edit root
 stands for its map's world (the walk stops there and continues through the prefabs of that file); prefab maps
 loaded but not open are walked in their own node lists (`prefab-maps.ts loadedPrefabMaps`). Tests:
-`paste-cycle.test.ts`. [I] Not modelled: Hammer's OpenReference also shares the file of an open session map, so a
-prefab of the session's own map file would target that session's world; the browser loads prefab maps apart from
-sessions and has no reliable session file path to compare.
+`paste-cycle.test.ts`. Hammer's OpenReference also shares the file of an open session map, so a
+prefab of the session's own map file targets that session's world: the port compares the account map's content path
+(`maps/<name>.vmap`). A map outside the account has no content path in the browser, so no prefab can name it.
 
 ## 3. Editing scope (selectable flag)
 
@@ -210,7 +233,12 @@ ALWAYS) → copy to B; SelectionStencilNoDepth (6, 0x100000) → R; PrefabSelect
 SelectionStencil (5, depth) → G; ActiveInstanceStencil (2); HighlightStencil (7, no scene-object flag,
 tool-render layer token **0x1d001cd8**, depth ALWAYS). Overlays: PrefabOverlayLayer (EQUAL 3,
 (255,64,45,46)), SelectionOverlayLayer (EQUAL 5, (255,183,45,46)), HighlightOverlayLayer (EQUAL 7,
-SelectionAdd (64,255,64) at 46, always), instance overlay (2 GREATER). [I] draw order = creation order.
+SelectionAdd (64,255,64) at 46, always), instance overlay (2 GREATER). The draw order is the creation order
+[D 2026-12-23, scenesystem 20261124]: every layer-creating view method (0x1801207b0, 0x180120db0, 0x180121070,
+0x180121150, 0x180121220, 0x1801212b0) links the new layer at the tail of the view's list +0x3480 (0x180123800, before =
+0xffff), and the view's submit 0x1800f6539 walks that list from its head +0x3490 along `next`, appending each layer's
+command lists to the frame's one array (+0xe0 / +0xe8). SetupRenderLayers makes the stencils in the order above, the
+overlays as Prefab, Selection, Highlight, ActiveInstance.
 
 **Port**: the overlay pass draws stencil bits (1/2 selection, 4/8 prefab, 16 instance, 32 highlight),
 copies them into two masks and replays the final stencil value in the composite shader, then tints by
@@ -356,13 +384,27 @@ the messages and undo texts; registered in `instance-commands.ts`. Collapse uses
 - **The other prefab commands [D handlers; ported, `prefab-commands.ts`]:**
   - CreatePrefabFromSelection(_Centered) 0x1801428d0: "No objects are selected." / "The selection mode must
     be groups, objects, or meshes in order to create a prefab" (status 4); save dialog 0x1801423c0(&path, 1);
-    undo "Create prefab from selection"; 0x180880290: CMapDoc_CreatePrefabMapFromNodes, origin (0,0,0) or,
-    centred, the single node's origin / the selection centre rounded per axis floor(x + 0.5) (0x18089f310),
-    angles from the work plane (0x180924bb0), the selection replaced; 0x1801427d0 writes the file. [I: the
-    content is stored prefab-local (inverse of the prefab transform) so it keeps its place.]
+    undo "Create prefab from selection"; 0x180880290: a CMapPrefab added where new nodes go
+    (CMapDoc_CreatePrefabMapFromNodes 0x18087f610 → 0x1808794d0) on a new map file; origin (0,0,0) or, centred, the
+    single node's origin / the centre of the selection's bounds (0x18089f310), floorf(x + 0.5) per axis; angles
+    from the work plane (0x180924bb0). The content [D 2026-12-23; was [I]]: the selected nodes cloned into the
+    prefab map's world (CloneObjects 0x18087cf50, flags 4), each transformed by the prefab's vf21 0x1809eb2a0 (the
+    inverse of its origin / angles matrix, 0x180bfa9b0; Transform 0x1809eb800 with flags 0x41), so it keeps its
+    place. The target of a cloned instance is copied along, once per target and unmoved (0x18087e550, reached because
+    the prefab's world is not the document's), and joins the prefab's world with the first instance that names it
+    (0x18098c050 → 0x18098fc40). The nodes take new nodeIDs as they are added, from 2, a node before its children and an
+    instance's target between the two (0x1809292e0 → 0x1808658a0, 0x180925a91). Port `prefab-create-content.ts`.
+    [I: an instance inside a copied target: 0x18098fc40 moves its target instead of copying it when fewer than two
+    instances name it, which would take it out of the session's map; the port copies it.]
+    The originals go through RemoveNode (0x18088efb0, flags 3), which also takes a group or brush entity
+    it empties and the target of a last instance (`edit/remove-node.ts`); the prefab is selected and its map saved. 0x1801427d0 only asks whether to
+    add the file to Perforce.
   - ConvertInstanceToPrefab 0x180142a00 ("The selection must be a single instance.", undo "Convert instance
     to prefab", 0x18087e1b0), ReplaceInstanceWithPrefab 0x180142b30 (open dialog, undo "Replace instance with
-    prefab", the prefab at the instance transform, selected), ImportPrefab 0x180141ff0 ("Import Prefab",
+    prefab", the prefab at the instance transform, selected; both through 0x180890580: every instance of the target is
+    replaced, not only the picked one, all the prefabs are selected, and the target goes with the last instance [D
+    2026-12-23]. Not checked: Convert clones the target group itself into the prefab's map without moving it, the port
+    writes its children relative to it), ImportPrefab 0x180141ff0 ("Import Prefab",
     "Map file(*.vmap)", undo "Import Prefab", 0x180880210: a new CMapPrefab added where new nodes go, default
     transform), OpenPrefabs 0x180142e20 (each selected prefab's map opens as a session), ReloadPrefabs
     0x180142fa0 (asks "All prefabs referencing maps used by the selected prefabs will be reloaded from disk.

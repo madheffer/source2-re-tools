@@ -149,19 +149,27 @@ FUN_180d1e1c0 keeps `dot(n, p) + w <= 0`. A distance whose square is below
 - `vf1` 0x1808fcde0 (IToolRenderCallbacks at +0xd0; not in the pick pass): for each instance,
   FUN_180b9e9c0 draws the projected mesh with its material. Tint = the node's tint (vf195) × the
   instance colour, plus the render alpha (FUN_1809b3bf0).
-- `vf0` 0x1808fd4e7 builds the source mesh's scene objects only while Overlay Shapes is on.
+- **What a view shows [D 2026-12-23]** (was [I] "only in shaded views"): 0x18141e240, the test in `vf1` and `vf2`, is
+  the view host's vf 0x20 0x18016b370 = render mode 0 (3d Wire, the 2D views' Wireframe shading), not a pick pass
+  (I_CLOSED_G21_BACKUPS.md §2; the two bullets below called it "pick pass"). So `vf1` draws the projected surface in every
+  view that is not wireframe, 2D Fullbright included. Port: `overlay-drawing.ts`.
+- `vf0` 0x1808fd4d0 (IHitTestable, vtable 0x18176fcc0) is the hit test: the source mesh (CMapMeshBase::vf0 0x1808edf50)
+  only while Overlay Shapes is on, then the node's own pick triangles (0x181420ba0: the box handle's solid of layer 0x1f)
+  unless hit flag 0x40 is set. With shapes off an overlay is picked by its box handle only (port changed: the source
+  polygons used to pick).
 - `vf2` 0x1808fd010, layer pass 5:
-  - normal pass with Overlay Shapes on: `CMapMeshBase::vf2` (the source mesh), then in layer 0x1b
+  - view not wireframe, with Overlay Shapes on: `CMapMeshBase::vf2` (the source mesh), then in layer 0x1b
     FUN_1808f9be0(node, ctx, 1, 0xffffffff): the source wireframe in white [D 2026-12-11: FUN_1808f9be0 checks 0x1808faf20 (node+0x520 = the node's own
     polymesh +0x498 face count > 0) and calls the mesh edge drawer 0x1808f94c0(node, 0, −1, ctx, 1, −1): the overlay's own
     source mesh. Port `overlay-shapes.ts` meshEdgeLines matched; test `overlay-shapes.test.ts`];
-  - pick pass: the source mesh, when the node is unselected or the pass flag 0x18141e220 is set;
+  - wireframe view: the source mesh whatever Overlay Shapes says, when the node is unselected or the view is
+    orthographic (0x18141e220) (port changed: it drew nothing there);
   - the projection box: skipped in a +0x2e15 world, with ShowGameObjectsOnly, or when settings +0x47
     (getter 0x180847ae0) is off. +0x47 is unsaved; the loader writes u16 0x100 at +0x46, so its default
     is 1, and no button changes it. The box is a cube of OverlayBoxSize about the origin, in the node
     frame. Normal pass: layer 0x1f, then 0x1b in the node colour, and selected also 0x1c in the
     selection colour. Pick pass: solid, (97,255,211) unselected;
-  - selected, outside the pick pass: FUN_180909290 draws each source polygon, the polygon moved
+  - selected, in a view that is not orthographic (0x18141e220): FUN_180909290 draws each source polygon, the polygon moved
     projectionFar along -faceNormal, and the joining edges in 0xffd3ff61 = **(97,255,211)**, in
     layers 3 (x-ray) and 10.
 
@@ -276,10 +284,7 @@ FUN_180d1e1c0 keeps `dot(n, p) + w <= 0`. A distance whose square is below
 - A model entity counts only through its `model` key; a class whose FGD names the model is not a target.
 - A concave polygon uses a fan, where Hammer uses its own triangulation at +0x3d0. A subdivided source
   mesh is not subdivided first.
-- MaterialAdjustmentParams (ColorBrightness / Contrast / Alpha, Roughness*, ShadingAlpha,
-  NormalIntensity, the two overrides) are kept and copied, but their effect on the picture lives in
-  csgo_static_overlay.vfx, whose code was not read, so they are not applied.
-- The projected overlay draws only in shaded views [I].
+- MaterialAdjustmentParams are kept, edited and copied; they change no picture in CS2 either (§6.1).
 - The box frame is the node's angles from load; rotating an overlay in the browser bakes the turn into
   its vertices and leaves those angles behind.
 - New overlays cannot be created: CToolStaticOverlay (tool 32, toolstaticoverlay.cpp;
@@ -591,9 +596,13 @@ colour per area, alpha 100:
 | 0x40000 (no 0x10000) | (255,0,0) | (120,0,0) |
 
 FUN_18122cb80 returns area+0x40 (u64); FUN_18122c020(mesh, area, mask) tests area+0x48 (u32) [D].
-The 64-bit word matches the file's attribute flags, which VRF reads as `AttributeFlags` [I]. thumbsrv
-splits it into `flags` / `flagsHi` so JSON keeps every bit. The +0x48 word is not in the .nav file
-(runtime state [I]), so loaded meshes draw the left column. The area count (FUN_18122ccc0) is the whole
+The 64-bit word **is** the file's attribute word [D 2026-12-23] (was [I]): CNavArea::vf9 0x18124d1f0 → 0x18124e620 reads
+the area id, then for file versions >= 0x16 a u64, and stores it `& 0x7f002` (0x18124e6d9; 0xd..0x15 a u32 with the
+same mask, 9..0xc a u16 and < 9 a u8 unmasked). The +0x48 word is runtime state (ctor 0) [D 2026-12-23] (was [I]), but its
+bit 0x2000 does follow from the file: from version 0x23 each polygon record ends with an int (0x181243c70; -1 in older
+files), and the loader's last loop hands it with the area to CNavMesh::vf23 0x181232980, which sets 0x2000 when it is
+not -1 (a movable mesh's area) and clears it otherwise. So the dim column is the movable meshes' areas, on load too.
+Port: `lib/navmesh/nav-area-load.ts`, `nav-mesh-index.ts`, `nav-draw-areas.ts`. The area count (FUN_18122ccc0) is the whole
 list of the loaded CNavMesh, and Hammer draws every area in it (no hull filter).
 
 Settings colours (HammerSettings_SetDefaultColors 0x180847d60, table index 0x12 / 0x13 = +0x200 / +0x204):
@@ -698,8 +707,12 @@ Readers [D, TOOLBAR.md Appendix D §2]:
 Evidence that CS2 has none:
 - Detail prop types load from `scripts/detail_prop_types.vdata` (0x18006e4a0; toolutils2/detailprops.cpp
   `DetailProps:LoadModels`). Neither `csgo/pak01_dir.vpk` (145 191 files) nor `core/pak01_dir.vpk` has
-  any `detail_prop*` file [F]. With no types, there is nothing to generate [I: the manager needs a type
-  per prop].
+  any `detail_prop*` file [F]. With no types there is nothing to generate [D 2026-12-23]: UpdateDirtyObjects
+  hands each dirty node's faces and their materials to 0x1814b3400 (its only caller). 0x1814afdf0 → 0x1814b0990
+  reads four string attributes of each material (tokens 0x41fb7d75, 0x7ba5b1e1, 0x0ab2ecec, 0x31d02c4a at
+  0x182217f80; IMaterial2 vf 0x60) and looks each name up in the CDetailPropTypeVData (made empty by the
+  CDetailPropManager ctor 0x1814ac210, filled from the vdata resource alone). A name it does not hold gives -1 and no
+  entry; with no entry for any face 0x1814b3400 deletes the node's detail object, if it had one, and makes none.
 - Terrain grass needs CMapTerrain / CMapTerrainGrass / CMapGrassTile elements. None of the 391 corpus
   .vmap files under content/csgo has a Terrain, Grass or Detail element [F]. CS2 Hammer has no tool that
   makes them (Source 1 detail foliage imports to CMapTerrain only through the S1 importer, 0x181536640).
@@ -768,6 +781,7 @@ Handlers (build 20261112, tools/re/out/b_old.json; context ToolStaticOverlay) [D
 | command | handler | does |
 |---|---|---|
 | LMouse / LMouseAdd / LMouseRemove | 0x1803b29a0 → 0x1803b1340 | nothing while the material is invalid (+0x23d); mode 0 Create: a new CMapStaticOverlay (0x1809020a0) copied from the brush node (vf 0x3d8), added where new nodes go (0x1808794d0), undo "Static Overlay Added"; mode 1 Delete: the overlay under the cursor (0x1803afcb0) deleted (0x18088efb0); mode 2 Localize: that overlay becomes the target (+0x180), the brush takes its frame (0x180bfb8e0), size and rotation, its material becomes the active one (0x180127970) |
+| (the overlay under the cursor) | 0x1803afcb0 | [D 2026-12-23] a hidden overlay is never hit: SetVisible (vf193 0x1808fc2c0) queues it (0x1808873b0), the flush 0x180892d80 runs vf103 0x1808fd450 → 0x1809014a0 → 0x18090ac10, which keeps a projected instance per path of 0x180861040(…, 2), none with +0x370 clear. An instance is tested only when its gathering box (+0x90, 0x180b9df90) overlaps the segment's bounds strictly (0x18086d7d0). Port: `overlay-cursor.ts`, `overlay-under.ts` |
 | CreateMode / DeleteMode / LocalizeMode | 0x1803b10a0 | mode +0x240; leaving Localize clears the selection; the mode buttons checked; entering Create re-poses the brush |
 | BrushScaleUp/Dn | 0x1803b0400 | halfW (+0x150) ± 0.1·s, s = the middle of the three sizes of the node's local box (+0x14c, 0x1808fc740); then max(x, 0.001) (0x1815a1880) [D 2026-12-23] |
 | BrushRotCW/CCW | 0x1803b0530 | rotation (+0x148) ± 5° |
@@ -845,13 +859,15 @@ Localize's re-pose of the target runs from the pose Localize itself read back (0
 Not ported: the brush preview as a projected overlay (the browser previews the quad itself), and the brush node's own
 adjustment params beside the panel's (0x1803b3bd0 resets the node's and leaves the sliders; the port has one set).
 
-### 6.1 Where the adjustment values go (partly traced)
+### 6.1 Where the adjustment values go [D 2026-12-23]
 
 The struct is CMapDocMaterialAdjustStruct (embedded property group registered at 0x180903000, "ColorBrightness"
-... "RoughnessMetalnessOverride"). csgo_static_overlay's per-instance data (g_instanceBuffer: tint RGBA8 `_m0`,
-transform index `_m1`, flags `_m5`, alpha `_m7`) carries no adjustment values, and the shader's material
-variables are the artist ones (g_fTextureColorBrightness / Contrast, g_fTextureRoughnessBrightness / Contrast,
-g_fTextureNormalContrast … default 1). [I: the editor likely applies the struct as a per-overlay material
-override of those (0.5 ↔ 1); not traced.] The browser draws overlays with plain textured batches, not the CS2
-overlay program, so the values are edited and saved but do not change the picture: this needs the CS2 program
-path for map geometry (the same foundation as the Tools Visualization modes).
+... "RoughnessMetalnessOverride"). It is not a material attribute (was [I]). CStaticOverlayInstanceUpdateJob::vf2
+0x180908ac0 packs it into one u32: each float × 15.0f, truncated, 4 bits (low to high: +0x3c70, +0x3c74, the byte +0x3c78
+as bit 8, the byte +0x3c90 as bit 9, bits 10-11 zero, +0x3c7c at 12, +0x3c80 at 16, +0x3c84 at 20, +0x3c88 at 24, +0x3c8c
+at 28). FUN_180b9f5f0 / FUN_180b9fe50 store it at the surface's +0xa0 and FUN_180b9cd40 writes it to every vertex as the
+stream **VertexGenericIntegerData**. The vertex layout keeps the streams the material's vertex program reads (0x181440e20,
+0x180d3d6f0). No compiled vertex program of csgo_static_overlay (all 224 static combos, 104 with a program) or of
+csgo_lightmappedgeneric (384, 168) has an integer input besides the instance index, and those two are the shaders of
+every overlay material in ancient_zoo, cache_zoo, smartprop_zoo and train_zoo (1,618 overlays, 62 materials). **So the values change nothing in
+Hammer's CS2 picture**, and the browser, which does not apply them, draws the same.

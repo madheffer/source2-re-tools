@@ -14,7 +14,7 @@ What spritecard's vertex program sums per vertex (forward lit combo, `PARTICLE_R
 PET's default rig "Dark" produces:
 
 ```
-L = LB[0x120].rgb            ClearColor, linear                           (0.0452, 0.0452, 0.0452)
+L = LB[0x120].rgb            view attribute 0xff90c40e, not set by PET    (0, 0, 0)
   + LB[0x79a0].rgb           the sun's colour (no N·L)                    (1.6, 1.6, 1.6)
   + Σ barn lights            the fill light_environment, directional      (0.55, 0.55, 0.55)
   + (LB[0x7c], LB[0x8c], LB[0x9c])   the sky ambient's constant term      (0.6259, 0.7307, 0.9019)
@@ -72,8 +72,14 @@ offsets follow from the translated block's `_pad` members (`lib/cs2-shader/std14
   intermediate (0x1804a3ce0; record +0xa8 = direction, +0xcc = colour, below).
 - Sun: the CSM setup (0x1801a5c00, "CSM%i") stores the shadowed sun's record at view +0xe590 and sets
   **+0xebd8**; 0x1801a7fd0 then makes it **+0xebd0** and removes it from the list. Without a CSM light the first
-  record passing 0x1804a4ee0 (infinite bounds, ±262144) becomes +0xebd0. PET: the key (castshadows 1) [I: its
-  CSM allocation succeeds].
+  record passing 0x1804a4ee0 (infinite bounds, ±262144) becomes +0xebd0. PET: the key (castshadows 1).
+  Its CSM setup succeeds [D 2026-12-23]: 0x1801a3980 calls 0x1801a5c00 before any barn light takes a rect, for the first
+  shadowed directional light of the list, and only a failed rect for cascade 0 leaves no CSM sun. A cascade is at most
+  2048² and there are at most 4; the view's atlas is the factory's 6144² (attributes 0x6898c5d1 / 0x3997bddd, which PET
+  does not set), last frame's dynamic rects are freed first, and no rig light but the key casts shadows. The view's own
+  shadow flag +0x5736 (vf 0x178) is 1 from the ctor (0x18011d2fb) and PET never calls its setter (vf 0x180): the
+  attribute drawshadows of PET's "Draw Shadows" is read only by the reflection / refraction view builder (scenesystem
+  0x1800ebf80 at 0x1800ec0a5), so the checkbox changes neither the sun nor the sky ambient.
 - 0x1804a3ce0 type 2 (directional): intermediate +0x90 = desc direction (towards the light), +0x9c = 0
   (directional), +0xb4 = desc colour (no falloff match, unlike point lights), +0xa0 / +0xa4 = 0x3f7ffffe (the
   barn-door edges), +0xc8 = 1 / +0xac = +0xb0 = 0 (fades), projection box ±262144 × 524288.
@@ -89,7 +95,7 @@ offsets follow from the translated block's `_pad` members (`lib/cs2-shader/std14
 | --- | --- |
 | 0x70 / 0x80 / 0x90 | the sum of attributes 0xe3e2f785 / 0xa9844f8b / 0xbf7a0f9a on `**(view+0xebd8)` (the CSM sun's light object, attribute table +0xa8); zero without a CSM sun |
 | 0xa0 | Rec.709 lumas of the x, y columns, min(luma z, 0.95 luma w), luma w |
-| 0x120 | the layer attribute 0x8310aef1, set by 0x1800babc0 on the forward layers: view attribute **0xff90c40e** if set, else **(linear(ClearColor.rgb), ClearColor.a)** (0x18049cbe0 is the sRGB EOTF) |
+| 0x120 | attribute 0x8310aef1. client.dll's pipeline set-up (0x18120aa80 → 0x18121a310) gives the whole view the value of view attribute **0xff90c40e**, else **(0, 0, 0, 0)** (0x18015a0b0); the viewmodel layers (0x1811f3dd0) do the same. [D 2026-12-23] Until then this row described scenesystem's own Forward pipeline (0x1800babc0), whose default is the linear ClearColor; the "Tools" pipeline is an alias of "CSGO", so no tool view runs it |
 | 0x7990 | sun: record +0xa8..+0xb0 (towards the light), max(0.04, +0x210); none: (0, 0, −1, 0.04) |
 | 0x79a0 | sun: record +0xcc..+0xd4 (colour × brightness), +0x1c4 (0 for a toolscene sun, [D] 2026-12-16) |
 | 0x130 / 0x160 / 0x170 | light binning (§7.2 of `SHADERS.md`) |
@@ -97,7 +103,7 @@ offsets follow from the translated block's `_pad` members (`lib/cs2-shader/std14
 - **0xff90c40e**: Hammer writes (1,1,1,1) in fullbright (`SHADERS.md` §7.5), so unlit sprites there are lit by 1.
   PET writes it only from CToolScene::AddRenderLayers' flag (pet.dll 0x1803f2010 → 0x1803f2dc0 param 9) = scene
   float 0x660d3c06, which nothing in pet.dll sets: never in PET.
-- **ClearColor** (0x3bd56002) = CToolScene +0x104 (0x1803f2dc0 param 7). The ctor (0x1803efbfe) sets
+- **ClearColor** (0x3bd56002), what the view is cleared with (not part of the light sum) = CToolScene +0x104 (0x1803f2dc0 param 7). The ctor (0x1803efbfe) sets
   60/255 × 3, alpha 0; every frame the widget (0x1803e3490) sets it from `AssetPreviewSystem_001` vf 0xd8
   (assetpreview.dll CAssetPreviewSystem, vtable 0x182a77028: returns +0xd4; the default is 0x1806c33c0 =
   **0x003c3c3c**, R = G = B = 60, A = 0; "Pick Global Background" changes and saves it, vf 0xe0).
@@ -114,10 +120,11 @@ offsets follow from the translated block's `_pad` members (`lib/cs2-shader/std14
 | `particle-render/spritecard-material.ts` | binds PET's images; waits for the map before the first draw |
 
 Simplifications, each marked in the code:
-- [I] binning: one tile, one depth slice (_m6 = (1, 0, 1), _m7 = (31, 1), _m8 = 0), every light in both words.
-  Same sum as the engine for directional lights, which cover every cluster.
-- [I] the barn light's m0: an orthographic box spanning ±262144 (not FUN_1804a65f0's matrix); only the inside
-  test reads it for a directional light without fades.
+- Binning: one tile, one depth slice, every record in both (`map-lights/light-binning.ts`, as the map views; LIGHTS.md
+  §1: the kernels only clear bits of records a cluster cannot reach, so the sum is the same). [D 2026-12-23; the
+  preview had kept only the first 32 lights.]
+- [D] The barn light's m0 is 0x1804a3ce0 type 2's own box (±262144 across, 524288 deep; `scene-light-desc.ts`
+  `sunDesc`, bit-exact in unicorn). [was [I]]
 - [D] 2026-12-16 record +0x1b8 = 1. A directional light reaches 0x1801a1460 through 0x18019f300 (from
   CDirectionalLightObjectDescGPU vf 0x30 0x1801c2000, or CLightBinnerGPU::GatherHammerLights' lambda 0x1801ca540 →
   0x1801a2e00 for lights with +0x1b0 & 0xa0), which passes its fade as record +0x1b8. The fade is 1 unless view vf 0xc8
@@ -241,8 +248,12 @@ subtracted before the barn matrices), 0x24c (the light-cluster pixel scale) and,
   world matrices): the same sum.
 - **0x24c = 1.0** (`r_csgo_mboit_force_mixed_resolution` off; 2 = `r_csgo_mixed_resolution_particles_scale` only
   in the Low Res Particles layer). The browser writes it (`lighting-images.ts`).
-- [I] PET's view takes the "Tools" pipeline, and its sprites draw in the main layer rather than the Low Res
-  Particles one.
+- Which layer a sprite draws in [D 2026-12-23]: the draw's gate (particles 0x1802c7534 → 0x1802be8d0) takes the
+  renderer's `m_bUseMixedResolutionRendering` (+0x23f2, default false). Without it the renderer is refused only by a
+  layer with attribute 0xcb062846 = 1 (Low Res Particles, client 0x1811e8cf0) or 0x2789d38a = 2, so it draws in the main
+  layer. With it, it also draws in the slices of the "Mixed Resolution Particles" layers (client 0x1811e8fb0), which run
+  in a view with no attributes set (view +0x1cb: r_csgo_mboit 1; r_csgo_mixed_resolution_particles 1): not ported, the
+  browser draws such a renderer in the main layer [O].
 
 ## 9. Sky, ground and axes [D]
 
@@ -288,26 +299,36 @@ layer (only objects with flag 0x20000); wireframe and debug overlays; "BackBuffe
 Browser: `toolscene-sky/` (`sky.ts`: env_sky, the sky's rotation, the program; `sky-texture.ts`: the cube from
 thumbsrv `/texture f32` as a 6-layer RGBA16F array), drawn first into ToolScenePost's HDR target;
 `particles/components/PetGrid.tsx`, `PetGroundPlane.tsx`; the axes on three.js layer 1, drawn after post_process.
-- [I] The ground plane's lighting: generic.vfx's forward lit program is not run (the engine textures it binds in
-  PET's view are not traced). The browser uses its diffuse term for an upward normal: albedo × (Σ colour ×
-  max(0, toLight.z) + the sun's sky ambient up).
+- The ground plane is drawn by generic.vfx's own forward lit program in PET's view (`PetGroundPlane.tsx`, 2026-12-19).
 - [D 2026-12-19] The axes' length: FUN_18005c0a0 (from the per-frame FUN_180059880) creates one CToolSceneAxis node
   (ctor 0x1803df4d0, length +0xa8 = 1) per listed point the simulation uses (collection vf 0xe8 = particles 0x180036330,
   the +0x148 used-CP mask) whose usage is 0, 2, 4 or 9, then SetLength 0x1803df8e0(12.0, keep-rotation 0); FUN_1803df750
   copies +0xa8 to the object's +0xd0. Placed every frame at the simulation's point and frame, scale 1. Browser:
   `particles/cp-axes.ts`, `components/PetCpAxes.tsx`.
-- [I] Whether the UnlitPostPass depth-tests against the scene; the browser draws the axes on top. Traced 2026-12-16:
-  the axes draw with built-in material slot 3 = `materials/dev/debug_wireframe.vmat` (SceneSystem_002 vf 0x1a0 →
-  CSceneSystem +0x1c40 = 0x180921760, table 0x1800bf0e0), tools_wireframe static 0: depth test on, write on,
-  LessEqual (no D_NO_ZTEST on this draw). The layer binds scratchColor / scratchDepth without a clear (layer +0x50 = 0).
-  Open: the CS2 pipeline renders into scratchDepth (`outputdepth`) only without MSAA at the same size
-  (client 0x1811dd53c..0x1811dd6b0); with PET's MSAA setting (ToolFramework2_002 vf 0x108) it uses its own
-  intermediate_depth_rt. Details: I_CLOSED_G22_LIGHTING.md.
+- **The UnlitPostPass tests against the scene's depth** [D 2026-12-23]. The axes draw with built-in material slot 3 =
+  `materials/dev/debug_wireframe.vmat` (SceneSystem_002 vf 0x1a0 → CSceneSystem +0x1c40 = 0x180921760, table
+  0x1800bf0e0), tools_wireframe static 0: depth test on, write on, LessEqual (no D_NO_ZTEST on this draw). The layer binds
+  scratchColor / scratchDepth without a clear (layer +0x50 = 0), and scratchDepth holds the scene's depth: AddLayersToView
+  makes its own intermediate_depth_rt only when its multisample type differs from the output's (client
+  0x1811dd635..0x1811dd645; with attribute 0x525283e5 also when the sizes differ, 0x1811dd5a5). That type is attribute
+  0x4cf0d039, else the output's own (0x18120abe9..0x18120ac19); only engine2 (0x18024080d, the game view) sets the
+  attribute, and nothing in pet sets 0x525283e5. PET makes both scratch targets with one type (0x1803f3b00: its MSAA
+  setting when the pipeline's vf 0x30 takes it, else none), so MSAA does not change this. modeldoc_editor has the same
+  code (its ToolScene strings at 0x181258c00..0x181258de8). Port: `tool-scene-pipeline.ts` copies the scene's depth into
+  the canvas before the layer draws. [browser: the scene's four depth samples are resolved to one per pixel]
 - [D 2026-12-19] "Groundplane is Water" has no look: it sets the convar pet_preview_underwater, read only by
   CParticleSystemQuery_ToolScene's water query (vf 0x260 0x1803ebcd0) and trace (0x1803eca70); the plane draws as it
   does without it (PARTICLES.md §6).
 - [D] Built-in material #3 (the grid's, also the axes') = `materials/dev/debug_wireframe.vmat` (CSceneSystem +0x1c40 slot 3,
   table 0x1800bf0e0; 2026-12-16); its 0 / 1 vertex colours decode the same either way.
+
+## 9b. Which pipeline a tool view runs [D 2026-12-23]
+
+Every view asks g_pSceneSystem vf 0xd0 for a pipeline by name hash: 0x785be7a7 "tools", and the tool scenes take
+0x1afdd6d2 "forward" only when that returns null (pet 0x1803f2ddd / 0x1803f2e0a, assetpreview 0x1806c199e, modeldoc_editor
+0x180b50ace, hammer's own tool scene 0x18145a04e; the map views 0x1801746f3). game/csgo/gameinfo.gi has
+`RenderPipelineAliases { "Tools" "CSGO" }` (core's maps it to "Forward"), so all of them run client.dll's
+CRenderingPipelineCsgo. A note taken from scenesystem's 0x1800babc0 (Forward) does not describe a tool view.
 
 ## 10. Bloom [D]
 
@@ -346,7 +367,9 @@ Browser: `toolscene-post/bloom.ts` (constants, the five programs' maths), `bloom
 passes, RGBA16F), and post_process's terms in `tonemap.ts`. Checked numerically: an HDR 10 square gives
 quarter res 0.368 = 10 · saturate((10 − 1.974)/2.364) · 0.0368.
 - [O] The box vs Jimenez 13-tap bright pass depends on renderer +0x108 (not traced); the port uses the box.
-- [O] View +0x1b8 (PET's view type): outside {0, 2, 3, 4} the strengths fall back to additive 1.
+- View +0x1b8 is g_nToolsVisMode [D 2026-12-23] (client 0x1811ec180): outside {0, 2, 3, 4}, or with r_csgo_postprocess_enable
+  off, no exposure and no colour correction apply and the strengths fall back to additive 1; g_flBloomScale, set by the
+  threshold pass, stays the maximum strength (`bloom.ts bloomConstants`, `tool-scene-pipeline.ts setMode`).
 - [O] g_tQuarterResEffectsColor is taken as black (PET's wireframe-only effects buffer).
 
 ## 11. Open [O]

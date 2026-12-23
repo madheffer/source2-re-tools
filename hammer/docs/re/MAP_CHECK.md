@@ -114,7 +114,18 @@ for map-level issues.
   per file path (CMapFileManager::GetFilePath), the first prefab's world, replaced by the one of a prefab being edited
   (+0x55f); the contexts follow the root's in the hash table's slot order (FNV-1a, h << 17 ^ h, + h >> 21). With the
   option on and a prefab open the root is not checked. The table is sorted by column 1 (Severity) descending after
-  every fill (0x1801ff0c0), which the browser's list is not yet [O].
+  every fill (0x1801ff0c0), which the browser's list is not yet [O]: the fill turns sorting off, inserts, turns it on
+  (which sorts by the header's current indicator, section 0 descending the first time), then sortItems(1, descending).
+- [D 20261112, 2026-12-23, G26] **Where names are looked up**: never in the checked list. 0x180aa9dc0(context, world,
+  bVisibleOnly) collects the entity lists (+0x1828) of the document's world and of every nested prefab world (0x1808833f0:
+  tile-editor worlds skipped; with the flag the world's and the node's +0x370 must be set; an entity of a prefab
+  whose names are fixed up counts only when its name is empty or starts with one of ! * ? @ (0x180989f50), or when
+  its `targetname` key is set from an existing map variable (0x180a8bbe0)). Invalid Target
+  (0x180bbc650) passes 1, Invalid Outputs (0x180bbb8b0) passes **0**, so an output to a hidden entity is fine and a
+  `target` key naming a hidden one is not. Movable nav mesh (0x180bbcbd0) reads the visible entities (0x18092b4e0 /
+  0x18092b240, flags 3): `ref_ent` with wildcards, **no match reports nothing**, `navgen_on_ref_ent` "true" or atoi ≠ 0.
+  Ported for the root map (`all` / `visible` of map-check-rules.ts, `map-check-nav-mesh.ts`); before, all three looked in
+  the checked nodes. The entities of prefab worlds are not looked up yet [O].
 - [D 2026-12-11] The node list (map-check-store.ts checkedNodes): CMapWorldCheckContext 0x180acc940 →
   0x180860300(world, list, 0, 0x1d or 0x3d, 1): pre-order; flag 1 skips worlds, 4 instance targets, 0x10 generated
   nodes (vf 0x188), 0x20 ("Check only visible parts", static 0x1824c947f) nodes whose visibility state +0x370
@@ -124,25 +135,37 @@ for map-level issues.
     metadata `path_node_class` (0x18081a580), used only when that names a path-node class (GD type 0xb),
     else "path_node_generic"; each game-data child with another class is an Error. Fix =
     CMapCheckIssue_NonPathNodePathClass::vf7 0x180bba0e0: SetClass (0x180840d20) to that class [D].
+  - Missing reference, order of a node's issues [D 2026-12-23]: the checker walks the registration table's slots
+    (0x180bbc170 over the table of 0x18099da00 / 0x18099eef0 / 0x18099d7f0), not the order of registration. Port:
+    `resource-table.ts`, checked against the binary's code run in unicorn (2 to 130 names, three growths).
   - Missing reference (`map-check-references.ts`): the loop is [D] (asset-system lookup of every
     registered reference; Error when the reference kind +0xe8 == 2, else Warning; "%s missing asset %s" with
     Hammer's "Depenency on" / "Referenece To"). The per-class reference lists (node vf 0x538 with a
     CMapResourceRegistrationProxy, [I_CLOSED_G21_ENTITIES.md](I_CLOSED_G21_ENTITIES.md) item 5) are ported for meshes,
     game data keys, smart prop files and cables, all kind 1 (Warning), the paths as resource names (0x18139ed20)
     [D 2026-12-23]. A prefab's map (CMapPrefab vf167 0x180992870) is kind 2 (Error) when loadIfNested (+0x582) is set
-    or the node's id path has fewer than two entries, else kind 0 (left out) [D 2026-12-23]. Not ported [I]: the model
-    helper's materials, a smart prop's inner objects, and the slot materials of a mesh's scene-object containers
-    (+0x3b80, 0x1808f0270 registers them after the slots; normally the same names). The rules of the first two are read
-    [D 2026-12-23]; the port waits for the asset server, whose `/model` lists the draws of one LOD only:
+    or the node's id path has fewer than two entries, else kind 0 (left out) [D 2026-12-23]. The
+    materials of models (all kind 1) [D 2026-12-23], `features/models/model-materials.ts` (the lists, from `/modelparts`),
+    `map-check-models.ts`, `features/smart-props/smart-prop-models.ts`; the check waits for the lists:
     - CModelHelper vf52 0x1807e6fc0 (nothing for an editor-only helper, +0xb0: `editormodel` or the FGD key
       `editorobject`, factory 0x1807e46e0; the model itself comes from the `model` key as game data). For each material
       of the model (0x1810aa360: the draw calls of every reference mesh, so every LOD, each once): the
-      `materialoverride` (+0x510, kept by 0x1807ef0f0 only when it is a .vmat that loads), else the entry of the
-      override table +0x518, else, when that leaves the model's own material, the `skin` group's; then the
-      `materialoverride` itself and the replacements of the per-path tables (+0x54c / +0x550, each +0xf8). Only a tile
-      mesh (CMapTileMesh vf1 0x1809fb520 → 0x180b6c4d0) fills those tables, and CS2 maps have none.
-    - CMapSmartProp's instances (0x1809e8060) give each part's CSmartPropResourceModel vf8 0x1809e80c0: the model's
-      name, then the same material list as it is, without the part's override set or material group.
+      `materialoverride` (+0x510), else the entry of the override table +0x518, else, when that leaves the model's own
+      material, the `skin` group's (0x1810ab340, 0x1810ab630); then the `materialoverride` itself and the replacements of
+      the per-path tables (+0x54c / +0x550, each +0xf8). Only a tile mesh (CMapTileMesh vf1 0x1809fb520 → 0x180b6c4d0)
+      fills those tables, and CS2 maps have none.
+    - 0x1807ef0f0 keeps every `materialoverride` with the extension .vmat, one that does not load too: it asks the
+      binding for the state 3 (handle utils vf 0x30 → resourcesystem.dll 0x180017330: loaded bit 1 set, 0x400 clear), and
+      a failed load sets bit 1 with the error bits (0x180008220, flags 0x83). So a missing override is a missing
+      reference, and the model's own materials are not registered (the earlier note "only one that loads" was wrong).
+    - CMapSmartProp's instances (0x1809e8060) give, per output part with a model (0x1809e5410), CSmartPropResourceModel
+      vf8 0x1809e80c0: the model's name (the binding keeps the asked name when the load fails; 0x1809e2a20), then the same
+      material list as it is, without the part's override set or material group.
+    - A model that does not load has the data of models/dev/error.vmdl (meshsystem.dll 0x18000125a), so that model's list.
+    - A mesh's scene-object containers (+0x3b80, one per instance path, made by 0x1808f43b0) register, per slot, the
+      replacement in their list +0x170 (0x180b9c010 → 0x180bf3370). Its only writer 0x180bf3ce0 is reached through
+      0x180b9bfa0 from a tile mesh's instances (0x180ae7d50) and CMapDotaTileGrid's cells (0x1809740b0): in a CS2 map the
+      lists are empty and the containers add nothing.
   - Proxy Target Cycle (`map-check-proxies.ts`) [D 0x180bbd310]: a CMapGroupProxy whose `targetGroup` is one of
     its ancestors; the loader keeps the reference as `props.proxyTarget`.
 - Not ported: Nav Links (0x180bbcec0 → 0x180bd09c0 reads the link type's vdata `m_baseMetrics` /

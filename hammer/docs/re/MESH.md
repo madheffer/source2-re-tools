@@ -2364,7 +2364,8 @@ Port: `lib/mesh/edge-smoothing.ts`, `lib/mesh/corner-normals.ts`, `lib/vmap/edge
   (edit-mesh-full.ts), SplitEdge gives both halves the edge's row and SplitFace the row of the edge entering a
   (§4.17), and the output writes them back (edit-mesh-output.ts). The subdivided-surface normals
   (`lib/mesh/subdivision-normals.ts` step 5) skip hard edges (bit 0) and treat soft ones (bit 1) as smooth. Normals use
-  display space, so they differ from Hammer's mesh-local ones only on non-uniformly scaled meshes [I].
+  display space, which is Hammer's mesh-local one turned: a CMapMesh's frame has no scales (vf 0xa0 0x1809eb280, origin and
+  angles only; COLLISION_SUBDIV_UV.md) [D 2026-12-23].
 
 ## 5. Primitive creation (block tool) [D]
 
@@ -3316,7 +3317,8 @@ PolyMesh keeps per-face material paths, so the name remap is the second node's f
 material where they name none) through the two lists (`lib/mesh/material-list.ts` [D 2026-12-23]): the second's names
 missing by **bytes** are appended (0x180c90010, operator==), its faces take the entry 0x180cba990 finds (V_stricmp, first
 match), then the refresh 0x1808eaac0 → 0x1808e4960 drops the unused names: collected in list order, each removed at
-the entry its name finds by FastRemove (0x180cd8d80, the last takes the slot), every face re-pointed by its name. So with
+the entry its name finds by FastRemove (0x180cd8d80, the last takes the slot), every face re-pointed by its name; it ends with
+the streams the materials ask for (0x1808ea6c0, PAINT.md; `material-refresh.ts`) [D 2026-12-23], before the weld. So with
 'Mat/A' in the first mesh and 'mat/a' in the second, all faces end up spelled 'mat/a'. A per-corner / per-face array one mesh lacks gets the stream
 default on that side, except channel-0 face parameters, which Hammer always stores (the side without gets its default
 mapping).
@@ -3446,7 +3448,10 @@ Port: `lib/mesh/dissolve-command.ts`, `lib/mesh/fill-hole.ts`, `lib/mesh/collaps
   false. Vertices = heads of h', next(h'), … until h' again; CPolygonMesh::AddFace 0x180c8f8b0 → 0x180c8e7c0(verts, n,
   &face, 0). First half-edge of the new face = h' (last added = tail(h')→head(h')). Corner rows: reused free half-edges
   copy their twin's row → new corner at head(x→y) = neighbour's corner at x. Face row = stream defaults.
-- Enable rule: no Cmd-level enable check beyond the empty-set return was found [I: menu/action enable callbacks not read].
+- Enable rule [D] (2026-12-23, 20261112): the command entry (0x1803686b2..0x180368735: execute slot +0x180 and flag +0x2c
+  bit 0, nothing at the predicate +0x38) has no enable callback, so the key always reaches the handler. The panel button
+  (UpdateFromSelection 0x18027e280) and the context menu item (vf53 0x18036b500) are enabled when at least one selected
+  edge is open (0x180916ba0 → 0x180cce330). Port: `tools/panel-enable.ts`, `context-menu/mesh-menus.ts`.
 - Former port difference, since fixed: clip-plane.ts caps now go through fill-hole.ts createFaceInEdgeLoop (0x180c8fbf0),
   so the cap's first half-edge is h' (test `clip-mesh.test.ts` "SplitByPlane caps start at the open half").
 
@@ -3735,10 +3740,10 @@ new-node parent: the top of the active-instance stack (0x180931a60(doc+0x98), vf
 - vf 0x460 CMapMesh::SetPivotPosition 0x1809a2170: op "SetPivotPosition"; M0 = transform; SetOrigin(c) (vf 0x88);
   M1 = transform; ApplyTransform(inverse(M1) · M0).
 Port: `repivot(mesh, origin, angles)`; `extractFaces(m, origin, faces, angles = [0,0,0])`.
-[I] Browser meshes are in display space (angles and scales applied, lib/vmap/load.ts toDisplay):
+Browser meshes are in display space (angles applied, no scales, as vf 0xa0; lib/vmap/mesh-node-scales.ts):
 - with the display verts, pass angles [0,0,0] (the transformed vertices are the display verts);
 - with node-local verts, pass the node's angles;
-- for a scaled node the binary's no-scale M is unconfirmed.
+- a node's own scales are in none of it: M has none, and the field is read by the collision build alone.
 
 ### Quad Slice preview [D] (render callback vf2 0x180380370 → 0x180380900)
 - **When it draws:** in render pass `ctx+0x40 == 5`, after the face set's draw (0x18091f690), when tool+0x4a8 is set

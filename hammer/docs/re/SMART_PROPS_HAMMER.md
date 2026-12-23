@@ -349,8 +349,8 @@ on every selected prop; material-group rows list the model's groups once the mod
   item plus scripts/collision_properties.txt's names (tooltip = description), sorted case-sensitively.
 - Input Shapes (shapeReferences): suppressed while empty, auto-expanded, element rows labelled by referenceName only
   when every selected node's count agrees (0x18001f4a0); "Target Node" (CMapNodeReference targetNodeID,
-  HammerObjectPicker): get 0x180b6f450 = the resolved target's id or 0; set 0x180b70850 binds a node whose vf51
-  (through vf118) is true, else clears the reference.
+  HammerObjectPicker): get 0x180b6f450 = the resolved target's id or 0; set 0x180b70850 binds a node whose vf118
+  is true (the base returns vf51; a smart prop's locator has its own, true), else clears the reference.
 - Load / save: every scalar attribute is kept in the node's props (`lib/vmap/smart-prop-props.ts`) and written when it
   differs from the element; constrainToPrefab re-evaluates (0x1809d5ea0, +0x818 |= 2).
 
@@ -451,7 +451,7 @@ flags, snap).
   (0x1813b3cd0(entry, name)), dirty |2.
 - Node slots (20261112 vtable 0x1817f7880; DOCUMENT.md names corrected): +0x508 kind, +0x50c flags, +0x514 display
   scale (ctor 1.0), +0x518 snap angle, +0x51c value (angle), +0x528 / +0x534 extents min / max; vf44 CanLassoSelect =
-  kind == 1; vf50 IsSerializedToFile true (saved, unlike lattice control points); vf92 false; vf109 = (flags & 0xe)
+  kind == 1; vf50 (listed in the outliner) true, vf51 (saved as a child) false; vf92 false; vf109 = (flags & 0xe)
   == 0; vf110 / vf111 / vf112 = !(flags & 2) / !(flags & 4) / !(flags & 8) (translation / rotation / scale locked;
   read ONLY by the Object Properties hide callbacks Origin 0x18086ca00 / Angles 0x18086c910 / Scale 0x18086ca40, each
   hidden = vf109 || vfX — the gizmos do not restrict); vf118 IsClickSelectable true; vf179 1; vf180(mode 0) → parent CMapSmartProp 0x1809c9d60(prop,
@@ -482,8 +482,10 @@ flags, snap).
   CMapPoint::vf18 0x1809eb1c0, 0x1809eb260); vf147 (+0x4a0) = 1, so scales = (s, s, s).
 - Class: ctor +0x514 = 1.0, +0x508 / +0x50c / +0x51c / +0x528 / +0x534 = 0; OnConstruction vf10 0x180ba5450 registers
   only the CMapTransform (0x180b1d220), CMapPoint (0x1809eb730) and CMapNode (0x180867800) attributes, then +0x4a0 = 1.
-  **The key and the locator fields are not saved** (vf50 true saves the node itself): a loaded locator has an empty
-  key, the first sync deletes it and makes a new one whose referenceID is the stored entry +0x50. CopyFrom vf123
+  **The node is not saved** (corrected 2026-12-23): vf51 is false and CMapSmartProp has no vf125 of its own, so the PreSave
+  0x180851dd0 leaves it out of the children and 0x180b74770 out of the visibility rows; the first sync after a load makes it
+  again with the stored entry's referenceID (+0x50). One from a file written another way has an empty key (the fields are no
+  registered attributes) and the first sync deletes it. Port: `lib/vmap/saved-children.ts`. CopyFrom vf123
   0x180ba55b0 copies the key and all locator fields (clone / undo). The removal 0x1813b3cd0 swap-removes the delta
   (the last item moves into its place). No shipped CS2 content contains CMapSmartPropLocator.
 - +0x380 resolved [D]: written only by CObjectSelectionSet vf82, which CBaseSelectionTool vf21 (Activate) / vf23
@@ -597,7 +599,8 @@ synchronous update job would have finished). The editor's own draw of the same p
     axis / 3 leaf, +0xa8 refs, +0x80 shift / +0x84 mask into chunk table +0x90, 0x30-byte records, mailbox by ref low
     byte); leaf: tri flags (+0x2e) & mask → skip; |n·d| > 1e-10 and n·d < 0 unless flag 2; t = (d − n·s)/(n·d) in
     (0, best) (best starts 0x65a96816); w1, w2 ≥ 0, w2 + w1 ≤ 1.
-  - rcpps / rsqrtps are modelled as QEMU executes them (correctly rounded); real CPUs differ in the last bits.
+  - rcpps / rsqrtps are the CPU's estimates (lib/tier0/rcpps.ts, rsqrtps.ts), in the vectors too (trace_emu.py runs them
+    natively).
   - The world env's providers (0x18092ec90 meshes' +0xf8, 0x18092eb40 others): CMapMeshBase (ported), and also
     model helpers (0x1807e9ed0 → 0x181433b60 → 0x181446400, the model's render meshes), smart prop instances' own
     generated-model env (instance +0x250, filled by 0x1809ea2a0, added by 0x1809e5ca0), terrain (0x180b4fa00) and

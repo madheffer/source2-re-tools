@@ -82,7 +82,11 @@ spacing 0, no title) [D]:
   disabled, pressed → 0x1800e3a80).
 
 UpdateButtons 0x1800dc170 [D]: Build enabled = no process (+0x138 == 0); Run enabled = no process and
-not (`session doc+0x88` present and 0x18092d680() != 0) [I: meaning of that test not traced]; Abort
+not (`session doc+0x88` present and 0x18092d680() != 0) [D: the world's **map usage type** is not 0: 0x18092d680
+looks world +0x2bb8 (the `mapUsageType` string attribute, bound by CMapWorld vf10 0x180925a50) up in table
+0x1821df550 with V_stricmp_fast: standard 0, background 1 "UI Background", skybox 2 "3D Skybox", minigame 3,
+sharedenvironment 4, unknown 0. So Run is off for those maps. Port: `config/map-usage-types.ts`, `WorldData.mapUsageType`
+(lib/vmap/world.ts), BuildMapDialog; tests `map-usage-types.test.ts`, `build-console-commands.test.ts`]; Abort
 enabled = a process runs; default button Build when idle, Close when running.
 
 ### 1.2 Controls vs the switches [D]
@@ -116,7 +120,8 @@ OnSettingsChanged again.
 Shown when there is no Valve-only widget tick and ShouldLoadInEngine: pre-load lines (Dota), the map
 command (BuildMapCommand(1)), then each post-load command on its own line. Post-load: `buildcubemaps`
 (Load in engine && cubemaps), `buildsparseshadowtree` (+0xb0, absent), an early return when
-`session doc+0x88 && 0x18092d680()` [I], `minimap_create`, and with "Set camera position to match
+`session doc+0x88 && 0x18092d680()` [D: map usage type != 0, see §1.1; BuildPostLoadCommands 0x1800e0570 returns
+after the cubemap / shadow-tree commands], `minimap_create`, and with "Set camera position to match
 editor" the string of 0x18013f150 split on ";": `setpos %g %g %g; setang %g %g %g` (camera of the
 active view if 3D, else the first 3D view with a non-zero viewport; roll 0). There is no free-text
 console-command box in this build (BUILD_RENDER.md's "Console Commands box" is this preview).
@@ -162,7 +167,11 @@ source2-compiler's `s2c compile-map` (its CONTAINERS.md: it takes Hammer's resou
   1000 ms with the spinner table 0x181de4200 `|` `||` `|||` `||||` `|||||` (OnUpdateTimer 0x1800dccb0) [D];
   LogEndBuild 0x1800dd3d0 "\nEnd build: <date>, elapsed time %dh:%02dm:%02ds.%03dms" [D]; exit != 0 →
   "Failed - Exit Code %d"; exit 0 with Load in engine → the launch report. Abort asks "Are you sure you
-  want to terminate mapbuilder?" (Yes / No; the box title is not traced [I]). The log is plain text
+  want to terminate mapbuilder?" [D: 0x1800de870 = QMessageBox::question(this, title **"Abort"**, text, buttons
+  0x400 Ok, default 0x400000 Cancel): Cancel is not among the buttons, so the box has **one OK button** and any
+  answer is Ok; if the process still runs, SetStatus("Aborted", QColor(7) = Qt::red background) and KillProcess
+  0x1800dcb40 (stops the timer, drops the process; no LogEndBuild). Port: `build-run.ts` ABORT_BOX /
+  ABORTED_STATUS, `use-build-runner.ts` (was Yes / No and an "End build" line); test `build-console-commands.test.ts`]. The log is plain text
   (s2c does not write Hammer's `-html` markup).
 - Run ( Skip Build ) and a successful build's LoadMapInEngine report "Launching the game is not
   available in the browser editor" with the commands Hammer would send.
@@ -229,7 +238,8 @@ Slots (metacall 0x180078550) [D]:
 
 HBox: radios "None" (+0x68), "Auto" (+0x70), "Override" (+0x78) in a QButtonGroup; min box (+0x58,
 `QString::number(min,'g')`, 46 px, disabled, right-aligned); QSlider (+0x30, 0..1024, stretch 1, min
-width 50) at `(int)(sqrt((1 - min)/(max - min)) * 1024)`; max box (+0x60); "Scale:" + box (+0x38,
+width 50) at `(int)(sqrt((1 - min)/(max - min)) * 1024)` (below min: sqrtf's NaN → 0x80000000 → bound to 0,
+I_CLOSED_G21_FOG_HELPERS.md §6); max box (+0x60); "Scale:" + box (+0x38,
 "0.0"); "FStops:" + box (+0x40, "0.0"); "Enable Postprocessing" checkbox (+0x80). Mode 1: Auto
 checked, slider/boxes disabled. Mode 2: Override, enabled. Otherwise None, disabled, Scale "1.0",
 FStops "0.0". The saved override is not passed in: the Scale box starts at "0.0" [D].
@@ -241,8 +251,14 @@ Scale box; 7 0x181325710 Scale text → slider; 8 0x1813252c0 FStops text → `2
 0x1813251d0 slider → FStops box; 10 0x181325380 UpdateTonemapMode (radio clicked: Override enables
 and fills both boxes from the slider; None disables, FStops "0.0", Scale "1.0"; Auto disables and
 resets unparsable boxes). Signals 0..4: ModeChanged, ScaleOverrideChanged, FStopOverrideChanged, a
-fourth float, PostProcessingEnabledChanged. [I] the Scale box text in 0x181325640 / 0x181325380 is the
-mapped value (the decompile shows the raw pow result in the format call, register confusion).
+fourth float, PostProcessingEnabledChanged. [D] the Scale box text in 0x181325640 is the mapped value
+(capstone: xmm8 = powf(slider · 0.0009765625 [0x1817c8908], 2.0 [0x181e51c70]) · (max − min) + min, then
+`cvtss2sd xmm1, xmm8` into QString::number at 0x1813256c0), all in float; the FStops box (0x1813251d0) is
+logf(that) / logf(2). Every QString::number of the widget passes 'g' with **precision 3** (r8b 0x67, r9d 3 at
+0x1813246f6 / 0x181324797 ctor, 0x181324fa6 .. 0x18132509b SetAutoValues, 0x181325428 / 0x181325488
+UpdateTonemapMode, 0x1813256a8, 0x181325251), so the min box reads "0.0313", not "0.03125". Port:
+`tonemap-controls.ts` `qNumberG` + float `scaleFromSlider` / `fstopFromScale`, `TonemapControls.tsx` (was 6
+digits); test `tonemap-controls.test.ts`.
 
 ### 2.3 Button and label [D]
 
@@ -265,8 +281,13 @@ if helper (+0x4a0):
 renderContext->vf 0xd8(&scale)
 ```
 FUN_18016e5f0 [D] = render mode not 7/8, "Render unlit maps as fullbright" (+0x17, default 1) and
-!0x180886560(doc) [I: the map has baked lighting]. So for 3D views of an unlit map (the browser's
-case): the scale applies in render modes 3, 5, 6, 7, 8, 9 and not in 0, 1, 4.
+!0x180886560(doc). That is "the map has a scene light" [D 2026-12-23; was [I] "has baked lighting"]: it takes the
+document's `AllViewsDirectLight` scene world (0x181442440 = CToolScene +0x18, created by 0x181442ff8 with list kind 1)
+and the same world of every external map (0x180a26320 kind 8 → 0x1808862c0), and returns 1 when one of them answers
+CSceneWorld vf 0x48 (scenesystem 0x180148e80: +0xac == 0 && +0xcc == 0, no object in either list) with 0. Only the light
+helpers put objects there, one per instance path, while the node is visible and has a share (barn 0x1808063d0, rect
+0x180808c80, omni 0x18080b5f0: direct, bounce or fog ≠ 0; light_environment 0x1807dace0: a direct one). Port:
+`map-lights/unlit-map.ts`. For 3D views of an unlit map: the scale applies in render modes 3, 5, 6, 7, 8, 9 and not in 0, 1, 4.
 
 ### 2.5 Ported — `web/src/features/tonemap/`
 
@@ -299,7 +320,7 @@ factory 0x1807e0b04, a different class) [D]:
   past the target. `mat_fullbright` 1 or a forced scale → Reset. Output +0x10 = current (blended with a
   fade +0x14 when one runs).
 - **Params per view, CMapView 0x180177b60** [D]: 2D → -1 / -1. 3D: render mode not in {0,1,2,5,7,8},
-  "Render unlit maps as fullbright" on and no baked lighting (0x180886560) → min = max = 1. Else the
+  "Render unlit maps as fullbright" on and no scene light in the map (0x180886560) → min = max = 1. Else the
   document's params (0x180884700, not traced), else the last enabled (+0xdc) post_processing_volume
   around the camera (0x18017ac30): min (+0xc4, or 2^EV +0xbc), max (+0xc8, or 2^EV +0xc0), compensation
   2^(+0xd8), speed up / down (+0xcc / +0xd0), smoothing range (+0xd4). FGD keys (csgo/postprocessing.fgd):
@@ -312,39 +333,73 @@ range, and only in render modes 5 (Direct +), 7, 8, or a lit map.
 ### 2.6 Browser auto exposure and the scale's target
 
 - `tonemap-auto.ts` ports CTonemapSystem (ctor defaults with CS2's 1 / 1, resolve, adapt, Reset);
-  `tonemap-params.ts` ports 0x180177b60 (volumes memoized per document; [I] key ↔ field by name, a
-  volume counts when the camera is in its box or it is a master volume). `tonemap-views.ts` holds each
+  `tonemap-params.ts` ports 0x180177b60 (volumes memoized per document; key ↔ field from vf63 0x1801a02d0 and the
+  first-master / volumes-round-the-camera list of FUN_18017ac30 [D], I_CLOSED_G21_FOG_HELPERS.md §7; the box test
+  and +0x9c [D 2026-12-18, I_CLOSED_G23.md item 5]: each shown instance copy (FUN_180861040 mode 2) with M =
+  FUN_1808a4550, p = Mᵀ·(cam − t) in float, against +0x14c; +0x9c = the entity's +0x370 (CBaseHelper vf43
+  0x180820c00); FUN_180884700 returns 0 with CS2's FGD (only CToneMappingHelper, helper `tonemap`, answers its vf
+  0x210, and no class lists that helper); the list order: §2.6.1). `tonemap-views.ts` holds each
   3D view's system for the popup's 250 ms timer, which now runs (TonemapControls, SetAutoValues
   0x181324f60; skipped for render mode 9).
-- `components/TonemapExposure.tsx` (Viewport passes the view slot): the system updates every frame;
-  every 250 ms the params are set, and only in Auto with min < max the scene is drawn unscaled into a
-  32 × 32 half-float target and read back; the mean luminance (0.2125 / 0.7154 / 0.0721) is the
-  measured value [I: Hammer's luminance pass, a renderer-side histogram (`mat_tonemap_*` percent /
-  log-luminance convars in scenesystem), was not reversed]. With CS2's defaults no readback ever runs.
-- **The luminance pass is in client.dll** (CS2's render pipeline), not scenesystem: 0x181215e80 records
-  "Clear Histogram" (buffer clear), "Build Luminance Histogram" or, with MSAA, "Resolve + Build Luminance
-  Histogram" (a compute dispatch over the scene colour), then "Average Luminance Histogram" (a compute
-  pass reducing the histogram to the average luminance, constant 0x3d9d89d9 ≈ 0.0769 among its
-  parameters; an Intel (0x8086) path uses another variant); "Average Luminance" (0x1811f7370) is the
-  consumer that hands the value to CTonemapSystem vf0x40 [I: the readback link]. The bin layout, the
-  log-luminance range and the percent-of-bright-pixels rules live in the compute shaders (compiled
-  .vcs in the shader VPKs) and the mat_tonemap_force_* convars; they were not decompiled, so the
-  browser keeps its mean-of-a-32×32-target stand-in. Porting it needs those shaders' source (VRF can
-  list the programs) and the histogram constants.
+- `components/TonemapExposure.tsx` (Viewport passes the view slot): the system updates every frame; every 250 ms the
+  params are set.
+- **The luminance pass** [D 2026-12-23] is in client.dll (CS2's render pipeline), not scenesystem. 0x1811ec180 adds
+  "Histogram Update" (at 0x1811ec6e1) while the view has a CTonemapSystem (view vf 0x328), r_csgo_enable_tonemapping (1)
+  and r_csgo_postprocess_enable (1) are set. It reads the finished scene colour, before the exposure, bloom and the post
+  step; the recorder is 0x181215e80 with `materials/dev/histogram_cs.vmat` (histogram_cs.vfx, compute programs read as
+  GLSL from the .vcs):
+  - "Clear Histogram": 256 uint bins to 0. Constants (0x18 bytes): width, height, −8.0, 13.0, 0x3d9d89d9 (1 / 13), and
+    the pixels per invocation (1; 3 on Intel, which covers the same pixels).
+  - "Resolve + Build Luminance Histogram" (D_HISTOGRAM_MODE 0: r_csgo_merge_resolve_with_histogram 1 and
+    r_csgo_no_shader_resolve 0) or "Build Luminance Histogram" (mode 1). Per pixel l = dot(mean of the MSAA samples,
+    (0.2125, 0.7154, 0.0721)), without the exposure; bin = uint(saturate((log2(max(l, 0.005)) + 8) / 13) · 255).
+  - "Average Luminance Histogram" (mode 2): exp2(float(Σ count[i] · i) / max(float(w · h), 1) · 0.00392156886 · 13 − 8).
+    No percentile, no bin is left out.
+  - "Average Luminance" (0x1811f7370) reads the 4 bytes back; CHistogramReadback vf 0x10 0x18120c060 hands them to
+    CTonemapSystem vf 0x40 as they are.
+  - Port: `luminance-histogram.ts` (Σ count[i] · i is the sum of the pixels' bins, added up on the GPU in 8 × 8 blocks of
+    unsigned integers) and `view-meter.ts` (the view drawn once more in linear light, `materials/linear-view.ts`, with
+    the outline and overlay layers left out: SetupRenderLayers adds those after the pipeline). Until then the port metered the
+    display-encoded colour (≤ 1) of a 32 × 32 draw. Browser-only: an image that did not change is not metered again, and
+    draws rest four times their own cost. With CS2's defaults (min = max) it never runs.
 - **The scale goes on the view's lights**, not on three.js tone mapping: g_flToneMapScalarLinear
   multiplies lit colour, and in three.js only lit materials respond to lights, so tool lines, helpers
   and unlit overlays keep their colours. The light list is taken from the scene's top-level objects
   (map node groups skipped, one level into small groups such as the light rig), refreshed once a second
   and on a render-mode change; each frame only those lights are touched (intensity = base × scale; a
   base changed by its owner is picked up). The frame callback runs at priority 0.5, after the light
-  rig's and before the view's render. [I] emissive and environment terms are not scaled.
-- PostProcessingEnabled is state + saved key only: in Hammer it gates the map's post_processing_volume
-  pass (filmic curve, bloom, colour correction) in lit views [I]; the browser's map views have no
-  post-processing pass (features/toolscene-post is PET's, not used by the map views).
+  rig's and before the view's render. For the CS2 draws the scale is
+  the post step's: Hammer's resolve multiplies the whole resolved image, emissive and environment terms included, by
+  g_flToneMapScalarLinear (PerView 0x120). The lit csgo_* pixel programs do not read it; black, cables, csgo_refract, the core
+  generic / sky / solidcolor / spritecard / simple_water programs and the post programs do [D 2026-12-23] (`setToneMapScalar`; LIGHTS.md §6).
+- PostProcessingEnabled is state + saved key only: in Hammer SetupRenderLayers (0x180174d82-0x180174dd4; render modes above 2 except 5) hands the map's
+  post_processing_volume state to the view (attribute 0xdeff7e36) only while it is on, and 0x7202b8dc = !it switches the
+  bloom chain off (LIGHTS.md §6) [D]. The map views run the default state's pass; a volume's own curve, bloom and colour
+  correction are not ported [O].
 - Setters for the Options dialog session: `setTonemapMode`, `setTonemapScaleOverride`,
   `setPostProcessingEnabled` (tonemap-store.ts). Test: tonemap-auto.test.ts.
 
 ---
+
+### 2.6.1 The order of the post-processing volumes [D, 20261112, 2026-12-23]
+
+FUN_18017ac30 walks the global list DAT_18677ac80 (count DAT_18677ac78) and keeps the helpers of the view's document
+(FUN_18081ffb0: the node's vf 0x4f8). The factory 0x18019fc10 appends, the destructor 0x18019fae0 takes one out and the
+others keep their order. So the order is the order in which the helpers were last made:
+- **Load** (0x18088c530): every node of the preorder walk FUN_180864a30 / FUN_180864f00 gets OnAddedToDocument (vf71
+  0x18084ffc0), which drops its helpers (0x180869070) and makes them (vf 0x7d0 → CreateHelpers 0x1808991e0): node order.
+- **Added later** (0x180887da0: the node, then its children): the end.
+- **Another class** (vf268 0x1808966f0 → vf269 0x1808967a0): the end. A keyvalue edit makes helpers again only for a
+  model variable (vf267 0x180898bb0), and post_processing_volume has none: the place stays.
+- **Reparent** (SetParent 0x18084f8e0): no helper is made, the place stays.
+- **Undo / redo** (0x18152bcb0): the group's entries are applied from last to first (Apply 0x18152bb50; a deleted node is
+  added again through CMapDoc's delegate 0x1808924d0), then OnUndoApplied (0x1808561a0) is called on the state entries,
+  last to first, and makes their helpers again: the end.
+
+Port: `features/tonemap/volume-order.ts`, one order per open session, followed along the edit trail.
+**[I]** What stays open: the order among several volumes that one undo step restores (it is the reverse of the order the
+command recorded them in, which the port's undo record, a node array, does not hold), and a volume Hammer recorded in
+a group without changing it (its helper moves to the end there, not here).
 
 ### 2.7 Tool layers and post-processing [D]
 
@@ -357,9 +412,9 @@ Hammer post-processes its tool geometry together with the world. Read in client.
 - So an overlay's displayed colour is the view's post step applied to its linear colour. That is the same encode as the world's CS2 draws: in lit views the default filmic curve with `g_flToneMapScalarLinear` (LIGHTS.md §6), so the Tonemap Scale brightens overlays too.
 - Port: `web/src/features/materials/view-tonemapping.ts`.
   - Map views render with three's `CustomToneMapping`, whose chunk is the view encode (`view-encode.ts`' curve and constants).
-  - `ViewToneMapping` (mounted by `Scene.tsx`) sets `gl.toneMappingExposure` each frame: the tone scalar in a forward view, or −1 for the plain sRGB encode the other views use (a uniform, so a mode swap links no program).
+  - `ViewToneMapping` (mounted by `Scene.tsx`) sets `gl.toneMappingExposure` each frame to the view's exposure (`viewExposure`: the tone scalar, or 1 in ToolsVis modes 1 and 5 up; a uniform, so a mode swap links no program).
   - Before this, every three.js material in a view went through R3F's default ACES curve (pure green showed as (107, 214, 59)).
-  - The non-lit views' post step is the open question `view-encode.ts` already marks; overlays follow whatever the world gets.
+  - The non-lit views take the same post step (LIGHTS.md §6, 2026-12-23), so overlays there do too.
 
 ## 3. View distance extras
 
@@ -383,7 +438,12 @@ Hammer post-processes its tool geometry together with the world. Read in client.
   Unlit SSAO Radius / Power Scale, Enable Post Processing). The toolbar toggles (Show Helpers, texture
   locks, lasso options, Select Backfacing, ShowGrass, DrawSelectionOverlay / DrawInstanceOverlay) are on
   no Options page. Other pages: 2D Views, Colors, Textures, Tools, Import/Export.
-- **ShowEntityFarZ** (+0x103; not loaded by 0x180848e30, so 0 [I]); ToggleShowEntityFarZ 0x180124740.
+- **ShowEntityFarZ** (+0x103) starts **0** [D]: g_HammerSettings (0x1824c9470) lies in .data past its raw size
+  (raw ends 0x1823c0600), so it is zero-filled; the constructor 0x180846f80 and the loader 0x180848e30 write
+  nothing at +0x103 (stores in 0xf0..0x103 listed); of the nine `[reg+0x103]` byte stores in the dll only the
+  setter 0x18084bc40 (called from ToggleShowEntityFarZ 0x180124740 alone) is on the settings; the others' functions
+  hold no reference into g_HammerSettings, and no RIP-relative store covers 0x1824c9573. Port already 0
+  (`config/hammer-settings.ts`, test `hammer-settings.test.ts`).
   Its button ("Show fog entity far Z", toggle_show_entity_far_z.png) is in table 0x18227f430, which has
   **no reader** in 20261112 (no xref; the view bar's tables are elsewhere): no toolbar or menu exposes
   it, only the command. CMapView 0x18016dcc0 [D]: far = BackPlane; with the option,
@@ -410,7 +470,7 @@ Hammer post-processes its tool geometry together with the world. Read in client.
    DrawBox 0x181413630(±scales/2, width 3.0); pops.
 4. 0x18140eba0(ctx, node+8, 0, 0): **not a label** — it sets the render context's pick target
    (+0x288, nesting count +0x284) on its pick batches (type 5, their vf 0x38) [D]; 0x18141ca40 at the
-   end closes it [I]. PushRenderMode(0x1f); the helper model's bounds 0x181432780 re-centred on the transform's
+   end closes it [D] (2026-12-11, 20261112; was [I]): it decrements the nesting count +0x284 and, at 0, clears +0x288 and calls vf 0x38(0, 0, 0) on every type-5 batch, the inverse of 0x18140eba0 (which, when +0x284 is 0, stores the target +0x288 and its two extra arguments +0x298 / +0x290 and hands them to each type-5 batch's vf 0x38; nested calls only count up). PushRenderMode(0x1f); the helper model's bounds 0x181432780 re-centred on the transform's
    translation → DrawSolidBox 0x181418eb0 (12 triangles from 0x18141d370 in ctx colour, batched with
    `mode == 0x1f` as a flag); set the local transform again; DrawBox(±scales/2, width 8.0); pops.
 
@@ -434,9 +494,17 @@ base vf 0x420 passes tolerance 0: touching boxes overlap. Ported: `features/cord
 
 vf 0x420 overrides (slot 132, read from the 20261112 PE): CMapEntity / CMapPath / CMapPathNode share
 **CMapEntity::vf132 0x180895370** [D]: true if any helper (+0x180 list) hits through helper vf 0x1e0;
-else for entity kinds (+0x550 → +0xc) 4, 6..9, 0xd, 0xe the oriented local box on the entity transform
-(0x180c38fe0(entity +0xa0, …)); else the base. Ported: an entity with angles is tested as its box turned
-by its angles (`obbObbOverlap`) [I: helper boxes = the entity's box].
+else for entity kinds (+0x550 → +0xc) 4, 6..9, 0xd, 0xe the entity's origin in the cordon box
+(0x180c38fe0(entity +0xa0, …)); else the base. **[D 2026-12-16]** (was [I: helper boxes = the entity's box]):
+every entity helper class's vf 0x1e0 is 0x18009db60 (`xor al, al; ret`, RTTI scan of all 110 C*Helper vtables;
+only the gizmo helpers differ), so the helper loop is always false. +0xc is the GD class type of the table
+0x1821b97c0 ({type, name}: 1 baseclass, 2 struct, 3 overrideclass, 4 pointclass, 5 solidclass, 6 npcclass,
+7 filterclass, 8 moveclass, 9 keyframeclass, 10 pathclass, 11 pathnodeclass, 12 cableclass, 13 navlinkclass,
+14 choreoanchorclass, …). 0x180c38fe0 is not a box test: 0x180bf4fa0 builds the cordon's world→local 3x4
+(AngleIMatrix 0x180bf4e20 of the cordon angles, translation −(R·origin)), 0x180bfde00 maps the entity origin, and
+the test is mins ≤ p ≤ maxs per axis (comiss; a NaN passes), mins / maxs = scales · ∓0.5f (0x180bae590 /
+0x180bae550). Ported 1:1 in float (`cordon-visibility.ts originInCordon`); the other entities take the base test
+on their +0x134 (`helpers/selection-bounds.ts nodeBounds`). Test: cordon-visibility.test.ts.
 
 Vtables by RTTI (`tools/re/rtti_vtable.py` on hammer_20261112.dll, slot 0x420) [D]: CMapEntity
 0x18175bd00, CMapPath 0x18175d200, CMapCable 0x181796d20, CMapChoreoAnchor 0x181805a90, CMapNavLink
@@ -460,4 +528,8 @@ source's copies only when none overlaps (Scene.tsx; `copySource` added to instan
   Check For Problems window; the document params 0x180884700; the content-path check.
 - Tonemap: Hammer's luminance pass (the renderer's histogram feeding CTonemapSystem +0x4c); who sets
   CMapView +0x17c4; what reads PostProcessingEnabled at render time.
-- Cordon: that mode 0x1f draws nothing visible (FUN_18141cf60's flag); the helpers' own vf 0x1e0 tests.
+- Cordon: that mode 0x1f draws nothing visible (FUN_18141cf60's flag) (the helpers' vf 0x1e0 tests: closed above). Narrowed
+  2026-12-11: the flag lands at batch +0x114 (FUN_18143f990 copies the key to +0xd8..); CVertexListSceneObject::vf2
+  0x18143c9a0 and its descriptor's vf14 0x18143da80 skip, when it is set, both the bounds pass 0x1814405b0 and
+  g_pSceneSystem vf 0xe0(obj, +0x5e0, +0x5ec), so a pick batch never gets bounds [I: that scenesystem then never
+  draws it in a colour view].

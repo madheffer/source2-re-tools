@@ -10,8 +10,9 @@ a single kd leaf (word 3 = leaf at ref 0, count) over its triangle records, each
 [id, a, b, c, flags], its box = the vertices' bounds, +0x28 = INT64_MIN (0x181397ed0), env flags, and the hit object
 table (+0xe8 / +0xf0) holding a tag per triangle. Then CMapDocSmartPropEvaluationEvironment vf0 0x1809e5d20(env, ray,
 out) runs with ray {start, dir, length, flags}. The lane-mask table 0x18251df40 (.bss) gets lane k's mask at +0x10·k.
-rcpps / rsqrtps are QEMU's: correctly rounded 1/x and 1/sqrt(x).
+rcpps / rsqrtps: the CPU's own estimates (native_estimates; unicorn computes 1/x and 1/sqrt(x) exactly). Windows only.
 """
+import ctypes
 import json
 import math
 import os
@@ -19,8 +20,10 @@ import random
 import struct
 import sys
 
+import capstone
 import pefile
-from unicorn import Uc, UC_ARCH_X86, UC_MODE_64, UC_PROT_ALL
+from unicorn import Uc, UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_64, UC_PROT_ALL
+from unicorn import x86_const
 from unicorn.x86_const import (UC_X86_REG_RSP, UC_X86_REG_RCX, UC_X86_REG_RDX, UC_X86_REG_R8, UC_X86_REG_RAX,
                                UC_X86_REG_RIP, UC_X86_REG_GS_BASE)
 
@@ -36,6 +39,52 @@ def f32(x):
 
 def fbits(x):
     return struct.unpack("<I", struct.pack("<f", x))[0]
+
+
+def _estimate(op2):
+    """`op2` (0x52 rsqrtps / 0x53 rcpps) of 16 bytes, run natively."""
+    k32 = ctypes.windll.kernel32
+    k32.VirtualAlloc.restype = ctypes.c_void_p
+    k32.VirtualAlloc.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_uint32, ctypes.c_uint32]
+    at = k32.VirtualAlloc(None, 4096, 0x3000, 0x40)
+    code = bytes([0x0F, 0x10, 0x01, 0x0F, op2, 0xC0, 0x0F, 0x11, 0x02, 0xC3])  # movups xmm0,[rcx]; op; movups [rdx],xmm0
+    ctypes.memmove(at, code, len(code))
+    fn = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p)(at)
+
+    def run(b):
+        src, dst = (ctypes.create_string_buffer(b, 16), ctypes.create_string_buffer(16))
+        fn(ctypes.addressof(src), ctypes.addressof(dst))
+        return dst.raw
+    return run
+
+
+def native_estimates(u, img, base, lo, hi):
+    """Every rcpps / rsqrtps / rcpss / rsqrtss of lo..hi (register operands; a memory form is refused) goes to the CPU."""
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
+    reg = lambda n: getattr(x86_const, "UC_X86_REG_" + n.upper())
+    n = 0
+    for k in range(lo - base, hi - base - 2):
+        if img[k] != 0x0F or img[k + 1] not in (0x52, 0x53):
+            continue
+        at = k - 1 if 0x40 <= img[k - 1] <= 0x4F else k
+        at = at - 1 if img[at - 1] == 0xF3 else at
+        ins = next(md.disasm(img[at:at + 10], base + at), None)
+        if ins is None or ins.mnemonic not in ("rcpps", "rsqrtps", "rcpss", "rsqrtss"):
+            continue
+        dst, src = ins.op_str.split(", ")
+        run, single = _estimate(img[k + 1]), ins.mnemonic.endswith("ss")
+
+        def hook(uc, a, size, _, dst=dst, src=src, run=run, single=single):
+            if not src.startswith("xmm"):
+                raise RuntimeError("memory operand at %x" % a)
+            out = run(uc.reg_read(reg(src)).to_bytes(16, "little"))
+            if single:
+                out = out[:4] + uc.reg_read(reg(dst)).to_bytes(16, "little")[4:]
+            uc.reg_write(reg(dst), int.from_bytes(out, "little"))
+            uc.reg_write(UC_X86_REG_RIP, a + size)
+        u.hook_add(UC_HOOK_CODE, hook, begin=base + at, end=base + at)
+        n += 1
+    return n
 
 
 class Emu:
@@ -63,6 +112,8 @@ class Emu:
         u.mem_write(TEB + 8, struct.pack("<QQ", STACK + STACK_SZ, STACK))
         u.reg_write(UC_X86_REG_GS_BASE, TEB)
         self.brk = HEAP
+        # the raytracer, and the world query and its callees
+        self.estimates = native_estimates(u, img, base, 0x181380000, 0x1813a0000) + native_estimates(u, img, base, 0x180930000, 0x180932000)
 
     def reset_heap(self):
         self.brk = HEAP

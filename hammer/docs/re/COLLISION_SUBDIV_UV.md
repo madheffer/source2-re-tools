@@ -123,8 +123,10 @@ Loader 0x180848450 reads `CollisionWireframe` / `CollisionWireframeDisabled` int
 +0x1a8 / +0x1ac (0x1824c9618 / 0x1824c961c). Colour readers in this build address settings fields
 absolutely (e.g. 0x1824c95bc has 40 xrefs); **0x1824c9618 and 0x1824c961c have none**, and neither has the
 custom-table pair (0x1824c96b4/b8). The mesh drawer uses its own constants. So in 20261112 the two colours
-are loaded and saved but drawn by nobody, except possibly through a whole-table copy (as
-`CMapView::UpdateGridColors` copies the grid entries) [I].
+are loaded and saved but drawn by nobody. No whole-table copy hands them out either [D 2026-12-23]: every rip-relative
+reference in .text to the active table (0x1824c9590..) and the custom one (0x1824c962c..) is a 4-byte or byte access to one
+entry, none a `lea` or a 16-byte move; of the 124 functions that get the settings object as `this`, only the constructor
+(0x180846f80) and the settings apply (0x180848220: defaults, then custom → active) touch +0x1a8 / +0x1ac.
 
 ### 1.6 Port
 
@@ -434,17 +436,20 @@ there is no neighbour), every stream lerped by i/count. The loop is triangulated
 corners' Newell normal (0x180bfb320); a result of another count than points − 2 zeroes the indices.
 
 **Node transform.** The vertex buffer is the polymesh's streams and the patch grids in mesh space. The node
-transform (CMapMesh vf 0xa0: origin, angles, scales; the caller 0x1808faf20 passes it in) is applied only to the
+transform (CMapMesh vf 0xa0 = 0x1809eb280: origin and angles, no scales; the caller 0x1808faf20 passes it in) is applied only to the
 positions handed to the triangulator and its normal (0x180bfde00 per point); the scene object draws the mesh with
-the node transform. So a displacement lives in the mesh-space face frame and scales with the node.
+that matrix (0x1808f8cb6 → PushTransform 0x18141e940 → 0x180b9ac90). A mesh node's own scales (+0xb8) reach only
+the collision build 0x180ab2510: SetScales 0x1809a2670 scales the vertices and stores nothing, PostLoad 0x1809a2aa0 /
+0x1808f0750 leaves the file's value, and none of 138,192 meshes in the 432 maps under 90 MB installed here
+has one but for 20 in five hand-made probe maps. So a displacement lives in the mesh-space face frame.
 
 **Port.** `lib/mesh/subdivision-patch-normals.ts` (0x180cf9470, 0x180cf8d70, 0x180cfc3b0, 0x180d06f60,
 0x180d02330, 0x180cce430, 0x180ca27f0, on the mesh's half-edge table from `half-edge-order.ts`),
 `lib/mesh/subdivision-normals.ts` (0x180cfa070, 0x180cff740), `lib/mesh/subdivision-tessellate.ts` (0x180b97600's
 vertex records and triangles), `lib/mesh/subdivision.ts` (`subdividedMesh`: patches in loop order, the polygon
 path with the triangulator, three normals per triangle), `lib/mesh/subdivision-node.ts` (the display vertices
-taken back to mesh space by the node's angles and scales, the surface built there and mapped back by R·S; normals
-by R·S⁻¹, normalised [I: the draw's normal transform is the shader's, not hammer.dll's]),
+taken back to mesh space by the node's angles, the surface built there and turned back, normals with it: the vertex
+shader takes a normal through the same matrix, normalize(vec4(vNormalOs, 0) · transform) in csgo_complex),
 `features/subdivision/subdivision-parts.ts` (memoised per mesh and node transform). Checked against
 cs2-map-compiler's SubdivisionNormalGrid on every subdivided patch of cache_zoo, ancient_zoo and train_zoo (5188
 patches, all within 3.5e-5: float32 against double); the ridge-mesh expectations in `subdivision-normals.test.ts`
@@ -826,8 +831,9 @@ withNeighbours is always 1.
 - Rehash 0x180834a70(n): n is raised to the minimum (32), then to a power of two v; the slot vector is
   allocated for v slots (0x1800bf810 mode 1, no doubling), and the capacity is v doubled while 2v fits the
   allocated count. The allocated count is the allocator's block size (g_pMemAlloc GetSize) / 0x28, so the
-  capacity is v unless the allocator hands back at least twice the bytes asked for; the port takes v [I: the
-  allocator's rounding is runtime behaviour, but no tier0 size class rounds a block up by 2×]. All slots are
+  capacity is v unless the allocator hands back at least twice the bytes asked for; the port takes v [D
+  2026-12-23: measured on tier0 20261112 and 20261124 loaded in-process: g_pMemAlloc vf 0x8 / 0x10 then GetSize (vf 0x88
+  0x1801342f0) give exactly the asked size for slots of 0x28 and 0x30 at every power of two 32…4,194,304]. All slots are
   emptied and the old entries re-placed from the **last** old slot to the first (0x1808348b0: the insert's
   placement without lookup or growth check). So the first insert makes 32 slots, the 25th key 64, the 49th 128.
 - Remove 0x180c88500 (vf5): the slot is emptied and count − 1; nothing shifts back, except that an entry that
@@ -979,10 +985,10 @@ recording and only marks the document modified (vf 0x58 → 0x180891230), so the
   an unmapped one. A channel exists when its texcoord attribute is mapped (0x180ccae10 / 0x180ccc220 test mesh+0x10d8
   + 2·{4, 5} from the table 0x181817af8); the face parameters are not looked at (`hasChannel`).
   `save.ts` compares and converts `tex1` like `tex`.
-- [O] After a load and after a material assignment 0x1808eaac0(mesh, 2) (PostLoadFromFile 0x1809a2aa0,
-  AssignMaterialToFaces 0x1808bb5a0) adds the four channel-1 attributes when a material's vertex layout takes texcoord
-  index 1 (0x1808dc410) and removes them when none does. The port keeps the file's streams (`mesh-import/uv2-rule.ts`
-  has the rule for imports).
+- After a load, a material assignment and every other run of 0x1808eaac0 (the list is in PAINT.md, "The streams follow the
+  materials") the four channel-1 attributes are added at zero when a material's vertex layout takes texcoord index 1
+  (0x1808dc410) and removed when none does [D 2026-12-23]. Port: `lib/mesh/material-refresh.ts`; the writer adds and drops
+  the element's streams (`matchChannel1`).
 - `lib/mesh/uv-channels.ts`: `editChannels`, `readChannel`, `setFaceTexOn`, `setFaceUVsOn`. The face tool
   (`features/face-texture/face-texture-ops.ts`, `face-texture-align.ts`) reads `readChannel(uvSet)` and
   writes `editChannels(mesh, uvSet)`; the widget cache refreshes when the UV set changes. Align Cylinder

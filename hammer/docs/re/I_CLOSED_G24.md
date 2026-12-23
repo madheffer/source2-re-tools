@@ -111,8 +111,8 @@ draw the old way (COLLISION_SUBDIV_UV.md §1.7): the fix belongs in `viewport/`,
 - Merge Meshes (MESH.md §4.23): materials, stream rows and samples are in; the refresh 0x1808ea6c0 after it, which removes
   the Tint / BlendParams streams no material asks for, is not.
 - `MdValueEditor.tsx:9` the surface property row: the names, their order, the read-only state and Reveal (CS2 has no
-  "surfacepropertyeditor" tool: a log line and a beep, 0x18004d390) are in; entries with `hidden` set are not left out, because
-  `GET /surfaces` does not say which they are (none in the base game's list).
+  "surfacepropertyeditor" tool: a log line and a beep, 0x18004d390) are in; entries with `hidden` set are left out since
+  2026-12-23 (I_CLOSED_G26_MDW.md).
 
 ## Read, not closed
 

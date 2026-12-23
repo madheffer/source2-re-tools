@@ -128,7 +128,8 @@ toolframework2: CreateInterface("ToolSystem2_001") -> CHammerApp singleton      
 | +0x50 | **active CBaseEditorSession*** | GetActiveEditorSession 0x18071b3c0 |
 | +0x58 / +0x60 | CUtlVector<session*> open sessions | NewDocument, AppRunFrame, SetActiveEditorSession |
 | +0x70 / +0x71 | pre-shutdown / shutdown flags | slots 5 / 4 |
-| +0x98, +0xe8 | sub-objects initialised in ToolInit (layout/session manager) | [I] |
+| +0x98 | recent files and autosaves: "Filename %i", "ClosedCorrectly %i", "Autosaved %i", "DisplayInList %i" (load 0x1814972d7, save 0x181498770); ToolInit 0x1814810c0 → 0x181496d50 gives it the app, vf 0x170 and max(10, vf 0x178) = 100 entries | [D 2026-12-23] |
+| +0xe8 | the base editor's settings: "Autosaves Enabled", "Time Between Saves", "Max Saves Per Map", "Max Autosave Space 2", "Load Autosave On Crash", "Perforce Integration", "Custom Changelist", "Closed Correctly" (load 0x1814e3790, save 0x1814e3900); ToolInit → 0x1809f4610 stores the app | [D 2026-12-23] |
 | +0x19c | float last layout-save time | slots 4/5 |
 | +0x1a2 | byte: skip file dialog (FileOpen) | [D] |
 | +0x1a3 | byte: "opening file in progress" guard | OpenFile |
@@ -229,8 +230,12 @@ reached as `view+0x58 -> +0x20 = session -> +0x128`):
   helper handle presses the handle its last `pointermove` made hot (TranslateGizmo, RotateGizmo, ScaleGizmo,
   BoxGizmo, EditBoxHandles, PointHandles, SphereRadiusHandles) [D] (2026-12-06).
 - The mouse-move handler 0x180178f90 (at 0x18017911b): when +0x30 differs from the view's current bind target
-  (+0x158) and is not dragging, it re-points the view's bind proxy (0x18130e630 / 0x181311e90), so the active
-  manipulator receives the view's input bindings.
+  (+0x158) and is not dragging, it takes the old manipulator off the pane's targets (0x181311ea0) and registers the new
+  one (0x18130be80), which puts it in front. The pane's other targets stay: the tool proxy, Camera and MapView, in that
+  order (0x1801d6b40: MapView and Camera from 0x18017a680, then session+0x140, each put in front). So the tool is still a
+  target behind a hovered manipulator [D 2026-12-23]: a press begins the manipulator's Drag as the one drag command and the
+  tool's plain command (Select), which a drag drops. A click on a gizmo then runs SelectObjectsAtPoint 0x18016fd50, whose
+  first hit is the gizmo, so nothing changes. Port: `viewportChain()` in `features/commands/bind.ts`.
 - `CQMapView::vf6` (0x18022b2b0, the cursor): the active manipulator's `vf12` cursor wins; only without one does
   the active tool's slot 51 GetCursor run.
 
@@ -805,12 +810,13 @@ Descriptor vtable: 0 GetContextName, 1 GetClassName, 2 GetContextHash, 3 GetComm
    - **Chord match** (`MatchChord 0x181306dc0`): the binding's last button must be the event button and every earlier button must be held. Extra held keys do not block a match.
    - The target's flags must contain cmd+0x20.
    - **The longest chord wins**: a longer match clears the list, an equal-length match is appended.
-   - Modifier commands (+0x24 != -1) begin immediately.
+   - Modifier commands (+0x24 != -1) begin immediately, each one that matches, at any chord length; they take no part in
+     "one plain and one drag command" [D 2026-12-23]. Port: `lib/keybind/modifiers.ts`.
 4. For each winner, `BeginCommand 0x18130c810` creates a `CActiveCommand` (0x50, list at +0xa0), logs `EXEC-BEGIN: %s`, and invokes phase 0. Non-held commands also get phase 5 (execute) at once. Mouse-capture commands start capture ("Begin mouse capture [%i]").
 5. Mouse moves go to `CActiveCommand::OnMouseMove 0x181306550`. It accumulates |Δ| in pixels; a drag starts at ≥5 px (3 px if cmd+0x30 is set). The first drag move fires phase 1, then phase 2 fires per move.
-6. Release goes to `ReleaseActiveCommand 0x18130d2e0`: if there was no drag, phase 5 (click); then the command ends (phase 6). A focus change ends stale commands (`EXEC-INVALID-END`). Phase 7 = cancel and phase 4 = per-frame tick (from IToolFrameListener vf2 0x181310c90); both constants come from call sites.
+6. Release goes to `ReleaseActiveCommand 0x18130d2e0`: if there was no drag, phase 5 (click); then the command ends (phase 6). A focus change ends stale commands (`EXEC-INVALID-END`). Phases 3, 4 and 7: see the table below.
 
-Phase table (std::function offset = 0x40 + 0x40·phase): 0 begin (+0x40), 1 drag-start (+0x80), 2 drag-move (+0xc0), 3 autorepeat/held (+0x100), 4 frame (+0x140), 5 execute (+0x180), 6 end (+0x1c0), 7 cancel (+0x200). Phases 0/5/6 and 2 are [D] from call sites and camera use; the 1/3/4/7 labels are [I] from call context.
+Phase table (std::function offset = 0x40 + 0x40·phase): 0 begin (+0x40), 1 drag start (+0x80), 2 drag move (+0xc0), 3 key repeat (+0x100), 4 held for 200 ms (+0x140), 5 execute (+0x180), 6 end (+0x1c0), 7 removed (+0x200). All [D 2026-12-23]: every phase goes through InvokeCommand 0x18130d840, whose call sites pass 0 / 5 / 6 at begin and release, 1 on the first drag move and 2 on each (0x181306625, 0x181306644), 3 when a held chord is matched again (match result 2, 0x181310790), 4 once from the hold timer (0x181310f05, SELECTION.md §0) and 7 when another command's active drag takes the binding away (0x18131249d, "Binding removed due to active drag"). It is not a per-frame tick and not a general cancel.
 
 ## Browser port notes (views/input)
 

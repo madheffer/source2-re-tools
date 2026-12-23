@@ -115,7 +115,9 @@ After the loop the non-procedural path ORs renderer bits 0x20..0x400 into +0x2d1
 0x1802c9400(index, on): feature names `PTR_s_UNUSED_18052aa40[i]`, bit positions `DAT_18052c3a0[i]`. On the
 procedural path (DAT_18065b043 set) index < 0x12 sets the material feature (F_…), index ≥ 0x11 sets bit
 `DAT_18052c3a0[i] − 0x13` of +0x2cc8, which 0x1802c7510 copies to PC c19.z and VC c16.w.
-**[I] procedural**: nothing in particles.dll writes DAT_18065b043 (set by the host); the shipped spritecard.vfx
+**Procedural [D]** (2026-12-23; was [I] "set by the host"): DAT_18065b043 is byte +0x163 of the particle system manager
+0x18065aee0 (static ctor 0x1800b05e0, which clears it). 0x1800b1460 writes it at 0x1800b14e6: gameinfo
+`Particles/EnableParticleShaderFeatureBranching` != 0, "1" in CS2's gameinfo.gi. The shipped spritecard.vfx
 declares none of the index ≥ 0x12 features (F_PARTICLE_ORIENTATION, F_ADDSELF, …), and its programs read them
 from the word; the material is `procedural_spritecard.vmat` (0x1802c0360).
 
@@ -210,17 +212,20 @@ Defaults: c0.zw = (−1000, 1000), c1.z = 1, c6 = (1000, 0, 0, −1000), c8..c12
 The material is `procedural_spritecard.vmat` with the features of §3 as its ints; the combo comes from
 spritecard.vfx's StaticCombo lines (S_TEXTURE_LAYERS = F_TEXTURE_LAYERS, …). Render state from spritecard.vfx's
 variables: blend ONE / INV_SRC_ALPHA (MOD2X: DEST_COLOR / SRC_COLOR; LIGHTEN: op MAX, dst ONE), alpha
-INV_DEST_ALPHA / ONE (MOD2X: ZERO / ONE), no depth write, LESS_EQUAL (ALWAYS with F_DISABLE_DEPTHTEST).
+INV_DEST_ALPHA / ONE (MOD2X: ZERO / ONE), no depth write, LESS_EQUAL (ALWAYS with F_DISABLE_DEPTHTEST). S_REVERSE_DEPTH 1
+(F_REVERSE_DEPTH) stores its own depth state in spritecard_vulkan_50_ps.vcs: GREATER, no write (2026-12-23); with S_OPAQUE 1 too (a rope's
+m_bDrawAsOpaque) GREATER with depth write.
 Textures by name hash (0x1802c7510): base = layer 0, TextureLayer1–4, the slots, Particle sheet = the atlas.
 **PET's preview** (pet.dll 20261124, Ghidra `/pet_20261124.dll`): the shared tool-scene widget (0x1803dfd40 from
 the preview constructor 0x180055890) with vis mode index 0 = "None" (`toolscenevismodes.txt`, 0x1803e22d0): the
-forward lit programs, S_MODE_TOOLS_VIS = 0, ToolsVisMode never set (its hash 0xc6767b23 is absent from pet.dll).
+forward lit programs, S_MODE_TOOLS_VIS = 0. Another entry's attributes (ToolsVisMode 0xc6767b23 among them) come from the
+file through 0x1803e2a60, so the hash is absent from pet.dll; what they draw: TOOLS_VIS.md "Tool scenes".
 Lighting comes from the light rig (`toolscenelightrigs.vdata`, csgo copy; 0x1803fb8c0 / 0x1803fd740): the default
 "Dark" rig adds no light and loads `maps/editor/toolscene_default.vmap` — key light_environment (direction
 (−0.4945, −0.4107, −0.766), white, 1.6, sky ambient 211 226 248 × 0.96), fill (0.6933, 0.7171, −0.0712) × 0.55,
 env_sky `materials/editor/sky_default_grey.vmat` × 0.22, a baked light probe volume, post processing
 `toolsscene_default.vpost` (exposure 1, filmic tonemap). How those lights reach the vertex program's light sum
-(ClearColor + the sun's colour + barn lights + the sky ambient) is `PET_LIGHTING.md`; the browser fills PET's own
+(the sun's colour + barn lights + the sky ambient) is `PET_LIGHTING.md`; the browser fills PET's own
 buffers from the map (`features/toolscene-lighting/`). The sprites blend in a linear HDR target and
 post_process's filmic curve maps it to the display (`PET_LIGHTING.md` §6, `features/toolscene-post/`).
 
@@ -311,7 +316,7 @@ name, semantic index, format, u16 offset, slot, slot type), stride 0x94:
 | --- | --- | --- |
 | 0x00 | TEXCOORD1 | (random, attribute 39, animation time, attribute 40), as the sprites |
 | 0x10 | TEXCOORD2 | (seq0 through the sheet remap, 0, 0, 0): the second sequence is not passed |
-| 0x20 | COLOR0 (RGBA8) | the tail: the particle's bytes through the renderer colour blend (alpha × m_flAlphaScale), × (m_vecTailColorScale, m_flTailAlphaScale) |
+| 0x20 | COLOR0 (RGBA8) | the tail: the particle's bytes through the renderer colour blend (alpha × m_flAlphaScale), × (m_vecTailColorScale, m_flTailAlphaScale); every product through cvtps2dq (nearest, ties to even) and the two packs |
 | 0x24 / 0x34 / 0x44 / 0x54 | TEXCOORD3..6 | four points on the streak's line with their radii (below) |
 | 0x64 | TEXCOORD7 | 0 (not written) |
 | 0x74 | COLOR1 (RGBA8) | the head: × (m_vecHeadColorScale, m_flHeadAlphaScale) |
@@ -320,8 +325,9 @@ name, semantic index, format, u16 offset, slot, slot type), stride 0x94:
 
 **The streak** (builder 0x18034b340; FIXED_RATE, 0x18034d200 / 0x18034f100 for the other animation types, picked by
 0x18032a230 on renderer +0x1094): P = the position (after the visibility camera bias), Q = attribute
-m_nPrevPntSource, d = P − Q, dir = d / max(|d|, ε).
-`len = clamp(TRAIL_LENGTH · S · |d| · min(1, age / m_flLengthFadeInTime), m_flMinLength, m_flMaxLength)` with
+m_nPrevPntSource, d = P − Q, dir = d / max(|d|, ε), ε = FLT_EPSILON (0x18034bd9b).
+`len = max(m_flMinLength, min(m_flMaxLength, TRAIL_LENGTH · S · max(|d|, ε) · min(1, age / m_flLengthFadeInTime)))`
+(the minimum wins, 0x18034bdbb / 0x18034bdc1) with
 S = m_flLengthScale, ÷ dt when the anchor is PREV_XYZ and not m_bIgnoreDT (0x1802d60a0, param block `local_4a0`:
 [0] = 1 / max(fade-in, 1e−9), [4] = S, [8] = min, [12] = max, [16] = m_flConstrainRadiusToLengthRatio,
 [20] = the radius scale, [24] = m_flForwardShift; offsets confirmed against the schema order, +0x3364 …
@@ -333,7 +339,7 @@ TEXCOORD6.w = B + (B − A). The program runs a Catmull-Rom spline over the four
 
 **[O]**: the TRAIL_LENGTH constant 0.1 (ZE Browser's read of the constant table builder, older build); the crop
 fields' scale (taken as value × 255); the builder→writer byte conversion of the colour (value × 255 + 0.5,
-clamped); the sorted builders (0x1803444a0 …) and the control-point interpolation variants (0x18034a290 …); ε.
+clamped); the sorted builders (0x1803444a0 …) and the control-point interpolation variants (0x18034a290 …).
 
 ## 9. Standard lights (C_OP_RenderStandardLight)
 
@@ -351,11 +357,12 @@ falloff matched at m = 0.15 R (k = m² / (q m² + l m + c), colour × k), faded 
 z in 0..1 for the inside test), m2 = (position, w = size² = 1; the falloff is w / max(d², w)), m3 = (fade x, fade y,
 near fade, far fade), m4 = colour (w 0: the barn-door mask from m9), m5 = orientation quaternion, m6 = (cone
 offset, cone scale, capsule length: the cone term saturate(m6.x + m6.y · dot) is 1 for (1, 0)), m9 = the mask's
-edges, m15 (mat4x3) = an extra box (zero passes). **[I]** m0 for a point light: a box of ±R around it.
+edges, m15 (mat4x3) = an extra box (zero passes). m0 for a point light [D]: 0x1804a3ce0 type 1's box, ±R across and
+2R deep round the light (`lib/lights/scene-light-desc.ts` `pointDesc`, bit-exact in unicorn).
 
 **Browser**: `light-renderer.ts` hands each frame's lights to `toolscene-lighting/background-map.ts`
-(setParticleLights); `lighting-images.ts` writes them after the rig's directional barns (one cull word: 32 lights
-in all). **[O]**: SPOT / CAPSULE lights drawn as points, light styles, cookies, shadows, fog lighting, the slot table
+(setParticleLights); `lighting-images.ts` writes them after the rig's directional barns (64 records in all, the
+browser's block; `map-lights/light-binning.ts`). **[O]**: SPOT / CAPSULE lights drawn as points, light styles, cookies, shadows, fog lighting, the slot table
 by particle id, desaturation / style / renderer tint (taken as 0 / 1 / 1).
 
 ## 10. Ropes (C_OP_RenderRopes)
@@ -377,17 +384,36 @@ segments, or n), mirrored with `m_bReverseOrder`; `m_nSplitField` (19 = none) br
 | --- | --- |
 | TEXCOORD1 | (0, attribute 39 of s, the collection's time (+0x50), attribute 40 of s) |
 | TEXCOORD2 | (0, 0, V at the start, 0) |
-| COLOR0 / COLOR1 | particle s / s+1: bytes trunc(tint · 255) & 0xff, alpha clamp(alpha scale · 255 · ALPHA), through the colour blend; alpha 0 at both ends across a split or for a zero-length segment |
+| COLOR0 / COLOR1 | particle s / s+1: bytes trunc(tint · 255) & 0xff, alpha trunc(clamp(alpha scale · 255 · ALPHA)); then the colour blend for r, g, b and × the alpha scale once more for the alpha (every blend type, 0x180334153 / 0x180334350), each through cvtps2dq (nearest, ties to even) and the two packs (≥ 32768 → 0); alpha 0 at both ends across a split or for a zero-length segment |
 | TEXCOORD3..6 | the four particles' positions, .w = RADIUS · the radius scale |
 | TEXCOORD7 | (V at the end, roll, yaw, pitch of s) |
 | TEXCOORD8 | 0 |
 | TEXCOORD9 / 10 | normal writer only: `m_nVectorFieldForOrientation` (+0x3520) of s / s+1; else not written |
 
-**V.** From the draw: 1 / max(`m_flTextureVWorldSize`, ε), the scroll rate and the offset (or `m_nTextureVParamsCP`'s
-x, y, z), scaled by the distance between `m_nScaleCP1` / `m_nScaleCP2` when set. V starts at scroll rate × time
-(plus an offset the draw carries when the first particle changes, +0x4 of its state) and grows by each segment's
-world length; with `m_bUseScalarForTextureCoordinate` V = attribute × `m_flScalarAttributeTextureCoordScale`.
-The vertex controls take c3.z = the offset and c3.w = 1 / the world size, and the program uses (V + c3.z) · c3.w.
+**V** [D]. The draw: 1 / max(`m_flTextureVWorldSize`, ε), the scroll rate and the offset, or `m_nTextureVParamsCP`'s
+x, y, z; else, with a scale above 0 and `m_nScaleCP1` / `m_nScaleCP2` ≥ 0 (+0x3504, 0x1802d8940), each of the three whose
+`m_flScaleV…ByControlPointDistance` is above 0 gets that times the distance between the two points added. V starts at
+scroll rate × time + the state's carry (+0x4) and grows by each segment's world length. When the first particle's id is
+not the last draw's (+0xc, −1 at first), carry = fmodf(the last draw's +0x8 + carry, the world size); +0x8 is the length
+of the last segment of the draw's first batch. With `m_bUseScalarForTextureCoordinate` V = attribute ×
+`m_flScalarAttributeTextureCoordScale`; with a sheet on the first texture layer both are 0. An open rope's segment that
+ends at particle 0 (reversed) closes with V 0. The vertex controls take c3.z = the offset and c3.w = 1 / the world size,
+and the program uses (V + c3.z) · c3.w. Port: `rope-size.ts`, `rope-vertices.ts`.
+
+**Alpha.** trunc(255 · alpha scale · ALPHA) · alpha scale (the scale counts twice), and the attribute `m_nAlpha2Field` names when the collection stores it per particle
+(the writers 0x180331ee0 / 0x18032cb30, chosen by its stride byte).
+
+**Splits** [D] (`m_nSplitField`, 19 = none; `rope-state.ts`). The state's +0x40 counts 3 extra instances per pair of
+consecutive rope particles with different ids (raw 32 bits). The recount 0x1802d7da0 runs from vf 0x180 (after a step's
+operators) when vf 0x198 marked the state: event 1, a step's emission made a living particle, or event 2, a kill, and
+only while the split attribute has a stream of its own (`attribute-writes.ts`: some function of the definition writes it,
+vf 0xf0); particles made by the start-up count at the next event. With `m_bSortBySegmentID` it also groups the particles
+by id in first-seen order (the writers then index that list) and writes attribute 48 = (index in the group, that over the
+size − 1, the size − 1). The writer, per instance (batches of 441, `after` 0 at each), with B, C, D the ids of s, s+1, s+2:
+- after = 0: B = C ≠ D: the far neighbour is s+1 itself. B ≠ C = D: the instance crosses the change: alpha 0, after = 3,
+  the index stays. B, C, D with C ≠ D and B ≠ C: a one-particle group, alpha 0.
+- after > 0: the near neighbour is s itself; B ≠ C hides it; B = C ≠ D doubles s+1.
+- alpha 0 also while after > 1 and for a zero length; then after −= 1 and the index moves on when after < 2.
 
 **Vertex controls** (0x1802d8c70): c0 = the rope's plain floats (m_flMinSize, m_flStartFadeSize, m_flEndFadeSize,
 m_flMaxSize: a rope fades out once it is that large on screen), c1.x / c1.w as the sprites, c2 = (StartFadeDot,
@@ -396,10 +422,11 @@ EndFadeDot, m_bEnableFadingAndClamping, sub-pixel AA scale), c3.x not written, t
 **Tessellation.** k = the smallest with 2^k ≥ clamp(size · m_flTessScale · 0.1, m_nMinTesselation,
 m_nMaxTesselation) (at most 128): the draw uses `tes_index_buffer` level k (§8: 2^k sub-segments, segment j from
 row ⌊127j/2^k⌋ to ⌊127(j+1)/2^k⌋ of `spritecardtessvb`), so the program evaluates the spline at 2^k + 1 rows.
-size = 1024 × the bounds' projected size / the particle count (FUN_18001e530 / FUN_1800c2460).
+size = √p · 1024 / the particle count, p = FUN_1800c2460 of the collection's radius-padded box (+0x210 / +0x21c): the
+screen fraction in [0, 1] of the box's diagonal as a radius at its centre (`cable-tess.ts` screenFraction; 1 with the
+centre inside it) [D]. n = (int)(size · m_flTessScale · 0.1), at most the maximum, then at least the minimum.
 
-**[O] / [I]**: the size measure (approximated by the bounds' diagonal / distance); the carried V offset; the
-scale-by-CP-distance terms; the split bookkeeping beyond "alpha 0 across a change". **[I]** browser: zero-length
-segments (and zero-length trails, §8) are not submitted: their equal points give the program's tangent a NaN,
-which a D3D rasteriser drops but which reaches the browser's HDR target and turns the frame black through bloom.
-They draw nothing in the game (alpha 0 / radius 0).
+**Browser**: zero-length segments, and trails of particles that did not move from their anchor (§8), are not submitted: their equal points give the
+program's tangent a NaN, which a D3D rasteriser drops but which reaches the browser's HDR target and turns the frame
+black through bloom. They draw nothing in the game either: a rope's have alpha 0; a
+trail's length and radius can be above 0 (`m_flMinLength`, ε), but its four points are equal.

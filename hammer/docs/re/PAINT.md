@@ -18,16 +18,34 @@ Contents:
 - Paint lives per face-vertex (corner) in four float4 streams: `VertexPaintTintColor`,
   `VertexPaintBlendParams`, `VertexPaintBlendParams1` and `VertexPaintDetailWeight` (x only). In the
   browser it sits in `PolyMesh.streams`, indexed by corner (face loops in order). A missing stream reads
-  as the stroke default (0,0,0,0) / detail (1,0,0,0), except that a mesh whose material asks for the
-  stream reads the table default (Tint (1,1,1,1)). That stands in for Hammer adding the stream when the
-  material is assigned (0x1808ea6c0) [I]. Read 2026-12-11 (20261112): 0x1808ea6c0(mesh, remove) walks the mesh's
-  material list (+0x3448 count, +0x34a8 entries), takes each material's input list through 0x181440e20 (0xc4-byte
-  entries, name at +0x40) and compares the names with the stream table 0x181769da0 (stride 0x38: VertexPaintTintColor,
-  VertexPaintBlendParams, VertexPaintBlendParams1, PerVertexLighting, VertexPaintDetailWeight); only indices 0..2 are
-  used. With `remove`, streams 0..2 no material lists are removed (RemoveExtraAttributeStream); each listed one is
-  added (AddExtraAttributeStream(mesh, &remove, i, 0)). So DetailWeight is never added here. Still [I]: the port's
-  `asks` (material-info.ts) decides from the paint attributes, not from 0x181440e20's list, which the browser does
-  not get (the thumbsrv matinfo carries no shader input names); what 0x181440e20 reads was not followed.
+  as the stroke default (0,0,0,0) / detail (1,0,0,0).
+- **The streams follow the materials [D 2026-12-23, 20261112].** 0x1808ea6c0(mesh, remove) takes each material's vertex
+  inputs (0x181440e20: m_vsInputSignature, 0xc4 bytes each, the semantic at +0x40) and compares them (V_stricmp) with the
+  stream table 0x181769da0 (stride 0x38: VertexPaintTintColor, VertexPaintBlendParams, VertexPaintBlendParams1,
+  PerVertexLighting, VertexPaintDetailWeight); only rows 0..2 count, so DetailWeight is never added or removed here. With
+  `remove` the rows no material names go (RemoveExtraAttributeStream 0x1808e4440, their subdivision stream too), then each
+  named one goes through AddExtraAttributeStream 0x1808b49a0(mesh, out, i, 0): missing, it comes in at the table default,
+  and in a mesh with a level the bound subdivision stream gets default blocks. A material that does not load is the error
+  material, which names none. Callers: the material refresh 0x1808eaac0 (`remove` 1, after the texture channel 1 rule of
+  MESH_IMPORT.md §7), Remove Paint Data 0x180192e90 (0) and a reloaded material 0x18014bcd0 → 0x1808ea910 (0).
+  0x1808eaac0 runs after a load (0x1809a2aa0), when a mesh is made or copied (0x1809accf0, 0x1809ace20, 0x1808b4080), in
+  AssignMaterialToFaces 0x1808bb5a0, MergeMesh 0x1808e0750, CopyFaces 0x1808ca450, the overlay material (0x1808fb7d0), and
+  in vf10 0x1808e2c30 at the end of the outermost operation when it removed a face (op+0xa8 > 0; the listener's vf5
+  0x180ce2750 lists each). Everywhere the mode is mesh+0x3514 = 2 (ctor 0x1808b23f0): the load blocks.
+  So painting a stream no material asks for holds only until the next of these.
+  Port: `lib/mesh/material-refresh.ts` (the rule), `features/materials/material-inputs.ts` (the inputs from thumbsrv
+  `/material` `inputSignature`; a map's materials are read before its nodes reach the store). Check: run with the real
+  inputs over cache_zoo, train_zoo and smartprop_zoo as Hammer saved them, it changes none of the 4,028 meshes.
+  [browser] For a material the asset server does not have there is no answer (the addon may only be missing there), so
+  nothing is removed from a mesh that uses it; Hammer would take the error material's inputs. A mesh is not refreshed when a
+  .vmat changes on disk (0x18014bcd0): the page is not told.
+  Second check [D 2026-12-23]: a mesh with a whole-mesh override material (+0x34e8) is refreshed by that material alone
+  (0x1808eaac0, 0x1809a1c00, 0x1809a2100); undo and redo refresh the meshes they put back (vf123 0x1809a1cc0 →
+  0x1808b4080). 0x1808f2860 also calls the refresh, only from 0x1808ed7e0 for Dota tile containers.
+  Left: (1) the two limits above (no answer for a missing material, no event for a changed .vmat); (2) Hammer's undo
+  refreshes every marked node, the port those whose record changed them; (3) a material whose inputs arrive late
+  refreshes the active session's meshes only; (4) the scratch meshes tools copy through 0x1808b4080 were not each
+  compared with the port.
 - Material attributes come from the thumbnail server's `GET /matinfo?path=…vmat` (tools/thumbsrv), read
   from the vmat_c's edit-info SearchableUserData.
 - Paint elements (web/src/features/paint/paint-elements.ts) [D]: a target's corner is one element, a corner with a
@@ -462,7 +480,7 @@ All commands do nothing with zero targets (`tool+0x148 == 0`). Undo uses `UndoRe
     - trace mode (block+0x24) 0: the whole raytrace mesh (mesh+0xf8) of every target that passes the material filter FUN_18034acd0, through the node transform (vf 0x58); 1: the world environment (world+0x2bd0, every CMapMeshBase in the world, hidden meshes included), identity transform;
     - raytrace triangles 0x180d3b2d0 (lib/mesh/raytrace-triangles.ts): faces with material index < 0 or face flags & 3 skipped; subdivided faces as their displaced corner grids, cells (A,B,C)+(A,C,D); other faces a polygon from corner 1 with the 2^level points a subdivided neighbour puts on each edge, Newell normal of all points, triangulated by 0x180d25020;
     - triangle flags = material flags 0x1808dbb20 (1 alphatest/translucent/bShaderBlended, 8 NeedsDynamicShadows, 0x10 mapbuilder.visblocker, 0x20 nodraw, 0x40 blocklight, 0x100 tools.toolsmaterial, 0x200 tools.reference_notrace, 0x800 detail, 0x1000 sky) | 0x20 for face flag bit 2;
-    - precompute 0x181397a90 (float32 normal, plane d, dominant axis, two edge equations scaled to 1 at the opposite vertex; non-finite triangles removed); the batch tracer (mode +0x420 = 0, mask +0x424 = 0x8070, no callback) skips flags & 0x8070 and hits on |n·dir| > 1e-10, 0 < t < length, b1 ≥ 0, b2 ≥ 0, b1 + b2 ≤ 1 (two-sided; alpha-tested and translucent faces occlude).
+    - precompute 0x181397a90 (float32 normal, plane d, dominant axis, two edge equations scaled to 1 at the opposite vertex; non-finite triangles removed); the batch tracer (mode +0x420 = 0, mask +0x424 = 0x8070, no callback) skips flags & 0x8070 and hits on |n·dir| > 1e-10 (float32), 0 < t (0x181391fa0; the nearest t is dropped above the length, 0x18139e280; the direction by rcpps + one Newton step), b1 ≥ 0, b2 ≥ 0, b1 + b2 ≤ 1 (two-sided; alpha-tested and translucent faces occlude). [O] Hammer traces each mesh as an instance in its local space (world mode 1, 0x181395140) and four rays to a packet; the port traces world-space triangles one ray at a time, so grazing rays can differ in the last bit.
   - Auto Ground Plane (block+0x3c) adds two triangles (features/paint/ao-ground.ts): the active selection set's vf 0x158 box (0x18089f2b0: object sets their cached box, vertex / edge / face sets the selected vertices / edge end points / face vertices), in float32 x0 = min.x + (min.x − c.x)·10 (likewise x1, y0, y1), z = ((min.z − c.z) + min.z) − (off + off) with off = block+0x30; triangles (x0,y0)(x1,y0)(x1,y1) and (x0,y0)(x1,y1)(x0,y1). Their flags argument is the uninitialised stack slot holding x0, and the precompute keeps its low 16 bits as the flags, so the plane is dropped when bits(x0) & 0x8070 ≠ 0. An empty set (FLT_MAX box) gives infinite corners, which the precompute removes.
   - Shows a QProgressBar "Bake Ambient Occlusion..." with max = Σ element counts.
   - Per target, `FUN_1803583e0` takes each element's position and normal from CPaintTargetMesh vf12 (0x1808db0b0: the corner normal stream through the node's 3×3 matrix, VectorNormalize 0x18009f970) and runs the solver job 0x180d3a7c0 (features/paint/ao-solver.ts) with N = block+0x28, distance = block+0x2c, offset = block+0x30 [D]:
@@ -582,17 +600,20 @@ All commands do nothing with zero targets (`tool+0x148 == 0`). Undo uses `UndoRe
 - **Unpainted mesh** [D]:
   - A stream exists only once painting adds it (vf15 AddExtraAttributeStream, filled with the table default) or a material asks for it (0x1808ea6c0).
   - If the stream is missing when a stroke starts, the stroke begins from the stroke default (0,0,0,0) (stream 5 = 1). For Color, the alpha floor then makes w = 1.
-- **.vmap / DMX** [I mostly]:
+- **.vmap / DMX:**
   - Meshes: CDmePolygonMesh `faceVertexData` (CDmePolygonMeshDataArray) holds CDmePolygonMeshDataStream elements (name, standardAttributeName, semanticName, semanticIndex, vertexBufferLocation, dataStateFlags, data vector4_array/float_array). The upgrade visitor 24:0x18064d090 matches streams by `semanticName == "VertexPaintBlendParams"` [D string use].
-  - The exact `name` string ("VertexPaintBlendParams:0"?) was not settled.
+  - `name` is `<semantic>:<channel>`, so `VertexPaintBlendParams:0` [D]: 0x1815dcab0 formats "%s:%i" from the layout row's name and channel. Port: `corner-layout-writer.ts`, `paint-writer.ts`.
   - Models: CDmExtraVertexData `m_ExtraStreams` → CDmExtraVertexStream {m_nDrawCallIndex, m_nMeshIndex, m_pVertexData → DmeVertexData with `VertexPaintBlendParams`/`VertexPaintTintColor`/`PerVertexLighting` vector4_array + `…Indices` int_array} (DOCUMENT.md).
 
 #### 4. Not settled
 - Brush strokes (Paint drag: falloff, hardness, noise use, Allow lowering, the height-layer bits at +0x3c) are outside this pass.
-- The name of material attr 0x8e4d84a0 (info[6] / tool+0x466); it changes Blend+Shift to paint .w only.
-- The `name` attribute format of saved CDmePolygonMeshDataStream paint streams.
-- Whether `FUN_180195af0` (vf14 read) pads missing elements with defaults.
-- 0x1803529f0 (called after every settings change) was not read.
+- Settled 2026-12-23:
+  - material attr 0x8e4d84a0 is `VertexPaintUIAlphaBlendFactor` (below);
+  - 0x1803529f0 is the highlight update ("Highlight Paintable Selection" below);
+  - the vf14 read pads with **zeros**, not with the table defaults: 0x1801955a0 finds the stream by name with semantic
+    index 0 (missing: count 0), 0x180195af0 → 0x180195d30 takes the element count from the type group (0x180ce3d40);
+    under 4 it zeroes the whole result, then copies min(count, 4) elements. Port: `storedValue` in `paint-elements.ts`
+    keeps DetailWeight as (x, 0, 0, 0).
 
 ## 3. Material
 
@@ -721,8 +742,11 @@ of the 23,982 vmat_c (csgo + core).
   that material's features, e.g. `VertexPaintUI2Layer = 1`, `VertexPaintUI3Layer = 0`,
   `VertexPaintUIAlphaBlendFactor = 1`, `VertexPaintUIPickColor = 1`, `VertexpaintUIPuddles = 1`,
   `MaterialLayerCount = 2`, plus F_* features and the string attributes.
-  [I] This is equivalent to what IMaterial2's getters return at runtime: the values match the shader's
-  combo-conditional attributes for every case checked.
+  What IMaterial2's getters return at runtime [D 2026-12-23, materialsystem2 20261124]: CMaterial2 (vtable 0x180129ae0)
+  vf +0x48 0x18000ba80 (bool) and +0x50 0x18000bb80 (int) read one hashed int store at material +0x180, +0x60
+  0x18000bd80 the strings at +0x3c0. 0x18000cb40 fills it from the vmat_c's m_intAttributes, then 0x18000e690 (per
+  shader stage from 0x18000fa90, and from 0x180038000) with the attributes of the chosen shader combo. [I] RED2 holds
+  the same values: the material compiler that writes m_SearchableUserData was not read; every case checked matches.
 
 **Extraction recipe (per material):**
 1. Read `<path>.vmat_c` from the VPK (ValvePak `Package.FindEntry/ReadEntry`, as in tools/thumbsrv).
@@ -798,12 +822,15 @@ CQPaintToolUI 0x180086270 writes tool fields directly; each write then calls FUN
   - Vertices beyond the stream's length are drawn **red**, meaning no paint data.
   - It is a tools overlay (lines and points), not a shader render mode. The mesh keeps rendering with its own material.
   - The channel combo is enabled only while Debug Mode is checked.
-- **Highlight Paintable Selection** [D] (FUN_1803529f0, CToolPainting::vf21 0x18034be20): with it on, CBaseTool highlight flag tool+0x220+(k−1) is set for the current "Paint On" limit mode k = settings[0] (tool+0x254, 1..4). That turns on the standard selection-highlight overlay for that element type [I that 0x220..0x223 are the base tool's highlight flags].
+- **Highlight Paintable Selection** [D] (FUN_1803529f0, CToolPainting::vf21 0x18034be20): with it on, CBaseTool highlight flag tool+0x220+(k−1) is set for the current "Paint On" limit mode k = settings[0] (tool+0x254, 1..4). The only reader is the paint tool's own view drawing 0x18034c4c0 (vf2 of tool+0x10, pass 5) [D 2026-12-23; they are no base-tool flags]: +0x221 draws the faces selection set (type 5, 0x18091f690 with flags 0x22), +0x222 the edges set (type 4, 0x1809188e0), +0x223 the vertices set (type 3, 0x180910860), and +0x220 (Selected Objects) the world box of every paint target in white (0x180865690, 0x181412b60), 2D views too, in the view's base render mode (3 or 0x1b, 0x18016e4d0: 1 px, depth-tested). With no paint mode (tool+0x258 = −1) it draws nothing at all. Port: Scene.tsx (sets), `paint/target-boxes.ts` + `TargetBoxes.tsx` (boxes, missing before).
 - No shader combo or render mode named for vertex paint is involved. Painted meshes render through their own material, which reads `VertexPaintTintColor` (COLOR0) and `VertexPaintBlendParams` (TEXCOORD4) [D from vs signature].
-  - The `ToolsVis` mode and `g_nToolsVisMode` exist in the shaders, but no link from these paint settings to them was found [I].
+  - The paint settings have no link to the ToolsVis mode [D, 2026-12-23]. hammer.dll writes the attribute ToolsVisMode
+    (0xc6767b23) only in the view's attribute writer 0x1801773f0 (0x1801774e7: 1 in the fullbright block; 0x18017757a: 0x3c
+    in draw mode 8) and through the Tools Visualization Mode list (0x18144abf0, handed over by 0x1801ec110); the pane
+    settings save and load its choice (0x1801ee520, 0x1801ee5a0). 0x1803529f0 writes only tool+0x220..+0x223 and asks for a
+    redraw (0x181420500). g_nToolsVisMode (0x50e7f81d) is not in hammer.dll.
 
 #### Unsettled
-- The exact IMaterial2 getter names for vtbl +0x48/+0x50/+0x60, and proof that they read the same store as RED2 SearchableUserData (only consistent values, no code path).
+- Proof that RED2 SearchableUserData, written by the material compiler, equals the store the IMaterial2 getters read (§ above): only consistent values, no code path.
 - RefreshActiveMaterial's fallback-mode tie-break, and the decompiled tail after line 400.
 - The stream-descriptor field layout (0x181769da0) beyond name and default.
-- What "Paint On" modes 1..4 are (objects / meshes / faces / ...), relevant to Highlight Paintable.

@@ -39,15 +39,15 @@ which reads the descriptor that Hammer fills on its stack [D]. The stand-alone w
 | off | type | use | read where |
 |---|---|---|---|
 | +0x00 | CUtlString | tab name | `AB:0x18004d240` creates the page/tab [D] |
-| +0x10 | CUtlString | filter text (query syntax §1.3) | → page filter edit (page+0x78, `AB:0x18006ffa0`) [D] |
+| +0x10 | CUtlString | filter text (query syntax §1.3) | → the page's asset model (page+0x78, `AB:0x18006ffa0`): text +0x98, parsed into its own `CQFilteredWorkingSet` +0x90, applied beside the filter line (two sets, each parsed by itself: an `|` in the line does not reach into this one) while +0xa0 = 1 (the ctor's value). The page shows it as the checkable button page+0x68 after the filter line, visible while the text is not empty (`AB:0x180045fb0`, `AB:0x180048012`): tooltip `Additional filter from tool context:<pre> "%1" </pre>(Click to toggle)`, unchecked = applied = `external_filter_active.png`, checked = `external_filter_inactive.png`; slot `AB:0x180048d30` [D 2026-12-23] |
 | +0x18 | int | view mode index: 0 List, 1 Grid | `setChecked(page+0x2b0[i])`, page vf(0x168)(i) [D] |
 | +0x20/+0x28 | CUtlVector\<AssetType*\> | shown asset types | copied to page+0x2d8 [D] |
 | +0x48 | IWorkingSet* | constraining set; null → the global "all assets" set (`AB:0x180364d78` vf 0x98) | [D] |
-| +0x50 | const char* | extra filter string. Hammer sets `"props"` for Models | applied through the current page's filter bar `AB:0x18013c010` [D]. It is the "Additional filter from tool context (click to toggle)" chip [I] |
-| +0x58 | object (vf 0x210 → int) | per-session context id → page+0x268 and the preview widget (+0x88/+0x90) [D]. Hammer passes `session+0x260` | role [I] |
-| +0x62 | byte | flag passed to page creation | [D], meaning [I] |
+| +0x50 | const char* | extra filter string. Hammer sets `"props"` for Models | `AB:0x18013c010`: `QLineEdit::setText` on the current page's filter line (page+0x48, edit +0x148), then the parse and its error look. The current page is the new one (`addTab`, `setCurrentIndex` in `AB:0x18004d240`) [D 2026-12-23] (was "the 'Additional filter from tool context' chip": that is +0x10) |
+| +0x58 | IAsset* (vf 0x210 → its mod's id) | the context asset: Hammer passes the map's (`session+0x260`). page+0x268 = the mod id, mod selector page+0x1b0 +0x88 / +0x90. `AB:0x180028590` builds the mask of mods that can be seen: every mod for -1, else those with an id >= it (the selector's tooltip for the others: "...not visible to asset '%2' (from mod '%3')") | [D 2026-12-23] |
+| +0x62 | byte | page+0x2d1: show the mod that is hidden by default, as the browser's own setting (byte 0 of `AB:0x180355780` vf 0xb8) does. That mod is "core", and only when gameinfo has ToolsEnvironment / HideCoreMod and the machine is a customer's (`AB:0x180028795`); CS2's gameinfo.gi has no HideCoreMod, so no mod is hidden | [D 2026-12-23] |
 | +0x64 | int (Hammer: -1) | → page+0x270 | [D] |
-| +0x68 | ptr (Hammer: `g_pHammerApp+0x1e8`) | host / accept listener → page+0x328 | [D], role [I] |
+| +0x68 | IAssetMenuCustomCommandContext* (Hammer: `g_pHammerApp+0x1e8`, that base of CHammerApp) | page+0x328, whose one reader is the right-click slot OpenMenuForSelectedAssets (`AB:0x180048530`, at `AB:0x1800485fa`): handed to the asset menu's maker (`AB:0x180355780` vf 0x68) for the tool's own commands. Not an accept listener | [D 2026-12-23] |
 
 ### 1.2 Page layout (`CQAssetBrowserPage`, builder `AB:0x180042870`)
 
@@ -103,7 +103,10 @@ Create Set From Clipboard, Open In Tools, Show Dependencies, Show Depending on M
 met.dll. It does keep an MRU: the list model draws `recently_used_asset.png` (`AB:0x1800779cb`), and the
 selected-assets menu has "Remove From Most Recently Used" (`SelectedAssets_RemoveFromMRU`).
 
-**Columns [I].** No column titles are literal strings, so the table columns come from asset properties.
+**Columns [D 2026-12-23]** (`CQAssetListModel`: columnCount `AB:0x1800776d0` = 6, headerData `AB:0x180077720`, titles
+`AB:0x1802d74e8`, data `AB:0x180077770`; the note said they come from asset properties): Name (asset vf 0), Type (type's
+vf 0), Tags (no text; decoration = the tag icons), Mod (vf 0x48), Size (vf 0x2e0 as a float through tier0's size
+printer), Refs (vf 0x128, the option below). The browser's own list view keeps its layout ("Browser layout").
 "Show RefCount column" is an option, off by default, and is the same value as the `refby_count` property.
 
 ### 1.3 Filter query syntax (CGenericFilter)
@@ -280,7 +283,7 @@ content is one embedded picker:
 The descriptor has **no query string**, so the picker's Browse window is not filtered by `decal!=1` or
 `hide_in_hammer`. After creating it the dock does three things:
 
-- calls picker vf10(1), which sets a flag byte (`AB:0x18006f020`; meaning [I]);
+- calls picker vf10(1) (`AB:0x18006f020`, picker +0x119): Browse then selects all of the opened window's filter text (window vf1 `AB:0x18003e270` → `QLineEdit::selectAll`), so typing replaces it [D 2026-12-23] (port: `browseMaterials`, `AssetBrowser.tsx`; the press is used up by the window it opens, a later Tools > Asset Browser starts with an empty line);
 - installs the selection lambda `0x1801bd9e0` with vf3;
 - connects `OnActiveSessionChanged` `0x1801bd6a0`. That handler sets the picker to the current active
   material, `g_pHammerApp+0x290` (vf2 = SetAsset), or to null.
@@ -306,11 +309,15 @@ The picker also calls `setAcceptDrops(true)`. The "two small buttons next to Bro
 1. `OnBrowse` (`AB:0x18006f3b0`) calls `AB:0x18001a5b0(this+0xf8 title, this, &desc at this+0x88, 1)`.
    That function creates a **new `CQAssetBrowserMainWnd`** (a semi-modal stand-alone browser). It applies
    the picker's descriptor with `AB:0x18004e8a0`, so the window opens with one tab, "Materials", showing
-   type vmat. The picker keeps a QPointer to the window (+0x108/+0x110) and selects its current asset
-   (+0x100) in the window [D].
+   type vmat. The picker keeps a QPointer to the window (+0x108/+0x110) and puts its filter text +0x100 into the
+   window's filter line (window vf0 `AB:0x18003e160`): the text the last asset was accepted with, empty at first [D]
+   (2026-12-23; the note said "selects its current asset").
 2. Accepting an asset in that window fires the picker's `IAssetSelectionListener` slot 0 (`AB:0x18006f560`).
-   The window's signals are `PageAssetAccepted` / `AssetDoubleClicked` / `WidgetAssetAcceptedByListener`,
-   and the plumbing between them is [I]. Slot 0 stores the name, then calls
+   Plumbing [D 2026-12-23]: page signal `AssetDoubleClicked(IAsset*)` of the view → page signal `PageAssetAccepted`
+   (`AB:0x180043574`) → widget slot `OnPageAssetAccepted` `AB:0x18004da70`, which, when the widget has a listener
+   (+0xb0), emits `WidgetAssetAcceptedByListener` (→ window slot 25, which hides a semi-modal window, mode +0x190 = 1 or 2:
+   `QWidget::hide`, `AB:0x180011d18`) and then calls the listener (+0xa8) vf 0x10 with the assets and the current page's
+   filter text (`AB:0x18013be60`). Slot 0 stores that text in the picker's +0x100, then calls
    `SetAsset(first asset, notify=true)` [D].
 3. With notify set, the picker invokes Hammer's lambda `0x1801bd9e0`. When a session is active, the lambda
    calls `CHammerApp::SetActiveMaterial(picker->GetAsset())` [D].
@@ -404,10 +411,22 @@ Object") and from vf35 `0x18022b04e`.
 1. It first undoes any previous preview (`0x1801800b0`).
 2. It takes the first dragged vmat, whose resource must load as vmat. The view must be 3D (+0x84 > 2).
 3. It traces under the cursor for a `CMapMesh`. Two tests on the material must both be false:
-   `0x1809eb0d0` and `0x1809eb130` (meaning [I]).
+   `0x1809eb0d0` and `0x1809eb130` [D] (2026-12-10; 20261112 0x1809eb0e0 / 0x1809eb140, called at
+   0x180180b60 decompile line 66–67): each takes the material resource (null, empty handle or handle
+   flag +0x18 bit 1 → false), reads an int attribute through the material's vf 0x50 with hash
+   0x39d2c674 resp. 0xbae2eddf (absent → 0) and returns `value == 1`. The hashes are the case-folded
+   MurmurHash2 of `decal` and `overlay` (`bindHash`, lib/keybind/murmur.ts, the hash the paint
+   attributes use; checked: `decal` → 0x39d2c674, `overlay` → 0xbae2eddf). So the drop refuses decal and
+   overlay materials. Port already matched: `refusesFaceDrop` (features/static-overlays/overlay-drop.ts),
+   called by Viewport's drop before `dropMaterial`; hash test in overlay-drop.test.ts.
 4. Unless this is a preview it records undo "Drag and Drop Material" and marks the mesh.
-5. If the view's selection mode (+0x160) is **5** [I: face mode], the hit face gets the material
-   (`CHammerPolyMesh::AssignMaterialToFaces` with one face). Otherwise the **whole mesh** does.
+5. If the selection mode saved at DragEnter (+0x160) is **5** (Faces), the hit face gets the material
+   (`CHammerPolyMesh::AssignMaterialToFaces` with one face). Otherwise the **whole mesh** does. [D] (2026-12-11; was
+   [I: face mode]): param_1 is the session's CMapViewDropTarget; DragEnter 0x18017f770 writes +0x160 =
+   0x180089690(doc+0x120) = selection manager +0x10, the selection mode (the value ActivateObject passes to
+   GetSelectionRoot; 5 = Faces in the mode table), and saves the selection for modes < 3. The drop reads the saved
+   value, so a mode change during the drag does not count. Port: assign-material.ts noteMaterialDragEnter /
+   materialDropOnFace, called by Viewport's dragenter and drop (test assign-material.test.ts).
 
 The drop does not change the active material [D: no SetActiveMaterial call].
 
@@ -435,7 +454,8 @@ The drop does not change the active material [D: no SetActiveMaterial call].
      `csgo_addons/...`), folders (16,979), file names (183,555), extensions (76), searchable key names (361),
      string values (9,533), subasset types (8: `surface_prop`, `model_key`, ...), subasset names (22,542);
    - one u64 **asset handle** per asset: bits 0-9 extension, 10-32 name, 33-51 folder, 52-60 mod
-     (`0x1ff` = none), 61-63 flags; an all-ones field means "none";
+     (`0x1ff` = none), 61-63 content or game (its own string table, `AS:0x180093a90`); an all-ones field means "none".
+     The last two are "none" in every asset's handle and set in the handles of its files (`AS:0x18008e480`);
    - a binary KV3 block (`asset_ext_versions`), then each asset's record: search paths (game and content
      roots with size, CRC, writability, time), input dependencies, external references, child resources,
      special dependencies, **searchable keys**, subasset definitions and references;
@@ -454,8 +474,12 @@ The drop does not change the active material [D: no SetActiveMaterial call].
    3,026, `MaterialLayerType` 1,057, `mapbuilder.nodraw` 9 (core adds 49). `IsChildResource=1` marks 75,323
    assets (mostly the compiled `.vtex` children of materials), which `@child_asset` hides. Neither shipped
    file contains the key `hide_in_hammer` [T].
-   **`tools.hide_in_hammer`** is therefore a vmat attribute (`Attributes { "tools.hide_in_hammer" 1 }` style)
-   surfaced as a searchable int key [I]. No shipped CS2 material sets it [T: absent].
+   **`tools.hide_in_hammer`** is a vmat attribute surfaced as a searchable key [D 2026-12-23]: the material compiler
+   (resourcecompiler.dll, installed build, function part from `0x18010f602`) adds the members of the vmat's attribute groups as
+   searchable data under the member's own name, an int with context vf 0x90 (`0x180168540`), a float with vf 0x88, text with vf
+   0x98 (`0x1801685d0`). A `ToolAttributes` group does so member by member and stores nothing in the compiled material (loop `0x180110420`-`0x18011054b`).
+   `Attributes`, `DecalAttributes` and `SystemAttributes` first fill the compiled material's int, float, vector and string lists
+   (`0x1801106df`); the lists are then added (ints `0x180111ba0`, floats `0x180111ca4`, strings `0x180111fd6`; no such call for the vectors). No shipped CS2 material sets it [T: absent].
 5. Hammer's Materials tab runs over the global "all assets" working set and filters by type `vmat` and its
    query. The Used in Map tab uses `CProceduralWorkingSet_MapReferences`, refreshed on
    `EventDocumentAssetReferencesChanged_t` (`0x1801c0420`) [D].
@@ -472,7 +496,10 @@ route is the asset menu:
 
 - the picker's hidden Show Asset Menu button;
 - or right-click in the asset pane → `CQAssetMenuHelper` → **"Open '%1' in %2"** / "Checkout and open"
-  (`AB:0x1800698be`). That item launches the tool registered for the asset type (met for vmat) [I].
+  (`AB:0x1800698be`, slot OpenRoot). The tool [D 2026-12-23]: toolframework2 vf 0x210 `0x18004c5f0` = the first
+  engine tool of enginetools.txt / sdkenginetools.txt that is available (`0x1805a5790`) and lists the asset type's name in
+  its asset types (met for vmat); without one, vf 0x218 `0x18004c810` = the first external tool whose file pattern takes
+  the asset's path. With neither there is no item; a missing name shows "UNKNOWN TOOL".
 
 The "Load Source Asset in Associated Editor" buttons in hammer.dll (`0x180203d80`, `0x180211a20`,
 `gotoexternal_sm.png`) belong to the Entity I/O tables, not to materials [D].
@@ -529,10 +556,29 @@ The Active Material preview and the asset browser tiles show the asset system's 
     the base game (reflectivity_30 211 against 169, toolsnodraw pale yellow (251, 248, 109) against
     (248, 241, 40)), so it is not the picture Hammer draws for base content. Fit thumbnails on base-game
     captures, and check a saturated material before trusting a fit made on greys.
-- **Tint** [D, `/shaderinfo` variable tables]:
+- **Tint** [D, `/shaderinfo` variable tables, and the pixel programs of each shader through `/shader`, 2026-12-23]:
   - csgo_* shaders give `g_vColorTint` the expression `SrgbGammaToLinear(g_vColorTint)`.
   - generic.vfx gives it no expression.
-  - That it multiplies the albedo is [I].
+  - It multiplies the linear albedo, most often by a weight: `mix(albedo, albedo * tint, w)`. In the csgo_* shaders it
+    arrives through the vertex program (vertex colour x g_vColorTint).
+    - w = `g_tTintMask.x` with F_TINT_MASK, else 1: csgo_complex, csgo_vertexlitgeneric, csgo_foliage, csgo_character,
+      csgo_weapon, csgo_effects, csgo_simple_3layer_parallax; csgo_static_overlay when lit (unlit: always 1);
+      csgo_simple_2way_blend's first layer with F_ENABLE_TINT_MASKS (the second reads .y). generic.vfx reads `.y`.
+    - csgo_vertexlitgeneric adds g_flInverseBlendTint (`F_NOTINT ? -1 : 1-(F_TINT_MASK ? 1 : 0)`): F_NOTINT gives 0.
+    - csgo_environment: `g_tHeight1.y`, always; with F_MATERIAL_REFERENCE (also a lit overlay that is one)
+      `saturate((g_fTintMaskContrast1 * (y - 0.5) + 0.5) * g_fTintMaskBrightness1)` of it. csgo_environment_blend's first layer
+      has that always, under g_nVertexColorMode1 (0 mask, 1 everywhere, 2 nowhere).
+    - w = 1: csgo_lightmappedgeneric (its F_TINT_MASK has no program; g_vLayer1Tint multiplies in as well), csgo_simple,
+      csgo_unlitgeneric, csgo_eyeball, simple.
+  - Before the tint the environment shaders adjust the first layer's colour [D, the same programs, 2026-12-23]:
+    csgo_environment `a = mix(a, M a, saturate(g_tHeight1.y))` with M = g_mTextureColorAdjust1 (g_vTextureColorTint1 and the
+    contrast / saturation / brightness, around the texture's average); csgo_environment_blend first `a = g_mTextureAdjust1 a`
+    with g_bAdjustBaseColor1, then the same mix by the contrasted mask. The recolouring by the model tint after it is
+    weighted by `g_flModelTintAmount * (1 - min(tint))`, 0 for the white a thumbnail draws with.
+  - **Approximate** [I]: a blend material's thumbnail takes the first layer only, unblended. csgo_liquid, refract, water,
+    decalmodulate, weapon_sticker, textile_layer and solidcolor were not read; they tint everywhere.
+  - Port: `thumbnail-tint.ts` (the weight), `thumbnail-mask.ts` (the mask, read as stored floats: the height texture's alpha is
+    near 0 and a 2D canvas would wipe its colour).
 - **Not reproduced** [O]: shaders whose output is more than albedo × light. This covers metalness
   (`metal_door`), transmissive foliage (RMS 16 after alpha test), `csgo_customweapon` paints (Hammer draws
   the composited paint, 2:1, in the top half) and `csgo_composite_inputs`. These need the material's own
@@ -552,14 +598,29 @@ The asset browser's Models tiles show the asset system's render of the model (as
   - A `CToolSceneModel` whose model keyvalues have `editor_camera` (ModelDoc's EditorCamera node, "Authored
     camera used by the asset browser when generating this model's thumbnail") supplies `angles`, `fov`, and,
     with `auto_frame_position` false, `origin`; with it true the framing below runs with those angles (mode 4).
+    Defaults: auto_frame_position true, angles and origin 0 0 0, fov the 30 (120) above. The table is found with any case
+    (`0x18057e270`). GetVector `0x18068cb00` takes an array, or a string split at spaces, of exactly 3 values.
   - Otherwise the framing mode comes from the scene's bounds query (`vf +0x28`, mode 4 asked; out param).
-    Framing `0x1806da5a0`, modes 0/1: r = half the bounds' diagonal (10 if not finite), distance =
+    Framing `0x1806da5a0`, modes 0/1: r = half the bounds' diagonal (10 before the halving if not finite), distance =
     r / sin(fov / 2) (`tier0!V_sinf`), view vector (-1, -1, -1) / sqrt 3 (`0x1809ec25c` = -1, `0x1809edb0c` = 3),
     camera = centre - view x distance, angles = VectorAngles(view) (no roll); far = max(2 (distance + r), 10000)
     (`0x1809fbe24`), near = far x 1e-4 (`0x182a79cd4`). Mode 4 instead rotates (1, 0, 0) (static init
-    `0x180004770` from `0x180a243f0`) by the given angles.
-  - Bounds: when the scene also gives vertex bounds, both boxes are averaged (factor 0.5, `0x182a79cec`) unless
-    every value lies within +-0.01. `preview_model_vertex_framing_enabled` is the convar [I: what sets it].
+    `0x180004770` from `0x180a243f0`) by the given angles. A camera nearer to the world origin than r + near (not on it) is
+    then moved out along its own direction to r + near (`0x1806da928`-`0x1806da9ee`); the angles stay.
+  - Bounds [D, 2026-12-23]: CToolSceneModel's query is `0x1806cb700`. Bit 4 (asked here) -> `0x1806a06d0` (pet.dll twin
+    `0x1803bdf40`): the box of every vertex of every triangle-list draw of every scene object of every render mesh of the
+    model (CModel +0x70 / +0x78: all LODs, whatever the mesh group), from the mesh system's CPU copy (mesh +0x200, filled
+    by meshsystem `0x180029ff0` because toolframework2 `0x180045ca0` turns it on, vf 0xc0), skinned by the instance's pose
+    (the bind pose: the thumbnail sets no sequence), leaving out vertices with a squared length of 1e12 or more; the box is
+    then moved by the node's transform. Without any vertex: the instance's own box (+0x18 / +0x24). The query answers mode 1.
+    The averaging of two boxes (factor 0.5, `0x182a79cec`) needs the two last arguments, which the thumbnail's call
+    `0x1800260d6` passes as 0. [O] a model with cloth: whether the two 0.1 s steps move its vertices.
+  - `preview_model_vertex_framing_enabled` is a KeyValues key (hash 0x4a669af8) of the preview's saved settings, written from
+    vf 0x170 (`0x180024534`) and read back at `0x180024756` into setter vf 0x178. The control is the check box "Preview Model
+    Vertex Framing" of the Asset Browser's settings dialog ("Frame preview models using the bounding box of the vertices
+    only. ..."; made at assetbrowser `0x18004153c`, applied at `0x180041f38` -> vf 0x178). It frames the interactive preview
+    (`0x18002b797`), not thumbnails. The port has no settings dialog.
+  - Port: thumbsrv `ModelFrame.cs` (GET /modelframe), `models/thumb-camera.ts`, `lib/geometry/fit-bounds.ts`.
   - Camera ctor `0x1806da540`: fov 45, aspect 1, near 5, far 20000 (overwritten as above); no parent.
 - **Background / grid** [D, `0x180025860`]: the rig's background colour; the grid is that colour +-30 per channel.
 - **Light** [D, `toolscenelightrigs.vdata`]: the THUMBNAIL rigs have no suns; their map
@@ -585,12 +646,9 @@ The asset browser's Models tiles show the asset system's render of the model (as
     visibility texture _m6 is read at saturate(p') x _m5 + _m7, so p' is the box as [0, 1]^3. The volume's weight is
     a smoothstep box fade; the light_environment's sky term gets 1 - weight, so a model inside the box has no sky
     ambient.
-  - _m4 = the entity's colour x brightness (client.dll `0x18021a1d0`; defaults 255 255 255 255 and 1.0 in
-    `0x18022d980`; `SetBrightnessColor` in the FGD adds inputs only) = 1 here.
-  - [I] scenesystem's writer of the record (+0x130 .. +0x1bf) is not found. client.dll's desc fill
-    `0x180205ea0` hands it the probe size (`m_Entity_nLightProbeSize*`, +0x7a4) and atlas offset
-    (`m_Entity_nLightProbeAtlas*`, +0x7b0). The browser takes _m5 / _m7 as 1 / 0 (one volume per texture) and
-    the clamp as half a texel inside a face.
+  - _m4 = the tool object's colour, 1 1 1 from its constructor (client.dll `0x18023a740`; its key parser reads none).
+  - [D 2026-12-23] The record is written by client.dll `0x1802813c0`: _m5 / _m7 are 1 / 0 for this volume and the clamp
+    is half a texel inside a face (THUMBNAIL_LIGHTING.md §2.1).
   - Diffuse = albedo x (1 - metalness) x (sum of light colour x N.L + probe irradiance x AO), with no 1/pi.
 - Which THUMBNAIL rig the browser picks is [O].
 - **Specular: the parts draw with their own CS2 programs** (2026-12-04). The full reversing log, every [I] with its reason, and the dead ends are in THUMBNAIL_LIGHTING.md. Each part is drawn with its material's
@@ -599,7 +657,7 @@ The asset browser's Models tiles show the asset system's render of the model (as
   - Lights: the shadowed light_environment is the view's sun and the other one a directional barn light, as in PET's
     preview. There are no cascades (count 0), so the programs treat the sun as unshadowed [O: Hammer's thumbnail CSM pass].
   - Probe and envmap: the combined volume is one probe volume and one envmap, binned into the view's one cluster, with
-    D_BAKED_LIGHTING_FROM_PROBE 1 and D_SPECULAR_CUBE_MAP_STATIC 0 [I: which combo the tool scene's objects get].
+    D_BAKED_LIGHTING_FROM_PROBE 1 and D_SPECULAR_CUBE_MAP_STATIC 0 [D: THUMBNAIL_LIGHTING.md §6].
   - Record offsets in PerViewLightingConstantBufferGpu_t (from the probe combo's SPIR-V):
     - +0x140 / +0x150: the envmap and probe cluster headers (slice word base, tile word base, words). The barns use
       cull words 0/1, envmaps 2/3 and probes 4/5.
@@ -610,11 +668,10 @@ The asset browser's Models tiles show the asset system's render of the model (as
   - `_m7` is the cubemap's own diffuse light as a linear function of the normal. The reflection is scaled by
     min(luma(probe light) / dot((N, 1), `_m7`), max(r·lb_norm.x + lb_norm.y, 1)). The browser builds `_m7` from the
     cubemap's stored VTEX_EXTRA_DATA_CUBEMAP_RADIANCE_SH (27 floats, L2 per channel; thumbsrv `radianceSh`; VRF keeps
-    only the entry's array header, so thumbsrv follows it into the file). It is the luma of the SH convolved to
-    irradiance / π: (⅔Y1·L11, ⅔Y1·L1-1, ⅔Y1·L10, Y0·L00). This is [I]: no SH constant exists in scenesystem or
-    worldrenderer. The stored L00·Y0 equals the texture's reflectivity, so the SH is the plain radiance projection.
-  - Fade is 1 / edge_fade_dists, with 0 meaning no fade. Tint is 1 [I: CEnvMapSceneObject +0x2a0.. → the record
-    writer is not followed]. `_m15.y` is the cubemap's last mip [I].
+    only the entry's array header, so thumbsrv follows it into the file), as client.dll `0x180230d50` does [D]: the
+    tinted luma of L00 and of the linear terms as irradiance / π, turned by the entity and scaled to stay positive.
+  - Fade is 1 / edge_fade_dists, FLT_MAX for 0; the boxes are grown by 0.1; tint 1; `_m15.y` = log2(256) − 3 = 5
+    (THUMBNAIL_LIGHTING.md §4.1) [D].
   - csgo_vertexlitgeneric has only quality-0 programs outside ToolsVis (LIGHTS.md). These reflect the
     LowShaderQualityFallbackCubemap scaled by the diffuse light, not the envmap, and read the same `_m15.y`.
   - The worker binds its own 1×1 compare-depth texture and 1×1×1 cookie set. The editor-rendered shadow atlas and
@@ -636,9 +693,7 @@ Browser: `web/src/features/models/model-thumbnail-render.ts` (worker; queue in `
 
 - The grid tile pixel size for each zoom level (0..4) was not found. Only the level names and the default
   (Medium) are known.
-- The table column set is built at runtime from asset properties. It is not static.
-- These meanings are unknown: descriptor +0x58/+0x62/+0x64/+0x68, picker vf10's flag, and the two
-  material tests in the drop path.
+- The meaning of the two material tests in the drop path is unknown.
 - The exact accept gesture in the stand-alone window that reaches the picker listener is not settled
   (double-click and the Accept button both exist).
 - The MIME payload separator for several assets is not settled.

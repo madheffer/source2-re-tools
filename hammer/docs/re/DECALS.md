@@ -57,7 +57,9 @@ The engine draws the decal box; the pixel program reads the scene depth under th
 - colour `textureGrad(g_tColor, uv)` (U mirrored when vertex flag bit 0), alpha `tint.a · tex.a · min(c, 1)`,
   discard under 1/255; tint = the instance colour (rendercolor); then the normal map, parallax, lighting and fog.
 - RenderStates: DepthWriteEnable false, DepthFunc GreaterEqual (the box's own test), stencil ref 2 / mask 2 /
-  NotEqual. Blend per F_BLEND_MODE, from the combos' outputs [I: VRF cannot read those combos' blend state]:
+  NotEqual. Blend per F_BLEND_MODE, read from the shader's PixelShaderRenderState program (S_BLEND_MODE 0..3) [D,
+  2026-12-23; was from the outputs]; the write mask is RGB in all four. VRF names mode 3's DestBlend (index 12)
+  InvBlendFactor; the engine's own table (rendersystemdx11 0x1803f3820) maps 12 to D3D11_BLEND_SRC1_COLOR:
   0 Translucent `(rgb, a)` → SrcAlpha / InvSrcAlpha (206 base decals); 1 Mod2X `(mix(0.5, c, a), 1)` → DstColor /
   SrcColor (23); 2 Emissive `(c·a, mix(1 − a, 1, g_flAdditiveAmount))` → One / SrcAlpha (6); 3 Liquid, dual source
   `(0, c·a + 1 − a)` → dst · source 1 (5). No base decal uses sheets.
@@ -77,7 +79,8 @@ The engine draws the decal box; the pixel program reads the scene depth under th
   source 1 (Liquid), encodes again and writes with blending off, keeping the destination alpha. Checked in
   headless Edge against the linear reference: exact to the byte in both encodes. Limits [I]: the destination is the
   8-bit display colour, and a pixel the tonemap clipped at its white point decodes to the white point. PerView 0x138/0x13c
-  are filled `2, −1` (three's z) and 0x150 `1 / viewport` [I from use]; Csgo 0x248 = 1 [D].
+  are filled `2, −1` (three's z; Hammer's 1 / (MaxZ − MinZ), −MinZ / (MaxZ − MinZ)) and 0x150 `1 / viewport` [D: the writer
+  0x1800e8e40, SHADERS.md §7.6]; Csgo 0x248 = 1 [D].
 - Drawn wherever the engine's `renderdecals` is on, through the view's programs (§5); the box: DecalBox.tsx; the
   wireframe overlay's decal layer: DecalWireframes.tsx.
 - The stencil test always passes in the editor [D]: no CS2 shader writes bit 2 (every shader's tables:
@@ -128,8 +131,13 @@ hammer.dll 20261112 (Ghidra): CMapView::SetupRenderLayers (20261124 0x180173d60)
 - Browser: Scene.tsx gives Fullbright views the ToolsVisMode 1 attributes (models and meshes take their CS2
   programs there too, 2D Fullbright included); DecalHelper draws the decal unless the view is a wire view;
   `wireOverlay` on the view state, `features/viewport/commands/wire-overlay-commands.ts` (PaneContainer added to the
-  viewport's bind chain [I: after the camera]); DecalWireframes.tsx + decal-wire.ts draw the decal layer (instanced,
-  barycentric edges ≈ the rasterizer's one-pixel lines [I]). The overlay's Opaque / Translucent / Reflective
+  viewport's bind chain after the camera [D] (2026-12-11, 20261112; was [I]): CollectFocusChainTargets 0x18130c5f0
+  walks QObject parents from the focus widget, one bind-info per widget, the global hotkeys (manager+0xc0) last; the
+  CQHammerMapViewPane (FUN_1801d6b40) registers MapView (view+8) and Camera (view+0x500, FUN_18017a680) and then the
+  session's tool proxy (+0x140) through FUN_18130be80, and Cmd_2D_Top_etc 0x1801ecb30 creates that pane with the
+  CQHammerPaneContainer as its parent, so PaneContainer follows the pane's three targets and precedes the main
+  window's; `features/commands/bind.ts` viewportChain already had that order, comment updated); DecalWireframes.tsx + decal-wire.ts draw the decal layer (instanced,
+  the rasterizer's own wireframe fill [D], WIRE_OVERLAY.md §3 "Rasterizer state"). The overlay's Opaque / Translucent / Reflective
   layers (object filter bits, colours, the program's colour path) are docs/re/WIRE_OVERLAY.md and
   features/wire-overlay. The wireframe program's stencil test (StencilFunc 5 NotEqual, ref 1) is ported (wire-programs.ts).
 

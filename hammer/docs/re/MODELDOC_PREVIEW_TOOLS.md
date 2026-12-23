@@ -692,12 +692,17 @@ After the call: valid → copy into +0xc0, else +0xc0 = 0; redraw (FUN_180b1a040
 - Session +0xc0c bit 13 ("Show Config") is View Settings +0x90 mirrored by its setter 0x18024cf18 (`btr/bts 0xd`); the tool
   writes the session bit only. The port keeps the bit per session (no reader yet: config / spawn-config attached models are
   not drawn in the port).
-- [I: FUN_18091d8f0's per-draw CPU records (0x70 bytes: +4 count, +8 vertices of 0x48, +0x10 skin) come from the resource
-  system (DAT_181aad000 vf 0xf0, outside modeldoc_editor.dll); the port walks each draw's vertex range in its buffer
-  (m_nBaseVertex, m_nVertexCount), the narrowest reading the dll supports. The mesh's own inverse bind poses (mesh
-  +0xe8) are not served: the inverse of the skeleton's bind-pose world stands for each (the preview draws the bind pose,
-  so every skinning matrix is the identity either way). Entry check 2's byte (preview+0x288 obj +0x18 bit 1) was not
-  identified; the port tests only that a compiled model is loaded.]
+- [D 2026-12-23] FUN_18091d8f0's per-draw CPU records (0x70 bytes: +0 triangles, +4 vertices, +8 vertices of 0x48, +0x10
+  skin of 0x48, +0x18 indices, +0x20 each vertex's index in the buffer) are CRenderMesh +0x200 (CMeshSystem vf 0xf0 =
+  meshsystem 0x1800119a0), made at load by FUN_180029ff0 (called by FUN_180022720 for the tools), one per triangle-list draw
+  (FUN_18002af80 16-bit, FUN_18002d740 else). The vertices are those the indices use, once, in first-use order;
+  m_nVertexCount only sizes a table (it differs from their number in 3063 of csgo's 18548 LOD 0 draws), nor m_nBaseVertex (always
+  0). Meshlets with a vertex past the largest index are appended; no csgo model has meshlets. Skin: weights / 255 or
+  / 65535, no weight field → 1 on the first index. `vertsOf` in vertex-attach-search.ts.
+- [D 2026-12-23] The mesh's own inverse bind matrices (mesh +0xe8) come with /modelparts (refMeshes[].bones, with the model
+  bone of the remap table); vertex-attach-skin.ts `skinMatrices` per mesh.
+- [I: Entry check 2's byte (preview+0x288 obj +0x18 bit 1) was not identified; the port tests only that a compiled model is
+  loaded.]
 - Waits on thumbsrv (stopped for the CS2 content lock): the wide skin and the new /model fields checked on a real compiled
   model, the tool run in the app, perf (hover p95 on vector.vmdl).
 
@@ -2151,8 +2156,10 @@ Not ported yet: superseded by §14.2.
   store fetches /modelanim with /model and /modelparts and that sequence's frames before publishing
   (md-compiled-store.ts); TransformCtx.neutralPose feeds the hinge and plane helpers and targets.
   [D 2026-12-23] The table is built here, 0x180920a40 → 0x180920bf0: the sequences in index order, each in the list of
-  its activity 0 only (vf 0xf0(0); vf 0xe8(0) the weight). Left: /modelanim serves no activities for an animation
-  without a sequence of its own.
+  its activity 0 only (vf 0xf0(0); vf 0xe8(0) the weight). A sequence backed by an animation answers the CAnimDesc's
+  m_activityArray (animationsystem 0x180082930 / 950 / 9b0 / 9f0), any other S1 sequence its own (0x18007eed0 …), a
+  CBindPoseSequence none; the ids come from the names (0x180921930). /modelanim serves them by those rules
+  (thumbsrv ModelSequences.cs `Activities`).
 - Line width 0 (a fresh context per helper, §14.7). Where Hammer returns 0 with unset outputs (no IKChain over the
   joint, empty chain) the port draws nothing.
 - Waits on thumbsrv: all of it (compiled pose).
@@ -2285,8 +2292,11 @@ The preview context menu (hooks/preview-context-menu.ts, preview-tools/preview-m
 - Manipulators (cloth-node-target.ts): radius 0x180b06920(0, source h+0x128, plane 0), Dynamics with +0xe04
   (collision_radius, enabled by vf 0xc8 0x18006d210: not static and r > 0.25), Statics with +0xe05 (stray_radius,
   colour 0xff4040a8, vf 0xc8 0x18006d940: has_stray_radius, not static, r > 0.25).
-- [I] the visible markers' b1 (D_BORDER, a 1 px frame, docs/re/CUT_TOOL.md "b0 / b1") is not drawn on the textured
-  handle sprites (md-handle-sprite.ts): whether tools_sprite's alpha test runs before the border write was not read.
+- The visible markers' b1 (D_BORDER, docs/re/CUT_TOOL.md "b0 / b1") [D 2026-12-23]: tools_sprite's pixel program
+  (thumbsrv --shader-src, D_BORDER 1) replaces colour × texture by g_vBorderColor within g_flBorderWidthPx of the sprite's
+  rectangle, then runs the alpha test. modeldoc_editor.dll holds neither attribute token, so 1 px and (0, 0, 0, 0): on
+  the textured handles that pixel ring is discarded, there is no frame (md-handle-sprite.ts withBorder). b1 is 1 at the
+  bone (0x1800565d8, 0x180056673), joint, IK and cloth markers, 0 at the tool markers, attachments and locators.
 - Tests: preview/md-cloth-node.test.ts, preview-tools/cloth-node-target.test.ts.
 
 ### 14.13 The scale gizmo (branch claude/md-preview-p3-p5-9747d9, 2026-12-18)
@@ -2450,8 +2460,9 @@ menu FUN_18014ae80, anim-pick listener FUN_18014b900. Ported in `components/node
   2DBlend Row / Col Pose Param: %s".
 - The delegate's tint latches Qt red or yellow on the first cell painted with a pick state other than 1
   (DAT_181d1aa68), as Hammer does.
-- [I] Match Frame Counts (FUN_180145550) is disabled, as in the 1DBlend editor. The weight editors do not filter
-  typing through the 2-decimal QDoubleValidator, also as in the 1DBlend editor.
+- Match Frame Counts (FUN_180145550) is ported for both blend editors (2026-12-23, `match-frame-counts.ts`); [I] the source
+  files' frame counts have no loader in the browser, so its "Cannot Determine Frame Information" warning shows. The weight
+  editors' typing filter is in: 2 decimals for the 2DBlend, none for the 1DBlend (its validator is never set).
 
 ### 14.19 The compiled tree's material and list categories (branch claude/wizardly-stonebraker-ebe884, 2026-12-19)
 
@@ -2468,7 +2479,7 @@ Materials (`preview/compiled-materials.ts`, loader `compiled-materials-load.ts`,
   record) "BlendIndices", else vf 0x130 "D_BLEND_WEIGHT_COUNT" or "D_CS_VERTEX_ANIMATION"; +0x79 morph = "MorphIndex"
   or vf 0x130 "D_MORPH" / "D_CS_VERTEX_ANIMATION", and vf 0xf8 (0x180011550, int params case-blind, else the default)
   "F_MORPH_SUPPORTED" (default 1) ≠ 0. Icon FUN_1801bb6c0 (_skinning / _morph variants).
-- vf 0x130 = 0x18000c720: the first layer with a shader; FUN_1800ac5e0 finds the name case-blind in the VS program block
+- vf 0x130 = 0x18000c720: the first mode with a shader (below); FUN_1800ac5e0 finds the name case-blind in the VS program block
   (shader +0x580: per-program blocks at +0x368 + k·0x218; table +0x680 / +0x688, 0xb0 records, +0x86 min / +0x87 max,
   written by the parser FUN_1800b3190 at 0x1800b43df / 0x1800b43ea); max 0 → false; else zeros with [idx] = max and
   FUN_1800a5bd0 → FUN_1800a59f0 over the VS dynamic rules (+0x698; 0x1e8 records: +0 method, +4 type, +8 condition
@@ -2477,8 +2488,12 @@ Materials (`preview/compiled-materials.ts`, loader `compiled-materials-load.ts`,
   fewer than threshold of the rest → clear; 3 AllowNum past the threshold clears the rule type's holding conditions;
   up to 100 passes. Checked against VRF dumps of csgo_complex / csgo_character.
 - thumbsrv `/shaderinfo` adds `features` and `vertex.dynamicRules` (answer version 2).
-- [I: the layer's system static combos (S_MODE_*, S_TOOLS_ENABLED …) for the material's current mode are not reversed;
-  they read 0, which the CS2 shaders' dynamic rules seen so far use only for D_BAKED_LIGHTING_*.]
+- [D 2026-12-23] The "layer" of 0x18000c720 is a mode of the material (+0x410, in the global mode order: the first with a
+  shader and byte +0xb 0, else the first with a shader). Its static values (0x180014800 → 0x180013cb0): a combo with no
+  feature takes the value the shader's mode of that name lists (shader +0x350, S_MODE_*), a feature combo the material's
+  feature, kinds 8 / 9 a comparison with a feature, the others FUN_18002a7b0 (1 S_TOOLS_ENABLED, 2 S_SHADER_QUALITY …).
+  The port leaves the mode and system ones 0: in all 237 shaders of csgo and core no dynamic rule that names one of the
+  three asked combos reads them, so the flags are the same in every mode.
 
 List categories (`preview/compiled-tree-lists.ts`; thumbsrv `ModelPreviewLists.cs` adds `poseParams`, `weightlists`,
 `lodMasks` and per-ref-mesh `morphControllers` / `morphShapes` to `/modelparts`; the loader reads `/modelkv`):
@@ -2535,8 +2550,9 @@ the same one /modelphys and the Nav world read), fetched by `md-compiled-store.t
   model (aggregate-attrs.ts: the detail table is empty; 3,000 compiled models have no m_DetailLayers), so no layer
   group; a shape whose effective mask (complemented unless +0x24 == 1) is 0 goes under "<no_detail_layers_found>"
   (vtable 0x1813e6498, child 0x1813d1a48).
-- Kept but read by nothing ported: body row +0x78 / +0x84 (vf 0xf0 0x1800117d0 → 0x1801b1da0, the union of the shapes'
-  vf 0x88 boxes), shape row +0x68 / +0x6c (shape vf 0xb0) and +0x80 (the surface name through IVPhysics2 vf 0xb8). A
+- Read by the Node Editor's rows (`compiled-attrs-physics.ts`, 2026-12-23): body row +0x78 / +0x84 (vf 0xf0 0x1800117d0 →
+  0x1801b1da0, the union of the shapes' vf 0x88 boxes; `compiled-physics-box.ts`), shape row +0x68 / +0x6c (shape vf
+  0xb0, unit scale) and +0x80 (the surface's name: shape vf 0x40 gives its hash, surface manager vf 8 the surface). A
   desc row past the body's shapes (a refused hull) reads a null shape in Hammer: the port gives it no detail entry.
 - Waits on thumbsrv: the tree on a real model with physics, and the perf runs.
 
@@ -2547,7 +2563,7 @@ line 1047 calls FUN_18018e090(root +0xf8, model, aggregate); the category keeps 
 (+0x80 = aggregate +0x98) and adds nothing without one. Hammer reads vphysics2's runtime FE model built by FUN_1801334f0
 from PhysFeModelDesc_t; the runtime offset → desc field map is in `compiled-cloth-fe.ts` (node names +0x3e8 =
 m_CtrlName for i < the m_CtrlHash count). The port reads the desc from GET /modelrn's m_pFeModel.
-- Order: Twists ("(%s)" / "%s->%s"), Hinge Limits ("%s-%s %s %s"), Follow Bones ("%s->%s"), [CModel +0xd8 groups],
+- Order: Twists ("(%s)" / "%s->%s"), Hinge Limits ("%s-%s %s %s"), Follow Bones ("%s->%s"), the binding's three groups (CModel +0xd8, below),
   Joints (nodes or ropes: a ClothParticle per node, the "$" ones under "%d generated nodes"; NodeBase, Lock To Goal,
   Lock To Parent, Rev offset, Ctrl offset, Ctrl Soft Offset and fit rows under their node; "Rope %u" with its nodes;
   "Planes[%d]" on the category with each "Plane %d %s->%s" also under its child node), SDF ("[%d] %s"), Simd Rods
@@ -2563,12 +2579,16 @@ m_CtrlName for i < the m_CtrlHash count). The port reads the desc from GET /mode
   bone found by lower-case MurmurHash2 in CModel +0x130), Follow Bones (a group per parent node).
 - Particles: icon cloth_node_connected below m_nStaticNodes, else _filled_connected; types 0x17 / 0x18 answer the name.
   Class icons and the collapsed groups are listed in `compiled-cloth.ts`.
-- [I] CModel +0xd8 (Missing Bones, Animated Children, Input Constraints): no writer found (stores to +0xd8 scanned in
-  modellib 0x180915000-0x180935000 and every call-result store in modeldoc_editor; the +0xd0 / +0xd8 pairs found are
-  other classes, FUN_18092f720 / FUN_18092feb0). The groups are not built.
-- [I] FE +0x440, the morph set (MorphSet "%d FlexDescs" / "%d FlexControllers" / "%d Rules", and the morph layers'
-  validity through it): FUN_1801334f0 does not set it and vphysics2's only stores zero it. The port takes it as null:
-  the layers' validity is then CModel +0x300's flex controllers (meshsystem FUN_18001b2f0, lower-case MurmurHash2).
+- [D 2026-12-23] CModel +0xd8, the cloth binding (0x118 bytes): made by meshsystem FUN_18001de10, the last step of the
+  CModel post-load FUN_18001d0d0, when the first aggregate has an FE model; FUN_1800d2040(binding, model, fe) fills it.
+  `compiled-cloth-binding.ts`: +0x30 Missing Bones (FUN_1800d0170: controls whose m_CtrlHash is no model bone and that are
+  no offset's child; with m_SkelParents, ancestors first), +0x40 Animated Children (FUN_1800d1cd0: from
+  m_nRotLockStaticNodes on), +0x68 the input bones (FUN_1800d08a0, FUN_1800cf930), +0xa0 Input Constraints (the
+  constraints that write an input bone or a bone above one). The constraint list +0x360 (FUN_18001d270, vf 0x48 per class):
+  `compiled-constraints.ts`. Rows: `compiled-cloth-binding-rows.ts`; FUN_180192a20 names a constraint "[%d] %s" with the
+  type table 0x18017e330; its two attributes `inputs` and `outputs` (0x18016ba20) both show "Outputs".
+- [D 2026-12-23] FE +0x440, the morph set, is null for every loaded model: the ctor FUN_180114c80 zeroes it and no module
+  writes it. So there are never MorphSet rows, and a morph layer is valid through CModel +0x300 (FUN_18001b2f0).
 - [D 2026-12-23] Effect parameters (FUN_18018b8d0; `compiled-effect-params.ts`): an array's elements under "[%d]", a
   table's members under their key, a "VertexMap" member (V_stricmp_fast) as "%s = %s [%d-%d/%d verts]" (non-zero values,
   nVertexCount, m_nNodeCount) with FUN_18018d2d0's children or "%s = %u (not found)", any other value as one row of its
@@ -2601,4 +2621,3 @@ vf 0x68 hit record 0x18005ed60, vf 0x88 draw 0x180060d00) over the chain's autho
   selected (FUN_1805e8ce0) and the joint markers draw unselected. Queued with the selection set's element kinds.
 - The cloth simulation's node transforms (session +0xca8 → +0x68) are skipped: the browser runs no cloth sim (package 6).
 - Waits on thumbsrv: a real cloth model's chain on its compiled bones.
-

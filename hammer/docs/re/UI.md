@@ -178,8 +178,9 @@ FileSave `0x181481a70`, FileSaveAs `0x181481c10` -> `0x1814831d0`, SaveAsText `0
 changes. Save them?`, Yes/No/Cancel, default Yes), NewMapFromTemplate `0x180125030` ("Select Template",
 "Template map files (*.vmap)"), ImportFile `0x180125590`, ExportFile/ExportSelected `0x1801258b0`,
 ReloadFGDFiles `0x180124b80`, EditReplace `0x180124770` (modeless dialog `0x180243a30`: Find what, Replace
-with, Whole words only, Case sensitive, Find in Selection / Entire file / Visible objects only, Find Next,
-Replace, Replace All, Close). Session: Copy/Cut `0x180139360` (copy `0x180139420` also sets the system
+with, Whole words only, Case sensitive, Find in: radios Selection / Entire file and the check box Visible objects
+only, Find Next, Replace, Replace All, Close; the search FUN_180244710 and its callees are ported 1:1 in
+`features/edit/entity-replace.ts`, `entity-replace-walk.ts`, `find-replace.ts` [D 2026-12-16]). Session: Copy/Cut `0x180139360` (copy `0x180139420` also sets the system
 clipboard text to "(TODO: Hammer clipboard data on the system clipboard.)"), Paste/PasteSpecial
 `0x180139550` (Paste Special dialog `0x1802365f0`), DeleteSelection `0x1801392f0` ("Delete Selection"),
 ClearSelection `0x180139120`, SelectAll `0x1801391d0`, InvertSelection `0x180139230`, SelectParent
@@ -420,14 +421,23 @@ HUD+0x70) runs a screen-space step (`0x18016b520`) that draws a red frame with `
 [`0x181410fb0`] `(ctx, min, max, colour)`: `(3,3)-(w-3,h-3)` and `(4,4)-(w-4,h-4)`, colour `0xff0000ff`
 (opaque red), so a 2 px red frame inset 3 px (`0x18016b694`). The view draws it when:
 
-1. its IToolRenderableViewHost slot 3 (`0x18016b360`, `view+0x80 != 0`) is true. The ctor
-   (`0x18016d3b0`) zeroes +0x80 and no CMapView or CMapViewMgr code writes it [gap: who sets it; nothing
-   in editing does]; or
-2. the manager's `+0x168` is non-zero [gap: what it counts] and the view is the manager's designated view:
+1. its IToolRenderableViewHost slot 3 (`0x18016b360`, `view+0x80 != 0`) is true. [2026-12-11: the ~40 callers of
+   SetActiveView are tool panel setters that re-activate the MRU head (bevel / bridge / arc / extrude / overlay /
+   mesh projection …), `CQMapView vf37` (drop), the asset drag-place `0x18017faa0`, `Cmd_ToggleSingleView` and GPU
+   test hooks; no hover, click or mouse capture calls it. `Cmd_CycleViews_etc 0x18013fd90` targets the first view with
+   +0x80 set and does nothing without one.] The ctor
+   (`0x18016d3b0`) zeroes +0x80; its only writer is **CMapViewMgr::SetActiveView `0x180182270`**(mgr, view, on)
+   (20261112, read 2026-12-06, TOOLBAR.md Appendix G §5), which sets it on that view and clears it on the others,
+   called from tool mouse handlers, the drop (`CQMapView` vf37), ToggleSingleView and others; or
+2. the manager's `+0x168` is non-zero and the view is the manager's designated view. `+0x168` counts the Saved
+   Cameras panels that hold focus (FUN_1802420f0 / 0x18023f940, SAVED_CAMERAS.md §9; its only reader is this
+   step, 0x18016b5c5) [D 2026-12-11; was gap: what it counts]. The designated view is
    the first entry of `+0x40/+0x48`. `CMapViewMgr::CreateView 0x180181fb0` appends every new view to both
    `+0x58/+0x60` and `+0x40/+0x48`; the only removal is the pane container re-attaching to another manager
-   (`0x1801d77d0`, memmove and count-1, then a new CreateView at the end); nothing reorders it. So it is
-   the first view the session frame created: slot 0 (pane containers create theirs in `0x1801d6b40`).
+   (`0x1801d77d0`, memmove and count-1, then a new CreateView at the end). SetActiveView with `on` moves the
+   view to the front, so `+0x40/+0x48` is in most-recently-activated order and its first entry is the last view
+   made active (before any activation, slot 0: pane containers create theirs in `0x1801d6b40`). [Correction
+   2026-12-06: this said "nothing reorders it".]
    Only an empty list or a null first entry falls back to a scan of `+0x58/+0x60`: the first visible 3D
    view (type > 2, `+0xd8` set, non-zero size) whose render mode `+0x88` is **not** 9, else the first
    visible 3D view in mode 9, else the first 3D view that is not visible.
@@ -505,6 +515,25 @@ In CS2 the menu reads:
   Show Shadow Atlas, Show CachedFog Atlas, Show Resolution Gate, Show Grid Of Thirds.
   Dota/Citadel-only options are listed in the JSON.
 
+**Menu build and checks [D, 2026-12-11].** `0x1801e9480` adds a table row only when its feature mask passes, ray
+tracing is supported (render device vf 0x620) or the draw mode is not 9, and its predicate passes, so without ray tracing
+the GPU rows and their submenus are absent (QMenu collapses the separators left around them). The tail after the table
+(ctor `0x1801e7ff0`): separator, Open Floating Window, the RenderDoc block (only with RenderDoc loaded), separator,
+"Wireframe Overlay\t" + the F8 binding (`0x1801e9600`, checkable None / With depth / Without depth → view +0xbc), Display
+Options. A new view's Display Options (CMapView ctor `0x18016d3b0`, settings loader `0x180848e30`): Shadows +0xc8 1, Mesh
+Edges +0xd1 = DrawMeshEdges 0, Particles +0xc9 1, Reflections +0xcd 1, Fog +0xca 1, Skybox +0xcb 1, 3D Skybox +0xcc 1,
+SSAO +0xc0 = EnableSSAO 0, Worklight +0xc5 0, Highlight Deprecated +0xce 1, Hair +0xd2 1, Shadow Atlas +0xd3 0, CachedFog
+Atlas +0xd4 0, Resolution Gate +0xc6 0, Grid Of Thirds +0xc7 0.
+
+**Render-mode attributes [D, `0x1801773f0` lines 70-88, 2026-12-11].** Modes 1 and 2 and **5 (Direct + Ambient)** always
+take the fullbright block (ToolsVisMode 1, 0xff90c40e = (1,1,1,1), worklight off); modes 3, 4, 6 take it only with
+"Render unlit maps as fullbright" on and no light in the map; 7 and 8 never. Mode 5 differs from 3d Fullbright only by
+0xd32ae2c4 = 1 and `directlighting` 1 (fog: mode > 2 and != 5). Mode 8 sets ToolsVisMode 0x3c and "FLAT_OVERLAY_COLOR"
+on 0xb7e0208c. Mode 0 zeroes every lighting attribute, rendersky and renderdecals. The 3D clear is ClearColor
+0x3bd56002 = (0, 0, 0, 1). The HUD step `0x18016b520` draws only the active frame, the game view's "Loading map" text
+and, while the camera is dragged (view +0x512), a crosshair at (int(w/2)+0.5, int(h/2)+0.5): black c±4..c±8, white
+c..c±4; there is no view-type label.
+
 **View types and render modes.**
 
 - View type: 0 Top, 1 Front, 2 Side, 3 = 3D, 4 = Game.
@@ -526,6 +555,11 @@ In CS2 the menu reads:
 - The commands are the PaneContainer ones: 2D_Top ... 3D_AllLighting, 3D_ToolsVis, 3D_TagVis,
   Rtx_*, EngineView, AssetView, ObjectProperties, EntityIO, TerrainGraph.
 - Pane modes: PANE_MODE_MAP_VIEW, ASSET_VIEW, OBJECT_PROPERTY, ENTITY_IO, TERRAIN_GRAPH.
+- Every entry and command goes through SetPaneMode `0x1801ecb30` [D]: a 2D type ignores the passed mode and
+  uses the pane's 2D View Shading (`+0xcc8`, 0 Wireframe from the ctor); the shading action `0x180079c93` stores
+  `+0xcc8` and re-applies it only to a pane showing a 2D view, so the setting survives a switch to 3D. Browser:
+  `features/viewport/pane-mode.ts`, `commands/pane-mode-commands.ts` (F2–F7 on the active view's pane;
+  3D_HighContrastLighting, EngineView, TerrainGraph and Rtx_* stay unregistered, as the menu disables them).
 
 **Layouts [T + D].** `CQSplittableMdiFrame`: `SetLayout 0x1813186c0`, `ApplyLayout 0x181317c20`,
 `ShowLayoutMenu 0x1813187b0` (popup at the cursor). Names and icons come from `0x1821ff150`; the slot
@@ -544,6 +578,52 @@ visibility of the 4 pane slots comes from `0x1821ff128`:
 
 The icons are `qcontrols/split_*.png`.
 
+**Arrangements [D, 20261112 `ApplyLayout 0x181317c30`, read 2026-12-11].** `+0xa4 = -1`, then every slot the table
+hides loses its pane (deleted) and a shown slot with none gets `CreatePane` (3D All Lighting). The new pane's CMapView
+starts with no per-type camera saves (ctor 0x18016d3b0) and its 3D camera at the root's `defaultcamera` [D 2026-12-16]:
+SetViewType 0x18016e650 → FUN_180886bc0 → SetOrigin(position), FUN_181422b90(lookat) (direction normalised, through
+the camera frame's transpose, VectorAngles 0x180bfb7f0; pitch > 90 → −360, clamped ±90; yaw fmodf 360); the same for
+every new session's views. Port: `lib/vmap/default-camera.ts`, `features/viewport/default-camera.ts`, view-slice
+`paneGen`. Each split is a
+`CQLinkableSplitter` from `FUN_181317270(frame, out, orientation, sizes, a, b)`: handle width 4, orientation 1 =
+Qt::Horizontal (side by side, sizes width/2), 2 = Qt::Vertical (stacked, sizes height/2). Slots 0..3 are frame
+`+0x58/+0x60/+0x68/+0x70`.
+
+| id | arrangement |
+|---|---|
+| 0 | slot 0 alone |
+| 1 | H(0 \| 2) |
+| 2 | V(0 / 1) |
+| 3 | H(V(0 / 1) \| 2) |
+| 4 | H(0 \| V(2 / 3)) |
+| 5 | V(H(0 \| 2) / 1) |
+| 6 | V(0 / H(1 \| 3)) |
+| 7 | V(H(0 \| 2) / H(1 \| 3)): 0 top-left, 2 top-right, 1 bottom-left, 3 bottom-right |
+
+`SetLayout 0x1813186d0` (20261124 `0x1813186c0`): `+0x50 = id`, the Layout action's icon, then ApplyLayout. The frame
+toolbar (`0x181316dc0`) holds only a "Layout:" label and the "Layout" action (tooltip "Splitter Layout",
+ShowModeMenu: 8 icon + label actions at the cursor, no checks). The splitters are non-opaque (`FUN_1813185d0(frame, 0)`
+in the ctor `0x1801f1690`): a drag shows a rubber band and resizes on release [browser: live resize].
+
+**Maximized pane: ToggleSingleView (Shift+Z) [D, `Cmd_ToggleSingleView 0x18013f930`].** For each of the session's
+frames: when `+0xa4 == -1` (`FUN_181317550`), the slot whose pane is under the mouse (`FUN_1813173d0`,
+QWidget::underMouse over the 4 slots), else the slot of the first view with `+0x80` set (`FUN_18013faa0` +
+`FUN_1813173a0`); `FUN_181317a60(frame, slot)` hides and reparents the others, puts that pane alone in the box layout,
+sets `+0xa4 = slot` and focuses it. When maximized: ApplyLayout (`thunk 0x181317c30`), which restores the layout with
+splitters at halves. Then the slot's pane, if it shows a map view, is `SetActiveView(mgr, view, 2)` and focused. The
+layout id never changes; choosing a layout un-maximizes. With no pane under the mouse and no `+0x80` view,
+`FUN_18013faa0(session, 0)` returns 0 and `FUN_1813173a0(frame, 0)` picks the first slot with a null pane (a slot the
+layout hides), which is then maximized empty; a layout showing all four slots has none, so nothing happens [D,
+closed G21: [I_CLOSED_G21_VIEWS_PINS.md](I_CLOSED_G21_VIEWS_PINS.md) item 1]. "Shows alone" (`FUN_181317530`, CycleViews' 3D step) is
+`+0xa4 != -1 || +0x50 == 0`.
+
+**Fullscreen Layout (Shift+Alt+Z) [D, `CHammerApp::Cmd_ToggleFullscreenLayout 0x180123410`].** Main window `+0x608`
+flips. On: `+0x610 = saveState()`, then `setVisible(false)` on the 11 docks (`+0x540 … +0x5c8`) and the 4 toolbars
+(`+0x538`, `+0x560`, `+0x568`, `+0x570`); the menu bar, status bar and the MDI area stay. Off: `restoreState(+0x610)`,
+then cleared. UpdateViewMenu checks the item by `+0x608`. Saved with the window (CQHammerMainWnd vf51 0x1801d6800:
+"fullscreenLayout", "preFullscreenState"; read back by vf50 0x1801d6670), so it survives a restart ([G21 §5](I_CLOSED_G21_MISC.md)).
+Browser: `features/workspace/fullscreen-layout.ts`.
+
 **Default session layout [D].** `0x1801f1970` sets layout 6, Three-View Primary Top:
 
 - slot 0 = 3D All Lighting, on top;
@@ -551,7 +631,8 @@ The icons are `qcontrols/split_*.png`.
 - slot 3 = Asset Browser, bottom-right;
 - the nesting is `vertical[ slot0 | horizontal[ slot1 | slot3 ] ]`, both splits at 1/2.
 
-A newly created pane defaults to 3D All Lighting (`CreatePane 0x1801f1820`).
+A newly created pane defaults to 3D All Lighting (`CreatePane 0x1801f1820`: `Cmd_2D_Top_etc(pane, 0, 3, 6)`). Slot 2
+has no pane in a new session; a layout that shows it creates one, 3D All Lighting.
 
 ## 5. Session / document windows [D]
 
@@ -586,7 +667,12 @@ A newly created pane defaults to 3D All Lighting (`CreatePane 0x1801f1820`).
   column of windowsCheckMarkWidth 12 on every item, text at frame 2 + 12 + hmargin 3 = 17 from the item's
   left, and a checked item's PE_IndicatorMenuCheckMark (a 7x7 tick of 1x3 strokes at item x + 3, centred
   vertically, text colour). Ported in `features/menus/components/MenuBarItem.tsx`.
-- **Runtime lists.** Tools Visualization modes, Asset Tag view modes and the GPU/RTX submenus come from
+- **Asset Tag View [D, 2026-12-23].** The list is `hammer_asset_tag_visualizations.txt` (KV3, "GAME", loader `0x180a9db60`:
+  name, fallback_color, match_all_rejected_assets, rejected_color, tags {tag, color}). CS2 ships no such file, so the list
+  is empty, and `0x1801ed5a0` hides both the "3d Asset Tag View" row and the "Asset Tag View Mode" submenu
+  (`setVisible(count > 0)`). The command 3D_TagVis (no key) still sets draw mode 8: with no entry the lookup `0x180a9d980`
+  answers 0xffff00ff for every asset (magenta), also the default (1, 0, 1) of the programs' `g_vFlatOverlayColor`.
+- **Runtime lists.** Tools Visualization modes and the GPU/RTX submenus come from
   scenesystem or the render device at runtime. RTX availability is hardware-dependent.
 - **Version Control submenu.** Depends on P4/VCS availability at runtime.
 - **Tonemap button.** Depends on the app config KV `tonemapping`.
@@ -710,7 +796,10 @@ vf15 (`0x18039b640`) does `setParent(0)` and `hide`.
    Finally:
    - Toggle show deformation (ToggleDeformation) appears when the last entry of the document list at `doc+0x98`
      (`0x180885ca0` → `0x180931a50`) has a vf0 object that `IsClassName("CMapDeformer")`. This is the lookup
-     `Cmd_ToggleDeformation` (`0x1803a1e40`) uses. That the entry is the last-selected object is [I].
+     `Cmd_ToggleDeformation` (`0x1803a1e40`) uses. The entry is **the innermost open edit scope**, not a selection [D]
+     (2026-12-10, 20261112 0x180885cb0 returns doc+0x98, 0x180931a60 its last element (count +0x10, array +0x18));
+     doc+0x98 is the edit-scope stack that ActivateNode pushes and ExitActiveEditScope 0x180143e00 pops
+     (INSTANCES_OVERLAYS.md). Port already matched: `deformers/deformer-counts.ts` tests the top of the active stack.
 
    `smartPropFlags` is the OR of `GetSmartPropFlags` (node vf179) over the selection: CMapSmartProp gives 0x1f, so
    every smart-prop row shows; CMapSmartPropLocator gives 1, so only Reset configuration shows. At build time the
@@ -851,7 +940,12 @@ hammer.dll 20261124. staticMetaObject `0x18227d5d8`, moc data `0x181dd2fa0`, qt_
   The signal mapper's bools come from the build function `0x180253110` (button helper `0x180255da0`, arg byte
   at [rsp+0x40]): Scale X/Y Up = true, Down = false; Shift Left = true, Right = false; Shift Up = true,
   Down = false; Rotate CW = true, CCW = false. Each valueChanged opens its own undo record (keyboard tracking on).
-- **UVs after an edit [I].** The edited faces' corner UVs follow MESH.md §6's formula from the new parameters.
+- **UVs after an edit [D]** (2026-12-05, 20261112; was [I]). SetFaceTextureParameters 0x1808e6c60 writes the
+  faces' textureAxisU/V and textureScale, then ORs the channel flag (0x180cc7ec0: 0x20 / 0x40 / 0x60) into the op face
+  flags (0x180ccfa80). At the op's end the CMapMesh listener vf1 0x1809a48d0 takes, per channel, the faces with that
+  flag and without 0x10 (0x180cc6d60(op, out, any, none)) and rewrites their corner UVs from the parameters
+  (0x1808c1e90(polymesh, faces, channel, node transform, DefaultTextureScale), then 0x1808c7d50). So a hand-unwrapped
+  face does snap to its parameter mapping when its parameters are edited. The edited faces' corner UVs follow MESH.md §6's formula from the new parameters.
   Checked on base-CS2 maps (templates, editor/zoo): parameter-driven faces match that formula with world
   positions to whole tiles, rotated and scaled mesh nodes included once the axes are taken into node space.
 
@@ -915,11 +1009,16 @@ set's vf 0xd8 (empty → nothing), opens one undo record, runs a doc op over the
   in the node frame (MESH.md §6 tables; face: V = TV, U = normalize(n × V), V = normalize(U × n)), offsets 0, then
   the offsets from the frame translation (`+0x1c`, `+0x2c` of doc+0xe0c, the work plane's to-local matrix next to
   its to-world at doc+0xdcc; zero for the default plane), and the default scale.
-- **Align View `0x180a66f60`.** `cam = view vf 0x30`; A = `0x1814223c0` (cam+0x50 → +0x1d8), B = `0x1814223f0`
+- **Align View `0x180a66f60`** (20261112: `0x180a66f70`, A/B/C = `0x1814223d0` / `0x181422400` / `0x1814223e0`).
+  `cam = view vf 0x30`; A = `0x1814223c0` (cam+0x50 → +0x1d8), B = `0x1814223f0`
   (+0x1e8), C = `0x1814223d0` (the origin, +0x50); forward is `0x1814223b0` (+0x1f8). U = -A with
-  `U.w = dot(-A, C)`, V = B with `V.w = dot(B, C)`, scale = default on both; SetFaceTextureParameters on every face.
-  Which basis vectors A and B are was not settled [open]; the port takes U = screen right, V = screen down (an
-  upright, unmirrored texture), which is the decode with A = left, B = down.
+  `U.w = dot(-A, C)` (float, z·z + y·y + x·x order), V = B with `V.w = dot(B, C)` (y, z, x order), scale = default
+  on both; SetFaceTextureParameters on every face.
+  **Settled [D] 2026-12-05** (was open): A's thunk jumps to 0x180156fc0, which normalises row +0x1d8 (view x) and
+  negates it (`xorps` with 0x80000000 at 0x181e52190/0x181e521b0, both builds), so A = −right = left; B's thunk
+  jumps to 0x1801570e0, which normalises row +0x1e8 (view y) as is: B = up (the row SELECTION.md §8.3's nudges and
+  2D pan use as up). So **U = view right, V = view up**. The port had taken V = screen down; it now takes the
+  camera's up (texture-align.ts viewTex, float32 in these orders).
 - **Align Cylinder `0x180a6ac40`.** Builds `CRemapCylinderAroundZ` (vtable `0x1817b3120`, `{1.0, 1.0, mode}`), a UV
   generator, and per mesh `0x1809b4ee0` → `InitializeTextureUVs 0x1808de750`: it writes **corner UVs** (texcoords),
   not parameters. Generator vf0 `0x180a68fd0`: groups = faces; each corner's position in the work-plane frame;
@@ -951,7 +1050,10 @@ set's vf 0xd8 (empty → nothing), opens one undo record, runs a doc op over the
   - n == 2: Snap Edge To Edge and Snap Edges to Corner.
   - Extend and Fill Hole need at least one edge that passes `0x180925650` (counted by `0x180916b90`).
   - Bridge and Edge Arc Tool need n > 0 and every edge passing that test.
-  - The test is most likely "open/boundary edge" [I].
+  - The test is CPolygonMesh::IsEdgeOpen [D] (2026-12-10, 20261112: 0x180925660 → 0x180cce330; counter 0x180916ba0
+    counts edges passing it): no mesh or an invalid half-edge → false; true when the half-edge's face (+0x30) or its
+    twin's (+0x10 → +0x30) is invalid. Port already matched: `context-menu/mesh-menus.ts openEdgeCount` (an edge
+    with one face), which the tool panel reads too (`tools/panel-enable.ts`, 2026-12-23).
   - Edge Cut Tool is always enabled.
 
 ### ToolVertexSelection (CToolPolyVertexSelection, id 3): CQToolVertexSelectionUI
@@ -1179,7 +1281,7 @@ vf14 `0x18035df30` creates a `CQToolPhysicsUI` QGroupBox "Physics Simulation" (t
   | `Start Offset: ` | 0..1000 | `+0x144` | "Distance to offset the trace starting location backwards along the projection direction" |
   | `Max Distance: ` | 0..10000 | `+0x148` | "Maximum distance the new positions can be from the original position" |
 
-  - The last two also get `0x181326530` with 2.0 and 4.0. That stores slider `+0x38`, whose meaning is **not settled**.
+  - The last two also get `0x181326530` with 2.0 and 4.0: slider `+0x38`, the exponent of the slider curve (value = min + (pos/10000)^exp·(max − min), docs/re/MESH_PROJECTION.md §7). Ported: `features/mesh-projection/components/MeshProjectionToolPanel.tsx`.
   - Each slider edits through undoable `Adjust …` / `Set …` slots.
   - Then `Direction:` combo: View Direction, Surface Normal, Worldspace Down, Object Space Down (`0x18227b7c0`, `+0x138`).
   - Then `Hit Backfaces: ` label plus a text-less QCheckBox (`+0x14c`).
@@ -1327,6 +1429,10 @@ NONANTIALIASED_QUALITY (aliased), and tall goes in positive, so it is the cell h
 view's own pixels. Nothing scales it with the view size or the display scale: a resize changes only where the
 text is. Layout (TextLayout_001 vf15 0x1800603d0): without a screen rect (descriptor +8 = 0) the alignment fields
 are not read; ScreenText.tsx has the placement.
+Not ported [O]: a character 0x7f or 0x80–0x9f gets a quad with no advance (0x180060830 tests only 0x20 < ch;
+`gdi-font.ts` skips 0x7f and advances for the others); a text is drawn only when its top-left corner (x, y − h/2) or its
+bottom-right corner is strictly inside the viewport (hammer 0x18143c7d0; `EntityNames.tsx` tests the anchor with a
+margin, `ScreenText.tsx` nothing).
 
 Glyphs (CWin32Font, materialsystem2 0x180054c00 / 0x180055b00 / 0x180055150; the same code as Source's vgui
 CWin32Font): GetCharABCWidthsW then a −= outline, b += 2 · outline, c −= outline; the font's height is tmHeight +
@@ -1342,8 +1448,14 @@ Port: `tools/re/viewport_font.py` runs that GDI path for tall 8 … 64 and chara
 Windows). `features/viewport/gdi-font.ts` adds the outline per glyph and lays the quads out at pen + a, advancing a +
 b + c, later quads covering earlier ones; `viewport-font-data.ts` loads a size's file when first needed;
 `components/ScreenText.tsx` shows the texels a device pixel each, at device-pixel positions, the line top half the
-font's height above the point. A character outside 32 … 126 draws as '?' [I: GDI would draw it]. The quad at pen +
-a and the opaque-over-earlier compositing follow Source's vgui surface [I: TextLayout_001's glyph loop not read].
+font's height above the point. A character outside 32 … 126 draws as '?' [I: GDI would draw it]. The line code
+(0x180060830, quads 0x180061580) puts each quad at pen + a, the pen advancing by a + b + c (0 for a control character),
+in string order; characters up to 0x20 have no quad; '\n' starts the next line one font height down, '\r' is nothing [D
+2026-12-23]. The draw 0x18006b850 rounds every corner once, floor(viewport origin + position + corner + 0.5), so an odd
+font height does not shift the line by a pixel (the port rounded position and half height apart; fixed, `textTopLeft`).
+The texture page is white with alpha 0, a glyph's texels have alpha 0 or 1 (aliased) and the shader is `ui.vfx`
+(materials `renderui.vmat`), depth test off: an opaque texel covers what is under it. ui.vfx's file names no blend state;
+the one the render system then takes was not read [O].
 
 ## Hammer Options [D]
 

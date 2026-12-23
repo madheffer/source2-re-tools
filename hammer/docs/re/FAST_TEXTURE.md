@@ -126,8 +126,64 @@ MESH.md "Square / Conforming solver" holds the older outline.
   with displacement 0x1801ef8c0, grow 0x180333f70 to nextpow2(max(n, 32)).
 - 5.2 SolveBase / frame 0x180d31c70 / rows 0x180d2fe10 / PickRightAngleCorner 0x180d35110 / Align 0x180d30210.
 - 5.3 the sparse matrix 0x180c0a700 and the conjugate gradient.
-- Triangulation [I]: 0x180cc46f0 param 1 per face, the polygon of half-edge heads from the face's first
-  half-edge through the meshutils triangulator; subdivision split points are not modelled.
+- Triangulation [D, 2026-12-10]: UnwrapFaces calls 0x180cc46f0(mesh, 1, faces, n, 0, 0, outFaces, outCorners,
+  0, 0) at 0x180d2a61b. Param 2 = 1 leaves the subdivision stream null (polymesh+0x1b30 only when param 2 = 0 and
+  0x180d04a30), so 0x180d03cd0 returns level 0 and each edge adds 1 << 0 = 1 point, lerp(p_i, p_i+1, 0) = p_i:
+  **no split points exist on this path**. The polygon is the float32 heads from the face's first half-edge
+  (position stream 0x180cc6900). 0x180bfb320 gives the float Newell normal (y² + z² + x², 1 / (|N| + FLT_EPSILON)).
+  0x180d25020 does the triangulation (call 0x180cc5f1f); only a result above 2 indices adds triangles, and a loop
+  that runs out of ears returns **0** (the scan ends with best = −1, `break`, `return 0`), dropping any ears
+  already cut. outCorners = the corners' half-edges, outFaces = the face handle.
+  **Port changed**, because the Fast Texture chart (`lib/mesh/unwrap-chart.ts`) had three differences from the
+  binary:
+  1. It triangulated double positions against a double normal.
+  2. It used a single walk queue. 0x180d29990 keeps two queues: a face across a smooth edge goes to +0x10, across
+     a hard edge to +0x28 (cmove at 0x180d29f3f), and +0x10 is drained first. With one queue, a hard edge could be
+     merged when its face was reached across it before a smooth path, so the seams differed.
+  3. It used a double smoothing test.
+
+  The hotspot unwrap calls the same function and already had the [D] walk and float maths
+  (`lib/hotspot/hotspot-unwrap-chart.ts`), so `buildChart` now delegates to `buildUnwrapChart`. Both use the float
+  triangulator `lib/mesh-import/polygon-triangulate.ts` with cap (n − 2)·3. Bug found on the way:
+  `lib/mesh/polygon-contains.ts` triangulatePolygon returned the ears it had cut when no ear was left, and now
+  returns none, as the binary does. On integer-grid polygons it now agrees with the float port in 200k random
+  cases. Tests: `lib/mesh/unwrap-chart.test.ts` (seam case, float32, no-ear).
+  Perf (node, 40 runs, buildChart): 1024-quad grid p95 2.9 ms, max 8.8 ms; 4096-quad grid p95 10.7 ms, max
+  11.9 ms; 32×16 cylinder + 32-gon caps p95 3.1 ms, max 3.5 ms. The old chart measured 4.2 / 12.5 / 2.4 ms p95.
+  The whole Conforming unwrap (20 runs) is dominated by the solver, which this change does not touch: 1024 quads
+  p95 109 ms, max 116 ms; cylinder p95 30 ms, max 34 ms; 4096 quads p95 912 ms, which is over budget (closed
+  below, "Solver speed").
+- Solver speed [2026-12-10]: the same float32 operations in the same order (iteration count max(5n, 200), tol
+  0x322bcc77, the row sums, dot lanes and chunks of §5.3 unchanged); only the containers and the kernel changed:
+  1. The time was the CG: 3175 steps on the 4096-quad grid (8446 unknowns, M 99 410 entries), each a matvec over
+     JS row objects (`{c: number[], v: number[]}`), ~0.25 ms a step. Second, `normalMatrix` densified A
+     (16 384 × 8446 floats, 550 MB, seconds of GC and paging under load), and B was dense too.
+  2. A, Aᵀ, M are compressed rows in typed arrays (`unwrap-linear.ts` Csr, A built in 6-entry slots with the
+     0x180c0a700 set rules); M is scattered from A's stored entries (the dense loop's other terms add ±0 to a sum
+     that starts at +0: same bits); B keeps only its set entries (its zeros add nothing to b).
+  3. The CG runs in a small WebAssembly module emitted by `unwrap-cg-wasm.ts`: WebAssembly f32 ops round like
+     Math.fround and never fuse. M goes in groups of four rows, one f32x4 lane per row, each row still summed in its
+     own entry order from +0; a shorter row is padded with value 0 at a zero cell (0·0 = +0 never changes such a
+     sum, for any p). A group is one dot group, so dot(Ap, p) and dot(r, r) are summed as the values come out
+     (lanes, 0x8000-group chunks, (l2 + l3) + (l0 + l1), tail one by one). The vector steps are their own functions
+     so they tier up during the first solve. No WebAssembly SIMD → the JS loop (`conjugateGradientJs`), same bits.
+  4. Edge keys in boundaryLoops / triEdgeFlags are numbers, not strings; the triangle loop allocates less.
+  Tests: `lib/mesh/unwrap-solve.test.ts` pins the uvs from the old solver (grid, cylinder, irregular grid, an L
+  shape that takes the half-square solve, two 16×16 cases; 1e-5) and passes unchanged; `unwrap-cg-wasm.test.ts`
+  checks the module against the JS CG bit for bit (ragged rows, n mod 4 = 0…3, dot chunks past 0x8000 groups).
+  The uvs were bit-identical (hash of every uv) on every bench mesh.
+  Perf (node, 20 runs, whole unwrap incl. chart, quiet machine), before → after, p95 / max:
+
+  | mesh | Conforming | Square |
+  | --- | --- | --- |
+  | 1024-quad grid | 212 / 247 → 18 / 21 ms | 131 / 135 → 19 / 21 ms |
+  | 4096-quad grid | 1454 / 1544 → 108 / 114 ms | 3716 / 9053 → 150 / 152 ms |
+  | 4096-quad jittered, bent grid | 3333 / 8583 → 110 / 113 ms | 3324 / 9342 → 133 / 134 ms |
+  | 32×16 cylinder + caps | 38 / 46 → 6.4 / 9.8 ms | 65 / 68 → 13 / 14 ms |
+
+  With other processes holding the CPU at 70–100 % the 4096-quad p95 rose to 150–270 ms (before: 2–6 s). The
+  CG is now ~26 µs a step (gather-bound: one address and one p load per entry); a second accumulator chain did not
+  help. Follow Quads 4096 quads p95 5.4 ms; Planar and Use Existing are linear passes over the corners.
 
 ## 6. Popup CQToolFastTexturePopup 0x180287cc0 [D]
 
@@ -157,8 +213,11 @@ Title "Fast Texturing Tool", window flags 0xa008001, resize(735, 880). Top HBox 
   built only with more than one; its slot 0x180289f40 sets DAT_1824c9818 and re-renders the preview. The Layer combo's
   slot 0x180289fc0 maps the index through the 5-entry table 0x18227ba60/68 to the tools-vis string DAT_1824c9820.
 - Window: flags 0xa008001 = Window | WindowMaximizeButtonHint | CustomizeWindowHint | WindowCloseButtonHint (title,
-  maximize, close). No close handler: closing hides it and the tool stays active [I: no closeEvent override in the
-  vtable]. resize(735, 880) is below the layout's minimum width (779 with Hammer's font, §6.1), so the window opens at that
+  maximize, close). Closing it is **Finish** [D] (2026-12-11; was [I] "no close handler, the tool stays active",
+  which was wrong): CQToolFastTexturePopup's QWidget vtable 0x181e274c8 overrides slot 30 (closeEvent, between the
+  resizeEvent and contextMenuEvent import thunks) with 0x180289cb0 = `mov rcx, [rcx+0x38]; jmp 0x18032fbb0`, the tool's
+  Finish ("Fast Texture" record, Apply, SetActiveTool(previous)); the event is left accepted, so the window closes.
+  Port: FastTexturePopup's close button → `popupCloseEvent` (fast-texture-tool.ts); test fast-texture-close.test.ts. resize(735, 880) is below the layout's minimum width (779 with Hammer's font, §6.1), so the window opens at that
   minimum (QLayout SetDefaultConstraint) [D].
 - Shown 0x180289cc0: rect copied, the rect flag set, preview 0x18028fac0, data 0x18028eea0, activateWindow + focus on
   the widget, sync, then setGeometry(kept) or (none kept) moved so that its frame is centred on QCursor::pos (each axis
@@ -209,17 +268,25 @@ Pan 0x18133f3e0, wheel 0x18133fe00, mouse zoom 0x18133f4f0, frame 0x18133f800, r
 - `features/fast-texture/`: tool (`fast-texture-tool.ts`), compute (`fast-texture-compute.ts`), pins, hotspots, edit
   commands, store, commands (`fast-texture-commands.ts`, registered from `app/register-commands.ts`), widget state
   (`uv-widget.ts`), camera (`uv-camera.ts`), paint (`uv-paint.ts`), popup (`components/`).
-- Bind chain in the widget: `ToolFastTexture_UVWidget 2DCanvasCamera ToolFastTexture` + the shell; the popup's own
-  focus chain is `ToolFastTexture` + the shell (`data-bind-target` takes a space-separated list) [I: the widget's
-  parent chain ends at the popup, whose target is the tool].
-- A left click in the widget begins Drag (a drag command) and PickEdge (a plain command run on release without a
-  drag). In normal mode with no hovered edge PickEdge sets both pins to −1 ("Align To Edge") — kept as Hammer does it
-  [D bindings + 0x18028ea70; I that the two fire together, from the bind manager's rules].
+- Bind chain [D 2026-12-23]: CollectFocusChainTargets 0x18130c5f0 walks the QObject parents. The widget holds
+  `2DCanvasCamera` (0x18133ee20) and in front of it `ToolFastTexture_UVWidget` (0x180287f5f); the popup 0x180287cc0
+  registers no target of its own; its parent, the main window, holds the session's tool proxy (Activate 0x180137827),
+  the session (vf48 0x1801cdf86) and the app (0x18148ca50), in this order, since 0x181305ea0 puts a new target at the
+  front. So: `ToolFastTexture_UVWidget 2DCanvasCamera` + the main window's `ToolFastTexture HammerEditorSession
+  HammerApp` + `GlobalHotkeys` (`shellChain()`); with the popup focused, the main window's part alone.
+- Drag and PickEdge are both on the left button and never match together [D 2026-12-23]: the command table
+  0x18028ae0d gives Drag and the four nudges the bind flag 1 (cmd+0x20), CancelPickEdge and PickEdge 2, and
+  CQUVWidget::GetBindFlags (target vtable 0x181e271d8 slot 4 = 0x1800b0d80) returns the mode +0x108 (1 normal, 2 pick
+  edge). So a click in normal mode leaves the pins alone, Esc in normal mode reaches the tool's Cancel, and in pick
+  mode nothing drags or nudges.
 - The bind manager's mouse delta is in device px; pan divides by the dpr (0x18133f3e0) [D]; the port's pointer
   deltas are CSS px and are used as they are for pan, × dpr for the mouse zoom.
 - The viewport draw (vf2: the session faces with flags 0x22 + the overlay bit) is the face selection's own draw: the
-  selection mode stays Faces and the selection holds the session's faces, so `MeshNode`'s face-selection overlay and
-  outline draw them [I equivalence].
+  selection mode stays Faces and the selection holds the session's faces, so `MeshNode`'s outline draws them. Not the
+  fill [D 2026-12-23]: vf2 0x1803302b0 passes 0x1808fa040 the outline colour the face tool's vf2 (0x1803805a4 →
+  0x18091f690) passes, the same flags 0x22 + the overlay setting (+0xe8), but the fill colour 0 (alpha 0), so with the
+  overlay on no fill is seen while this tool is active: the fill (0x1808fa040, render mode 0x1c = selection_overlay.vmat)
+  outputs the vertex colour as it is, and its blend by alpha is what shows the usual fill at 46/255.
 - [O] The preview: Hammer renders the material (tools-vis mode from the Display / Layer combos, at the colour texture's
   size fitted into 1024², DAT_182737c00 vf 0x98). The browser draws the material's colour texture (`/thumb`, 512 px)
   into the same rect with the same aspect d; the Layer combo is kept (the value is stored) but changes nothing yet,

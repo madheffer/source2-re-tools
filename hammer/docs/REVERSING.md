@@ -904,3 +904,9 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   (`float_input_emu.py`, `init_emu.py`, `shape_emu.py` on `emu_base.py`): unicorn's dpps adds in turn where the processor adds in
   pairs, so the harness runs it natively, and the dll's constant initializers (table 0x180467a08) must run in their order. Open items: §10.
   Ported in cs2-hammer-browser, branch particle-float-inputs (not merged).
+- 2026-12-23 G26: [I] items of the browser port closed from the binaries, each read by two agents (docs/re/I_CLOSED_G26.md and its six lists):
+  engine buffers, the tool scene's light and sky camera, decals, ropes and trails, viewport text (materialsystem2), asset thumbnails,
+  ModelDoc widgets and preview, the physics tool, instance and prefab copies, bind chains, Check for Problems' name lookups, and 30 slots of
+  the map node vtable (DOCUMENT.md). Hammer's views run client.dll's CSGO pipeline, not scenesystem's Forward one.
+  PARTICLE_SIM.md of that branch is not copied here: it conflicts with the particle inputs entry above and waits for the merge.
+  Ported in cs2-hammer-browser, branch i-items-g26 (not merged).

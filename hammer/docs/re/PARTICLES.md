@@ -667,7 +667,8 @@ Closed 2026-12-19 (fifth pass, branch claude/pet-closeout-b642ef):
 - Wireframe: FUN_1803f2010 → FUN_1803f1660 adds four green ToolsWireframe layers (`wire-overlay/pet-wire-layers.ts`;
   colour (0, 1, 0, 1) from the CToolScene ctor 0x1803efddb). Shadows: FUN_1803f2dc0 sets drawshadows (0x958fd22c) to 0
   for "shadows" 0.0. ToolsVis: the tick FUN_1803e3490 hands the entry's attributes to the view (FUN_1803e2a60). What
-  the particles draw in those layers stays [I] (`pet-scene-settings.ts`).
+  the particles draw in the layers and in the ToolsVis modes: closed 2026-12-23 (E40), `particle-render/spritecard-looks.ts`,
+  `pet-view-mode.ts`, `use-particle-looks.ts`; TOOLS_VIS.md "Tool scenes".
 - SequencePicker cells (FUN_1805e4df0): `sequence-picker-cells.ts`, `SequencePickerScene.tsx`; effects by the record's
   NoAlpha / NoColor bytes (handles named at 0x18001170d), sequence number (9) and radius (3) through the collection's
   starting-value table (vf 0x310 = particles 0x1800363d0, `particle-sim/constant-table.ts`), the sheet as the texture

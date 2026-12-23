@@ -76,15 +76,21 @@ Port: `surface-pick.ts` (pure), `work-plane-tool.ts` (trace via the new `ViewCtl
 0x1803cba40 sets the gizmo on the plane (to-world as both object and work-plane matrix). Listener
 0x181e40c80: vf0 0x1803cb190 copies the current plane (start); vf1 0x1803cb2b0 `wp = FromMatrix(delta ·
 start.toWorld)`, `SetWorkPlane(doc, wp, 1)`, Invalidate; vf2 0x1803cb360 the same with mode 2, then
-0x1803cba40(tool, gizmo.type) again. Port: `components/WorkPlaneGizmo.tsx` (drei TransformControls in
-local space). **Snapping (source settled)**: the gizmo's snap provider is CGizmoBasedTool's interface at
-tool+0x100 (vtable shared by 7 tool classes): slot 0 grid size, slot 1 the tool's effective snapping (vf54),
-slot 2 snapping && grid snapping (0x180886980), slot 3 the step floor (max(grid, x) when snapping, else
-max(0.125, x)), slots 4 / 5 the snap-point routines (0x1800cfcb0 / 0x1800cfaf0), slot 6 a CSnapContext(grid,
-angle snap 0x180886290, **the document's current work plane**). Each tick re-sets that work plane (mode 1),
-so a translate along a plane axis snaps its movement in whole grid steps from the drag start and a rotate
-snaps by the angle snap; TransformControls' local translationSnap / rotationSnap do the same [I: equivalence
-argued, not traced through the helpers]. Slot 2 is snapping && RotationSnappingEnabled (0x180886980 → S+0x6b).
+0x1803cba40(tool, gizmo.type) again; vf3 (stamp) is empty. No undo record. EventWorkPlaneChange_t (0x1803cb9b0) sets
+the gizmo up again whenever no handle is dragged, so during a drag its matrix stays the one of the press.
+**Snapping [D]**: the gizmo's snap provider is CGizmoBasedTool's interface at tool+0x100 (vtable 0x181e40cf0, the same
+functions in 7 tool classes): slot 0 grid size, slot 1 the tool's effective snapping (vf54), slot 2 snapping && rotation
+snapping (0x180886980 → S+0x6b), slot 3 the step floor (max(grid, x) when snapping, else max(0.125, x)), slot 4
+0x1800b3940 → 0x1800cfcb0 → CToolSnapHelper::Snap 0x18090b5f0 and slot 5 0x1800b3960 → 0x1800cfaf0 → 0x1800cf970 /
+0x1808afd30 (both with 1: in local transform space the gizmo's matrix CGizmo +0x18 is the grid's plane), slot 6 a
+CSnapContext(grid, angle snap 0x180886290, the document's current work plane). In world space the grid is the
+document's plane **now**, which the last tick set: from the press on with snapping it is the start plane's grid (whole
+steps), and snapping switched on mid-drag steps from where the plane then is. Turns truncate to the angle step
+(0x1808af050).
+Port: `work-plane-gizmo.ts` (the target), `work-plane-matrix.ts`, `components/WorkPlaneGizmo.tsx` with the ported
+`TranslateGizmo` / `RotateGizmo` (SELECTION.md §8.1, §8.1e). Found on the way and fixed for every tool that uses them:
+the snap grid starts at the work plane's origin also when its axes are the world's (SnapPointToGrid 0x180925000 always
+takes the whole to-local matrix), and the centre handle's surface drag snaps on the gizmo's matrix in local space.
 **ToggleSnapping (Ctrl) [D]**: the tool's vf54 0x1802e1080 (shared by 8 tool classes, CToolWorkPlane and
 CToolPivotPicker among them) returns `SnappingEnabled (S+0x68) XOR FUN_1813069d0(tool, 0)` (modifier 0 =
 the context's ToggleSnapping binding held). Port: `pivot-snap.ts effectiveSnapping`, the work plane gizmo,
@@ -116,7 +122,7 @@ all three cases):
 | 2 Side | Y | −X | N | looks along +Y, +X right |
 
 Then 0x180171540 centres the view on the instance's origin (instance handler), else the selection centre
-(0x18089f310, when something is selected), else the plane origin. The active view is skipped in mode 1.
+(0x18089f310: the active selection set's bounds centre, objects or components by selection mode, when the set is not empty [D 2026-12-11]), else the plane origin. The active view is skipped in mode 1.
 **Correction:** the browser's Front view used to look along −X with +Y right; it now follows the table.
 
 ### 4.2 Grid [D]
@@ -149,7 +155,7 @@ Only reader: EventActiveInstanceChanged_t handler 0x180138a20 (TOOLBAR A §3.5).
 `onActiveInstanceChanged(instance | null, previous?)`, called by `instances/active-instance.ts` on activate (new instance) and deactivate (the instance below, or null, with the closed one as `previous`). The instance bar's **" Local Workplane"** button [D] (0x1801cbbd0: icon
 workplane_instance_reset.png, text beside the icon; clicked → 0x1801cc3a0): the active instance's world
 matrix as the plane, `SetWorkPlane(doc, FromMatrix(instance), 0, instance, 0)`, whatever the lock. Port:
-`instance-lock.ts localWorkplane`, `components/LocalWorkplaneButton.tsx` (in `viewport/components/Viewports.tsx`).
+`instance-lock.ts localWorkplane`, `instances/components/InstancePathBar.tsx` (INSTANCES_OVERLAYS.md §2.2).
 Also fixed the
 toggle table's command name (`LockWorkPlane`; settings key stays `LockWorkplane`), which had kept the
 toolbar button from saving and loading its state.
@@ -164,7 +170,11 @@ toolbar button from saving and loading its state.
   the active view and enabled), deactivate 0x180366990, OnMouseMove 0x1803669a0: active view only; no hit
   → ray segment against the plane through the previous point (tool+0xf8) with normal = camera forward
   (bVar = view is 2D); hit → first hit point (bVar = 1). Snapper result r: kept when r != 0 and (r != 1 or
-  bVar), i.e. grid results only for hits and 2D views [I: 1 = grid]. PlacePivot (LMouse, phase 5)
+  bVar), i.e. grid results only for hits and 2D views [D] (2026-12-11; was [I: 1 = grid]): CSnapContext::SnapPoint
+  0x1808af070 returns 1 from its grid branch (flag 2, line 53) and otherwise the taken snap point's type (line 123),
+  which every gatherer writes as 2 (0x1808dbed0 lines 88 / 160, 0x180929510 entity corners, CMapLocator::vf151
+  0x180b65f10); vf44 copies the out point (rsp+0x50) to tool+0xf8 at 0x180366d98–0x180366db8 under that test. Port:
+  `pivot-snap-result.ts` (used by pivot-picker.ts pivotPoint), test pivot-snap-result.test.ts. PlacePivot (LMouse, phase 5)
   0x180367180: `docSelectionSet.vf 0x240(tool+0xf8)` (SetPivot), Invalidate.
 - Which set gets the pivot [D]: FUN_18089dc40(selection manager) returns `manager+0x50 + mode·8` for the
   current selection mode (< 8): Vertices / Edges / Faces set the component set's pivot, the object modes the
@@ -174,14 +184,39 @@ toolbar button from saving and loading its state.
 - FallbackPick's snap (0x1808af860) is a plain CWorkPlane::SnapPointToGrid with the context's grid
   (GetGridSize): no vertex snapping and **no snapping toggle** there [D]; the port snaps it always.
 - Snap points, mask 0xf (0x180929510 → node vf151): bit 1 mesh vertices, bit 2 mesh face centres
-  (0x1808dbed0 → 0x1808c1be0), bit 4 entity box corners, bit 8 locator origins. SnapPoint: candidates within
+  (0x1808dbed0 → 0x1808c1be0), bit 4 entity box corners, bit 8 locator origins.
+- Entity box corners [D 2026-12-10] (0x180929510 itself, not vf151): only with bit 4, for a CMapEntity (vf 0x770
+  IsA) whose selection state +0x1f0 is not 0 (FUN_180866d90; the setter 0x18086bf80 recurses into the children, so
+  under a selected group too). Its local box +0x14c (FUN_180864de0) gives 8 corners, x slowest and z fastest, each
+  through GetLocalTransform (vf 0xa0, CMapPoint 0x1809eb280: angles +0xac and origin +0xa0, no scale) by
+  FUN_180bfde00, then per instance path (FUN_180861040, visible paths only 0x1808a4ac0) through the path's matrix
+  (0x1808a4400) into the list (0x18090af90). +0x14c is built by the bounds update FUN_18085eb20: cleared, the
+  entity's vf188 (empty), the visible children's GetBounds (vf 0x2d8) in the entity's frame, then each helper's
+  vf61 third output: CAlignedBoxHelper 0x1807d23e0 mins..maxs about the origin, CModelHelper 0x1807ef910 its local
+  box +0xc0 (not with nobounds), CBaseOrthoVolumeHelper 0x180b68200 its vf 0x230 box, CIconHelper 0x1807d84f0
+  nothing; still empty → the point (0, 0, 0) (DAT_181dced00). Unselected entities give no points. Port:
+  `pivot-points.ts` with `helpersLocalBox` (helper-bounds.ts). vf 0x230 [D 2026-12-10]: slot 70 of the helper,
+  COverlayHelper 0x1807f0310 (env_decal: the width / height / depth / centeru / centerv box from the keys,
+  FUN_1808378e0 = the key as a float or the default) or CBaseOrthoVolumeHelper 0x180b67c40 (CLODHintHelper); neither
+  reads the entity's scales, and vf61 0x180b68200 hands the box to its fourth output (+0x14c) through FUN_18086d920,
+  a plain box union. The world box beside it (FUN_180b67730) and the drawn box (FUN_180b67dc0) put vf 0x230's
+  corners through the entity's vf 0xa0, CMapPoint::GetLocalTransform 0x1809eb280 (AngleMatrix 0x180bf5070 of the
+  angles +0xac, origin +0xa0 as the translation): no scales either. Port changed: helpersLocalBox adds the decal box
+  as it is, and helper-bounds.ts `orthoVolume` and decals `DecalBox.tsx` use `entityLocalTransform` (angles +
+  origin) instead of the scaled entity frame (one fewer multiply per corner; node, 4500 rotated scaled env_decals,
+  entityBounds + helpersLocalBox each, 25 runs: median 10.3 ms, p95 14.4 ms, max 18.7 ms; DecalBox's corners are
+  memoized per node as before). Tests: helper-bounds.test.ts (scaled env_decal, world and local box);
+  the picker caches the points per document, selection, FGD and model state. The port before this gave every shown
+  entity's centred browser box. Cost of a rebuild (node, 17000 nodes: 12000 meshes, 4500 entities, 25 runs):
+  no selection p95 18.6 ms / max 37.0 ms; 20 selected entities p95 21.5 ms / max 83.8 ms (one GC); all 4500
+  selected p95 26.0 ms / max 37.4 ms. Per mouse move nothing new (the cached points). SnapPoint: candidates within
   (R + 28) px, the occlusion trace from the near-plane point under the cursor (a mesh hit before 0.99 of
   the way drops the point), the nearest on screen; snapped below R px.
 - Drawing, CBaseTool::Render 0x1800cf7a0 → the snap helper 0x18090b430 (not in view type 4):
   t = (distance − R) / 28 clamped; snapped: a 4 px ring, width 2, (255,255,40), and the R ring turns
   (40,255,80); a candidate: the R px ring, width 4, (255,40,40) at alpha 255 − 239·t.
 - Port: `tab-hold.ts`, `pivot-picker.ts` (OnMouseMove from the view's pointer move, PlacePivot on the
-  click), `pivot-points.ts` (mask 0xf; entity boxes are the browser's helper size [I]), `pivot-snap.ts`
+  click), `pivot-points.ts` (mask 0xf; entity boxes below), `pivot-snap.ts`
   (candidate, occlusion through the new `ViewCtl.blocked`), `components/PivotHud.tsx` (the rings), `pivot-store.ts` (both pivots absolute
   points; dropped on a new selection [D]: CObjectSelectionSet vf38 0x180935500 stores vf47 there after a
   selection change when +0x78 is set).
@@ -212,11 +247,17 @@ toolbar button from saving and loading its state.
   plus a box-snap helper at +0x280, 0x1806c9320 with mode 5). The listener's press records "Move pivot
   position" (CToolSelection: "Move pivot", 0x1803a7190). The update sends the matrix to set vf60, so only
   the pivot moves. The tick vf44 0x1806bf3e0 calls vf52 when +0x268 is set or the handle (+0x1f4) is 0, else
-  vf53. Only the drag-from-a-point entry 0x1806c04b0 sets +0x268 (handle 0); gizmo handles always reach vf53.
-  Pivot vf53 0x1806c4850: D = the drag-plane hit (0x1806b8e80) − grab (+0x240). With snapping, pivot + D
+  vf53. Handle 0 is the centre: FUN_1806ba270 draws it under pick name 0. (An earlier note said gizmo handles always
+  reach vf53; that was wrong, corrected 2026-12-23.)
+  Pivot vf53 0x1806c4850 (axes, planes): D = the drag-plane hit (0x1806b8e80) − grab (+0x240). With snapping, pivot + D
   goes through the tool's snapper unconstrained (grid; a vertex in reach replaces it), D = snapped − pivot,
-  then the handle's constraint (0x1806be430). So it behaves as the translate gizmo's vf53, centre-handle
-  plane included.
+  then the handle's constraint (0x1806be430).
+  Pivot vf52 0x1806c4480 (the centre): with snapping a vertex in reach gives D = vertex − pivot. Else D = the first
+  HitTest(8) hit − pivot, in 2D and 3D views, or stays the last tick's. Then, with snapping, D itself goes through the
+  snapper as a point: D = Snap(D) − Snap(0).
+  Drawing vf24 0x1806c49c0: axis length 0.7 × the ConVar, the centre as two cones along the third axis (entry 14), no
+  grey second gizmo. The snapper is the tool's, so the grid is the work plane's (local space: the gizmo's matrix).
+  Port: `workplane/pivot-gizmo.ts` on the ported translate gizmo (it was drei's controls on the world grid).
 - **The +0x280 helper** (0x1806c9370 → 0x1806c9b20) [D], reachable only from vf52 and only while +0x290 is
   set. Nothing but the ctor writes +0x290 (0), so in this build it never runs. What it would do: the
   selection's box (world, or local corners through the frame), the cursor segment against its 12 triangles
@@ -259,8 +300,7 @@ toolbar button from saving and loading its state.
    (+0x2b8, indexed by 0x181446b00), filled from 0x18006d2e0's list: 0 models/editor/axis_helper_thick.vmdl,
    **1 models/editor/camera.vmdl** (CMapSavedCamera vf2 0x180a62050 draws the same entry) [D].
 2. Entity box corners use the browser's helper box, not model bounds.
-3. The instance bar itself (path buttons) is not in the browser; the Local Workplane button sits in the
-   session frame's bar while an instance is open (§6).
+3. ~~The instance bar itself~~ ported 2026-12-23 (INSTANCES_OVERLAYS.md §2.2); it holds the Local Workplane button.
 
 ## 9. CMapWorkplaneMarker [D]
 - Class: factory 0x180a95f80, base **CMapLocator**, display name "Workplane Marker" (0x180a94ef0); vf239
@@ -281,15 +321,57 @@ toolbar button from saving and loading its state.
   X red, Y green, Z blue), again at alpha 0.15 see-through when active, tool-shown or selected; a glyph when
   reorientCamera (0x181419bd0 primitive id 1 = models/editor/camera.vmdl with the default render params, half
   scale, at z = 8); when active two filled squares
-  (−8,−8)..(8,8) (0xc040c040 / 0x4040c040); the square outline at z = 0; a grid on the marker plane (grid
-  descriptor: extents ±8, spacing 2, the marker's axes and origin, Grid0 colour (settings +0x128) at alpha
+  (−8,−8)..(8,8) (0xc040c040 / 0x4040c040); a flat box (−8,−8,0)..(8,8,0) at z = 0; a grid on the marker plane
+  (grid descriptor: extents ±8, spacing 2, the marker's axes and origin, Grid0 colour (settings +0x128) at alpha
   0xc0).
+- The z = 0 pieces [D 2026-12-10, 0x180a94f10]: the "outline" is DrawSolidBox 0x181418eb0((−8,−8,0), (8,8,0)) in
+  render mode 0x16 (flags 0x22: translucent fill material, depth tested with bias, no depth write) after
+  SetColor 0x18141fdb0(0x18000000) = black at alpha 0x18: a flat box, so one of its two coincident faces survives
+  culling and it is a faint filled square, not a line. The grid is a grid scene object (0x180a9a950 descriptor,
+  0x180a9b6f0 / 0x180a9c2b0 / 0x180a9c5a0, added by 0x18140eb90) whose frame is the scaled marker matrix, so it lies
+  on the marker plane z = 0 too. The slab and post before them are DrawSolidBox in mode 0x1f (flags 0x10) inside
+  the pick target 0x18140eba0 / 0x18141ca40; 0x18141cf60 keys their batch with `mode == 0x1f`, and 0x18143f990
+  turns that into scene-object flag 0x1000000000000000 (+0x80).
+  **Flag 0x1000000000000000 in scenesystem [D 2026-12-10, scenesystem_20261112.dll]: objects with it are culled
+  from render views, so the slab and post are pick shapes only and hide nothing.** Read:
+  - Every scene object has a cull entry (0x30 bytes: bounds +0x00 / +0x10, flags +0x20, object +0x28; object
+    +0x20 points at it). Its +0x20 is a copy of the object's +0x80 flags, written when the entry is made
+    (0x1800d51ce / 0x1800d51d2..d9) and on every flag change (0x1800d88d0: entry +0x20 = object +0x80, then the
+    same for the attached child objects, 0x1800d8924..); setters call that through the scene system's vf 0x458
+    (0x18005fc6f, 0x1800d883a, 0x1801664dd).
+  - The render-view setup 0x1800f4ce0 (strings "#%s/SetupGpuCull-RenderView", "Thread_RenderViewLayer") starts
+    two masks at ~0 (0x1800f5221 / 0x1800f5228), ANDs each layer's +0x480 / +0x488 into them (0x1800f5318..40),
+    then unconditionally ORs 0x1000000000000000 into the second (0x1800f5496 / 0x1800f54a0 / 0x1800f54be), and
+    stores the first at cull-request +0x1c0 and the second at +0x1c8 (0x1800f54ef / 0x1800f54f6; the request is
+    rsi, set at 0x1800f4d7c, kept in [rbp+8] 0x1800f4dd4 and passed on at 0x1800f5888).
+  - 0x1800f5891 calls CSceneSystem::Thread_CullView 0x1800ef980 (string at 0x1800efbe2) with that request as
+    param_3; it captures &param_3 (lea [rbp+0x77], the r8 home, 0x1800efc07) in the job at captures +8; the job's
+    vtable 0x1805f1020 slot 1 = 0x18010b720 (rcx = job+8, jmp 0x1800f0130), which passes [[captures+8]] = the
+    request as rdx to the walker 0x1800f0460 (0x1800f024f / 0x1800f025e / 0x1800f0282; r12 = rdx at 0x1800f048d).
+  - The walker loads +0x1c0 into r10 and +0x1c8 into r11 (0x1800f0704 / 0x1800f070e) and for each entry skips it
+    (jne 0x1800f1061) unless (flags & r10) == r10 and (flags & r11) == 0 (0x1800f078b..0x1800f079d), before the
+    bounds test.
+  So any object with the bit set is dropped by every view 0x1800f4ce0 sets up. Other readers skip such objects
+  too: the light-probe-volume upload 0x1801ba8f2 ("UploadLightProbeVolumeConstants"), BLAS building 0x18008ef97 /
+  0x18008f09a. (0x18021ba1f is an unrelated overflow constant in a hex parser; SCENEOBJECTFLAG_DELETED is bit 62,
+  the assert at 0x1800d73b1.) Port changed: the slab and post keep their meshes for picking but write no colour
+  and no depth, their edge lines and selection stencil are gone, and the z = 0 square and grid moved from the
+  slab top (2.07 / 2.06) to z = 0. The outline line loop (orange when selected) had already become the filled
+  square, black at alpha 0x18, in every state. [O] the active squares' z (0xc040c040 / 0x4040c040) is not read;
+  the port keeps them at z = 2.05. [O] whether the selection outline pass draws the slab (which every render view drops) is not
+  read; the port drops the slab's selection stencil with it.
 - Port: `marker.ts`; `components/WorkplaneMarkerNode.tsx` (drawn from `viewport/components/NodeObject.tsx`:
   all of the above; the scale is set per frame on an inner group that keeps its own matrix; the camera
-  glyph in `MarkerCameraGlyph.tsx`; [I] the outline and grid on the slab top so they show); `lib/vmap/load.ts` / `save.ts` (element
-  CMapWorkplaneMarker: CMapNode base + `reorientCamera` + transform block [I: attribute order]); the active
+  glyph in `MarkerCameraGlyph.tsx`; the square and grid at z = 0, see above); `lib/vmap/load.ts` / `save.ts` (element
+  CMapWorkplaneMarker: CMapNode base + transform block + `reorientCamera` [D 2026-12-11, port changed: vf10 0x180a94d60 is
+  CMapLocator's vf10 with no DM attribute of its own; vf29 0x180a94e80 calls CMapNode::RegisterEmbeddedProperties 0x180861b30
+  (origin … randomSeed) and then 0x180a95c40 (m_bReorientCamera); test `marker-io.test.ts`]); the active
   marker per session in `work-plane-store.ts`; the double-click in `instances/instance-commands.ts`.
   Test: `marker-io.test.ts`.
+
+[O 2026-12-23] The scale and box gizmos with a work plane that is moved but not turned: 0x1800cf0e0 (IsDefault) does not
+look at the origin while 0x1806c0e20 includes it, and the port (`use-gizmo-target.ts`, `object-gizmo.ts`) snaps differently
+there. The translate, rotate and pivot gizmos and MoveSelected are ported (0x18090b5f0, 0x18035bd30, 0x1806c49c0).
 
 ## 10. ScreenToWorkplane and the cursor text [D]
 - ScreenToWorkplane 0x180170f00: the plane through the work-plane origin whose normal is the plane axis
