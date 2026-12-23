@@ -892,5 +892,7 @@ Re-applying names (stop the ReVa server first; headless needs the lock):
   VIS_DATA.md, MESH_COMMANDS_G25.md. `allow_linking` is set per attribute: on a mesh only `rendercolor` (0x1809b1460), on every node
   origin, angles, scale, Transform Locked, Force Hidden and Editor Only (0x180861b30). CMapVisCluster::SetBoxes 0x180bb24a0 builds
   the faces and edges. Move Object Down by Trace passes the selected objects (flag 0x800, 0x18142a280). The Rescale checkbox of
-  Replace Textures is read by nothing. Not verified: a real `.los` file (none at hand). Each port was read a second time against the decompile by
+  Replace Textures is read by nothing. A real `.los` was read: only resourcecompiler
+  `-oldvis` writes one (visbuilder 0x18004abb4); CS2's DeterministicBuild takes 0x180019760, which hands the writer no rays. Tool layers
+  (0x181444d80): layer flag 2 = opaque, unsorted, object order (scenesystem 0x1800ed4c0); flag 1 = sorted far to near. Each port was read a second time against the decompile by
   another agent. Ported in cs2-hammer-browser, branch claude/g25-with-g24 (not merged).

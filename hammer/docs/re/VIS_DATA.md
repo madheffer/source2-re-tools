@@ -58,6 +58,12 @@ difference), blocks RED2, DATA (binary KV3) and VXVS (the arrays).
 **`maps/<map>.los`** (path ID "GAME", 0x180149d00: beside the vpk; local builds only). Writer visbuilder.dll 0x18004ad42 (path 0x180047842): uint32
 count, then count x 0x18 bytes, two Vectors (start, end).
 
+An ordinary build writes no `.los`. CS2's gameinfo has `DeterministicBuild "1"`, which picks the newer sight pass
+(0x180019760); that one never hands its rays to the writer. Only resourcecompiler's `-oldvis` gives the writer lines
+(0x18004abb4). So with a map built the usual way the load stops at step 4's box, in Hammer as here. Checked against a real file
+(2026-12-23): addon_template's map built with `-fshallow -world -vis -oldvis`, 298,596 lines, 7,166,308 bytes = 4 + 24 a
+line, all finite and inside the map.
+
 ## 4. Clusters → boxes, faces, edges
 
 Step_LoadingNodes 0x180a051e0 walks the octree (0x180a04f80: child bit 0 / 1 / 2 = upper half in x / y / z, float32
@@ -83,7 +89,8 @@ Both are selectable by a click; vf144 is 0 (no gizmo); vf51 is 0 (0x18009db60), 
 makes its undo record and no pin (0x180868070). A copy is a new cluster with index -1 and no boxes.
 
 - **Pick** (at_d8 vf0 0x180baefb0): the cluster's bounds, then each box's entry point. A ray that starts in a box hits it at
-  distance 0 (0x180c37a20); a view's pick drops that with all that is nearer than its near distance (0x18142a170).
+  distance 0 (0x180c37a20 over IntersectRayWithBox 0x180bfe1b0, tolerance 0, float32); a view's pick drops that with all
+  that is nearer than its near distance (0x18142a170). The segment is 65,536 units long (AddPickRay 0x18016efb0 → 0x181420e60).
 - **Traces of the tools**: the hit test reads no flag but "first ray only", and the walk 0x18086ca90 calls it when flag bit
   7 is set and bit 6 clear. So clusters stop the block (0x90), entity, walkable and paste traces (0x80) and Move Object
   Down by Trace (0x880, 0x1803a45a0), which has no near distance: an object whose top is in a box moves up by its own
@@ -110,13 +117,22 @@ default (registered 0x180057f80); the browser has no console, so it is a constan
 ancestor selects every cluster. There is no outline pass on clusters.
 
 CMapVisData::vf2 0x180a04670: with exactly two of its clusters selected, the lines of sight that touch both, green
-(0x20, 0xff, 0x20), 1 px, no depth test (hit tests 0x180bb2090, 0x180c38650).
+(0x20, 0xff, 0x20), 1 px, no depth test (hit tests 0x180bb2090, 0x180c38650, whose `rcpps` step is ported with the
+processor's table, `lib/tier0/rcpps.ts`).
 
-Translucent draws of a layer go farthest first by 0x7fffffff - trunc(distance x 100); a 2D camera stands 56755.84 / 2
-before the origin (0x180171540).
+**Order.** Hammer makes its tool layers in 0x181444d80 from the table 0x182215f00. The opaque ones get layer flag 2 (0x181444e54), the
+translucent ones 1 (0x181444e4d).
+- Flag 1 sorts the whole layer (scenesystem 20261124 0x18010c730): translucent draws go farthest first by
+  0x7fffffff - trunc(distance x 100). A 2D camera stands 56755.84 / 2 before the origin (0x180171540).
+- Flag 2 skips both the distance key (gather 0x1800f3b10) and the sort (0x1800ed4c0). Render mode 5 draws into layer 4,
+  `Tools_Unlit_Opaque`, so the plain clusters' edges go in the order of their scene objects. Clusters share edges, and with equal
+  depths (LessEqual) the last one's colour shows: the cluster with the highest index among those drawn.
+- Hammer itself is not fully fixed here: it makes the scene objects of new nodes in parallel batches (0x181443d50), so two batches can swap places from one load
+  to the next. The port keeps the order of the indexes.
 
 Browser-only: all clusters of a map draw from one integer texture array, in chunks of 32 quads, one instanced draw per
-pass; a selection change repaints a small colour texture. The bytes leave main memory once uploaded, so after a lost
+pass. An edge that a later cluster holds too is drawn only when that cluster is not (`edge-owners.ts`; 40 % of de_cache's
+edges, the same picture); a 2D view leaves out the edges along its axis, which have no length. A selection change repaints a small colour texture. The bytes leave main memory once uploaded, so after a lost
 WebGL context the clusters are not drawn (they still take clicks) until a new Load.
 
 ## 7. Saving
@@ -129,35 +145,35 @@ boxes and read "Vis Cluster -1". The port does the same.
 p95 / max in ms over 24 runs each, production build, headless Edge, models drawn. "CPU" is the operation with the frame that
 shows it; "GPU done" lasts until the GPU has finished that frame.
 
-- **cache_zoo** with de_dust2's vis data (4,094 clusters, 137,043 boxes), camera inside the map. Measured with 64 quads a chunk, before the change to 32; not measured again.
+- **cache_zoo** with de_dust2's vis data (4,094 clusters, 137,043 boxes), camera inside the map. Measured before the chunks of 32 quads and before the covered edges were left out; not measured again.
 - **de_cache's vis data** (4,094 clusters, 244,624 boxes, the largest tried) in the small tool scene.
 
 | operation | cache_zoo: CPU | GPU done | de_cache: CPU | GPU done |
 | --- | --- | --- | --- | --- |
-| Select a cluster | 11.7 / 18.3 | 22.2 / 24.1 | 7.5 / 16.9 | 12.0 / 18.4 |
-| Change the selected cluster | 6.4 / 6.4 | 19.3 / 25.7 | 3.7 / 4.5 | 8.2 / 8.2 |
-| Add a second cluster (300,000 lines of sight) | 13.8 / 15.9 | 23.0 / 24.8 | 12.6 / 16.1 | 15.1 / 17.2 |
-| Clear the selection | 5.4 / 5.4 | 16.3 / 17.9 | 3.7 / 4.1 | 7.9 / 8.1 |
-| Select the CMapVisData | 7.5 / 7.6 | 18.4 / 18.6 | 4.3 / 6.3 | 10.0 / 10.1 |
-| Click test (3D) | 4.6 / 6.8 | 19.1 / 19.2 | 0.9 / 1.5 | 1.8 / 2.5 |
-| Grow Selection | 12.6 / 13.4 | 24.5 / 24.5 | 9.6 / 10.6 | 13.8 / 15.8 |
-| Shrink Selection | 26.4 / 26.5 | 36.7 / 36.8 | 18.5 / 21.7 | 20.8 / 23.3 |
-| Camera turns (3D) | 3.7 / 3.7 | 25.6 / 25.8 | 0.9 / 0.9 | 4.7 / 5.0 |
-| Camera turns (3D), one selected | 4.1 / 5.0 | 25.3 / 25.5 | 1.0 / 1.0 | 4.7 / 4.7 |
-| Camera turns over the whole map | - | - | 2.5 / 2.5 | 30.6 / 30.9 |
-| View pans (Top) | 2.2 / 2.3 | 5.7 / 6.2 | 1.1 / 1.1 | 8.3 / 32.8 |
-| Clear Compiled Vis Data | 16.7 / 20.7 | 17.7 / 21.8 | 10.8 / 13.6 | 12.3 / 14.9 |
-| Undo of the clear | 14.6 / 14.9 | 26.9 / 27.2 | 9.8 / 10.4 | 43.7 / 49.1 |
-| Undo of the load | 13.1 / 13.4 | 14.3 / 14.4 | 6.8 / 8.0 | 7.4 / 9.9 |
-| Redo of the load | 20.8 / 21.1 | 28.9 / 29.7 | 13.6 / 17.6 | 43.7 / 43.9 |
+| Select a cluster | 11.7 / 18.3 | 22.2 / 24.1 | 8.3 / 15.6 | 16.9 / 17.1 |
+| Change the selected cluster | 6.4 / 6.4 | 19.3 / 25.7 | 3.0 / 3.4 | 8.1 / 8.6 |
+| Add a second cluster (300,000 lines of sight) | 13.8 / 15.9 | 23.0 / 24.8 | 14.0 / 17.3 | 16.2 / 18.7 |
+| Clear the selection | 5.4 / 5.4 | 16.3 / 17.9 | 3.7 / 3.8 | 7.4 / 8.7 |
+| Select the CMapVisData | 7.5 / 7.6 | 18.4 / 18.6 | 5.2 / 5.4 | 10.4 / 10.5 |
+| Click test (3D) | 4.6 / 6.8 | 19.1 / 19.2 | 0.8 / 1.9 | 1.7 / 2.9 |
+| Grow Selection | 12.6 / 13.4 | 24.5 / 24.5 | 11.6 / 13.1 | 16.1 / 19.0 |
+| Shrink Selection | 26.4 / 26.5 | 36.7 / 36.8 | 19.8 / 22.6 | 22.5 / 24.3 |
+| Camera turns (3D) | 3.7 / 3.7 | 25.6 / 25.8 | 0.9 / 1.2 | 4.8 / 5.1 |
+| Camera turns (3D), one selected | 4.1 / 5.0 | 25.3 / 25.5 | 0.9 / 0.9 | 4.6 / 4.7 |
+| Camera turns over the whole map | - | - | 2.5 / 2.6 | 24.2 / 24.2 |
+| View pans (Top) | 2.2 / 2.3 | 5.7 / 6.2 | 1.1 / 1.3 | 6.9 / 25.5 |
+| Clear Compiled Vis Data | 16.7 / 20.7 | 17.7 / 21.8 | 10.5 / 15.3 | 12.1 / 16.5 |
+| Undo of the clear | 14.6 / 14.9 | 26.9 / 27.2 | 9.7 / 10.7 | 32.9 / 34.0 |
+| Undo of the load | 13.1 / 13.4 | 14.3 / 14.4 | 6.7 / 7.8 | 7.7 / 9.9 |
+| Redo of the load | 20.8 / 21.1 | 28.9 / 29.7 | 11.3 / 18.4 | 43.5 / 44.0 |
 
-The lines of sight were 300,000 made-up ones. The operation with its frame stays under 27 ms everywhere. Until the GPU is done, the
-undo of a clear and the redo of a load reach 44 ms with the camera over the whole of de_cache: 3.5 million quads. An RTX 4070
-that rests between the operations takes ~30 ms for that view. While it draws all the time (24 runs each, before the last chunk change) the camera
-turn took p50 3, p95 17 to 20 ms, the undo of a clear p95 24 to 25 and the redo of a load p95 17 to 21; why the resting GPU is slower was not
-settled (its clock alone does not explain it: spaced runs at 210 MHz were once as fast). Tried on that view: a lighter vertex shader
-(no gain), 32 instead of 64 quads a chunk (10 % less, kept), edges that lie end to end joined (a third less, not kept: another
-cluster's colour won on shared edges).
+The lines of sight were 300,000 made-up ones. The operation with its frame stays under 27 ms everywhere. The de_cache column is
+from 2026-12-23, with the covered edges left out: the undo of a clear went from 43.7 to 32.9 ms until the GPU is done.
+The redo of a load (43.5) was measured before its last fix: a cluster was selected, and the selection box's dimension lines moved a
+frame late, so both views drew twice. With the fix it took 28.7 / 28.9 (all operations: p95 30.5 or less), but in a run beside
+a game, which keeps the GPU's clock up. **Still to do: that run on a quiet PC**, and cache_zoo.
+Tried on that view: a lighter vertex shader (no gain), 32 instead of 64 quads a chunk (10 % less, kept), edges that lie end to
+end joined (a third less, not kept: another cluster's colour won on shared edges).
 A hover trace that ends on a cluster takes p95 0.7 ms (cache_zoo, 60 points). While a map's vis data loads (3 s) the
 longest gap between two frames was 32 ms (4 loads).
 
@@ -166,10 +182,13 @@ undo and redo until the next load.
 
 ## 9. Differences and what is not verified
 
-- 0x180c38650 uses `rcpps` with one refinement step; the port divides exactly. A line grazing a box may differ.
 - `/vis` looks in `csgo_addons/*/maps` (the newest first), then the workshop item, then `csgo/maps`. It does not look in the output of the app's own
   server build. An open file that lies under `content/` is known by its size and write time, and its own compiled map is then the only one
   read; two addons that hold the same untouched file (a template) cannot be told apart. It was run through the CLI (`--vis`), not over HTTP.
-- No real `.los` was at hand: the format is from the reader and the writer, the tests use made-up lines.
+- Compared with Hammer's own machine code on this PC (Ryzen 7 7800X3D): 0x180c38650 gives the same answer in 4,194,304
+  of 4,194,304 cases, 0x180c37a20 the same hit, distance and side in 400,000 of 400,000. `rcpps` differs between
+  processors, so on another one Hammer itself may answer a grazing line differently.
+- A vvis file of another version than 7 shows a message instead of Hammer's stand-in (§3): that one is made of memory the
+  engine never writes, so it has no defined content to match.
 - Messages name `maps/<session file name>`, not a sub-folder below `maps/`.
 - The nudge gate was run in the browser on 2026-12-23: arrow keys move a prop and leave a selected cluster in place.
