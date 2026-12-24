@@ -7,7 +7,7 @@ imported into the Ghidra project for item 4 (`/tier0_20261112.dll`, analysed, no
 |---|---|---|
 | 1 | entities/markup-edit.ts:3 — Markup widget's node set | CLOSED |
 | 2 | entities/key-clipboard.ts:4 — Integer / Float key types | closed in G24 (`lib/vmap/key-types.ts`, ENTITY_UI.md §2.2) |
-| 3 | entity-io/components/InputsPage.tsx:34 — hidden sources on the Inputs tab | CLOSED; round 2 (§3b): vf 0x7f8 records reversed, none with base CS2 game data; Source / Only Once cells fixed; round 3 (§3c): Source / Output colours, Delay text, record order, sorting, row height; open: prefab target worlds (§3c "Not closed") |
+| 3 | entity-io/components/InputsPage.tsx:34 — hidden sources on the Inputs tab | CLOSED; round 2 (§3b): vf 0x7f8 records reversed, none with base CS2 game data; Source / Only Once cells fixed; round 3 (§3c): Source / Output colours, Delay text, record order, sorting, row height; prefab target worlds closed 2026-12-24 (§3c) |
 | 4 | map-check/map-check-rules.ts:153 — tier0 V_CheckStringTo* grammar | CLOSED |
 | 5 | map-check/map-check-references.ts:7 — per-class reference lists | NOT closed (partly reversed, listed below) |
 | 6 | outliner/components/Outliner.tsx:16 — the description strings | CLOSED; round 2 (§6b): which rows Hammer relabels on which change, ported (stale where Hammer is stale) |
@@ -220,8 +220,10 @@ entries 0..20 (< 0x15) of every set into its QPalette as roles. So colour 6 = th
 brush; QCommonStyle CE_ItemViewItem draws text in Text, or HighlightedText when selected (Qt 5.15). The Valve style's
 drawControl (vtable 0x180926980 slot 22, 0x180546390) sends CE_ItemViewItem (45) to QProxyStyle::drawControl.
 
-**Delay text.** tier0's V_vsnprintf (export 0x9b80) runs its static CRT formatter 0x1802aff10 (no imports). Run under
-unicorn on 623 float values: an exact tie rounds away from zero (0.125 → "0.13", %.0f of 2.5 → "3"), zero keeps the
+**Delay text.** tier0's V_vsnprintf (export 0x9b80) runs its static CRT formatter 0x1802aff10 (no imports). Called in the
+loaded dll on 623 float values (tools/re/printf_f_native.py): an exact tie rounds to even (0.125 → "0.12", %.0f of 2.5 →
+"2"; corrected 2026-12-24: the first run, in unicorn without the dll's start-up code, missed the standard rounding bit
+0x20 that the start-up sets in the print options, and rounded ties away from zero), zero keeps the
 sign ("-0.00"), large values print every digit, inf / -inf / nan / -nan(ind). The port's `toFixed` printed the double
 (0.005 → "0.01"; the float is 0.00499999988 → "0.00") and "0.00" for -0.
 
@@ -252,20 +254,18 @@ InitialSortOrderRole), on the same one flips. The port sorted by default on Dela
 - `io-targets.ts`: `allowsSelf` exported.
 
 **Tests**: `io-style.test.ts` (count paths, every rule reachable in the browser), `io-rows.test.ts` (record order,
-pattern matching, sort, Only Once, Delay), `lib/printf/printf-f.test.ts` (623 unicorn vectors). **Perf**: the Source
+pattern matching, sort, Only Once, Delay), `lib/printf/printf-f.test.ts` (623 vectors). **Perf**: the Source
 style is a bucket lookup per row (a wildcard name scans the named entities, as Hammer does); the page now re-renders on
 an undo-group change as the Outputs page does; nothing per frame.
 
-**Not closed**
-- **Prefab target worlds.** The collector 0x1808833f0 walks the file's root world and, recursively, every world in
+**Prefab target worlds (CLOSED 2026-12-24, branch claude/g25-with-g24)**
+- The collector 0x1808833f0 walks the file's root world and, recursively, every world in
   world +0x2df0 (FUN_18092dab0 → FUN_18092c780), skips worlds with +0x2e15, and takes a nested world's entities as the
   root's unless a CMapPrefab on the way up (FUN_180999bb0, the referrer through the "target" attribute) has
   fixupEntityNames (+0x580); behind such a prefab an entity counts only if its name is not plain (FUN_180989f50:
   empty, or starting with `!`, `*`, `?`, `@`) or its targetname is bound to a map variable of its **own** world's file
   (FUN_180a8bbe0 on node +0x3d0 → 0x180865260 → 0x18092d710 → 0x180a8ef40; an earlier note said the top world). Those entities are Inputs sources too, count in the Source style (total, visible,
-  "Some entities in prefabs" cyan) and fill the map-variable set through CMapPrefab::vf254. The browser's name index
-  and the Inputs scan hold the document's own nodes only, so this part is not ported. On a map without prefabs the Inputs
-  page matches the fill. Read in G26 [D 2026-12-23]:
+  "Some entities in prefabs" cyan) and fill the map-variable set through CMapPrefab::vf254. Read in G26 [D 2026-12-23]:
   - World +0x2df0 is appended by CMapWorld vf69 0x180925ec0 → 0x18092ec90 (each world once) when a prefab's map has
     loaded (CMapPrefab vf6 0x180993b60, vf 0x228 of its world), and swap-removed by vf70 0x180925ed0. Every prefab has a
     world of its own (a copy of the file's), so two prefabs of one map give two entries.
@@ -280,10 +280,20 @@ an undo-group change as the Outputs page does; nothing per frame.
     (`target_source`) whose name is in the prefab's override list (+0x588 / +0x590, case-blind) with a value (+0x5b0)
     that is not empty.
   - The name combo (0x1801bbcf0) also lists the map-variable names (0x180aa9ab0).
-  Left to port: these nodes in the counts, the row icons (0x180211a20, 0x1802130d0), the name combo and the Inputs
-  sources, and what Mark does with a node of a prefab's world (not read). The map variables themselves and `mapVar` are
-  ported on the unmerged branch claude/g25-with-g24 (`lib/vmap/variable-set.ts`, `NameIndex.mapVars`), so this waits for
-  that branch rather than reading them a second way.
+    The combo's set compares names with case (0x1801bcbb0), so `Door` and `door` are two items.
+  - A prefab's inputs and outputs (vf261 0x180993550, vf262 0x1809935a0, vf263 0x180993600 → 0x180988f10, 0x180988ac0) are
+    its map's relay plugs: directions 3 and 4 in, 3 and 5 out.
+  - Mark (0x180212560, 0x1802037b0): 0x180206f60 makes the first entity's first instance path (0x180861040 mode 0) the
+    scope stack when it differs (0x1808a3cf0 → 0x180890cd0), so the prefab opens, or an open one closes for an entity of
+    the document. Then the undo record, the selection and Center2DViews (0x1801472f0). CObjectSelectionSet vf89
+    0x1809369b0 takes a node only when no ancestor is in the set and 0x180881d60 allows it: entities of other maps stay
+    out. Mark Input Sources goes to Objects mode first (0x1808a3620).
+  - The Name row's mark button (0x180883140 → 0x18092b4e0 on the edited world) searches that one map alone.
+  Port: `entity-io/io-worlds.ts` (the worlds and their entities), `io-targets.ts` `findEntries`, `io-rows.ts`, `io-style.ts`,
+  `io-validity.ts`, `io-mark.ts`; tests `io-worlds.test.ts`. [E] the prefabs of one world are taken in map order, Hammer's
+  in the order their maps finished loading.
+
+**Not closed**
 - **Text order.** localeAwareCompare is Windows CompareStringEx (LOCALE_NAME_USER_DEFAULT, flags 0) in a non-ICU Qt
   build; the port uses `String.localeCompare` (ICU). Both are locale collations, but their tables differ on some
   punctuation and symbols, so ties of such names may sort differently. Not portable without the OS's sort tables.

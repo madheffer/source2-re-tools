@@ -108,7 +108,8 @@ HammerEditorSession/PasteSpecial 0x180139c00:
 3. Execute it (vf1).
 4. AddCommand.
 
-The command is repeatable, so Shift+G pastes again with the same settings.
+The command is repeatable, so Shift+G pastes again with the same settings. vf1 measures the point under the cursor
+again each time when "Start at center of original" is off (TOOLBAR.md Appendix G §4).
 
 ### 3.3 Selection mode changes [D]
 
@@ -324,7 +325,8 @@ have it. When ported, `replayMeshGizmo` should hand the record to that path inst
 ### 8.3 Surface-snap translate drag
 
 FUN_18039bb00 replaces FUN_18039b9c0 when FUN_1803aa330 says so: manipulation mode 1, gizmo type 0, and
-modifier 4 or tool +0x3b6. It is not ported for drags. The replay always uses FUN_18039b9c0, so it needs nothing.
+tool +0x3b6 or a drop (Alt alone does nothing). Ported for drags 2026-12-07 (SELECTION.md §8.2a, surface-align.ts).
+The replay always uses FUN_18039b9c0, so it needs nothing.
 
 ### 8.4 Selection conversion
 
@@ -345,7 +347,6 @@ nothing else is needed. Flags in brackets.
 - **ToolSelection**:
   - GrowSelection, ShrinkSelection [1];
   - SetOriginToPivot, SetOriginToCenter, SetOrientationToWorld, BakeTransform;
-  - SnapToObjectPosition, SnapToObject, AlignOriginToObject, AlignObjects, AlignObjectsRotation;
   - ClearRotationAndScale;
   - MoveObjectDownByTrace(/Local);
   - MergeSelectedMeshes, MergeMeshesByEdge, SeparateMeshComponents;

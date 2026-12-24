@@ -167,7 +167,7 @@ remounted, docs/PERFORMANCE.md "View modes and layouts"), so every view draws **
 
 Close path 0x1814804c0 [0x1814804b0] (FileClose 0x181481410 → it; also the MDI tab's close button and Close All):
 guard +0x1a3; app vf 0x160 (true); session vf 0xa8 → **QueryClose** vf1 0x18149ad30: not modified → may close;
-modified → the session window is shown normal, raised and activated (subWindowActivated makes it the active
+modified (its map or a prefab map it references, INSTANCES_OVERLAYS.md §7) → the session window is shown normal, raised and activated (subWindowActivated makes it the active
 session), then "Save changes?" `<br>The file:<pre>"%1"</pre>has unsaved changes. Save them?` Yes / No / Cancel
 (default Yes): Yes saves (FUN_181483e40), Cancel refuses, No closes. If the closing session is active, vf 0x168
 0x180125fc0 picks **the last activation-list entry other than it** and SetActiveEditorSession(next, 0, 0) runs

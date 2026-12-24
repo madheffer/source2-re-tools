@@ -222,3 +222,26 @@ is 0. Neither key is in game/csgo/gameinfo.gi (or in core's), so the depth is th
 - An orthographic view gets no sky: `rendersky` is 1 only in view types 3 and 5.
 - [O] Render mode 8 (Asset Tag View) and the GPU modes set rendersky, but the browser has no CS2 rendering for
   them, so there is no sky in those modes.
+
+## 6. The 3D skybox layer: not in the port, what has to be built [D] (2026-12-24)
+
+Draw 3D Skybox (0x1801ee040, view +0xcc, on by default) only switches this layer, so its menu item stays disabled until the
+layer exists. Hammer side, SetupRenderLayers 0x180173d60 at 0x180174fa5–0x1801751eb:
+
+1. Condition: view field +0x84 == 5; or +0x84 == 3, vf 0x20 false and (+0x88 != 9 or +0x90 == 2), with
+   Draw Skybox (+0xcb); then +0xcc and a map document.
+2. The skybox map: 0x180a26020(world + 0x6b8) walks the CExternalMap list and takes the first of type 1 (`skybox_map`
+   helper of skybox_reference) or one 0x180a9d1f0 accepts; nothing when the game setting 0x18097c230 is set.
+   `sessionSkyMap` (LIGHTS.md §12) already finds this map for the fog. CExternalMap vf1 0x180a9cf20 loads it.
+3. The placement: origin 0x180a9cd60 (+0x16c0), angles 0x180a9cbf0 (+0x16d0), sky_camera origin +0x16e0, scale +0x16ec →
+   SceneUtils vf 0x178 makes the sky view; 0x180a9cda0 lists the map's scene worlds for the view.
+4. View attributes, only with at least one world: 0x8cd2032 = 1, 0xaa7a6a35 the sky view, 0x1e961ef the world count,
+   0x821e2402 the worlds, 0x64a9813a = sky_camera origin − origin / scale, 0xadf5a2d2 the angles; then the fog 0x1808862e0
+   with the sky flag (LIGHTS.md §12).
+
+Client side: 0x1811d21a0 (20261124) reads those six and draws the layers before the map's; its return value stops the 2D
+"Sky" layer (§4). It scales the view's matrix by the sky view's scale (+0x408) about 0x64a9813a turned by 0xadf5a2d2.
+
+In the port this is a feature of its own: load a second .vmap as a read-only document with its own scene (nodes, lights,
+probes, instances), draw that scene per 3D view with the camera of step 3 and its own depth range before the map, feed it
+the Sky* fog values that LIGHTS.md §12 computes, and stop the 2D sky as §4 says.

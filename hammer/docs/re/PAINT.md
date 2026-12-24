@@ -77,7 +77,7 @@ Material paint info for the active material is at `tool+0x460` (a 0x20-byte stru
 - **vf1 `0x18034f8a0` (hover, every update)** [D]: redraws, then if no ScaleBrush drag is active (`tool+0x1f8 == 0`) it calls
   `StrokeUpdate(tool, view, 0)` = `FUN_18034f160`.
 - **Paint press `0x180350070`** [D]:
-  1. Trace (below). Keep the paint targets whose AABB intersects the brush sphere (`FUN_180bfe810`: squared AABB-to-point distance `< max(R², FLT_MIN)`)
+  1. Trace (below). Keep the paint targets whose node's world box (target vf 0x40 0x180195870 → 0x180865690, node +0x134; not the target's own corners) intersects the brush sphere (`FUN_180bfe810`: squared AABB-to-point distance `< max(R², FLT_MIN)`)
      **and** that pass `FUN_18034acd0` (the Limit To Active Material filter).
   2. Hover state `tool+0x17c`: 0 nothing hit, 1 hit but no paintable target, 2 hit a non-target candidate, 3 targets. Status text comes from `FUN_18034e810`
      ("Painting Tool: %s to paint", "...to sample vertex color", "Object not paintable - wrong/incompatible material", "...(Outside \"<limit>\" limit)" ...).
@@ -87,7 +87,8 @@ Material paint info for the active material is at `tool+0x460` (a 0x20-byte stru
      - if SampleVertexColor (modifier 4) is held and `m < 2`: copy the sampled value `tool+0x204..0x213` (float4) into
        `settings+0x48` (m0, Color) or `settings+0x98` (m1; the alpha value is its `.w` = settings+0xa4), then refresh the UI. Nothing is painted.
      - otherwise `Dab(tool, stroke, targets, force=1)` = `FUN_18034f910`.
-- **Paint drag `0x18034e7d0`** [D]: only when `m != -1` and no ScaleBrush drag is active. Calls `StrokeUpdate(tool, view, 1)`.
+- **Paint drag `0x18034e7d0`** [D]: only when `m != -1` and no ScaleBrush drag is active. Calls `StrokeUpdate(tool, view, 1)`, whatever the press found: a stroke that starts off every target paints once it is over one, with no undo record of its own.
+- The target list (tool+0x148) is **not** filtered by material: the traces run over all of it, and `FUN_18034acd0` is asked per use. A face of another material therefore stops the brush.
 - **StrokeUpdate `FUN_18034f160(tool, view, bPaint)`** [D]: re-traces and re-selects targets as in the press. If the hit has targets it stores
   `tool+0x164/0x16c` pos, `tool+0x170/0x178` normal and sets `tool+0x160 = 1`. Otherwise it clears `tool+0x160`. Then:
   - `bPaint == 0` (hover / SampleVertexColor press): gather the brush-region vertices of every target into `tool+0x180` (values, stride 16),
@@ -103,6 +104,7 @@ Material paint info for the active material is at `tool+0x460` (a 0x20-byte stru
   Port: `tracePaint` walks the view's hit list (`ViewCtl.traces`, the drawn triangles, subdivided surfaces included) the same way.
   **Hits on non-target objects are skipped, so the brush traces through them.** While nothing has matched, the hit is also checked against the candidate list `tool+0x130` (stride 0x48) to report "not paintable".
 - Trace Against Bounding Box (`settings+0x1f6`, `tool+0x44a`) `FUN_18034dca0` [D]: builds a ray from the cursor (`view->vf0x40`) and tests each target's bounds (`FUN_18034d950(target+0x78, ...)`).
+  `target+0x78` is the map node: its local box (+0x14c, 0x180864df0) in its frame (vf 0xa0), t = 0x180939810 (−1 on a miss), so a turned mesh is hit on its own turned box. Port: `target-boxes.ts`.
   The nearest `t >= 0` wins and supplies the box hit position and normal. If no target is hit, candidate OBBs are tested only for the status state.
 - Back-Facing Surfaces (`settings+0x1f4`, `tool+0x448`) does not reach the trace call. It only changes the per-vertex normal test [D].
 
@@ -113,7 +115,7 @@ Material paint info for the active material is at `tool+0x460` (a 0x20-byte stru
     selecting a node writes the state down its whole subtree (0x18086bf10 → 0x18086bf80 sets +0x1f0 and recurses into
     the children), so a node inside a selected group or entity passes. Port: targets.ts `inSelectedObjects` (test
     targets.test.ts).
-  - **Models and smart props** (`CPaintTargetModel`, `CPaintTargetSmartProp`): only in modes 0 and 1.
+  - **Models and smart props** (`CPaintTargetModel`, `CPaintTargetSmartProp`): only in modes 0 and 1 (§"Models and smart props").
   - **Meshes**: the target gets a vertex subset:
     - modes 0/1: every vertex (`mesh+0x50`);
     - Faces (2): the vertices of the selected faces (selection set 5);
@@ -188,6 +190,7 @@ n = powf(clamp((|f| - 0) / 0.75, 0, 1) + 0, intensity)
 
 ### Per-mode brush parameters (`FUN_180350cf0`, target from `FUN_18034fe20`) [D]
 `effMode = m`, except: `m == 2` with Shift held and `info+6 == 0` gives `effMode = 3` (the secondary blend stream).
+Only the stream and the target / mask columns follow `effMode`: radius, strength, hardness, noise, AO and the channel bytes come from `B(m)`, the Blend block (`tool+0x33c` for the secondary channels).
 
 | effMode | target (normal) | target (Erase = Ctrl) | mask | floor | write enable |
 |---|---|---|---|---|---|
@@ -212,6 +215,20 @@ n = powf(clamp((|f| - 0) / 0.75, 0, 1) + 0, intensity)
   - `allLayersEnabled` = every mask entry in `[0, layerCount)` is non-zero.
   - `allowLowering` = `settings+0x1a8`.
   - Write enables come from the material's `VertexPaintHeightBlend_Layer%i` bits, so a layer without that flag never changes.
+    The bits come from 0x18034ae00, which asks only the layers there are:
+    ```
+    uVar25 = 0; if (iVar7 < 1) goto …;                     // iVar7 = VertexPaintLayerCount, 1..4
+    do { … "VertexPaintHeightBlend_Layer%i", uVar2 + 1 …   // uVar2 from 0; cVar3 = 1 when the attribute is missing
+         if (cVar3 != 0) { uVar25 = uVar25 & 0xff | 1 << (uVar2 & 0x1f); … }
+    } while ((int)(uVar2 + 1) < iVar7);
+    ```
+    (`bts esi, r14d` at 0x18034b1d0, `cmp r14d, r12d; jl` at 0x18034b1dc): no bit at or above the layer count is ever set,
+    so three layers with layer 2 off give 0b101 (`paintinfo.test.ts`), not 0b1101.
+- **Arithmetic** [D]: the hover's boxes (0x18034d950), corners, sphere test (0x180bfe810) and gather (0x1801945f0), the dab, the flood, Invert and the AO bake work in float32, each step rounded, with tier0's `V_powf`
+  (IAT 0x18169d7d8). The lerp of 0x180354020 is `((s·(target − c) + c) − c)·mask + c` with `s = strength·w`, the flood's
+  (0x1803581f0) `(target − c)·(strength·mask) + c`; both store `delta = v − base` and the commit adds it back. The sphere test
+  sums dy² + dx² + dz², the distance dy² + dz² + dx². `tools/re/paint/dab_emu.py` runs both functions of the dll in unicorn;
+  `dab-vectors.test.ts` compares bit for bit (48 cases, noise and Height Offset included).
 - The struct also carries constants that the apply path does not read: `+0x4c=1`, `+0x50=0.03`, `+0x54=2.0`, `+0x58=1` [D, purpose unknown].
 - Stream data: each per-stroke target (`FUN_180357be0`) keeps 6 per-mode arrays, `base` at `+0x90+m*0x18` and `delta` at `+0x120+m*0x18` (float4 per vertex).
   `base` comes from the target's existing stream (`vf0x68/0x70`). With no stream it takes the .rdata default `{0,0,0,0}` for m0..m4 and `{1,0,0,0}` for m5 (20261124 `0x181e00720`).
@@ -223,8 +240,8 @@ n = powf(clamp((|f| - 0) / 0.75, 0, 1) + 0, intensity)
   (0x180ce3d40: table 0x181817e48 = {1, 2, 3, 4, 1}; the stream type is dword 6 of the 0x181769da0 row: 3 for
   Tint / BlendParams / BlendParams1 / PerVertexLighting, 0 for DetailWeight). **No quantisation**: the float32
   values are stored as they are, and DetailWeight keeps only x. Then node vf 0x760(1). A model target
-  (CPaintTargetModel slot 15, 0x1801976f0) refuses mode 3 and hands the float4 data to 0x1807edf30 (not
-  followed: the port has no model painting). Port changed: `writeElements` (features/paint/paint-elements.ts)
+  (CPaintTargetModel slot 15, 0x1801976f0) refuses mode 3 and hands the float4 data to 0x1807edf30
+  (§"Models and smart props"). Port changed: `writeElements` (features/paint/paint-elements.ts)
   stores `storedValue` = Math.fround of each component, DetailWeight [x, 0, 0, 0]; test in paint-elements.test.ts.
   Cost (node, 25 runs, one write of all 16384 corners of a 64×64-quad mesh): median 1.45 → 1.08 ms, p95 2.77 →
   2.27 ms (within noise; the rounding replaces the old array spread).
@@ -238,6 +255,29 @@ n = powf(clamp((|f| - 0) / 0.75, 0, 1) + 0, intensity)
   - Alpha: `+5` is equal;
   - Blend, Secondary or Height: `+0` (kind) is equal;
   - Detail Density: `+7` is equal.
+
+### Remap Blend Data and the Remap Vertex Data dialog [D]
+Port: `web/src/features/remap-blend-data/`. Addresses are hammer.dll 20261112.
+
+- **Gate.** CS2 offers it. Feature mask 2 (0x180848100) gates only CreateTestNode (0x18014ab79). The menu entry "Remap Blend Data" is
+  made without a condition (0x1801d52bc) and is on while a document is open (0x1801d5653).
+- **Snapshots.** The root's `m_ReferencedMeshSnapshots` keeps, per painted model mesh ("<model>:<mesh>"), each draw's material, positions,
+  normals, texcoords and a hash. The hash is MurmurHash2 (seed 0x31415926) of the draw's CPU vertex records (0x48 bytes each, meshsystem.dll
+  20261124 0x18002af80; `lib/vmdl/draw-records.ts`). An entity is synced when its model or paint is set (0x180a1dde0): another number of
+  draws or another hash makes the snapshot outdated (0x180a1d590). Paint without a snapshot makes one; one nobody uses goes (0x180a1d880).
+- **Message** after a load: 0x180134100. The Blending Painting panel's first group is 0x1802984a0 / 0x180352db0, Ignore 0x18029a390.
+- **Cmd_RemapBlendData** 0x180148200 queues the outdated maps (the session's own and its prefab maps); 0x180148360 opens the last one for
+  editing and shows the dialog, again each time the dialog hides. None: "Map does not contain any blend data that needs to be remapped."
+- **Dialog** (ctor 0x1802386b0, list 0x18023bb80, slots 0x18007ceb0). Selecting an item writes zeros to its draw (0x18023b4d0 → 0x1802b8e50)
+  and selects the entity. Heuristic (0x1802b9480), By Index (0x18023d850) and Flood Fill (0x18023d9a0) fill it, apply it and take the item off
+  the list (0x18023c730); Commit does so with the values it has. All of it is the undo record "Vertex Data Remap".
+  The sliders start at 99, not 500: the ctor sets the value while the maximum is still Qt's 99.
+- **Not ported on purpose:** after the last item of a snapshot, 0x180a1c910 tells the dialog (EventMeshSnapshotUpdated_t → 0x18023cba0), which
+  selects the still selected item again and so writes zeros over the paint just moved. The port keeps the paint.
+- **Browser parts:** the meshes come from thumbsrv `/model?raw=1` (packed normals and texcoord sets as stored) and are hashed in a worker.
+  Entities whose model cannot be read are left alone, and nothing is said or written about them.
+- **[I]** None of about 156 snapshots in base CS2's zoo maps has the hash the current model gives, so those maps come out as stale. The
+  decoder and the hash follow the dll (emulated: `tools/re/paint/packed_normal_emu.py`, `remap_emu.py`); real Hammer was not asked.
 
 ### Undo [D]
 - On the press, only when the brush covers at least one target: `UndoRecordStateWithDesc(GetActiveUndoHistory(), doc, "Vertex Painting", 0)`.
@@ -297,12 +337,12 @@ if (!AdjustHardness held) {
       - The sides (ring[i], apex, ring[i+1]) are unshaded: the ring vertices take capColour and the apex takes sideColour. Both are the tool colour here (`local_358` and `local_res20` are packed from the same float4).
       - With cap == 1, a fan (ring[0], ring[k], ring[k+1]) is drawn in capColour × the shade of its normal.
     - Arithmetic: float32. `mid = hit·0.5 + tip·0.5`. Port: `web/src/features/paint/height-arrow.ts`, drawn by `PaintOverlay.tsx` from one persistent geometry.
-  - **Brush circle**: in the plane of the hit normal (`FUN_180bf5770` basis), line width 4, radius `R`, 48 segments, in the target colour.
+  - **Brush circle**: in the plane of the hit normal (`FUN_180bf5770` basis; the points lie in the plane through the hit, no offset along the normal), line width 4, radius `R`, 48 segments, in the brush colour (0x18034fe20 of the effective mode: the target, but in Height Offset (0, 1, 0, 0), or (1, 0, 0, 0) with Erase; the dab's own (1, 1, 1, 1) is set by 0x180350cf0 only).
   - **Hardness circle** (only if `h < 1`): radius `R * pow(0.5, 1 - h)`, 48 segments, default width.
 - **Show Verts** (`settings+0x1f5`) [D]:
   - Drawn when `(hitValid && ShowVerts && !DebugMode(settings+0x1f9)) || V held`.
-  - One 3-pixel point per gathered vertex (`tool+0x1a0` positions), colour `0xFF<<24 | B<<16 | G<<8 | R` from the vertex value ×255 (alpha byte 255).
-  - In secondary-blend display the point is grey: `dot(secondaryEnableMask, value)`.
+  - One 3-pixel point per gathered vertex (`tool+0x1a0` positions), colour `0xFF<<24 | B<<16 | G<<8 | R`, each byte (int)(value·255) & 0xff: wrapped, not clamped (alpha byte 255). Port: `vert-colors.ts` vertColors.
+  - In effective mode 3 the point is grey: `((y·m1 + x·m0) + z·m2) + w·m3` with the selected secondary channels (0x18034fd40).
 - **ScaleBrush text**, at hit screen +(4, 4) and +(4, 18): `"Radius: %.0f"` and `"Strength: %.2f"`. With AdjustHardness held: `"Hardness: %.2f"` at +(4, 4).
 - The 0x18 overlays at `tool+0x220..0x223` (bounds boxes, mesh overlays) were not settled.
 
@@ -312,6 +352,22 @@ if (!AdjustHardness held) {
 - How the float4 streams are quantised and stored per target type (`vf0x78`), and which vertex stream each mode maps to.
 - (settled 2026-12-11) What `FUN_180866d90` passes in Selected Objects: the node's selection state (+0x1f0), set on the
   selected node's whole subtree (§1 targets).
+
+
+## Models and smart props [D]
+
+Port: `features/paint/model-targets.ts`, `model-elements.ts`, `target-data.ts`; `lib/vmap/entity-paint.ts`, `element-paint.ts`. Tests: `model-paint.test.ts`, `entity-paint.test.ts`.
+
+- **Which nodes [D 2026-12-24].** The walk 0x180860620 starts at the world being edited (0x180885640: the topmost open prefab's, else the document's; an open instance or deformer has none of its own) with flag 1 alone: the worlds nested in it are skipped, and nothing asks whether a node shows (flag 0x20 would test +0x370). So hidden nodes of every kind (force-hidden, quick-hidden, hidden by a set or a filter) are targets, count in the prompt 0x180351110, are met by Trace Against Bounding Box (0x18034dca0) and lose their paint with Remove, which goes over the same records (tool+0x130). Only the trace over the view's hits (0x18034e1c0) passes them by: what is not drawn is not hit. Port: `instances/current-world.ts`, `targets.ts`, `flood.ts`; before, the port left hidden nodes out and, with a prefab open, took the nodes around it too. [browser] A hidden node's model is asked for by the targets, and a command waits for it (`when-known.ts`).
+- **Flag 0x200 [D 2026-12-24].** 0x1801967b0 (0x181435dc0) gives no record when the instance of the entity's first model helper lacks flag 0x200. The flags are written once, when the instance is made (0x181435dd0 ← 0x180983250 ← 0x1807e9ed0), from the FGD line's parser 0x1807e9920: 0x200 = the helper block's `extra_vertex_data`, 4 (`static`) = the block's `static` or the argument (read only without `fixedbounds` / `nobounds`). Hiding (vf193 0x180854990) does not touch them. In CS2's FGD only prop_static has `model { static = true extra_vertex_data = true }`, so no other model is a target, and none draws its `extra_vertex_data` (0x180983070). A smart prop has no such test. Port: `models/model-helper-flags.ts`.
+- **Candidates.** 0x1801967b0: an entity whose model helper has the flag gives a record per mesh of its model (every LOD, every body group) and draw; 0x180197b30: a smart prop's primary instance (0x1809ce000) the same per part. The material is the override, else the draw's through the material group (0x1807e7d60); a part's goes through its group and override set. A material without paint kind, colour or alpha (0x1801935c0) gives no record.
+- **Hit** (vf 0x38: 0x180197350, 0x180198010): node, material, mesh, draw, and the part. **Box** (vf 0x40): the helper's origin + world box (0x1807e9660), a part's model bounds with the point 0 through its matrix (0x1809e0800). A model helper's box holds its pose (MAP_PARTICLES_ANIMATION.md §2.6).
+- **Elements** (vf 0x60, 0x180196b50): the draw's rows by vertex number (0x1810b9370), a playing model's skinned positions, through the node's matrix with its scales (a part: 0x1813aa9d0), normals normalised; then the deformer's lattice.
+- **Values** (vf 0x70): the stored rows, else 0x180196ff0: COLOR for Color / Alpha, the model's VertexPaintBlendParams / …1 (found by the vertex field's shader semantic, 0x1810b92d0) for the blends, 1 for Detail Density; zeros without a stream.
+- **Write** (vf 0x78): never VertexPaintBlendParams1. An entity: `extra_vertex_data` (0x1807edf30, only with the draw's row count), after 0x1807ecea0 dropped the elements of meshes the model has not and, unless the helper is `static`, those with PerVertexLighting alone. A part: `elementVertexData` under its element path and model (0x1809d6040, .vmdl only); the parts are not evaluated again (+0x818 bit 8).
+- **Remove** (0x180192e90): VertexPaintBlendParams of the record's draw only (0x1807ec4e0, 0x1809d5660); what is left empty goes too, up to the attribute. A save removes what the paint lost (`syncExtraVertexData`); before, removed paint stayed in the file.
+- **Bake Ambient Occlusion**, trace mode 0: a model's environment is its helper's (0x180197a60), a part has none (0x180070e00).
+- [browser] The vertices come from thumbsrv `/model?raw=1`; hover asks for them, a command waits for them (`when-known.ts`). It fetches a model only when one of its LOD 0 draws passes the material filter.
 
 ## 2. Commands and data
 
@@ -427,7 +483,7 @@ Data addresses that differ are given as `12:`/`24:`.
   - kind 2 → same paint layout for the mode: 0 color flag, 1 alpha flag, 2–4 blend kind, 5 detail flag.
 - **CPaintTargetMesh vtable** (24: vf10 0x1801958a0, vf12 0x1801954f0, vf13 0x180195480, vf14 0x1801955a0, vf15 0x1801956e0):
   - vf10 (+0x50) "has paint data" = the polymesh has a `VertexPaintBlendParams` stream;
-  - vf12 (+0x60) world positions/normals of the corners;
+  - vf12 (+0x60) world positions/normals of the corners, through the document's active deformer when there is one (0x180c1fde0: the normals first, then the points);
   - vf13 (+0x68) change stamp (sum of polymesh counters);
   - vf14 (+0x70) reads stream by name;
   - vf15 (+0x78) writes: adds the extra stream if missing (AddExtraAttributeStream), marks the mesh for undo, then mesh vf 0x760(1).
@@ -464,11 +520,11 @@ All commands do nothing with zero targets (`tool+0x148 == 0`). Undo uses `UndoRe
   - On the effective-mode stream: `delta = ((1 − (delta+orig)) − orig)·mask`, so masked components become `1 − value`. No floor clamp.
   - Blend mode with info[6] (tool+0x466) set: mask.w forced to 0.
 - **Remove** ("Remove Paint Data") 0x180351df0 [D]
-  - Only if limit mode < 2. Undo **"Remove Paint Data"**. No confirm, **no material filter**.
+  - Only if limit mode < 2. Undo **"Remove Paint Data"**. No confirm, **no filter by the active material** (a record exists only for a draw whose material can be painted, 0x180194960 / 0x1801967b0 / 0x180197b30: a mesh without one keeps its streams).
   - Runs only when there are targets (tool+0x148 count != 0) [D] (2026-12-11, 0x180351df0 line 21).
   - Iterates the *candidate records* (tool+0x130), not the targets: in mode 1 those passing the same filter as the targets
     (selected, 0x1808a0150, or selection state set, 0x180866d90; no selection manager → all); in mode 0 every paintable
-    object in the map. Port: flood.ts removePaint (test targets.test.ts).
+    object in the map. Port: flood.ts removePaint → remove-paint-data.ts (tests targets.test.ts, remove-paint-data.test.ts).
   - Per record `FUN_180192e90` marks the object for undo, then by kind:
     - model: finds the vertex-paint component and removes its "VertexPaintBlendParams" override for (draw call, mesh) (0x1807ec4e0);
     - **mesh**: `RemoveExtraAttributeStream` 1, 2, 0, 4 (BlendParams, BlendParams1, TintColor, DetailWeight; PerVertexLighting is kept). Then `FUN_1808ea6c0(polymesh, 0)` (24: 0x1808ea6b0) **re-adds TintColor / BlendParams / BlendParams1 with default values when a material on the mesh still asks for them**. Then mesh vf 0x760(1);
@@ -504,11 +560,13 @@ All commands do nothing with zero targets (`tool+0x148 == 0`). Undo uses `UndoRe
 - **DropTool** 0x1802ead40 (Esc) [D]: `SetActiveTool(g_SelectionModeToToolId[selection mode], 0, 0, 1)`, i.e. back to the tool for the current selection mode.
 - **TraceAndLiftMaterial** 0x18034a2a0 (Shift+RMouse) [D]
   1. In the first view that answers vf 0x18, at the cursor, runs `GatherAssetsUnderCursor`. The first vmat found becomes the active material (`CHammerApp::SetActiveMaterial`), which triggers RefreshActiveMaterial through the event.
-  2. **Then**, if the trace hit an object in this map, it also selects what was hit:
-     - **limit 1:** undo **"Select Mesh for Painting"**, then **adds** (op 2) the hit object to the selection set for the current selection mode. Modes other than 0/2 use set 1 (Objects).
-     - **limit 2:** if the hit is a CMapMesh with a valid face, undo **"Select Face for Painting"**, then **adds** (op 2) that face to face set 5.
+     No vmat in the list: the command ends here, nothing is selected. The list (ASSETBROWSER.md §2.6) has a mesh's hit face, the hit draw of a model or a smart prop part (else the entity's materialoverride) and an overlay helper's material; a static overlay counts as the mesh its source shape is, when that is hit-tested (vf0 0x1808fd4d0), its projected surface never.
+  2. **Then**, if the first hit's node is in the world being edited (vf 0x500 = 0x180885690), it also selects what was hit:
+     - **limit 1:** undo **"Select Mesh for Painting"**, then **adds** (op 2) the hit object, a node of any class, to the selection set for the current selection mode (its vf89 still refuses a node inside a closed instance). Modes other than 0/2 use set 1 (Objects).
+     - **limit 2:** if the hit is a CMapMesh with a valid face, undo **"Select Face for Painting"**, then **adds** (op 2) that face to face set 5 (vf89 0x18091f530 does not ask whether the mesh can be selected).
      - In both cases it then refreshes the panel and RebuildPaintTargets.
      - Other limit modes only lift the material.
+     - Port: `features/paint/trace-and-lift.ts`; before, it lifted from mesh faces only.
 - **RebuildPaintTargets** 0x18034ae00: see §0; its last step is tool vf 0x8.
 - **Activate** vf21 0x18034be20 [D]
   - RefreshActiveMaterial(0).
@@ -828,12 +886,12 @@ CQPaintToolUI 0x180086270 writes tool fields directly; each write then calls FUN
 
 - **Show Verts** [D], CToolPainting render 0x18034d287 (`this` = tool+0x10, so offsets are −0x10):
   - Drawn when the paint target is active, ShowVerts is on and Debug is off, or while SampleVertexColor (V, modifier 4) is held.
-  - Each vertex of the hovered paint target gets a 3-px point (FUN_181415920 size 3.0).
-  - The point's colour is the stored stream value for the current mode, the raw float4 → RGBA8.
+  - Each gathered vertex gets a 3-px point (FUN_181415920 size 3.0).
+  - The point's colour is the stored stream value for the current mode, the raw float4 → RGBA8, (int)(v·255) & 0xff.
   - In effective mode 3 the colour is instead the grey dot product of the value with the active secondary channel mask (BGRA swaps R/B).
 - **Debug Mode** [D], CPaintTargetBase::vf2 0x180194280 (vtbl 0x181e00948 slot 2, used by 4 paint-target classes):
   - For each vertex it uses the effective mode's stream (vtbl +0x68/+0x70 fetch it, cached per mode) and takes component `DebugChannel` (0..3 = R,G,B,A).
-  - It draws a line from the vertex along the normal, length 6 + 0.3·(i mod 10), and a 3-px point. Both are greyscale (v·255, alpha 255).
+  - It draws a line from the vertex along the normal, length 6 + 0.3·(i mod 10), and a 3-px point at the vertex. Both are greyscale ((int)(v·255) & 0xff, alpha 255). Port: `vert-colors.ts` debugVerts.
   - Vertices beyond the stream's length are drawn **red**, meaning no paint data.
   - It is a tools overlay (lines and points), not a shader render mode. The mesh keeps rendering with its own material.
   - The channel combo is enabled only while Debug Mode is checked.

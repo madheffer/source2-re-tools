@@ -91,3 +91,18 @@ Item 3:
 - **7 settled:** 0x180ab1070 puts the rows of the selected cells into a sorted list without repeats, so the new chain has them in
   ascending order, as `extractSubChain` does.
 - **15** holds. The marks need the shared thumbsrv restarted with this code.
+
+## Independent check (2026-12-24, branch `bugcheck-modeldoc`)
+
+Read again: 5 (0x180ab3c10), 7 (0x18014f5c0, 0x180ab1070), 9 (0x180ab42d0, 0x180ab1a60, 0x180ab2e10), 10's drop (0x180152e20,
+0x1801516a0, 0x180152c10), 11 to 13 (0x1805dc550, 0x1805e3df0, 0x1805e0ce0, 0x1805e13c0, 0x1805e5750), 14 (0x180615c10) and 15
+(vphysics2 0x180072a80, 0x1800aa470): they hold. Not run in a browser.
+
+- **4, fixed.** The functions are as stated, but the Settings dialog showed every attribute name blank and any filter text hid all
+  rows: the display name was tested as a string while `kvRead` gives a typed value (`displayOf`).
+- **The table, fixed.** A press on a selected cell dropped the other selected cells, so an edit never reached more than one
+  (0x180ab2680 writes them all). An open editor now writes before the press elsewhere changes the selection.
+- **10, fixed.** A rename in the list to a name it already has, or to none, changes nothing (0x180aec9b0).
+- **14, fixed beside it.** A weight list entry whose name key is spelled in another case ("Bone") was dropped by a rename
+  (FUN_180617b80 reads members without case).
+- 3, 6 and 8a: the port's code only; the functions were not read again.

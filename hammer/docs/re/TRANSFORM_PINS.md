@@ -37,10 +37,12 @@ Owner = `CBindTargetDescriptor::GetClassName(pin)` (misnamed: it returns the own
 ### 1.2 Helpers [D]
 
 - `FUN_180861950(node)` = `node+0x3c8` (int). Non-zero makes the pin logic skip the node. It is read as
-  "being transformed by the running manipulation" [I: nothing that writes it was read].
+  the node's transform-scope mode [D] (2026-12-11; was [I] "being transformed"): BeginScope 0x180850af0 writes it on
+  the node and every child; a gesture opens it on the selection (TOOLBAR.md §2.3; test pin-scope.test.ts).
 - `FUN_180866be0(node)`: walk the parents (+0x198) up to the node whose vf32 (IsWorld) is true, then test
   `FUN_18092e0c0(world)` on it and its ancestors. If true, ApplyPin runs even with pins disabled
-  [I: an evaluated prefab/instance world]. The browser treats it as false.
+  [D] (2026-12-11; was [I] "an evaluated prefab/instance world"): true only while an ancestor world's load counter
+  (+0x2e10) is up, in the post-load passes (TOOLBAR.md §2.3). The browser treats it as false: no edit runs there.
 - `FUN_180866d90(node)` = `node+0x1f0 != 0` (selected). Visible = `node+0x370`.
 - `FUN_180860290(a, b)` "a depends on b": `a == b || (parent(a) && dep(parent(a), b)) || (target(a) &&
   dep(target(a), b))`.
@@ -106,7 +108,7 @@ What this means for the port:
 | command | key | handler | behaviour |
 |---|---|---|---|
 | PinSelectedObjects | X | 0x1803a3820 | < 2 selected → prompt "Must select at least two objects. The selected objects will be pinned to the last selected object." (level 4); else PinTo(all but last, last) |
-| PinToObject | Alt+X | 0x1803a3690 | first view whose vf 0x18 is true (none → nothing); no selection → "Must select one or more objects to attach to the object under the cursor."; object under cursor `0x1803a32e0` (view trace vf 0x68, first hit whose vf8 holds) null → "No object under cursor. Move the cursor over an object to attach the selected objects to it."; selected (selection vf 0x50) → "Cannot attach the selected objects to one of the objects in the selection. Cursor must be over an unselected object"; else PinTo(selection, it) |
+| PinToObject | Alt+X | 0x1803a3690 | first view whose vf 0x18 is true (none → nothing); no selection → "Must select one or more objects to attach to the object under the cursor."; object under cursor `0x1803a32e0` (view trace vf 0x68, first hit whose vf8 holds; the hit node itself, not its selection root) null → "No object under cursor. Move the cursor over an object to attach the selected objects to it."; selected (selection vf 0x50) → "Cannot attach the selected objects to one of the objects in the selection. Cursor must be over an unselected object"; else PinTo(selection, it) |
 | UnpinSelectedObjects | Ctrl+Alt+X | 0x1803a38f0 | the selected nodes with a target; none → "Selection contains no attached objects. Nothing to detach." (level 3); else undo **"Detach Objects"**, per node MarkElement and `FUN_180869750` → `0x180b6e740` (handle id = 0, the offsets stay) + InvalidateRender |
 | ClearPinOffset | Alt+C | 0x1803a3bd0 | no selection → "Cannot clear offset, no selected objects." (level 3); else undo **"Clear Pin Offset"** (recorded before the loop), per selected node `FUN_18085f150` → ClearOffset; then selection vf 0x160 / 0x248 and tool update 0x1803a9d80 |
 
@@ -115,8 +117,11 @@ the selected objects can be pinned to the target object. This may be because doi
 circular reference." (level 4). Otherwise undo **"Pin Objects"**, then per node MarkElement and
 `0x180868070(node, target, 0)`. That call needs `target.vf118` (IsClickSelectable) and then sets the
 handle (`0x180b707a0`: unchanged if it is the same id, else validated by vf7). With arg 1 it would also
-ClearOffset. Then InvalidateRender. The handle link calls vf3(0), which re-bases [I: the link → vf3 path
-through `FUN_18092e780` was not read], so the node stays where it is.
+ClearOffset. Then InvalidateRender. The handle link calls vf3(0), which re-bases, so the node stays where it is [D]
+(2026-12-11; was [I] path not read): 0x180b707a0 returns for the same id; with the handle attached (+0x18) it
+registers it in the world (0x18092e780, the world's +0x2b68 map by context name) and that ends in 0x180b6fb90(handle,
+world, node, 0), which, when the resolved node changes, swaps the referrer links (0x1808696f0 / 0x18085c990) and calls
+handle vf 0x18 = vf3 0x180b45cd0 with 0 → RebaseOffset. Port: pin-commands.ts pinTo; test pin-objects.test.ts.
 
 Tool Properties enable rules (tool_panels.json): Pin Selected = selection > 1. Unpin Selected and Clear
 Pin Offset = a selected node has a pin (`0x180865580`).
@@ -137,20 +142,42 @@ d > 8:  state 0xf; n = normalize(t - o), m = (o + t)/2
         twoWay: arrow m-n → m-3n, 0xffe0a0a0
 marker(owner.M, 16, 2.0, 0xfff81010); d > 1: marker(target.M, 16, 1.8, 0xff00e0e0)
 marker 0x180b43880(M, h, r, c): push M; sphere at (0,0,h) radius r, 12×12, colour c (0x181419250);
-        0x18141b690(2, (0,0,0)…(0,0,h), 0.05, 0.33, 12, 0xffc8c8c8) — a grey needle [I: the radii]
+        0x18141b690(2, (0,0,0)…(0,0,h), 0.05, 0.33, 12, 0xffc8c8c8) — a grey needle [D: 0x18141b690 gives ring i of n the radius i/(n−1)·(r1−r0)+r0 (ring 0 = r0, call returning to 0x18141b9a1; the loop's call returns to 0x18141ba91): 0.05 at the node, 0.33 at the head; port `pin-marker.ts`, test `pin-marker.test.ts`]
 ```
 
 Colours are 0xAABBGGRR words: line owner end (128,128,255,192), target end (255,255,128,192), forward
 arrow (224,224,160), back arrow (160,160,224), owner ball (16,16,248), target ball (224,224,0).
-`ctx+0x40 == 4` is a render pass id [I: which pass].
+`ctx+0x40 == 4`: ctx+0x40 is the kind of the scene-object list the callback runs for (0x181444220 passes
+0x1800ba410(list) = list+8 to the context init 0x18140e900); kind 4 is a view's "ScreenSpace" list, so the helpers skip
+only the screen-space overlay [D, closed G21: [I_CLOSED_G21_VIEWS_PINS.md](I_CLOSED_G21_VIEWS_PINS.md) item 5].
 
 ## 6. Object Properties [D]
 
 "Pinned To" is a CMapNode tool attribute in group Transform, so the Properties page shows it for every
 node. Its element's attributes have the labels and help texts from 0x180b44240: "The relative position
 offset of this node from the target node.", "The relative rotation offset …", "Should the pin apply to the
-angles of this node. …", "If enabled, transforming this node will transform the target node …". The
-widget for the handle row (an object picker?) was not read.
+angles of this node. …", "If enabled, transforming this node will transform the target node …".
+
+What the row edits [D 2026-12-10]: the "Pinned To" attribute (0x1824cb390, registered in 0x180861b30: name
+`transformPin`, label "Pinned To", group "Transform", help text above, a visibility callback FUN_18086c9c0 = node
+vf 0x368 || vf 0x398) is a `CConcreteToolAttrGetForModify<CMapNodeTransformPin, CMapNode>` (final vtable
+0x1817657d8, RTTI `CAttr_m_TransformPin`) whose type (vf5 0x1800c60a0) is 0xe, a struct. Its struct table
+(`CDefaultToolAttrTableForStruct<CMapNodeTransformPin>`, vtable 0x181765980) holds exactly the four attributes
+0x180b44240 registers: offsetOrigin ("Offset Origin"), offsetAngles ("Offset Angles"), pinAngles ("Pin Angles"),
+twoWay ("Two way pin"). There is no target attribute (the binary's RTTI lists CAttr_m_vOffsetOrigin,
+m_vOffsetAngles, m_bPinAngles, m_bTwoWay and nothing else for the struct), so the Properties page cannot set or
+change the pin target: that is only done by the Pin / Unpin commands. CToolAttrPropertyDomain vf5 0x18149ecb0
+passes attribute type 0xe to the property editor.
+
+The header row [D 2026-12-24; replaces a wrong reading, "an Editbox with <UNKNOWN>"]: the editor makes one item per row by its
+kind (PE:0x1800140a0): 1 an attribute, 2 a struct (vtable PE:0x180109e28), 3 an array (PE:0x180109ec0), 5 a group. Only kind 1
+goes through the value editor set-up PE:0x180020340 and the default editor choice PE:0x1800373a0. A struct has **no value
+editor** (PE:0x180021360): a bold label, an expand box and its attributes under it, closed until opened (attr vf20
+0x180863f00 reads the struct table's +0x24, which nothing writes). Its label is accented while one of its attributes differs
+from a new node's (0x18140bc10: offsets 0, Pin Angles on, Two way pin off), and "Reset to Default" resets each of them
+(0x1808697a0 → 0x18140c810); the target stays. Copy leaves the row out, Paste does nothing on it.
+Port: `PinProperties.tsx`, `pin-attrs.ts`, `pin-values.ts`; the rows of an unpinned node store their values too (`pinRest`),
+ApplyPin then has nothing to apply. Tests: `pin-values.test.ts`, `entities/row-default.test.ts`.
 
 ## 7. Browser port
 
@@ -165,7 +192,7 @@ widget for the handle row (an object picker?) was not read.
 | the four commands, prompts, undo texts | `pin-commands.ts`, registered from `app/register-commands.ts` |
 | CanPin, the enable rule | `pin-rules.ts`; `features/tools/components/ToolPanel.tsx` reads it |
 | helper drawing | `components/PinHelpers.tsx` + `pin-pairs.ts`, mounted in `viewport/components/Scene.tsx` |
-| Pinned To rows (Pin Angles / Two way pin editable) | `components/PinProperties.tsx`, mounted in `entities/components/PropertyTree.tsx` |
+| Pinned To: the struct row and its four rows | `components/PinProperties.tsx`, mounted in `entities/components/PropertyTree.tsx` |
 
 Tests: `pin-follow.test.ts` (follow, rotate, pinAngles off, pins off, two-way, cascade, moved together,
 mesh vertices, circularity, enable rule) and `lib/vmap/transform-pin.test.ts` (an addon map with
@@ -174,19 +201,26 @@ offsets).
 
 ## 8. Gaps and open points
 
-- **Scale.** Hammer's node matrix includes `scales`, so a scaled target scales the offset. The browser
-  bakes scale into mesh vertices and keeps no node scale, so pins ignore scale.
-- **Frames.** Browser origins are flat (world) and the node's angles are `props.angles`. Hammer composes
-  the parent transform (vf20 may be the local matrix, see DOCUMENT.md row 20). Pins across different
-  parents will be off until the browser models parent-relative transforms.
+- (settled 2026-12-24) **Scale and frames.** ApplyPin and RebaseOffset ask both nodes for vf 0xa0 (the target's inverse vf
+  0xa8): CMapPoint 0x1809eb280, the world origin (+0xa0) and angles (+0xac), no scales and no parent composed. The port's
+  (origin, `props.angles`) is that matrix; a scaled target or nodes under different parents make no difference.
 - **Unresolved targets.** A pin whose target id is not a node of the map gives no `MapNode.pin`. Its
   element is saved untouched.
-- **Flags of unpinned nodes.** Re-pinning a node starts from pinAngles = true / twoWay = false, not from
-  the flags its element had. The Properties rows of an unpinned node are read-only defaults.
-- **Commands as gestures.** Only the translate / scale / rotate gizmos and the pin commands run the
-  follow logic. Other transform paths (nudge, align, the Properties origin field, paste) do not yet:
-  they call `editNodes` directly and need `editNodesPinned` too.
-- `+0x3c8` writer, `FUN_18092e0c0` meaning, the vf3 call path on link, the needle radii, render pass 4,
-  and the "Pinned To" picker widget are [I] / not read.
+- (ported 2026-12-24) **Unpinned nodes** keep their offsets and flags (`MapNode.pinRest`): the rows show them, a re-pin starts
+  from the flags, a save writes them.
+- [D 2026-12-11] **Every transform path follows pins.** The follow is TwoWay 0x180b45d30, called by
+  CMapNode::OnTransformChanged 0x180851510 (vf16, reason 3 or 0), which SetOrigin / SetAngles / SetScales call, so
+  nudge, align, the Properties origin field, paste, snap to grid, trace down, reset and the box handles run it like
+  the gizmos. Port: all of them write through `editNodesPinned` (nudge.ts, paste-command.ts, property-transform.ts,
+  object-align-commands.ts, snap-to-grid.ts, trace-down-commands.ts, transform-reset-commands.ts, EditBoxHandles,
+  gizmo-replay.ts, workplane/align.ts); test `pin-edit.test.ts` (a one-shot write drags the pinned node). Cost
+  (cache_zoo, 30 runs, one-shot pinned write): own p95 2.3 / max 2.4 ms, to frame p95 50.4 / max 54.6 (idle 33.3).
+  (was [I]: the other paths called `editNodes` and did not follow.) `+0x3c8` (TOOLBAR.md §2.3), `FUN_18092e0c0`
+  and the vf3 link path are settled above; render pass 4 is settled in §5 (G21). "Pinned To": what it edits is read (§6, the four struct attributes, no target); the header
+  row is an Editbox showing `<UNKNOWN>` [D] (§6).
 - Terrain classes (vf53 SupportsTransformPin false) are not modelled in the browser.
-- Multi-selection Properties shows no pin rows (only a single selected node does).
+- (ported 2026-12-24) **The rows** show for several nodes too, and the offsets are edited there: the setters 0x180b46d20
+  (origin) and 0x180b46ce0 (angles) store a value that differs and run ApplyPin at once; 0x180b46f60 / 0x180b46f70 store the
+  flags. Enabled (attribute vf 0x80 0x180b458d0, callback +0xc8): with a target (0x180b46fb0), Offset Angles with Pin Angles
+  too (0x180b46f80). Several nodes whose answers differ: disabled (propertyeditor 0x1800106d0 clears the merged +0x70).
+  Port: `pin-values.ts`, `components/PinProperties.tsx`; test `pin-values.test.ts`.

@@ -26,7 +26,7 @@ Port:
 | Smooth target kernel (FUN_180cf7760, 0x180d04280, 0x180d04070, 0x180cf68f0, 0x180d01d30) | done [D] |
 | Falloff LUT (FUN_1801866d0), presets, curve image (FUN_180270710) | done [D] |
 | End of stroke: AdaptFacesToDisplacement (0x180cf4480, 0x180d04750) | done [D] |
-| Hover (FUN_1802eb460), pick (FUN_1802eb040: meshes only, instance targets skipped, nearest first), average normal (FUN_180186c60) | done [D]; camera focus call FUN_1814a7130 not ported (Open items) |
+| Hover (FUN_1802eb460), pick (FUN_1802eb040: meshes only, instance targets skipped, nearest first), average normal (FUN_180186c60) | done [D]; camera focus call FUN_1814a7130 done |
 | Ring (FUN_1802ec2c0) and projection (FUN_1801878e0 → 0x1808e9520) | done [D]; projection traces the mesh's raytrace triangles near the ring |
 | Render vf2: arrow / cone / sphere, ring 3 px + dashed, highlight, text | done; arrow sized per frame (s at P), dashes 16 px on screen through `PatternLines` |
 | Panel (16 slots, clamps, enables, flatten-combo index bug kept) | done [D]; mode buttons use the plain icons only (no `_activated` strings for them in the DLL) |
@@ -128,6 +128,11 @@ corner's current displaced grid (0x180d03d80), written back with 0x180d082f0 (di
 - 0x18018a8e0 pinch: u = unit(centre − prev) (skip if |…| < 0.0001); a = min(|dot(cur − centre, u)|/R, 1);
   w = (1 − a)²·f·s; sc = dot(cur, u) − dot(prev, u); cur = ((((u·sc + prev) − cur)·0.9 + cur + p11·N) − cur)·w + cur.
 - 0x18018aea0 inflate: skip when p11 == 0; t = max(0, 1 − |cur − B|/p11); cur += (p11·C)·t²·f·s.
+- Arithmetic [D] (2026-12-23): float32, each step rounded. The sphere test sums dy² + dx² + dz²; every dot product and the
+  moved distance |cur − B| sum z + y + x. Substep i's centre is ((1/N)·d)·i + prev (0x180188520), so the last one need not
+  equal the brush point. `tools/re/paint/sculpt_emu.py` runs the seven ops, the extents pass and the smooth sample loop of
+  the dll in unicorn; `sculpt-ops.test.ts` compares bit for bit. The port's frames, corner grids and smoothed targets
+  (0x180cf8690, 0x180cf7760, subdivision-frame.ts) are still computed in double and rounded at the end.
 
 ### 2.5 Smooth
 FUN_180189310: per iteration, every corner's target grid (FUN_180cf7760) first, then per corner each sample with
@@ -155,23 +160,24 @@ Settled 2026-12-05 (ReVa on 8081, build 20261112):
   referrers (0x180864c00(n, 0) ≥ 1, the CollectRenderables / world hit-test test) together with its subtree. Only
   those meshes are added to the trace (mesh+0xd8 vf0), so nothing else can block the brush; FUN_181429f90 lists
   the hits and std::sorts them ascending by hit+0x14 (nearest first). Port: `pickMesh` skips non-mesh nodes and
-  meshes inside instance targets (`insideAnyTarget`) instead of stopping at them. Hidden meshes: the port's trace
-  holds only drawn objects; whether CMapMesh's trace add checks visibility was not read.
+  meshes inside instance targets (`insideAnyTarget`) instead of stopping at them. Hidden meshes: CMapMesh's
+  +0xd8 vf0 0x1808edf50 adds nothing without +0x370 (the visibility state), as the port's trace, which holds only drawn
+  objects.
 - Move+Reverse fallback axis FUN_181422400 = the camera's up vector [D] (SELECTION.md §8); the port already used it.
 - Arrow render mode [D]: nothing is pushed, so the context's base mode applies: the CToolRenderContext ctor
   FUN_18140e900 sets +0x264 = view host vf 0x10 (CMapView GetRenderFlags: 3D 0x1b, table flags 0): opaque,
   depth-tested, back faces culled, unlit, default width (1). The cone is now built as 0x181413f60 builds it
-  (`coneTris` from the Paint arrow: 16 sides, cap fan shaded by flatShade). The sphere stays three's 12×12 sphere
-  (0x181419250's own geometry is not ported anywhere yet).
+  (`coneTris` from the Paint arrow: 16 sides, cap fan shaded by flatShade). The sphere is 0x181419250's own 12 × 12
+  (`viewport/sphere-tris.ts`; 11 × 11 quads, poles on z), here, in the paint brush and in the transform pins.
 - Ring dashes: 16 px on screen through `PatternLines` (see "Brush render fixes").
 
-Still open:
-- FUN_1814a7130(view+0x500, camPos + fwd·k) [D, not ported]: on the view's CBindableCamera, when perspective
+Closed since:
+- FUN_1814a7130(view+0x500, camPos + fwd·k) [D, ported: `disp-hover.ts` onAxis, `camera-drag.ts` setTargetPoint]: on the view's CBindableCamera, when perspective
   (camera +0x918 ≠ −1): d = min(|cameraPos − p|, 100000) is written to +0xd50 (the orbit distance
   MouseControlCamera3D uses) and +0xd54 (ZoomCamera*'s dolly step, 0.1·clamp(d, 1, 1e5) per wheel step; APP.md
   CBindableCamera), then FUN_181422f90(camera, 1.0). So while the tool hovers, the wheel dolly and orbit scale with
-  the hover depth. Blocker: the browser camera keeps no orbit / dolly distance at all (fixed 64-unit wheel step,
-  selection-centre orbit); porting it is a camera-port task with the other writers of +0xd50 / +0xd54.
+  the hover depth. With no mesh under the
+  cursor posA is the zero the hover starts with (0x1802eb040 writes nothing), so the distance is |camPos · fwd|.
 - The polyline 0x1814170f0 gives each segment its own first point for the line pattern [D, 2026-12-10]: per
   segment (closed: last → first, then i−1 → i) it appends two 56-byte line vertices through the builder's vf 0x20
   (count 2), each holding position, normal (0,0,1) unless one is passed, **the segment's first point** (both
@@ -184,8 +190,9 @@ Still open:
   around the selected vertices with hit counts (0x180cb8610 → 0x180cb7dd0), kept when count == corner count
   (0x180ca3af0 → 0x1808c6700), added by 0x180922b70 mode 2 (drops faces failing 0x1808dfac0(face, 3, 1)); edges → the
   faces on both sides of each selected edge counted (0x180cb62c0 → 0x180cb7150, two increments per edge), same keep
-  rule; objects → CObjectSelectionSet vf14 0x180935350 (the list as is, no children) → vf7 0x180923280: each CMapMesh's
-  faces in handle order passing 0x1808dfac0; any other type adds nothing. Port: displacement-commands.ts
+  rule; objects → CObjectSelectionSet vf14 0x180935350 (the list as is) → vf7 0x180923280: each CMapMesh's
+  faces in handle order passing 0x1808dfac0, then the same for the node's children (+0x1f8 / +0x200) at every depth
+  (0x180922ee0, recursive; 2026-12-23, the note said no children: true of vf14's list, not of vf7); any other type adds nothing. Port: displacement-commands.ts
   selectionFaces (test disp-face-set.test.ts).
 - The smooth kernel's stale-buffer quirk when a same-face fetch fails (non-uniform face): the port keeps the previous
   line and weight, starting from zeros with weight 0 (Hammer: uninitialised).
@@ -367,7 +374,7 @@ ray = view ray through mouse (FUN_181420e60(cam, mouse, &o, &e)); d = e - o
 fwd = camera forward (FUN_1814223c0(cam))
 plane: normal -fwd, dist = (-fwd)·H with H = tool+0x264 (float order H.z*-f.z + H.y*-f.y + H.x*-f.x)
 M = o + d * t(FUN_180c37c60(ray, plane))     // camera-facing plane through the hover point
-camPos = FUN_181422200(cam); k = (posA - camPos)·fwd;  FUN_1814a7130(view+0x500, camPos + fwd*k)  [D: camera orbit / dolly distance, Open items]
+camPos = FUN_181422200(cam); k = (posA - camPos)·fwd;  FUN_1814a7130(view+0x500, camPos + fwd*k)  [D: camera orbit / dolly distance, ported]
 upd = updatePlane[mode] (tool+0x134+mode*0x28)
 tool+0x27c = tool+0x270 = tool+0x288 = posA
 tool+0x10f8 = hA; tool+0x1110 = hA
@@ -654,15 +661,12 @@ Per column x: `y = (int)((1.0 - v)*100.0)` (trunc):
 - ResetNormal 0x1802eac70: if tool+0x10c: clear it, eb460(1), redraw.
 - DropTool 0x1802ead40: back to the selection-mode tool (g_SelectionModeToToolId[mode]).
 
-### 1.10 Unsettled in the tool pass (settled since: see Status and Open items)
-- Pass-5 default render mode/width for the arrow line and cone/sphere (no PushRenderMode before them): needs the
-  ctx state at pass start (0x18141e850 stack base), not traced.
-- FUN_18087f050 mesh filter arg 4 (which meshes are pickable: hidden/locked?): not decompiled.
-- FUN_181429f90 hit ordering (assumed nearest first).
-- pm+0x1b38 per-face byte meaning ("displaced" assumed) and what FUN_18018baf0/FUN_180d03d80 (flags 0x121) count.
-- FUN_181422400 axis used by Move+Reverse's degenerate branch; FUN_1814a7130(view+0x500, p) purpose.
-- (Settled) sc+0x14: §2.2; tool+0x100 = 0: 0x1802eab40; the operation ends in 0x1802ea760 or 0x180186640 (§1.7).
-- CPolyFaceSelectionSet::vf29 conversion for each selection mode (object vs face vs vertex/edge selections).
+### 1.10 Settled since the tool pass
+- The arrow's render mode and width with nothing pushed; the mesh filter 0x18087f050 (visible meshes that are no instance
+  target); the hit order of 0x181429f90; the axis 0x181422400; the per-mode face set vf29: see "Status".
+- pm+0x1b38[corner] is the byte 0x180d03b60's face test reads through 0x180cc1130 (the face's subdivision level), and
+  0x18018baf0 / 0x180d03d80 give the corner's grids: §2.
+- sc+0x14: §2.2; tool+0x100 = 0: 0x1802eab40; the operation ends in 0x1802ea760 or 0x180186640 (§1.7).
 
 ## Displacement smooth target (FUN_180cf7760, 0x180d04280, 0x180d04070)
 

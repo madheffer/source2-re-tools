@@ -6,7 +6,7 @@ CBindableCamera 0x1814a…, 0x18089f…, 0x1807d6… and 0x1813175… are 0x10 l
 `tools/re/names/manual_cameras.json` (20261124 addresses).
 
 Tags: [D] read in the decompile; [I] inferred or a browser substitute, with the reason; [O] open. Open items: none
-of the saved camera / camera command behaviour; the remaining [I] items are listed in §9.
+of the saved camera / camera command behaviour; where the browser itself differs is listed in §9.
 
 ## 1. Commands and keys
 
@@ -63,7 +63,10 @@ Factory 0x180a61ba0 / 0x180a61b90, alloc 0x4c0, vtable 0x1817af698, base CMapTra
 
 ### 2.1 Drawing (vf2 0x180a62060 / 0x180a62050, on the +0xd0 sub-object)
 
-Primitive id 1 of the render context's model table (models/editor/camera.vmdl), render mode 0x1f, tint white, bounds
+Only in a 3D view (0x18141e1e0) and while visible. First the pick shape, a ±8 box (0x181418eb0) in mode 0x1f under the
+node's pick target; that mode and the target end before the model, which picks nothing [D 2026-12-24]. Then primitive
+id 1 of the render context's model table (models/editor/camera.vmdl), tint white also when selected (the selection
+shows through the stencil 0x18085f5a0 gives), bounds
 ±8, under the node matrix, unscaled. Alpha = (1 − clamp(16 − max(d − 16, 0), 0, 16) / 16) · 255 · (normal pass ? 1 :
 0.25) with d the view camera's distance to the origin; nothing at alpha 0. Outside the normal pass it draws only with
 +0x3de. [D]
@@ -145,6 +148,13 @@ listed.
   changed flag +0x1d, lock height +0xd7d, fly +0x2a and the target distances are per view; the bind manager sends
   the camera commands to the active view's camera. [D]
 - MouseControlCamera2D 0x1814a5830: pan (−dx / zoom, dy / zoom). [D]
+- RotateAboutTarget3D 0x1814a5ae0: FUN_1814a5060(cam, MouseLook3D held): forward by |+0xd50|, turn as the mouse look
+  does, back by |+0xd50|; with MouseLook3D it turns in place. The point is the camera's own, never the selection's. [D]
+- PanCamera3D 0x1814a5c80: left by dx · sensX, the frame's up by dy · sensY; no multiplier, no lock height. [D]
+- ZoomForwardBack3D 0x1814a6550: d = the larger of dx and dy (dy when equal) · +0xd80 along forward, +0xd50 −= it.
+  ZoomForwardBack2D 0x1814a6480: k = +0xd80 · 0.005 · d, the scale × (1 + k), or ÷ (1 − k) for d < 0 (FUN_1814a6f90). [D]
+- +0xd54 is written with +0xd50 by RefreshSceneSettings and the LookAt paths only: a dolly changes +0xd50 and leaves the
+  wheel step as it was. Pitch is held to ±90 (0x181422730). [D] Port: `viewport/camera-drag.ts`.
 - MouseControlCamera3D_Toggle 0x1814a5610: +0x2a toggles (turning on only while g_pToolFramework2 vf 0x198 is
   false or absent); on begins the command 0xad4656 (= MouseControlCamera3D) through the bind manager (0x18130db90),
   off ends it (EndCommandsByHash); HUD Show(icon, "Fly [Toggle: %s]", 2, 3, 0) with
@@ -258,6 +268,31 @@ use\nsetpos x y z;setang u v w format.", 0x30), the dialog again. [D]
   +0x98 node placed at the camera less "view_attach_offset", HUD " Object attached to view: %s Press %s to
   detach\n". [D]
 
+### 7.3a The attach bar and its targets [D] (hammer.dll 20261112)
+
+- State per view: +0xa8 time, +0xac playing, +0xad follow hierarchy. 0x180172490 sets time = vf0 and clears the two others,
+  detaches an object the view carries (0x1801720f0(view, 0)) and tells the window (+0x60 vf 0x38). DetachViewFromObject
+  0x180179d10 → 0x180178cc0 also calls 0x1801720f0(view, 0). SetViewType to another type clears all four. GetBindFlags
+  0x180179a90: 1 a 2D view, 2 a 3D one, | 4 while +0xa0 is set; both commands need 4.
+- Follow 0x180178160 per render: playing → time = clamp(time + frame time (≥ 0), vf1, vf2), +0xac off at vf2; vf 0x38; vf4.
+- IViewAttachTarget: vf0 start, vf1 min, vf2 max, vf3 name, vf4 GetViewTransform(time, follow, origin, angles, fov, aspect),
+  vf6 can follow.
+  - CFrustumHelper, CCameraPathNodeHelper: 0, 0, 0; name 0x1807d6ad0 = targetname, else class name; vf6 true; vf4
+    0x1807d6990: fov = the first helper key (`FOV` for a path node) as a float, VerticalFOV through 0x180c34470 with the
+    view's aspect (0x1807d6970), written when ≠ 0; follow: 0x1808338c0 = the parent frame 0x180836d30(parentname,
+    parentAttachmentName) · (local.angles, local.origin) when `useLocalOffset` is on, else the frame alone; no parent: the
+    node's own transform.
+  - CSavedCameraFrustumHelper 0x1817b0608: 0, 0, 0; the node's display name; vf6 false.
+- The bar (pane ctor 0x1801d6b40, a QGroupBox below the view; filled by 0x1801d7af0): "View attached to object: '%s'" /
+  "View attached to object"; " Detach" (common/remove.png); a checkable "Follow Entity Hierarchy"
+  (hammer/attach_follow_hierarchy.png, shown by vf6); a checkable play button (control_play off, control_pause on); a
+  CQSliderLineEditFloat over vf1..vf2, exponent 1; a stretch. Play and slider only while vf1 < vf2. Slots (0x180079320):
+  0 the slider's valueChanged → time, playing = 0; 1 play toggled: on at the end starts from vf1, then +0xac.
+- Port: `viewport/view-attach.ts`, `view-attach-bar.ts` (a store of its own), `components/ViewAttachBar.tsx`,
+  `helpers/frustum-target.ts`, `selection-tool/hierarchy-transform.ts`; a session keeps its views' attachments
+  (`session-switch/session-frame.ts`). Following a hierarchy works the pose out again only when something other than a mesh
+  changed.
+
 ### 7.4 AttachObjectToView / DetachObjectFromView
 
 - AttachObjectToView 0x18013e580: the vf 0x18 view and the first selected node (FUN_18089f410); undo "Attach Object
@@ -305,13 +340,14 @@ use\nsetpos x y z;setang u v w format.", 0x30), the dialog again. [D]
 | node children cached per document (selection box) | `features/helpers/node-children.ts` (+ test) |
 | Center2DViews, CycleViews, GotoCoords, Align*, AttachViewToObject, ActivateViewUnderCursor | `features/viewport/commands/view-session-commands.ts`, `view-cycle.ts` (+ test), `goto-coords.ts` (+ test), `components/GotoCoordsDialog.tsx` |
 
-## 9. Browser substitutes [I]
+## 9. Browser substitutes
 
 Settled from the binaries since the first pass: the pan sensitivity (PanSpeed: CMapView's vf 0x38 is false), the
 HUD (CToolHud), the target views (vf 0x18 = the most recently activated map view, FUN_180182790, FUN_180182440),
 cameras through instance paths and prefab maps, SetViewType's −1 render mode (+0x8c), the 2D scale (device px per
 unit, upper bound +0xd90 = 256), per-view camera state, the frustum hidden in the view looking through it,
-AttachObjectToView / DetachObjectFromView, fly mode through the bind manager. What is left:
+AttachObjectToView / DetachObjectFromView, fly mode through the bind manager. The [D] items below are ported; the others
+are where the browser itself differs (no Qt widget, game client, tool framework or cursor warp to call):
 
 - [D 2026-12-11] The view attach (FUN_180172490) follows its target every rendered frame: FUN_180178160, called by
   CMapViewMgr::CreateViewRenderPipeline 0x180184810 per view render, takes the target from CMapView vf17
@@ -329,11 +365,10 @@ AttachObjectToView / DetachObjectFromView, fly mode through the bind manager. Wh
   by SetActiveView 0x180182270 (port `viewport/activate-view.ts`), by SetViewType (0x180171b90), by Undo / Redo
   (0x1801831a0(mgr, 1), `edit/undo-redo.ts`), the settings-changed path, AlignCameraToSelection (after +0xdc),
   GotoCoords, FUN_180182520 and SnapCameraToTargetUnderMouse. The +0xa8 time clamp: CSavedCameraFrustumHelper vf0 /
-  vf1 / vf2 = 0x1800c60c0 (return 0.0) and vf4 never reads the time, so it has no effect for saved cameras (the only
-  attach targets the port has). Test `view-attach.test.ts`; cost (cache_zoo, own :5196, 26 runs): SetActiveView with
+  vf1 / vf2 = 0x1800c60c0 (return 0.0) and vf4 never reads the time, so it has no effect for saved cameras. Test `view-attach.test.ts`; cost (cache_zoo, own :5196, 26 runs): SetActiveView with
   a fov to reset own p95 0.6 / max 0.6 ms, to frame p95 50 / max 50.1 (idle frame 33.3); detach + SetActiveView to
   frame p95 34.5 / max 36.5; steady follow 0. (was stand-in: three's vertical fov 70 at mount, detach gave the
-  previous fov back.) Still out: the window's attach bar (a separate Qt widget), and the 0x100 flag path that zeroes
+  previous fov back.) The window's attach bar: §7.3a. Still out: the 0x100 flag path that zeroes
   +0xdc (no caller with 0x100 in the call sites read).
 - The fly toggle's g_pToolFramework2 vf 0x198 gate (turning on refused while it is true) has no browser
   counterpart: on always works. The mouse moves while flying reach the bind manager from a window listener under

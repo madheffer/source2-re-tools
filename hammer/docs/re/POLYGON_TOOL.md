@@ -138,11 +138,31 @@ Only when the index count (+0x120) is non-zero; otherwise nothing at all (Finish
      (0x1814170f0(ctx, count, points, normal 0, closed 0)); with `hover` and points, the line last point → q
      (0x181415c20); pop.
   4. The snap helper's own drawing (0x18090b430) — idle, the helper is never enabled.
-- [I] Views other than the one under the cursor compute q from the same global cursor mapped into their own
-  coordinates (view vf 0x50 = 0x1801797e0 → bind manager +0x120 → the input's vf 0x28); the port does the same.
+- [D, 2026-12-10] Views other than the one under the cursor compute q from the same global cursor, mapped into
+  their own coordinates. 0x18038e270 calls the view's vf 0x50 = CMapView vf10 0x1801797e0. That reads the bind
+  manager's single cursor (0x181306530 → 0x18130ec90: the ints at +0x120 / +0x124) and maps it through
+  view+0x60 vf 0x28 → 0x18130ecc0. 0x18130ecc0 finds the widget registered for the view and calls
+  `QWidget::mapFromGlobal(bindMgr+0x120)` (0x18130eda3). The point is not clipped: `QRect::contains` only fills
+  the optional out flag. The port already matched: PolygonOverlay passes the one client-space cursor to every
+  view's `polygonPoint`, and each view traces it in its own rect. Nothing changed, so there is no perf cost.
 
 ## 8. Port notes
 
 - `features/polygon/polygon-pick.ts` §3, `features/workplane/view-axes.ts` 0x1801707e0, `lib/mesh/polygon-fill.ts`
   §4's triangulation, `polygon-tool.ts` §4–6 with the undo aux (CUndoablePolygonData), `PolygonOverlay.tsx` §7.
-- vf34 has no caller in the port (APP.md: its caller is [I]).
+- [D 2026-12-11] vf34's only caller is CMapDocSession vf3 0x180163590 (IMapDocSession slot 3: doc session +0xce0 →
+  CToolManager +0x120 → active tool → `jmp [rax+0x110]`), called only from 0x180887990 (doc+0x78 vf3, then clear
+  selection 0x1808a2f10), called only by the edit scope stack apply 0x180931ee0 when the new stack drops entries
+  (pop 0x180931b90, clear 0x1809319f0, set path 0x180932710, CEditScopeStack vf1 0x180932950 undo / redo), before
+  the dropped entries' vf6. So leaving an instance / prefab edit applies the pending polygon. Port:
+  `tools/finish-operation.ts` (registered by polygon, mirror and texture projection), called by
+  `instances/active-instance.ts` deactivateInstance and `instances/prefab-edit.ts` exitPrefab; test
+  `polygon-tool.test.ts` "vf34 FinishCurrentOperation". Cost: the dispatch is < 0.01 ms (30 runs, cache_zoo). (was [I]:
+  vf34 had no caller in the port.)
+- [D 2026-12-11] The undo / redo path: CEditScopeStack is an IUndoable (vtable 0x181767120); its vf1 CopyFrom
+  0x180932950 → 0x180931ee0(saved stack), so Undo / Redo (CmdCb6_UndoRedo 0x18013eec0 → DoUndoRedo 0x1808922d0 →
+  PopAndApply 0x18152bcb0) that restores a stack without an entry the current one has runs vf34 inside the restore;
+  PopAndApply holds +0x8c = 1, so IsRecording 0x18152ab40 is false and the tool's edit takes no record. Port:
+  `edit/undo-redo.ts` (scopeDrops, the finish with history off, carryUnrecorded), test `undo-redo.test.ts`. All 11
+  vf34 overrides are registered now (`tools/finish-operation.ts`). (was stand-in: the port's undo / redo did not call
+  it; 8 of the 11 overrides were not registered.)

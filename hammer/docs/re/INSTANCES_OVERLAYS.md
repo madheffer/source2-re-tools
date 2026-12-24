@@ -215,8 +215,9 @@ is not the destination's), collapse / bake 0x18087a230 and the tile mesh bakes (
 **Port**: `features/instances/remap-references.ts` (used by `instantiate`, bake, collapse, prefab enter / leave) and
 `features/edit/foreign-targets.ts`; `Clipboard.source` is the source session. A source map that was closed or reloaded
 gives no targets (the clone source is gone with its session); those of a prefab closed since the copy are kept in `Clipboard.left`. Tests: `features/edit/foreign-targets.test.ts`, `paste-references.test.ts`,
-`paste-worlds.test.ts`. Not modelled: a prefab closed and opened again between copy and paste is the same world
-in Hammer (the target is kept); the port clones the target into it.
+`paste-worlds.test.ts`. A prefab closed and opened again between copy and paste, also through another prefab of its file,
+is the same world: the session gives its nodes other ids each time, and `features/edit/clipboard-worlds.ts` gives the
+clipboard the new ones, so the pasted objects name the prefab's own nodes and nothing is cloned.
 
 ## 3. Editing scope (selectable flag)
 
@@ -411,6 +412,13 @@ the messages and undo texts; registered in `instance-commands.ts`. Collapse uses
   general 3×3 inverse, scales included); nodes not edited go back as the original objects, so an unedited
   prefab map saves byte-identically; new nodes get fresh ids at the map's top level. The session's own save
   drops the edit root's subtree and the prefab's `target` / `instanceActive` (`withoutPrefabEdits`).
+  **A session's save and its modified state take in the prefab maps [D 2026-12-24, `prefab-save.ts`].** Session vf11
+  0x180148b10 → 0x180886850(doc, 0): the map, or any map it references (0x18097ec40), is modified: so QueryClose asks.
+  Save / Save As 0x1801363a0 → 0x180163990: the map, then its references (0x18097f510), through Hammer_SaveMapFiles,
+  which skips what is not modified and fails when one file fails (then the session does not close). A session that
+  closes with No lets go of its references, and their edits with them. File > Save Active Prefab is enabled while the
+  active instance is a prefab (0x1801ced40, vf33). Autosave does the same in Hammer; the port's autosave slot holds the
+  session's map only [open].
   Saving goes through **PUT /api/content** (`web/server/src/api/routes/content.mjs`): off unless
   HAMMER_CONTENT_WRITE=1, signed in, `x-hammer-request`, same origin, DMX header checked; overwrites the file
   the search finds, `create=1` makes a missing one in the first search location (tests:
@@ -478,6 +486,7 @@ the messages and undo texts; registered in `instance-commands.ts`. Collapse uses
     (uploaded into the account, asking before replacing a map of that name; kept for the browser session
     when signed out). Save asks before replacing. Not modelled: the remembered import folder (the account
     has no folders) and 0x18147f8e0's name check.
+- **The save dialog refuses a file in use** (0x1801423c0 → 0x18097fa50: the file's reference count in CMapFileManager is above 0): "The file %s is currently in use and cannot be replaced, a different file name must be selected.", and it asks again. In use are the open sessions' maps and every prefab's target map, nested ones too. Port `instances/prefab-in-use.ts`; before 2026-12-24 the port wrote the prefab over the open map's file.
 - Bug found and fixed on the way: `instance-copies.ts` read a missing `scales` prop as 0 (Number('') = 0),
   collapsing any node without that prop; now the default.
 

@@ -578,8 +578,8 @@ WP2 state (2026-12-16, round 7, branch nav-wp2d; nav-wp4d and nav-wp6-simplify m
   0x1807ef910 (origin + +0xd8 unless nobounds), CBaseOrthoVolumeHelper 0x180b68200 / FUN_180b67730 (eight corners of
   the decal box through vf 0xa0, a flat axis ±0.5); empty → the origin. The model helper's +0xd8 is written by its
   bounds update 0x1807eeb40 (20261124 0x1807eeb30): fixed bounds = the model's instance box (FUN_181432780); default
-  bounds = the posed box 0x181430060 → 0x18142e520 (bone poses) or the turned box; the caller hands that box in
-  (`WorldBoxContext.posedModelBox`), the browser has no bone poses. The old double `selection-bounds.ts nodeBounds`
+  bounds = the posed box 0x181430060 → 0x18142e520 (bone poses) or the turned box; both ported
+  (`models/model-helper-box.ts`, MAP_PARTICLES_ANIMATION.md §2.6). The old double `selection-bounds.ts nodeBounds`
   (no rotation, no widening) is no longer used here.
 - [D] Gravity type 0x11 (`gather/path-gravity.ts`): 0x180bc9ae0, spline 0x180c1b520 mode 1 (tangents 0x180c182c0
   mode 1), AngleQuaternion 0x180c01a00 (map-lights/light-obb.ts), samples 0x180c1aeb0 → 0x180c1aa50 (float Bernstein
@@ -712,11 +712,8 @@ WP2 state (2026-12-16, round 9, branch nav-wp2f):
     pose vf 0x90 → 0x1810bc0c0); offset = translation of pose[0] · inverse(bind of bone 0, 0x1810aae30); each bone
     with flags (skeleton +0x80) & 0x4a0 == 0x480 and & 0x400008 ≠ 0x400000 adds its pose position (+0x328, 32-byte
     entries) to the local box and R·S · it (0x180bfde00) to the posed box; then each child instance (+0x3c8, count
-    +0x3c0) with 0x18142fae0(child, 1) recursively. **Blocker:** the pose is the animation runtime's (time-dependent
-    sampled sequence, entity skeleton keys, AnimGraph2), and when the anim instance exists is itself still open in
-    OVERLAYS_NAV_DETAIL.md (+0x440 list); the browser has no 1:1 sampler on this branch (i-items-g22-particles has
-    one, not merged) and no bone flags in /modelanim. `WorldBoxContext.posedModelBox` stays the caller's input; it is
-    read only for the oriented-mesh debug clip boxes.
+    +0x3c0) with 0x18142fae0(child, 1) recursively. Ported 2026-12-24:
+    MAP_PARTICLES_ANIMATION.md §2.6 (what makes the anim instance, which frame the box holds).
 
 **WP3 — Recast** (navsystem S2c + S2d: 260 funcs, ~237 KB; the largest)
 - Files: `web/src/lib/navgen/recast/` one file per Recast unit (`rasterize.ts`, `filter.ts`, `compact.ts`,
@@ -1810,10 +1807,7 @@ tests: 38 simplifier meshes, 13 tree clouds, 9 weld + simplify soups, all equal 
   entity I/O list `entities/world-io-lists.ts`: appended pre-order on load / add, swap-removed by FastRemove
   0x18092ef20; `GatherDoc.ioList`), meshes and path tubes under an active deformer (0x180aaf7c0, `deformPart`), the
   +0x530 handle (no reader), dll vectors for IslandRemoval, the oriented merge and the output builder (above).
-- [Dependency: the animation runtime] Posed model boxes: a default-bounds model helper's +0xd8 is the bone-pose box
-  of 0x1807eeb40 (read in full above, "Posed model box"); its pose builder 0x18143b770 needs the sampled sequence,
-  entity skeleton and AnimGraph2, which the browser does not have. Only the oriented mesh debug clips read node boxes;
-  a run that reaches such a model stops with that reason (`nav-backend.ts` `noPosedBox`) instead of taking another box.
+- Posed model boxes: ported 2026-12-24 (MAP_PARTICLES_ANIMATION.md §2.6); a run no longer stops at one.
 - Real-map checks waiting on thumbsrv (stopped, CS2 content lock): `/modelrn` served by the running server (only the
   CLI was run, on models/cs_italy/crate/italy_wood_crate_1.vmdl and the italy bikeshop sign), a Nav Preview run on
   cache_zoo / train_zoo through `prepare` (models load, which reasons stop the run), the p95 of `prepare`'s model parse.

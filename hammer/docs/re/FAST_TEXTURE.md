@@ -93,7 +93,8 @@ Compute 0x180331190:
 - 0 / 1: 0x180d2a590(mesh, faces, square = 1 / 0, axis, pinA, pinB, corners, uvs) (§5);
 - 2: Follow Quads 0x180d2b0c0 (unwrap-quads.ts);
 - 3: Planar 0x180330a00 on the original corners, U = −(0x1814223d0 left) = right, V = −(0x181422400 up), the
-  mesh-local vertex positions (summed z·Uz + y·Uy + x·Ux);
+  vertex positions through the mesh's world transform (vf 0xa0, 0x180bfde00 at 0x180330b6c [D 2026-12-23; was "mesh-local"]),
+  summed z·Uz + y·Uy + x·Ux;
 - 4: 0x180330c50 (the tile nearest the origin; tile = (int)x − 1 when x < 0, so −1.0 → −2; index 0 first, strictly
   smaller squared length wins) on the original uvs, then 0x180331090: the rect = the uvs' bounds;
 - then the pin indices = the first output corner equal to each pin (−1 if none, and both −1 in mode 4).
@@ -217,7 +218,7 @@ Title "Fast Texturing Tool", window flags 0xa008001, resize(735, 880). Top HBox 
   which was wrong): CQToolFastTexturePopup's QWidget vtable 0x181e274c8 overrides slot 30 (closeEvent, between the
   resizeEvent and contextMenuEvent import thunks) with 0x180289cb0 = `mov rcx, [rcx+0x38]; jmp 0x18032fbb0`, the tool's
   Finish ("Fast Texture" record, Apply, SetActiveTool(previous)); the event is left accepted, so the window closes.
-  Port: FastTexturePopup's close button → `popupCloseEvent` (fast-texture-tool.ts); test fast-texture-close.test.ts. resize(735, 880) is below the layout's minimum width (779 with Hammer's font, §6.1), so the window opens at that
+  Port: FastTexturePopup's close button → `popupCloseEvent` (fast-texture-tool.ts); test fast-texture.test.ts. resize(735, 880) is below the layout's minimum width (779 with Hammer's font, §6.1), so the window opens at that
   minimum (QLayout SetDefaultConstraint) [D].
 - Shown 0x180289cc0: rect copied, the rect flag set, preview 0x18028fac0, data 0x18028eea0, activateWindow + focus on
   the widget, sync, then setGeometry(kept) or (none kept) moved so that its frame is centred on QCursor::pos (each axis

@@ -29,12 +29,14 @@ side in `UI.md` "Texture Projection Tool".
 | +0x2fc | Auto | 1 |
 | +0x300 | projection: 0 Plane, 1 Cylinder | 1 |
 | +0x304 | primary: 0 U, 1 V | 1 |
-| +0x308 / +0x30c | U / V repeats, 0 = World | **never written** |
+| +0x308 / +0x30c | U / V repeats, 0 = World | not written; 1, 1 after the panel's build |
 | +0x310 | offset (the box centre in the frame) | 0, 0, 0 |
 | +0x31c | size | 1, 1, 1 |
 
-The repeats are uninitialised heap bytes until `UpdateToolOperationFromUI` writes them (UI.md has the proof). The
-port starts them at 0 (World checked), which is what a fresh heap block usually holds.
+The ctor leaves the repeats uninitialised, but the panel's build writes them before anything reads them: its refresh
+0x1802aff40 blocks only the vector editors' signals, so setCurrentIndex(findData(1)) at 0x1802b02f7 moves the combo from
+its first item (Plane) to Cylinder and currentIndexChanged runs UpdateToolOperationFromUI there and then. The World boxes
+are still unchecked and the edits hold "1": both repeats become 1, and the panel opens with World unchecked.
 
 **Init vf9 0x1803bbf30.** Creates the gizmo helper (+0x108) and sets it up (0x1803bcb60, §5). Creates and builds
 the panel (+0x148, §6). Subscribes to the settings-changed event (FUN_180885d40()+8) with the gizmo setup
@@ -57,11 +59,15 @@ the panel (+0x148, §6). Subscribes to the settings-changed event (FUN_180885d40
 
 **ConvertFrom kind 1 into faces (vf29 0x18091cc80):**
 - from a face set: copied;
-- from an object set: every face of each selected mesh;
+- from an object set: vf7 0x180923280: each selected node's faces when it is a CMapMesh, in handle order, then its
+  children's, all the way down (0x180922ee0), so a selected group gives its meshes' faces;
 - from vertices: FindFacesConnectedToVertices 0x180cb7dd0 — the faces round each selected vertex in
   GetFacesConnectedToVertex order, kept first-met with a count of selected vertices each; then, from the back, a face
   whose count is not its vertex count is swap-removed (0x180ca3af0); the rest are added in mode 2;
 - from edges: the same with FindFacesConnectedToEdges 0x180cb7150 over GetSelectedEdgesByMesh.
+
+Every way but the copy drops the faces failing 0x1808dfac0(face, 3, 1) (quick-hidden, hidden by a face set or by their
+material).
 
 **The selection set's vf47 point** (used by TakeSelectionSpace):
 - component sets (folded 0x18090fe40): the bounds of the selected components' vertices in world (vf 0x2e8 →
@@ -143,8 +149,8 @@ ToolTextureProjection):
 | Rotate | Shift+R | +0x2f8 = 2, gizmo set up again |
 | ToggleSnapping | Ctrl | modifier (vf54) |
 
-- **Apply / Finish 0x1803bca20(tool, leave):** UndoRecordStateWithDesc "Texture Projection"; the preview with commit
-  1; the set and the entries cleared; if leave, SetActiveTool(g_SelectionModeToToolId[selection mode]).
+- **Apply / Finish 0x1803bca20(tool, leave):** UndoRecordStateWithDesc "Texture Projection" (0x18086e500, before the set
+  is looked at: Finish after Apply makes a second, empty record); the preview with commit 1; the set and the entries cleared; if leave, SetActiveTool(g_SelectionModeToToolId[selection mode]).
   vf34 FinishCurrentOperation = 0x1803bca20(1).
 - **Cancel 0x1803bc8e0:** the entries restored, the set cleared, SetActiveTool(the selection mode's tool). No undo.
 - **TakeWorkplane 0x1803bcec0:** frame = doc+0xdcc (the work plane's to-world); inverse; preview(0); gizmo set up.
@@ -226,7 +232,8 @@ Render callbacks vf2 0x1803bc3e0, pass 5, every view while the tool is active:
 
 Then the gizmo (translate or rotate) in the active view.
 
-Port: `components/TextureProjectionOverlay.tsx`.
+Port: `projection-lines.ts` (both, bit for bit against the binary: `tools/re/paint/projection_lines_emu.py`),
+`components/TextureProjectionOverlay.tsx`.
 
 ## 8. Verification
 

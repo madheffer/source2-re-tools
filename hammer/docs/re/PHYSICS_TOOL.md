@@ -73,7 +73,7 @@ pixel the hotspot).
 2. The doc simulation `FUN_180881f00` (20261124 0x180881ef0).
 3. The overlay (§2.1).
 4. The pins are flagged into the overlay's prefab layer (`FUN_18035e0f0`).
-5. The selection is filtered by CanSimulate (§2.3): only status-1 nodes stay. One status-line message gives the
+5. The selection mode becomes Objects (`0x1808a3620(sel, 1, 0)`), then the selection is filtered by CanSimulate (§2.3): only status-1 nodes stay. One status-line message gives the
    reason: "… cannot be simulated (no physics)", "(static physics)", "(multiple bodies)", or "(multiple reasons)".
    Messages go through `0x18089c2e0` (20261124 0x18089c2d0).
 6. The pin gizmo set is refreshed (`0x1803605f0`); +0x3b0 = 0.
@@ -113,7 +113,9 @@ The port:
 
 `FUN_18035ff00` [D] returns:
 
-- 0: not a candidate (not selectable, or a world node);
+- 0: outside the scope being edited: with an instance open, not inside its target (`0x18085e9b0`); with none open,
+  inside some instance's target (`0x18085e960`). Visibility is not asked about. Activate's message for it is the
+  "(multiple reasons)" one;
 - 1: can simulate;
 - 2: no physics;
 - 3: static physics (a mesh shape);
@@ -143,10 +145,24 @@ The port is `physics-shapes.ts` (`nodePhys`, `canSimulate`).
   The model adds `bodies` (part count), `flags` (`m_modelInfo.m_nFlags`) and `surfaces` (§6.2).
 - Status 4 is `bodies > 1 && !(flags & 0x10)`, as CanSimulate reads it. Every shipped multi-part prop has the flag
   clear, so they stay status 4.
-- [I: a multi-part model with FLAG_MODEL_PART_CHILD simulates as one rigid body of all its parts; Rubikon builds
-  one body per part, joined by the aggregate's joints, which are not ported.]
-- The aggregate +0x98 case (no shapes, still dynamic) is not exported; such a model reads as none [O: what +0x98
-  holds; no shipped prop seen with it].
+- **Scale** [D]: `FUN_180ab7580` takes the largest |scale| for all three axes, unless the entity class's metadata sets
+  `static_prop` (`FUN_1806a6e60`, class +0xc0), which keeps them apart; a largest scale of 0 makes no object. Port:
+  `physics-model.ts` `modelScales`.
+- **Deformers** [D]: an object under an active deformer (`FUN_1809dcac0`) is built from deformed points (0x180c1fde0): a
+  mesh's (0x180ab7110) and a one-body model's (0x180ab7580). Port: `physics-deform.ts`, with the nav gather's functions.
+- **Several bodies or a joint** [D] (2026-12-24): `FUN_180ab7580` makes an aggregate instance (world vf 0x418, vphysics2
+  20261124 0x1800614f0, joints 0x180047600). Body i stands at node · the model-space transform of the bone
+  m_boneNames[i] (the rest pose; a PosableSkeleton's pose object on top; the bind pose without such a bone), positions
+  × the scale. Each frame `FUN_180ab32d0` puts the node at body 0 · (bind pose 0)⁻¹ and `FUN_180ab6470` writes the bodies'
+  bones into the node's pose object: the bones below follow, every bone the old object named keeps an entry
+  (0x18086a7c0, 0x18086a820). Port: `physics-ragdoll.ts`, `physics-node-bodies.ts`, `lib/physics/pair-joint.ts` (the joints'
+  solver, part of the stand-in of §6; joint friction, elasticity and plasticity have no row). A body without a shape is
+  not made. Of the 14,061 .vmdl files CS2 ships, 85 have more than one body and none of them has
+  FLAG_MODEL_PART_CHILD, so only addon models get here.
+- The aggregate's +0x98 is its cloth [D 2026-12-24]: vphysics2's loader 0x180074070 builds it at 0x180074179 from the
+  resource's `m_pFeModel` (VPhysXAggregateData_t +0xe0), and only when there is one. A model with a cloth and no shapes
+  is dynamic; it has no body, so its node stays where it is. Exported as `cloth`; the port's CanSimulate says yes to it
+  and nothing moves (the cloth itself only deforms the drawn model; its solver belongs to Rubikon, §6).
 
 ## 3. The simulation
 
@@ -161,7 +177,7 @@ The port is `physics-shapes.ts` (`nodePhys`, `canSimulate`).
      (`FUN_180ab1c30`; parts by `FUN_180ab7580`).
 - **Per frame**, from `CMapDoc::FrameUpdate` 0x180883e70 (20261124 0x180883e60) [D]:
   - `FUN_180b3d0c0(real dt)` (20261124 0x180b3d0b0) steps the world.
-  - `FUN_180ab4ae0` writes every active object's transform to its node.
+  - `FUN_180ab4ae0` writes every active object's transform to its node. The objects under it are paused meanwhile (0x180b3ab60), so a simulated child has its own body's pose only.
 - **Stepping** in `FUN_180b3d0c0` [D]:
   - accumulator += dt, clamped to 1/30;
   - n = floor(acc · 60) steps of 1/60, and the remainder is kept.
@@ -203,8 +219,9 @@ The port is `physics-commands.ts` (`registerPhysicsCommands`, called from `app/r
 
 - Reset To Bind Pose: `0x180361b00` walks the selection and, for each entity with a pose object (+0x438,
   `FUN_180863f30`), marks it for undo and clears it (`FUN_18085efb0`: frees +0x438, zeroes +0x440, refreshes its
-  helpers through vf 0x98, vf 0x760 / 0x768) [D]. Only a multi-body simulation or Set Initial Pose gives an entity
-  that object, and the port has neither, so the record is empty as in Hammer for rigid props.
+  helpers through vf 0x98, vf 0x760 / 0x768) [D]. A multi-body simulation (0x180ab677f → 0x18086a7c0), Set Initial Pose or the
+  file's bone attributes give an entity that object. Port: `model-animation/bone-pose-edit.ts resetToBind`, also
+  HammerEditorSession/RemovePoseData 0x18013e430.
 - The gizmo is for the selected pins only (§4.3).
 
 ### 4.1 Hover
@@ -212,22 +229,28 @@ The port is `physics-commands.ts` (`registerPhysicsCommands`, called from `app/r
 OnMouseMove vf44 0x18035e860 [D]:
 
 1. Nothing happens while grabbing.
-2. The view's hits are walked nearest first (16), skipping faces whose material sets `mapbuilder.nodraw`. The first
-   node that CanSimulate becomes the hover node.
-3. A physics raycast finds the point and the body:
-   - Without Show Collision Models (settings +0x31): `FUN_18035f2b0`, from the ray's start, as long as the node's
+2. The view's hits are walked nearest first (HitTest flags 0x10, which only the tile classes 0x18093e1e0 / 0x1809fcc20
+   read; radius 1; no limit on the count). Without flag 8, a selected object's helper under the cursor is the only record
+   (SELECTION.md §3.1): no node, so nothing is hovered. The first that is no face whose material sets `mapbuilder.nodraw` ends
+   the walk (0x18035ed25): its node becomes the hover node when it CanSimulate, and nothing behind it is asked.
+3. A pin (`CMapPhysicsPin`) is hovered as it is, without a raycast. Else a physics raycast finds the point and the body:
+   - Without Show Collision Models (settings +0x31): `FUN_18035f2b0`, from the segment's start, as long as the node's
      bounds diagonal plus the distance to their centre, against the node's physics object (`FUN_180b3cd40`,
-     20261124 0x180b3cd30).
+     20261124 0x180b3cd30). When it misses, the node stays hovered (it can be selected, not grabbed; the cursor is the
+     arrow, vf51 asks for +0x3e0).
    - With them: `FUN_18035f630`, up to the **last** view hit record (no +1), else half of g_flConfigMaxCoord (8192),
-     against the whole doc world; the first hit whose node passes tool vf 0x1e0 becomes the hover node ([G21 §3](I_CLOSED_G21_MISC.md)).
+     against the whole doc world; the first hit whose node passes tool vf 0x1e0 becomes the hover node.
 4. The ray gives the hover point (+0x3bc), the body (+0x3e8) and the anchor in the body frame (+0x3c8).
 
-The port is `physics-hover.ts` (`updateHover`) with `lib/physics/ray.ts`.
+The hit order [D 2026-12-24, vphysics2 20261124]: world vf 0x520 (0x180064f80) fills its list in 0x1801f42f0, which sorts it
+by fraction, an entry before an exit (0x1801e7370, bytes +0xc and +0x32). `FUN_18035f2b0` drops the exits and fractions
+≤ 0, so a shape the segment starts in is no hit. A hidden node has no object: the doc makes one per placement of
+`0x180861040(node, out, 2)`, which gives a node without +0x370 none.
 
-- [I: with collision models shown, the port casts against the hover node's object only, from the first view hit + 1;
-  Hammer casts the whole doc world to the last hit and can pick another node. Open: every node's physics object
-  outside a simulation and Rubikon's hit order; see [G21 §3](I_CLOSED_G21_MISC.md).]
-- Half max coord: closed, tier0 g_flConfigMaxCoord is 16384 in CS2 (gameinfo has no Engine2/MapMaxCoord), so 8192
+The port is `physics-hover.ts` (`hoverAt`) with `physics-hover-world.ts` and `lib/physics/ray.ts`. Only a node that can
+simulate can be the answer, so only those are cast, and only where the segment meets their box. A node has one object, at
+its own place; Hammer has one more for every other placement of an open instance's contents.
+- Half max coord: tier0 g_flConfigMaxCoord is 16384 in CS2 (gameinfo has no Engine2/MapMaxCoord), so 8192
   ([G21 §2](I_CLOSED_G21_MISC.md)).
 
 ### 4.2 Grab
@@ -375,20 +398,26 @@ the CRnWorld):
 | --- | --- | --- | --- |
 | +0x190 | (−0, −0, −360) | vf 0x90 / 0x98 | gravity [D] |
 | +0x1a0 | 1.2 | vf 0xa0 / 0xa8 | air density, kg/m³ (drag) |
-| +0x1a4 | 1 | vf 0xb0 / 0xb8 | int [O] |
-| +0x1a8 | 4 | vf 0x158 / 0x160 | int [O] |
+| +0x1a4 | 1 | vf 0xb0 / 0xb8 | no reader [D] |
+| +0x1a8 | 4 | vf 0x158 / 0x160 | no reader [D] |
 | +0x1ac | thread count | vf 0x118–0x128 | solver threads (Solve 0x1801ff820) [D] |
-| +0x1b8 | 2 | vf 0xc0 / 0xc8 | int [O] |
-| +0x1bc | 8 | vf 0xd0 / 0xd8 | int [O] |
+| +0x1b8 | 2 | vf 0xc0 / 0xc8 | no reader [D] |
+| +0x1bc | 8 | vf 0xd0 / 0xd8 | no reader [D] |
 | +0x1c0 | 4 | vf 0xe0–0xf0, clamped 0..4 | TOI passes (SolveTOIBodies `FUN_1802001b0` loops it) [D] |
-| +0x1c4 | 1 | vf 0x178 / 0x180 | int [O] |
-| +0x1c8 | 1 | vf 0x168 / 0x170 | int [O] |
-| +0x210 | — | vf 0x230 / 0x238 | float [O] |
+| +0x1c4 | 1 | vf 0x178 / 0x180 | no reader [D] |
+| +0x1c8 | 1 | vf 0x168 / 0x170 | no reader [D] |
+| +0x210 | 100 | vf 0x230 / 0x238 | float, no reader [D] |
 
-The ints at +0x1a4…+0x1c8 are read nowhere directly in vphysics2 (capstone scan of every function), so their use
-(iteration counts are the likely reading: 8 / 2 matches velocity / position iterations) is still open [O].
-The friction / restitution mix is not found yet [O]; the port keeps geometric-mean friction and the larger
-restitution.
+The fields marked "no reader" are settings the solver of this build does not use [D 2026-12-24]: a scan of vphysics2
+20261124 for their displacements, over every function with unwind data and over the leaf functions between them, finds
+the ctor 0x1801e7df0, the reset 0x1801f5fb0 and the get / set pairs 0x180063f50…0x180064050 (+0x210: 0x1800663b0 /
+0x1800663c0), and nothing else on a CRnWorld. They are not the iteration counts the port's own solver could take.
+
+**The surface mix** [D 2026-12-24], 0x1801d17c0, called by the contact set-up 0x1801d3360 once per pair and once per
+point of a mesh shape: with the two surface properties a, b (+4 friction, +8 elasticity), friction =
+clamp(sqrt(a.f · sa · b.f · sb), 0, 1), sa / sb the bodies' own friction scales (+0xb0, 1), and restitution =
+clamp(a.e · b.e · scale, 0, 1). A static object's surface counts as a body's does. Port `lib/physics/contact.ts`
+`ContactRow.set`; until then the restitution was the larger of the two and the static world's surface was left out.
 
 ### 6.3 Narrow phase [I]
 
@@ -408,8 +437,8 @@ Rubikon's own narrow phase is not reversed (not in hammer.dll).
 
 `contact.ts` and `world.ts`:
 
-- 10 velocity iterations; Baumgarte 0.2 with slop 0.1 in; speculative contacts within a 1 in margin [O: Rubikon's
-  counts are among the unread world ints of §6.2].
+- 10 velocity iterations; Baumgarte 0.2 with slop 0.1 in; speculative contacts within a 1 in margin. The port's own
+  constants: Rubikon's counts are not among the world settings (§6.2).
 - Restitution only above 40 in/s.
 - Warm start by contact key, with the nearest point within 1 in inherited.
 - Broadphase: sort-and-sweep over the bodies. The statics are a BVH per part, queried per hull box.
@@ -424,7 +453,7 @@ port builds triangles only near the simulated bodies, so the cost doesn't scale 
 (`physics-static.ts`, `lib/physics/static-index.ts`):
 
 - The bodies' bounds grown by 512 are indexed when first needed and grown when a body leaves them.
-- Node bounds are measured once per simulation.
+- Node bounds are measured once per simulation. A hidden node has no object (§4.1).
 - Models whose shapes are still loading join when they arrive.
 
 ## 7. Commit, snapshot, undo
@@ -442,8 +471,11 @@ Deactivate.
 - Start writes `phys_start_asleep "1"` (§3).
 - A node with a body in motion that changes in the document (an undo) seats its body again (`reseat`).
 
-Undo walks the same states as Hammer's. [I: during the simulation the document still holds the pose of the last
-commit. Writing every node every frame would break the per-frame rules (docs/PERFORMANCE.md).]
+- The document is also brought to the pose of that moment before a command runs, before the map is saved and before
+  anything opens a record or undoes (`stores/editor/write-hooks.ts`), and Object Properties' Origin and Angles rows follow
+  the bodies each frame (`live-pose.ts`). So nothing that reads the document finds an older pose than in Hammer.
+
+Undo walks the same states as Hammer's.
 
 The undo names are "Simulate Objects", "Snapshot simulation", "Move Pin", "Create Pin" and "Reset to bind pose".
 
@@ -482,8 +514,18 @@ The panel is built by 0x18029fa60 and refreshed by 0x1802a0c50 (same in 20261124
 - "Place Pin".
 - "Workplane defines gravity" (+0x3b9).
 
-The port is `components/PhysicsToolPanel.tsx`, built from the app's widgets (Btn, CheckField). [I: the pose combo
-holds the bind pose only, because model animation poses are not ported.]
+The port is `components/PhysicsToolPanel.tsx`, built from the app's widgets (Btn, CheckField), and for the pose box
+`components/InitialPose.tsx` with `initial-pose.ts`:
+
+- The list 0x180362d00 → 0x1803628e0 → 0x1807fd240: sequences that are not hidden (vf 0x78), not delta (vf 0x70) and have
+  no '@' name, in CUtlHashtable slot order; with several models the ones all have with the same frame count.
+- Refresh 0x1802a0c50: with "<bind-pose>" chosen, the animation all selected models play now (0x1802a08b0).
+- Apply 0x1802a0460 → 0x180363510: cycle = frame / last frame, every bone's model-space transform into +0x438
+  (0x18086a820). Undo names "Select Pose Animation" 0x1802a07a0, "Setting Pose" 0x1802a0860, "Re-apply Pose" 0x1802a0800.
+
+The pose object +0x438 (`lib/vmap/bone-pose.ts`): load 0x18086cdf0, save 0x180869eb0 (`boneNames`, `bonePositions`,
+`boneRotations`), copy 0x180851a90. A PosableSkeleton entity's model draws with it instead of its animation (0x18143b770;
+`model-animation/fixed-pose.ts`).
 
 ## 9. Port map
 
@@ -534,19 +576,19 @@ Script: scratchpad `physics-verify.mjs`.
 ## 11. Differences [I]
 
 1. The engine is a stand-in for Rubikon (§6). Its methods follow Rubikon's author's. Gravity, mass, damping and
-   surfaces are Rubikon's (§6.2); the iteration, slop and sleep constants are its own until the world ints are read.
-2. A multi-part model with FLAG_MODEL_PART_CHILD simulates as one rigid body (§2.3); ragdoll joints are not ported.
+   surfaces are Rubikon's (§6.2); the iteration, slop and sleep constants are its own: Rubikon's are in vphysics2.dll, not in hammer.dll. A cloth (aggregate +0x98) is
+   Rubikon's too: Hammer also writes its bones into the pose object, here it stands still.
+2. (closed 2026-12-24) A model of several bodies is an aggregate instance with its joints (§2.3).
 3. (closed) Shape kinds come from the export (§2.3).
-4. The document is written at commits, not per frame (§7); undo states are the same.
-5. Set Initial Pose lists the bind pose only (§8). The skeleton and sequence frames are there (/modelanim,
-   features/model-animation); the entity pose object (+0x438), its file form and the multi-body simulation that
-   uses it are not ported.
+4. (closed 2026-12-24) The document is written when something reads it, not per frame (§7): no reader sees a difference. A
+   model of several bodies is written each frame, as its bones move too.
+5. Set Initial Pose, the entity pose object (+0x438) and its file form are ported (§8), and the multi-body
+   simulation writes the object (0x180ab677f, §2.3).
 6. (closed 2026-12-23) The gizmo is on the selected pins only (§4.3).
 7. (closed 2026-12-16) The Add / Remove modifier cursor is the tool manager's selection cursor (§1).
-8. With collision models shown, the hover cast is against the hover node only (§4.1); same result.
+8. (closed 2026-12-24) With collision models shown, the hover cast is against the whole world (§4.1).
 9. (closed) A new pin's attribute order is Hammer's (§5).
 
 ## 12. Open points [O]
 
-- The CRnWorld int settings +0x1a4…+0x1c8 (§6.2) and Rubikon's friction / restitution mix.
-- Aggregate +0x98 (§2.3).
+None. (closed 2026-12-24: the world settings no code reads and the surface mix, §6.2; the aggregate's +0x98, §2.3)

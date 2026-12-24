@@ -13,8 +13,9 @@ Port (`web/src/`):
 - `components/QtToolButton.tsx`, `components/QtSpinBox.tsx`: the tool buttons and the Repeats spin box;
 - `history-toolbar-layout.ts` (QToolBarLayout), `cell-layout.ts` (the item delegate), `table-scroll.ts`
   (ScrollPerItem), `spin-box.ts` (QSpinBox rules), `command-history-menu.ts` (vf31), `history-view-store.ts`
-  (the widget's selection model and spin value), `qt-font.ts`, `qt-palette.ts`, `qt-paint.ts`,
-  `command-history-icons.ts`, `hooks/use-qt-pixmap.ts`;
+  (the widget's selection model and spin value), `command-history-icons.ts`, `hooks/use-qt-pixmap.ts`;
+- `config/qt-font.ts`, `utils/qt-palette.ts`, `utils/qt-paint.ts`: the Qt font, palette and panel shading, shared
+  with the other ported Qt widgets;
 - `lib/qt/item-selection.ts`, `lib/qt/item-keys.ts`: QItemSelectionModel and QAbstractItemView / QTableView;
 - `utils/qt-icon-modes.ts`: QCommonStyle::generatedIconPixmap;
 - `features/edit/command-history.ts`: `deleteCommands`, `clearCommands`, `repeatCommands`, the refresh counter;
@@ -112,7 +113,7 @@ each character's hinted advance.
 Palette: `core/tools/stylesheets/qtabbedstyle_colors.vsc` (toolframework2 0x18052c5b0 → 0x18052c240):
 Window 54, Base 38/38/39, Button 73, Light 110, Midlight 91, Dark 42, Mid 58, Shadow 0, Text 182/182/183,
 Highlight 79/82/89, HighlightedText 255. [E] The pane draws each role with the browser theme colour that plays
-the same part (`qt-palette.ts`), as every ported pane does; Inactive and Active groups are the same there.
+the same part (`utils/qt-palette.ts`), as every ported pane does; Inactive and Active groups are the same there.
 
 Geometry (QWindowsStyle → QCommonStyle, Qt 5.15.2):
 - Tool bar: margins PM_ToolBarItemMargin 1 + PM_ToolBarFrameWidth 1 = 2, spacing PM_ToolBarItemSpacing 0, no
@@ -203,7 +204,8 @@ The pane lists and replays whatever the history holds, so these show up in it on
 - Nudge with Shift's clone arming (§8.8);
 - one listener per session (§8.9): the browser records into the active session only.
 Elsewhere in the workspace: a dock other than this one shown from the menus floats instead of going back to its
-last place (`showPane` knows only this dock's home); the Cordons and Perf Stats docks are not ported.
+last place (`showPane` knows only this dock's and the Cordons dock's homes, CORDON_EDITOR.md); the Perf Stats dock is
+not ported.
 
 ## 10. Addresses
 

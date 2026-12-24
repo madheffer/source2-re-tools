@@ -15,6 +15,14 @@ records made by 0x180010ab0 for CreateLocator / CreateSizer, not models.
 
 ## 2. Loading
 
+- **Format upgrades** (tier0, build 2026-12-17) [D]: a definition's data carries its KV3 format's id, and the loader asks for
+  smartprop2. tier0 keeps the registered converters in a list (head 0x1804f20d0, nodes `{from, to, fn, next}`) and runs the
+  chain from the file's format to the asked one; no chain, nothing is loaded. generic `7c161274…` → smartprop0 0x1800feb00;
+  smartprop0 `edabae31…` → smartprop1 0x1800ff310; smartprop1 `f056b65a…` → smartprop2 (`6eb6dd4d…`) 0x1801003c0. 57 of CS2's 370
+  vsmarts are smartprop1; what a mapper compiles from `.vdata` is generic. Port: `sp-upgrade.ts`, `sp-upgrade-old.ts`,
+  `sp-upgrade-kv.ts`, called by `sp-resource.ts`. Read as smartprop2 without it, they lose the renamed members.
+- **Referenced definitions** [D]: the resource's post-load 0x180005bd0 loads the vsmarts its SmartProp elements name, so a
+  definition is ready only with them (`definition-store.ts`, `referencedNames` in `sp-prop.ts`).
 - Classes: `sp-schema.ts` is generated from the schema (field names, kinds) and every class's
   MGetKV3ClassDefaults object, run under unicorn (`sp_defaults.py`, 96 of 110 classes; the rest are abstract or
   have no defaults function). An absent member keeps the constructor value, as the generated loaders (e.g.

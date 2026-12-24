@@ -143,7 +143,7 @@ errors are "Unexpected trailing tokens", "Expected filter value", "Expected '%s'
 The asset menu is `CQAssetMenuHelper` `AB:0x1800654d0` [D, item strings in order]:
 
 - Asset Info;
-- Copy Asset Name / "Copy %1 Asset Names";
+- Copy Asset Name / "Copy %1 Asset Names" (one name per line, `AB:0x180015bfa`); without an asset the menu is a disabled "(No Assets)" (`AB:0x180065729`);
 - **Asset Tools** ▸ Copy Asset..., Move Asset..., Delete Asset..., Replace Asset... (or the "%1 Assets..."
   plurals), Statistics..., Visualize References && Dependencies, Export Model to FBX...;
 - Add Tag / Remove Tag ▸ (tag list, Remove All), and Copy/Paste Tags (Copy Tags, Paste Tags (append),
@@ -368,16 +368,27 @@ A material change made anywhere therefore makes the browser jump to that materia
 type (`'vmat'` or `'vmdl'`).
 
 1. It gets the cursor (vf 0x50).
-2. `CMapView::GatherAssetsUnderCursor` `0x180179fa0` collects the hit assets. It traces with mask 0x98 and
-   collects:
-   - the hit surface's material resource → asset;
-   - the hit object's asset names (vf 0x4c8);
-   - the model;
-   - the particle;
-   - the result of a second trace.
+2. `CMapView::GatherAssetsUnderCursor` `0x180179fa0` lists the assets, in this order, nothing removed as a repeat:
+   - first trace, mask 0x98 (8 no tool handles, 0x80 unselectable nodes too, 0x10 the inner node of an instance or
+     prefab, CMapInstance vf225 `0x18098a910`), the **first** hit only:
+     1. `0x1807e8000` the material of the hit draw call of the node's CModelHelper, as drawn (`0x1807e7d60`:
+        materialoverride, else the override table, else the skin's); a hit on no draw gives the materialoverride alone;
+     2. the node's vf 0x4c8: CMapMesh `0x1809a3410` the hit face's material (vf 0x4c0 `0x1809a3290`); CMapSmartProp
+        `0x1809bc470` the hit part's material, the part's model, the .vsmart; empty for the other classes;
+     3. `0x1807f3450` the effect of the first CParticleHelper of the subtree (children first, `0x1807f1650`);
+     4. `0x1807f1190` the material of the first COverlayHelper of the subtree (`0x1807f0030`);
+     5. `0x1807e8a20` the model of the node's first shown CModelHelper, for a hit on a draw call;
+   - second trace, mask 0 (tool handles too; a hit inside an instance is the outermost instance's): a CMapPrefab adds
+     its target map `0x180999f50`.
 3. It takes the first asset of the requested type and fires **EventHammerAssetSelected_t**
    (`0x18017c5b0`) at the session (+0xb8) and the document (+8). Suppression rules as above.
 4. If nothing matches it beeps.
+
+The pane's `0x1801bff80` selects in the tab without switching to it (browser vf7, `AB:0x18004eb10`: the preset's type
+filter, then the selection; no setCurrentIndex). Port: `assets/assets-under-cursor.ts` (the list), `viewport/draw-hits.ts`
+(the hits with their draw), `assets/asset-selected.ts` (the event), `viewport/commands/material-commands.ts` (both lifts
+and the face tool's), `context-menu/asset-items.ts`. The cursor is the bind manager's (`+0x120`), also for a key or a
+menu item (`BindManager.cursor`, which a key press used to reset to 0, 0). The browser has no asset system lookup here: a name no asset has is listed too.
 
 The session handler turns a vmat into `SetActiveMaterial`, which in turn moves the browser selection (§2.5).
 
@@ -388,7 +399,8 @@ Two tools have their own lift command. Their chord (Shift+RMouse) ties with MapV
   state when the hit is a `CMapTileMesh`.
 - `ToolPainting/TraceAndLiftMaterial` (`0x18034a2a0`).
 
-`ToolFaceSelection/LiftMaterialFromSelection` (`0x180382810`) lifts from the selected face. The merged
+`ToolFaceSelection/LiftMaterialFromSelection` (`0x180382810`) lifts the hovered face's material (tool+0x488), else the one all
+selected faces share (`0x18038b620`; different names → nothing). The merged
 bindings name of this function, `Cmd_ApplyMaterialToSelection`, is wrong: bindings.json lists it as the
 LiftMaterialFromSelection callback.
 

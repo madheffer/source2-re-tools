@@ -47,7 +47,7 @@ the 18,455 deformed vertices of the test map.
 parts, turned / scaled props, props under map deformers, an instance, Valve's pipe kits); Valve's resourcecompiler (the
 same map code as hammer.dll) compiles it; `world_dump` reads the compiled geometry; `compare.ts` compares vertex by vertex.
 All 91 of our meshes match Valve's 50, both ways: positions within 0.0008 units, normals within 0.22° (the compiled normals'
-packing). This found the swapped bend axis (§3) and parts drawn at the map's origin. The Hammer window itself was not compared.
+packing). This found the swapped bend axis (§3) and parts drawn at the map's origin. The Hammer window was compared later (SMART_PROPS_HAMMER.md §8.4).
 
 ## 2. Frame, scope and the active deformer [D]
 
@@ -113,12 +113,31 @@ packing). This found the swapped bend axis (§3) and parts drawn at the map's or
   radius FUN_1814219b0(view, point, 15) is drawn, the world length of 15 pixels at the point. The locator hit test
   0x180b65bc0 adds no sphere (vf 0x808 = 0x1800c60c0, 0). Port: `ControlPointHandle.tsx`, 15 px through the view's
   camera and canvas.
-- The cage (0x180a2bb40 / 0x180a2bc40): straight lines between neighbouring control points (0x180c23d20).
-- Drawing [D]: CMapDeformer::vf2 0x1809daf10 (Simple, Path) draws only while selected or open, in the selection colour
-  else 0xffc0c0c0: the box 0..size with the deformation hidden, else the deformed rest grid. CMapDeformerLattice::vf2
+- The point's drawing [D 2026-12-24] (vf107 0x180a271b0: the deformation shown, the cage not hidden while open, and the
+  lattice selected, open or with a selected point; vf2 0x180a26df0): nothing in a wireframe view with Show Collision Models.
+  Selected on an unselected lattice, or hovered: one marker (0x181415920, shape 6 handle_edged_circle, translucent) of
+  size 7 in the screen pass, in SelectionRemove (hover op 3), SelectionAdd (another op) or Selection. Else size 5 in
+  (224,224,224), Selection when the lattice is selected; the same at alpha 0x20 without a depth test; size 4 black, opaque,
+  depth biased. The first two go to layer 0xb in a 2D wireframe view.
+- The cage (0x180a2bb40 / 0x180a2bc40): straight lines between neighbouring control points (0x180c23d20). The hovered edge
+  is (0,255,0) and an edge with both ends selected (0x180a2dda0, the lattice itself not) is Selection, 3 px. With the
+  deformation shown each edge is a pick target too: the lattice, data neighbour << 16 | point, a 4-sided tube
+  (0x18141b690) of 5 px at each end. Port: `LatticeCage.tsx`, `lattice-pick.ts`.
+- Hover [D 2026-12-24]: lattice vf154 0x180a29cb0 keeps the hovered edge (+0x5e8 / +0x5ec) from the first hit's data, vf155
+  0x180a29d10 an op nothing reads (+0x5e4); the control point's vf155 0x180a27290 keeps its op (+0x4ac). Port:
+  `lattice-hover.ts`.
+- Clicks on the cage [D 2026-12-24], vf93 0x180a296ca: no data → the lattice; a click (level 0) → the edge's two points; a
+  double-click (level 1) on the hovered edge → 0x180c24260: with the edge along one axis and the point strictly inside
+  the lattice on exactly one of the two others, the slice through the edge and the axis it is not inside on; otherwise
+  the line of points along the edge, or, when the edge is that whole line, the slice with fewer points (the second axis
+  on a tie). A slice moves the selection's pivot to its points' mean. Port: `lib/deform/lattice-select.ts`,
+  `selection-tool/node-activate.ts`, `activate-list.ts`.
+- Drawing [D]: CMapDeformer::vf2 0x1809daf10 draws only while selected or open and with Vis Preview off, in the selection
+  colour (255,255,0) else 0xffc0c0c0, 2 px, mode 5: the box 0..size with the deformation hidden and the node not selected,
+  else the deformed rest grid (vf257; a lattice draws none). CMapDeformerLattice::vf2 runs it first, then
   0x180a28850: closed, unselected and no control point selected → the cage in 0x20c0c0c0 (Show Helpers on, Game
-  Objects Only off); otherwise the cage in 0xffe0e0e0 or the selection colour and, with the deformation shown, the
-  control points.
+  Objects Only off); otherwise the cage in 0xffe0e0e0 or the selection colour (mode 5), and with the deformation shown 2 px
+  wide and again at alpha 0x20 without a depth test (mode 7). Vis Preview hides it.
 - Save (vf245/246): nodeData `controlPoints`, a vector3 array; the control point nodes themselves are not written.
   CMapDeformer vf245 writes a "deformer" element only when vf 0x7f0 is true; the zoo files have none.
 - Plain CMapDeformer (factory 0x1809dd030, made by Collapse Smart Props) [D]: vf 0x7f0 true (0x180089680), so its
@@ -429,12 +448,12 @@ were settled from the binaries on 2026-12-10:
 - bake's flip, which follows `flipFaces` only, and its control-point-free emptiness test (§8);
 - the open deformer as the edit scope, replacing the old activeInstance skip (§2).
 
-These [I] items remain, each a browser difference:
+Closed since, with what was read:
 - §3 the bend under 0.1° [D] (2026-12-11; was [I] "keeps the session's previous handles"): 0x180c28240 tail-jumps to
   0x180c248e0, so the handles are reset to the rest grid too; no session state, and the port (rest lattice) matches.
 - §7 non-mesh creation bounds [D] (2026-12-11; was [I] "world box +0x134"): local box +0x14c through the node frame, §7.
-- [O 2026-12-23] a closed lattice's control points can be picked in Hammer (vf150 0x180a27230, 15 px, while the lattice or
-  one of its points is selected and its deformation is shown); the port's (`ControlPointHandle.tsx`) only while it is open.
+- [D 2026-12-24] (was [O]) a closed lattice's control points are drawn and picked while the lattice or one of its points is
+  selected and its deformation is shown; the cage's edges are picked too (§5).
 - [D 2026-12-23] (was "[I] the view of a mesh under a lattice with `flipFaces` keeps its winding": wrong.) hammer.dll turns
   the triangles round itself, before the GPU skins them:
   - a map mesh: the render-mesh build 0x1808faf20 reads the active deformer's +0x70 (0x1808fb587..0x1808fb597) and hands it
@@ -458,4 +477,6 @@ These [I] items remain, each a browser difference:
   (vf 0x770) and 0x1808651b0(path) == 0x1808651b0(deformer); 0x1808651b0 walks from the node's parent (+0x198) up to
   the first node that is the world (vf 0x100) or has instance referrers (0x180864c00(p, 0) > 0). Port: path-follow.ts
   nodeRoot, checked in fitPathDeformer (referrers from instanceIndex); test path-follow.test.ts. A root change by an
-  ancestor alone (gaining or losing referrers) refits on the next path or deformer edit, not at once.
+  ancestor alone (gaining or losing referrers) refits on the next path or deformer edit, not at once, as in Hammer [D
+  2026-12-24]: 0x180a33ce0 is called only by the deformer's vf16 (transform), vf123 (copy), vf232 and the Start / End /
+  MaxError / target setters.

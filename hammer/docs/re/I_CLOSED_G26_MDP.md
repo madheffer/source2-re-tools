@@ -96,3 +96,8 @@ Narrowed:
   model. The slot name is read: 0x18020f960 passes it only when the slot's +0x540 object is null or empty.
 - **clip browser:** `graphSkeletons` is filled by nothing, and one branch of 0x180092250 is unread.
 - **GroomGroup:** the writer of the asset's cached user data is unread.
+
+## Independent check (2026-12-24, branch `bugcheck-modeldoc`)
+
+Read again: the neutral pose (0x180920bf0) and the PoseParameter getters (0x1801ba090, 0x1801ba130, 0x18091e8c0, 0x18091b550). They hold;
+for a parameter the model lacks the getters answer 0 and 1. The other rows: the port's code only, no bug seen, the functions were not read again.

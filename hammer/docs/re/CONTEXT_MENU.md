@@ -166,7 +166,7 @@ All 25 `QMenu::exec` call sites of 20261124, found by import references [D]:
 | `0x1801b4500` CQCommandListWidget vf31 | Command History | Clear All, Repeat Commands Once / %1 Times, Delete Selected Commands | no pane |
 | `0x1801b7bb0` CQCordonTreeWidget vf31 | Cordons | Rename '%1', Delete | no pane |
 | `0x18026abf0` | asset spray element | Remove / Disable / Enable | no tool |
-| `0x18021e0b0` | map manifest | Select In Current Session, Edit In New Session, Copy VMAP / VPK File Path | no widget |
+| `0x18021e0b0` | map manifest | only with a row selected: the asset menu of the selected maps (titled with the file name, or "%1 maps"), sep, Select In Current Session (enabled when one of the rows' prefabs is in the edited map), sep, Edit In New Session, sep, Copy VMAP File Path, Copy VPK File Path (one row; the second only when the file exists) | `features/map-manifest/manifest-actions.ts` |
 | `0x18014b640` | HammerEditorSession lambda | Unique Pane Layout (checkable), Reset to default layout | not reached from a click [gap: which command] |
 | `0x1813187b0` CQSplittableMdiFrame::ShowLayoutMenu | session frame | the 8 layouts | `Viewports.tsx` Layout button |
 | `0x181332740` CQSplitter vf45 | CQSplitter handles | ActionsContextMenu: Layout Top To Bottom / Side To Side. The view splitters are plain QSplitters (`0x181317260`), so the session frame has none | none |

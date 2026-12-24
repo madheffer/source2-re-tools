@@ -588,7 +588,7 @@ Element types are created by the datamodel's `CDmElementFactory<T>` (209 types, 
 the DMX type name IS the C++ class name (`CMapEntity`, `CMapMesh`, ...), so unserialize needs no mapping.
 `mapnodefactory` is the editor-side registry for creating nodes from the UI [D]:
 static initialisers push `{descFn, next}` onto `g_pMapNodeFactoryList` (1824d9538, 173 refs);
-`CMapNodeFactory::BuildRegistry` (18099d060) resolves parents. A descriptor (`CMapNodeFactoryDesc::Init`
+`CMapNodeFactory::BuildRegistry` (0x18099d070 in 20261112) resolves parents. A descriptor (`CMapNodeFactoryDesc::Init`
 18099ce60) holds `+0 type token, +0x10 parent type token, +0x20 parent desc*, +0x38 bool, +0x40 createFn,
 +0x50 display name, +0x58/+0x5c tags`. Example `MapNodeFactoryDesc_CMapPath` (18081a750): CMapPath under
 CMapEntity, display "Path", create `CMapPath_FactoryCreate` (1808186c0 = `g_pDataModel->CreateElement(sym,

@@ -186,7 +186,8 @@ clipboard text to "(TODO: Hammer clipboard data on the system clipboard.)"), Pas
 ClearSelection `0x180139120`, SelectAll `0x1801391d0`, InvertSelection `0x180139230`, SelectParent
 `0x180139290` (each records its own undo group on the selection set), FindEntities `0x180140720`
 ("Find Entities" / "Targetname to find:"), MovePropsToWorld `0x18013b040`, InsertNewImagePlane
-`0x18014b340` (CImagePlaneNode: `m_ImageFileRelativePath`, `m_flOpacityScale`).
+`0x18014b340` (CImagePlaneNode: `m_ImageFileRelativePath`, `m_flOpacityScale`; its size is the element's `scales`, 256 × 256 × 0
+  when made; drawing, box and image formats: `web/src/features/image-plane/`).
 
 **Toolbars submenu (`+0x230`, built in `0x1801ceee0`) [D].** It holds, in order:
 
@@ -525,6 +526,31 @@ Edges +0xd1 = DrawMeshEdges 0, Particles +0xc9 1, Reflections +0xcd 1, Fog +0xca
 SSAO +0xc0 = EnableSSAO 0, Worklight +0xc5 0, Highlight Deprecated +0xce 1, Hair +0xd2 1, Shadow Atlas +0xd3 0, CachedFog
 Atlas +0xd4 0, Resolution Gate +0xc6 0, Grid Of Thirds +0xc7 0.
 
+**What each Display Option does [D, 2026-12-24]** (handlers 0x1801edeb0..0x1801ee270 flip the active pane's view byte):
+
+- **Draw Shadows** (F10): LIGHTS.md §4. **Draw Particles**: the view build 0x180184810 (at 0x180184cdb) gives the view the
+  AllViewsParticles world (0x181442420, where CParticlesLibHost_MapDocLib vf19 0x180b81ce0 makes the systems) only for view
+  type 3 with +0xc9 that does not draw wireframe (vf 0x20 0x18016b370 at 0x180184cbe). So 2D views and 3d Wire draw no
+  particles at all (`ViewParticles.tsx`).
+- **Highlight Deprecated**: client 0x181204b40 copies the attribute to `g_bHighlightDeprecated` while ToolsVisMode ≤ 1; 27
+  CS2 pixel shaders read it. The setting HighlightDeprecated is a new view's value.
+- **Draw Hair** (`renderhair` 0x3b0db299), **SSAO** (`renderssao` 0xd5333930, and 0xce9ccc93): no CS2 pipeline code and no CS2
+  shader reads them (`renderssao`: only ForwardLightSetup, scenesystem 0x1800babc0, which the CSGO pipeline does not run).
+  Only the check mark changes; EnableSSAO is saved as a new view's value.
+- **Show Resolution Gate** 0x18016bca0 and **Show Grid Of Thirds** 0x18016bfe0, drawn by the screen pass 0x18016b520:
+  `composition-guides.ts`. The gate is the setting ResolutionGate (0x18016ba90: "W x H", "a : b" or a ratio).
+- **Show Worklight** (+0xc5, 0x180176c20, 3D views only): the light record 0x1804a3ce0 of type 3 (spot) 128 units behind the
+  camera, brightness 1000, range 32000, cone 60 / 60, casting shadows; it puts the fullbright modes on the lit programs.
+  Port: `map-lights/worklight.ts`, `lib/lights/spot-light-desc.ts` (checked against the dll run in unicorn).
+- **Show Shadow Atlas** (+0xd3) and **Show CachedFog Atlas** (+0xd4), scenesystem 20261124 0x1801b8f70: the atlas square
+  with the allocator tree (0x1801c8d10), one hashed colour per rect and the manager's counters: `lib/lights/
+  shadow-atlas-overlay.ts`. The fog square never shows in CS2: 0x1801c2630 makes that atlas only with gameinfo
+  FogCachedShadowAtlasWidth / Height / TileSize, whose default is 0 and which no CS2 gameinfo sets. [Browser-only: the
+  views share one atlas, so the square shows every view's rects, and a serial stands for the light's address in the hash.]
+- **Draw 3D Skybox** (+0xcc): SKYBOX.md §6. **Reflections** (+0xcd): LIGHTS.md §14. Both need drawn things the port lacks.
+- **Lighting Only** (+0xc1) is not in CS2's menu; client 0x181204b40 turns it into `g_bLightingOnly`, which no csgo or core
+  shader has. **HammerApp/ToggleFog** 0x1801237d0 flips the setting FogEnabled (+0xf9), which nothing else reads.
+
 **Render-mode attributes [D, `0x1801773f0` lines 70-88, 2026-12-11].** Modes 1 and 2 and **5 (Direct + Ambient)** always
 take the fullbright block (ToolsVisMode 1, 0xff90c40e = (1,1,1,1), worklight off); modes 3, 4, 6 take it only with
 "Render unlit maps as fullbright" on and no light in the map; 7 and 8 never. Mode 5 differs from 3d Fullbright only by
@@ -560,6 +586,21 @@ c..c±4; there is no view-type label.
   `+0xcc8` and re-applies it only to a pane showing a 2D view, so the setting survives a switch to 3D. Browser:
   `features/viewport/pane-mode.ts`, `commands/pane-mode-commands.ts` (F2–F7 on the active view's pane;
   3D_HighContrastLighting, EngineView, TerrainGraph and Rtx_* stay unregistered, as the menu disables them).
+
+**Pane windows [D, 20261112, ported 2026-12-24].** `CQHammerPaneDockWidget`: a dock of the main window with one pane container.
+- "Floating Map View" / "Floating Asset Browser" (View > Toolbars, `0x180137c60`, arg 0 / 1): a 3D Fullbright view / the Asset
+  Browser. "Open Floating Window" (`0x1801ec2a0`): a copy of the pane's mode, view type and render mode; a 2D copy takes the new
+  container's own shading, Wireframe. A window's own pane menu has neither this item nor the separator before it.
+- `0x1801d5fb0` makes the dock on the right, 320 wide, then floats it; `0x1801eeb80` makes it 1024 x 768 around the middle of
+  the main window. The title is the pane mode's name and follows it (`+0xd10` → `0x1801eec60`).
+- "Close Floating Windows" (`0x1801233e0`) and Default Layout delete every one (`0x1801ce750`).
+- Another active session (`0x180126000` → `0x1801e9270` → `0x1801d77d0`): the window stays; its CMapView is deleted and a new
+  one of the same type and render mode is made in that session, with a new view's camera and options. No session: no view.
+- Saved with the window state as "PaneDockWidgets" (`0x1801ce234` → `0x1801ee2a0`; loaded by `0x1801ce10b` → `0x1801ee5a0`).
+- They are map views like the frame's: in the MRU, active on SetActiveView, stepped by CycleViews (never "alone":
+  `0x1813173a0` returns 4), but ToggleSingleView does nothing for them, and the fullscreen layout keeps them.
+- Browser: view indices from 4 (`stores/editor/pane-window-state.ts`), a dockview panel each
+  (`features/workspace/pane-windows.ts`, `components/PaneWindow.tsx`). The window opens inside the page.
 
 **Layouts [T + D].** `CQSplittableMdiFrame`: `SetLayout 0x1813186c0`, `ApplyLayout 0x181317c20`,
 `ShowLayoutMenu 0x1813187b0` (popup at the cursor). Names and icons come from `0x1821ff150`; the slot
@@ -911,8 +952,9 @@ hammer.dll 20261124. staticMetaObject `0x18227d5d8`, moc data `0x181dd2fa0`, qt_
   record per selected face: `U` (vec4) +0, `V` (vec4) +0x10, `scale` (vec2) +0x24. The update `0x180256660`
   re-reads it: empty set → every spin box to its minimum (`--`) and Rotate to 0; else `0x180256a10`.
 - **Display `0x180256a10`.** Scale X/Y show the first record's scale when every record's scale is the same
-  (exact float compare), else the minimum (-1024 → `--`). Shift X/Y show the first record's `U.w` / `V.w` when
-  every record truncates (`cvttss2si`) to the same integer, else -1048576 (`--`). **Rotate is always set to 0.**
+  (exact float compare), else the minimum (-1024 → `--`). Shift X shows the first record's `U.w` when every record's
+  `U.w` truncates (`cvttss2si`) to the same integer, else -1048576 (`--`). Shift Y is a slip of Valve's [D 2026-12-23,
+  0x180256c33..c48 and the unrolled loop]: the other records' **`U.w`** is what is compared with the first `V.w`. **Rotate is always set to 0.**
   The valueChanged signals are reconnected afterwards.
 - **Apply `0x180256e50(undo, doc, records, functor, writeBack)`.** Per mesh (`0x18091ecc0` groups the face set),
   per face: run the functor (vf 0x10) on a copy of the record; when `writeBack`, store the copy into the cache;
@@ -924,7 +966,7 @@ hammer.dll 20261124. staticMetaObject `0x18227d5d8`, moc data `0x181dd2fa0`, qt_
   |---|---|---|
   | scale `0x181e1e138` | `0x180258590` | `{abs, axisY, value}`: abs → `scale[axis] = value`, else `scale[axis] *= value` |
   | shift `0x181e1e1a8` | `0x180258610` | abs → `W = value`, else `W += value / scale[axis]` (W = `U.w` or `V.w`) |
-  | rotate `0x181e1e170` / `0x181e1e1e0` | `0x180258690` | `RotateTextureParameters 0x180ae4ad0(rec, deg)`: axis = normalize(V × U), `MatrixBuildRotationAboutAxis 0x180bfffa0` (degrees, right-handed), U' = R·U, V' = R·V; offsets kept |
+  | rotate `0x181e1e170` / `0x181e1e1e0` | `0x180258690` | `RotateTextureParameters 0x180ae4ad0(rec, deg)`: axis = normalize(V × U), `MatrixBuildRotationAboutAxis 0x180bfffa0` (degrees, right-handed), U' = normalize(R·U), V' = normalize(R·V); offsets kept |
 
 - **Slots.**
 
@@ -978,7 +1020,8 @@ hammer.dll 20261124. staticMetaObject `0x18227d5d8`, moc data `0x181dd2fa0`, qt_
 #### Modify Texture commands: Justify, Fit, Align, Flip [D]
 
 ToolFaceSelection commands (handlers and bound args from `docs/data/bindings.json`). Every one first asks the face
-set's vf 0xd8 (empty → nothing), opens one undo record, runs a doc op over the face set grouped per mesh
+set's vf 0xd8 (empty → nothing), except the two flips, which take the hovered face (tool+0x488) when none is selected,
+and AlignView, which records first and lets 0x180a66f70 ask; then it opens one undo record, runs a doc op over the face set grouped per mesh
 (`0x18091ecc0`), then refreshes the panel (`0x180287290`).
 
 | command (arg) | handler | undo | doc op |
@@ -1005,8 +1048,10 @@ set's vf 0xd8 (empty → nothing), opens one undo record, runs a doc op over the
   justify mode 6, 7 (y = -1) or 8 (x = -1) with the Treat as one checkbox (+0x90); `0x180a6b540` scales by
   `(1/max(x,1), 1/max(y,1))` (ScaleFaceTextureParmeters: scale only); then justify 3 unless x = -1 and justify 1
   unless y = -1. The checkbox's stateChanged lambda `0x180257c50` writes tool+0x4a9 = (state == 2).
-- **Align World / Face.** `CInitializeUsingComputeTextureAxes` with flags 0xf: axes recomputed from the face normal
-  in the node frame (MESH.md §6 tables; face: V = TV, U = normalize(n × V), V = normalize(U × n)), offsets 0, then
+- **Align World / Face.** `CInitializeUsingComputeTextureAxes` with flags 0xf, run by InitializeFaceTextureParameters
+  0x1808de040 in the **work plane's space**: M = doc+0xe0c, the face normal through concat(M, node frame), axes from it
+  (MESH.md §6 tables; face: V = TV, U = normalize(n × V), V = normalize(U × n)), both turned back to the world by M's
+  inverse (0x180bfa9b0) [D 2026-12-23; the port ignored M before]; offsets 0, then
   the offsets from the frame translation (`+0x1c`, `+0x2c` of doc+0xe0c, the work plane's to-local matrix next to
   its to-world at doc+0xdcc; zero for the default plane), and the default scale.
 - **Align View `0x180a66f60`** (20261112: `0x180a66f70`, A/B/C = `0x1814223d0` / `0x181422400` / `0x1814223e0`).
@@ -1021,13 +1066,15 @@ set's vf 0xd8 (empty → nothing), opens one undo record, runs a doc op over the
   camera's up (texture-align.ts viewTex, float32 in these orders).
 - **Align Cylinder `0x180a6ac40`.** Builds `CRemapCylinderAroundZ` (vtable `0x1817b3120`, `{1.0, 1.0, mode}`), a UV
   generator, and per mesh `0x1809b4ee0` → `InitializeTextureUVs 0x1808de750`: it writes **corner UVs** (texcoords),
-  not parameters. Generator vf0 `0x180a68fd0`: groups = faces; each corner's position in the work-plane frame;
+  not parameters. Generator vf0 `0x180a68fd0`: groups = faces; each corner's position through concat(doc+0xdcc, node frame): the work plane's **to-world**, not to-local, as Valve has it;
   angle `a = atan2(y, x)`, `r = hypot(x, y)`, `maxR` over every corner; per face `[lo, hi]` of a. Per corner,
   in degrees: `d = AngleDiff(hi, lo)` (`0x180bf4d90`: `fmod(a-b, 360)`, then ∓360 past ±180); outside ±180 it is
   re-wrapped, `d<0 → +360`, `d = |d|`; `ang = d > 90 ? hi - AngleDiff(hi, a) : lo + AngleDiff(a, lo)` (radians);
   `arc = ang·maxR`; mode 0 (Z = U axis) `(z, arc)`, mode 1 (Z = V axis) `(arc, -z)`; / default scale / texture
   size. The size is GetMaterialTextureSizes indexed by the material of the **first face in the list**: InitializeTextureUVs
   (20261112 `0x1808de760`) reads that face's material index once, for face 0 only [D] (TEXTURE_PROJECTION.md §4).
+  Align Cylinder and Flip UVs flag their faces 0x10, so the op's end refits the face parameters to the new UVs
+  (0x1808c2770, TOOLBAR.md Appendix E §8); Weld UVs and Texture Projection the same.
 - **Flip Texture `0x1808d6010`.** Negates U (horizontal) or V (vertical), all four components.
 - **Flip UVs `0x1808d6420`.** The selected faces' corners of the mesh (`0x180cb5bd0`), their UVs' min/max
   (`0x180d36680`), then `u' = min.u + max.u - u` (horizontal) or the same in v.
@@ -1226,7 +1273,9 @@ vf14 `0x18035df30` creates a `CQToolPhysicsUI` QGroupBox "Physics Simulation" (t
   - Primary = V (+0x304 = 1);
   - projection 1 = **Cylinder** (+0x300 = 1);
   - size 1,1,1 and offset 0.
-  - `+0x308` and `+0x30c` are never written there [D]. The tool is allocated with 0x328 bytes through `g_pMemAlloc->Alloc` (CreateTools `0x180337900`), which does not zero memory, and the base ctor `0x1800bab20` has no memset. Init vf9 `0x1803bbf30` does not write them either. The UI build `0x1802aecb0` calls `setText("1")` on both repeat edits before it connects `textChanged` to `UpdateToolOperationFromUI`, so that call does not fire. `UpdateToolOperationFromUI` is the only writer. Until the user edits a field, both hold uninitialised heap bytes. Refresh `0x1802aff40` shows **World checked** only when a field reads exactly 0.0; otherwise it shows the number. The port starts the fields at 0 (World), which is what a fresh heap block usually holds.
+  - `+0x308` and `+0x30c` are not written there, but both are 1 (World unchecked) once the panel is built [D 2026-12-24]:
+    the build's refresh `0x1802aff40` moves the combo from Plane to Cylinder with its signals live, and
+    `UpdateToolOperationFromUI` then reads the new widgets (World unchecked, text "1"). TEXTURE_PROJECTION.md §1.
 - **Conditions [D].** No visibility conditions. The bound commands are std::function commands with no enable predicate, so every button is always enabled. Size / Offset are enabled only in Manual (refresh); a repeat edit is disabled while its World box is checked.
 - **Behaviour [D].** Slots, refresh semantics (refresh runs only from the build and the slots), the vector editors' middle-button scrub (the only path that applies Size / Offset), the commands, the gizmo, the projection maths and the render are in `TEXTURE_PROJECTION.md`.
 - **Port [D].** `web/src/features/texture-projection/` (`components/TextureProjectionToolPanel.tsx`).

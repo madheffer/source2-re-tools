@@ -13,7 +13,7 @@ which has the CWorkPlane layout, the doc fields and the first pass over CToolWor
 | current / default | doc+0xda8 / doc+0xe5c; doc+0xd80 = current.toWorld == default.toWorld | D |
 | default value | **identity, settled**: the CMapDocSession ctor 0x180163120 runs CWorkPlane::Init on both planes, then `FromOriginAxes(default, (0,0,0), (1,0,0), (0,1,0))`, copies it into the current plane and sets the is-default byte to 1 | D |
 | saved in the .vmap? | **no**. No workplane attribute or string is used by the map save/load path; the only workplane strings are UI, events, the marker class and the paste dialog | D (string scan) |
-| IsDefault 0x180924f50 | rotation part == identity, origin ignored | D |
+| IsDefault 0x180924f50 | origin == (0,0,0), X == (1,0,0), Y == (0,1,0) (floats [0..8] of the struct) | D |
 | 0x180924bb0 | plane → QAngle (MatrixAngles of to-world) | D (AlignObjectsToWorkplane use) |
 
 Port: `work-plane.ts` (maths, FromOriginAxes, FromMatrix, SnapPointToGrid, segment/plane),
@@ -140,7 +140,17 @@ normal; yaw/pitch are relative to M afterwards. Callers: 0x18014c6a0 (ResetWorkP
 ReorientCameraToWorkplane: active view must be 3D, the latter beeps otherwise) and
 ReorientCameraToWorld 0x18014c7f0 (M = identity, beeps without a 3D active view).
 Port: `view-orient.ts reorientCamera`, `ViewCtl.frame` with `forward/viewUp/inFrame` in
-`viewport/views.ts`, used by fly (`camera-motion.ts`) and orbit (`camera-commands.ts`).
+`viewport/views.ts`, used by fly (`camera-motion.ts`) and orbit (`camera-commands.ts`). M is written here only, so a view
+that goes to a 2D type and back keeps it (`views.ts saved`).
+
+### 4.4 The "Camera or Workplane Modified: " bar [D]
+The pane's second QGroupBox (+0x78, below the attach bar): the label, " Reset Camera" ("Reset the camera orientation to the
+world", ReorientCameraToWorld), " Reset Workplane" ("Reset the workplane to default", ResetWorkPlane), " Reset Both"
+(ResetWorkPlaneAndCamera), each with common/remove.png and no focus, then a stretch. CQMapView vf8 0x18022bb20: camera
+modified = the view's M is not the identity within 1e-5 (0x181422430); workplane modified = doc+0xd98 is a
+CMapWorkplaneMarker (a plane picked without one does not count). The first enables Reset Camera, the second Reset Workplane,
+either Reset Both; shown under a 3D view with either. vf8 runs from SetViewType, 0x180182dd0 (every view) and 0x1801726c0.
+Port: `workplane/reference-bar.ts` (+ test), `components/ReferenceBar.tsx`.
 
 ## 5. Selection tool commands [D]
 - AlignObjectsToWorkplane (Alt+E) 0x1803a41f0: empty selection → "Must select one or more objects to align
@@ -299,7 +309,8 @@ toolbar button from saving and loading its state.
 1. ~~Which primitive 0x181419bd0 id 1 is~~ settled 2026-12-04: entry 1 of the render context's model table
    (+0x2b8, indexed by 0x181446b00), filled from 0x18006d2e0's list: 0 models/editor/axis_helper_thick.vmdl,
    **1 models/editor/camera.vmdl** (CMapSavedCamera vf2 0x180a62050 draws the same entry) [D].
-2. Entity box corners use the browser's helper box, not model bounds.
+2. ~~Entity box corners use the browser's helper box~~ they use the node's local box with its model's bounds
+   (`workplane/pivot-points.ts`, `helpers/node-local-box.ts`).
 3. ~~The instance bar itself~~ ported 2026-12-23 (INSTANCES_OVERLAYS.md §2.2); it holds the Local Workplane button.
 
 ## 9. CMapWorkplaneMarker [D]
@@ -320,8 +331,9 @@ toolbar button from saving and loading its state.
   when active; slab (−8,−8,−2)..(8,8,2) and post (−2,−2,−2)..(2,2,8); axis beams 0x180a96180 (1.125..8, ±1,
   X red, Y green, Z blue), again at alpha 0.15 see-through when active, tool-shown or selected; a glyph when
   reorientCamera (0x181419bd0 primitive id 1 = models/editor/camera.vmdl with the default render params, half
-  scale, at z = 8); when active two filled squares
-  (−8,−8)..(8,8) (0xc040c040 / 0x4040c040); a flat box (−8,−8,0)..(8,8,0) at z = 0; a grid on the marker plane
+  scale, at z = 8); when active the outline of the
+  square (−8,−8,0)..(8,8,0) twice (0x181411850: four line segments, width 2 by 0x18141ff20): 0xc040c040 in mode 8
+  (translucent, depth tested with bias), then 0x4040c040 in mode 7 (no depth test); a flat box (−8,−8,0)..(8,8,0) at z = 0; a grid on the marker plane
   (grid descriptor: extents ±8, spacing 2, the marker's axes and origin, Grid0 colour (settings +0x128) at alpha
   0xc0).
 - The z = 0 pieces [D 2026-12-10, 0x180a94f10]: the "outline" is DrawSolidBox 0x181418eb0((−8,−8,0), (8,8,0)) in
@@ -357,9 +369,10 @@ toolbar button from saving and loading its state.
   the assert at 0x1800d73b1.) Port changed: the slab and post keep their meshes for picking but write no colour
   and no depth, their edge lines and selection stencil are gone, and the z = 0 square and grid moved from the
   slab top (2.07 / 2.06) to z = 0. The outline line loop (orange when selected) had already become the filled
-  square, black at alpha 0x18, in every state. [O] the active squares' z (0xc040c040 / 0x4040c040) is not read;
-  the port keeps them at z = 2.05. [O] whether the selection outline pass draws the slab (which every render view drops) is not
-  read; the port drops the slab's selection stencil with it.
+  square, black at alpha 0x18, in every state. The active squares (0xc040c040 / 0x4040c040)
+  are outlines at z = 0 [D 2026-12-24] (the port had filled squares at z = 2.05). The selection outline does not draw the slab [D 2026-12-24]:
+  its stencil is a layer of the same view (TOOLBAR.md, SetupRenderLayers), so it gets only the objects that view's walker
+  0x1800f4ce0 kept.
 - Port: `marker.ts`; `components/WorkplaneMarkerNode.tsx` (drawn from `viewport/components/NodeObject.tsx`:
   all of the above; the scale is set per frame on an inner group that keeps its own matrix; the camera
   glyph in `MarkerCameraGlyph.tsx`; the square and grid at z = 0, see above); `lib/vmap/load.ts` / `save.ts` (element
@@ -369,9 +382,9 @@ toolbar button from saving and loading its state.
   marker per session in `work-plane-store.ts`; the double-click in `instances/instance-commands.ts`.
   Test: `marker-io.test.ts`.
 
-[O 2026-12-23] The scale and box gizmos with a work plane that is moved but not turned: 0x1800cf0e0 (IsDefault) does not
-look at the origin while 0x1806c0e20 includes it, and the port (`use-gizmo-target.ts`, `object-gizmo.ts`) snaps differently
-there. The translate, rotate and pivot gizmos and MoveSelected are ported (0x18090b5f0, 0x18035bd30, 0x1806c49c0).
+The scale and box gizmos with a work plane that is moved but not turned [D 2026-12-24]: IsDefault tests the origin, so
+0x1800cf0e0 takes the set's box through the plane's to-local matrix (vf 0x168) and the box, the handles and 0x1806c0e20's
+snap all count from the plane's origin. The port did not test the origin and snapped from the world's there (fixed). The translate, rotate and pivot gizmos and MoveSelected are ported (0x18090b5f0, 0x18035bd30, 0x1806c49c0).
 
 ## 10. ScreenToWorkplane and the cursor text [D]
 - ScreenToWorkplane 0x180170f00: the plane through the work-plane origin whose normal is the plane axis

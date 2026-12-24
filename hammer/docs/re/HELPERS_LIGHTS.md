@@ -25,7 +25,7 @@ vf46 true → hidden while Show editor only objects is off (ShowGameObjectsOnly)
 | CAxisHelper, CCameraPathNodeHelper, CCapsuleHelper, CDoorHelper, CFrustumHelper, CFrustumHelperBase, CLeanSphereHelper, CLightConeHelper, CLightOrthoHelper, CPointDeformerHelper, CPointHelper, CProxySelectionHelper, CSavedCameraFrustumHelper, CSmartPropConfigurationHelper, CSphereHelper, CTextHelper, CTileHeightHelper, CTileShapeHelper, CTileToggleHelper, CVDataSphereHelper, CWaterPlaneHelper, CWaterfallHelper | T | F | frustum / tile / proxy / smart-prop: vf47 T |
 | CAlignedBoxHelper, CAreaFootprintHelper, CAxisRotatorHelper, CEditBoxHelper, CErrorIndicatorHelper, CIconHelper, COrientedWidthHeightHelper, CRectangleHelper, CSweptPlayerHullHelper | F | T | CAxisRotator vf47/48 T; CEditBox vf48 0x180100c60 |
 | CModelHelper, CEditorModelPreviewHelper, CGameItemModelHelper, CGameUnitModelHelper, CNavLinkAnimPreviewHelper, CDotaObstructionHelper | F | **0x180107080 = `return byte this+0xb0`** | |
-| CVDataModelHelper | F | 0x1803ccbc0 (not read) | |
+| CVDataModelHelper | F | 0x1803ccbc0 = `return byte this+0x898` | the factory 0x1803ccf50 sets it from the `editor_model` arg (0 from the ctor 0x1803cd1d0); no class of CS2's FGD has this helper |
 
 Everything else (all light helpers, bake helpers, cubemaps, fog, overlay, particles, skybox …) is F / F.
 Own vf43 overrides (base called first, then extra): CLineHelper 0x1807dfc20 (`&& targetCount(+0x1e0) != 0`),
@@ -168,7 +168,12 @@ blue 16-unit axes. Colour: helper +0xb8 if +0xbe, else **the colour table's +0x7
 - **CTextHelper** factory 0x1802c3ef0 [D 2026-12-05]: passes `text_local` as +0xf9 to the CPointHelper ctor, so
   FUN_18019e240's `hideifzero` hides only a text_local label at 0 0 0; every flag is a scan of the whole arg list.
   Port: `text-labels.ts`.
-- CSweptPlayerHullHelper: the 32 × 32 × 72 hull (ENTITIES.md). Port: box.
+- **CSweptPlayerHullHelper** (a CBasePointGizmoHelper) [D 2026-12-24, was "box"]: vf2 0x1802c0ec0, pass 5, draws no 32 × 32 × 72 box
+  (that is only its bounds, vf61 0x1802c09c0, at both ends, nothing local): at the origin and at `point1` (through vf 0xa0) a
+  capped 16-sided cylinder 0x181414700, radius 22.627199, height 72, 0xffff00ff shaded, in the base render mode and under the
+  entity's pick target; an unpicked line between them (200, 180, 0), selected (255, 0, 0); selected, `point1`'s handle:
+  marker 0x181415920(6, shape 2, white / hovered SelectionAdd, b 0,1,0). vf72 0x1802c0ca0, vf73 0x1802c0dc0 writes `point1`.
+  vf60 0x1802c1330: the cordon test on +0x134. Port: `swept-hull-helper.ts`, `components/SolidHelpers.tsx`, `point-handle.ts`.
 - CEditBoxHelper (box_*): §2.9.
 - **CFrustumHelper** (frustum / wirefrustum; factory 0x1807d5de0, vf15 0x1807d64e0, CFrustumHelperBase::vf2
   0x1807d66e0) [D]: keyvalue names from the args (defaults `_fov`, `_NearPlane`, `_FarPlane`, `_color`, arg 5
@@ -207,8 +212,9 @@ blue 16-unit axes. Colour: helper +0xb8 if +0xbe, else **the colour table's +0x7
   - Selected: the pick box in mode 0x1f (pick pass only), then the faces (FUN_181418eb0, flat box: one of its two
     coincident faces survives culling) in **mode 0x14 at alpha 8: no depth test** and in **mode 0x13 at alpha 0x20:
     depth tested, no bias**; the outline in mode 5 (2 px, alpha 0xff, depth tested with bias) and mode 7 (alpha
-    0x40, no depth test). Then, when +0xc4 (cleared by the factory, set elsewhere), the edge handles (FUN_1802b6240,
-    0xff00ffff for the active one, else table 0x181e2e0d0): not ported.
+    0x40, no depth test). Then, when +0xc4, the edge handles (FUN_1802b6240,
+    0xff00ffff for the active one, else table 0x181e2e0d0). Never drawn [D 2026-12-24]: the class's code (0x1802b6000..0x1802b8a00)
+    writes +0xc4 once, the factory's `mov word ptr [rbx+0xc4], di` 0x1802b6055 (0), and no class of CS2's FGD has the helper.
   - Port changed to match: unselected `helper-shapes-extra.ts rectangle` (render colour, was the entity colour);
     selected `components/RectangleBody.tsx` (the four passes with EditBoxBody's materials and order: layers 4, 6,
     9), mounted by `components/SelectedHelperBodies.tsx`. Before, both fills were depth tested in the shared fill
@@ -263,12 +269,13 @@ blue 16-unit axes. Colour: helper +0xb8 if +0xbe, else **the colour table's +0x7
   §5b). No CS2 FGD class uses it. CFrustumHelper's colour key: V_StringToColor (§5a there).
 - **COrientedWidthHeightHelper** (orientedwidthheight / orientedwidthheightfixed; factory 0x180192380, vf15
   0x180192b00, vf2 0x1801928f0) [D]: args = the width and height key names (values default 8); a box from
-  (0, 0, -0.1) to (width, height, 0) in the entity frame drawn by FUN_180820480: its 6 faces in the entity colour
-  with alpha `SelectionOverlayAlpha` (g_HammerSettings+0xfc, default 0.18) in layer 0x1f / 0xb (shaded by the
-  face normal, FUN_18141e270), and when selected in the colour table's +0x30 (0xff2db7ff) with a second pass of
-  face outlines (layer 3). Shading FUN_18141e270 [D]: `dot(n, L)·0.35 + 0.65` with L = the static
+  (0, 0, -0.1) to (width, height, 0) in the entity frame. 2D views: the wire box 0x181412b60 in the render colour. 3D views
+  FUN_180820480: its 6 faces in the render colour, mode 0xb (flags 0: opaque, so the colour's `SelectionOverlayAlpha` does not
+  show; corrected 2026-12-24), shaded by the face normal (FUN_18141e270), and when selected in the colour table's +0x30
+  (0xff2db7ff) with a second pass of face outlines (mode 3); a wireframe view draws the outlines only. It sets no pick
+  target. vf61 0x180192670: the box, local as it is. Shading FUN_18141e270 [D]: `dot(n, L)·0.35 + 0.65` with L = the static
   DAT_182215a38 (1, 2, 3), normalised on first use, and n the face normal under the entity matrix. Port:
-  `helper-shapes-extra.ts orientedWidthHeight` (six shaded faces).
+  `oriented-box-helper.ts`, `components/SolidHelpers.tsx`.
 - **cylinder** is not a registered helper [D]: the 110 registrations (ENTITIES.md §2) have no `cylinder`, and the
   only "cylinder" string reference is a mesh-tool vfunc (0x180ff6b50). HelperRegistry_Create warns once ("Can't
   find helper 'cylinder' - fgd error?") and path_track gets no such helper; nothing to port.
@@ -283,16 +290,24 @@ blue 16-unit axes. Colour: helper +0xb8 if +0xbe, else **the colour table's +0x7
 
 ### 2.8 Path / connection lines [D]
 `CMapPath::vf2` 0x18080e1dc: drawn when the path or any of its nodes is selected, else only when ShowHelpers &&
-!ShowGameObjectsOnly (FUN_18081d4f0; with neither, only for KV3 `always_hit_test`); each node also draws its
-helper (FUN_180826d40: a point in the table's +0x2c colour and a white 5-px sphere). FUN_18081d2d0 draws
+!ShowGameObjectsOnly (FUN_18081d4f0; with neither, only for KV3 `always_hit_test`). First each node's helper
+(FUN_180826d40, corrected 2026-12-24): two point markers 0x181415920 of shape 6 (handle_edged_circle): size (ortho ? 4 : 5)
++ selected, white or the table's +0x2c when the node is selected, flags (front, 0, 1), front = the node selected, or its
+path has a selected child (0x1808656c0) or is referred to by a selected node (0x18085d3a0); then size (ortho ? 3 : 4) +
+selected, black, flags (0, 0, 0), which 0x181440c40 puts in layer 4, below the white one's 6 or 9. The 5 × 5 sphere of 16 px
+is in render mode 0x1f, drawn by the pick pass only: the port drew it in white, and the comparison with a running Hammer
+showed it (SMART_PROPS_HAMMER.md §8.4). Then FUN_18081d2d0 draws
 FUN_18081d620 for each pair of consecutive nodes, and last → first when the path loops (+0x1864) and the class has
 KV3 `supports_loop`. FUN_18081d620: a cubic Bézier of 24 points (FUN_180313770) through node A, A + its out
 tangent, B + its in tangent, B (FUN_180824930); colour 0xc0ffffff, or the table's +0x2c at alpha 0.753
-(FUN_180847550) when the path or either end is selected; a 4-px black line, then a 2-px coloured one.
-Port: `helpers/path-lines.ts` against `PathLike` / `PathNodeLike` (no CMapPath nodes exist in the browser yet).
-**Hookup:** once a paths feature models CMapPath + CMapPathNode, map each path to `PathLike` (nodes in path order,
-`selected` from the selection, tangents if modelled, `loop` from +0x1864, `supportsLoop` from the class KV3) and
-call `writePath(w, path, view)` from `helper-set.ts` (as the line helpers are: rebuilt each document change).
+(FUN_180847550) when the path or either end is selected. Passes: 4 px black, mode 3 (opaque); 2 px coloured, mode 8
+(translucent, depth bias); and when the path or one of its nodes is selected or a selected node refers to it, 2 px coloured at
+alpha 0x80, mode 7 (no depth test).
+Port: `helpers/path-lines.ts`, `paths/path-nodes.ts` into `paths/path-writer.ts`, drawn by `paths/components/PathShapes.tsx`.
+With Show Collision Models on, a path with static_collision > 0 and radius > 0 (vf276 0x1808103a0) draws its collision
+tube first (FUN_18081cef0, whether or not its lines are visible): render modes 5 and 0x1a, in a view that draws
+wireframe (0x18141e240) mode 3 alone and then none of its lines (0x18080e141). Such a view also leaves out the nodes'
+markers of every path (0x180826dba). Port: `collision/path-collision.ts`, `PathCollision.tsx`, `HelperView.collisionWire`.
 
 ### 2.7 The helper colours (settled) [D]
 DAT_1824c9600 / DAT_1824c95bc / DAT_1824c95c4 are not run-time indices: they are fields of `g_HammerSettings`
@@ -346,6 +361,10 @@ translucent wire depth tested, 7 translucent wire without depth test; colour wor
   squares, hot 0xff00ffff, pick mode 0x1f) are not ported: they belong with the light handle drags.").
 
 ### 2.6a Light handles (CBarnLightManipulator, vf71–vf77) [D 2026-12-11]
+
+Phases [D] (2026-12-23), sphere radius (0x1802bdc70, 0x1802bdda0) and light handles (0x1800afc30, 0x1800afd20) alike: the undo state is
+recorded at the press, so a click on a handle leaves a record; the ticks start with the command's 5 px. A point handle
+(SelectPoint 0x18019ea00) takes the gizmo at the release, not when a gizmo drag began there. Port: `viewport/handle-drag.ts`.
 Vtables CBarnLightHelper 0x181759280, CRectLightHelper 0x1817598c8, COmniLightHelper 0x181759e08; one manipulator
 for all three, CBarnLightManipulator (vtable 0x181ddeb98, bindings context `BarnLightManipulator`: Drag LMouse,
 ToggleSnapping Ctrl, ResizeNear Shift, ConstrainProportions Alt).
@@ -388,8 +407,9 @@ ToggleSnapping Ctrl, ResizeNear Shift, ConstrainProportions Alt).
   the barn). Drag tick to the next frame p95 125 / 141 ms (max 466 / 619), drag end p95 19 / 13 ms, undo p95 112 /
   163 ms. The tick is the cost of any light edit on train_zoo (a plain `editNodes` origin nudge of the same light:
   p95 188 / 100 ms; entity helpers, helper set, shadow casters); the handle code is ~5 ms of it.
-- [O] Whether the 10 px pick square also draws in the normal pass: read as pick-only (as §2.9); the ortho-view pick
-  distance follows `pointHit` (its own open item).
+- (settled 2026-12-24) The 10 px pick square is mode 0x1f, which no colour view shows (0x18141cf60 keys the batch with
+  `mode == 0x1f`; compared with a running Hammer, §2.6). In a 2D view it is the same device px square (0x18141eb70,
+  `point-handle.ts pointHit`).
 
 ### 2.9 CEditBoxHelper (box_world_aligned / box_oriented / centered_box_* / size_box_*) [D]
 - **Factory** HelperFactory_box_oriented 0x180100c70 → constructor 0x180101280 (+0x10c hot face −1, +0x114 /
@@ -437,10 +457,11 @@ ToggleSnapping Ctrl, ResizeNear Shift, ConstrainProportions Alt).
   0.75; s = the world size of 32 px (FUN_1806b79f0); shaft cylinder p + n·0.01s → p + n·0.5s (radius 0.1s, 8
   sides), cone p + n·0.5s → p + n·s (radius 0.25s); pick: cylinder p → p + n·s, radius 0.5s, mode 0x1f, sub-id k.
   Colour: hot (k == +0x10c) 0xff00ffff, else table 0x181dedd68 (x red, y green, z blue). Perspective: mode 0xb, then
-  mode 0x13 at alpha 0x80 (behind geometry); ortho: mode 0xc.
+  mode 0x13 at alpha 0x80 (behind geometry); ortho: mode 0xc. The shaft's faces and the cone's cap are shaded
+  (FUN_18141e270). Port: `box-helper/helper-arrow.ts`, shared with CPathPositionHelper.
 - **CEditBoxManipulator** (vtable 0x181dee338, "BoxManipulator": Drag LMouse, ToggleSnapping Ctrl,
   ToggleEditEdgeFades Shift). Hover vf13 0x180106a90: not dragging, the pick sub-id → helper +0x10c. Begin
-  FUN_180106070: undo "Modify Box Size", the world face centre, helper FUN_180101b20 (+0x115 = 1, keeps origin
+  FUN_180106070, at the press (slot 0x40; the tick is slot 0xc0, from 5 px): undo "Modify Box Size", the world face centre, helper FUN_180101b20 (+0x115 = 1, keeps origin
   +0x118, angles +0x124, min +0x130, max +0x13c; snap helper on, mask 9). Tick FUN_180106250: the cursor ray against
   the line (start, start + n), nothing when the ray parameter is < 0; with snapping (session XOR Ctrl) t rounded to
   the grid, then the vertex snap (FUN_18090baf0) replaces the point when it snaps; otherwise FUN_1808af460 on a
@@ -614,7 +635,8 @@ With these, the FGD defaults agree for omni2 (1000 lm = 80 cd = 9816 nit = EV 0)
   (+0x88 == 9 && +0x90 == 2) and `session+0x150`; constructor 0x180a376b0 (0x68 bytes) builds a unit
   icosahedron (12 vertices ±0.5257311 / ±0.8506508, 20 faces from DAT_1817a6f00) as the omni volume.
   `FUN_180a41710` binds it to the world; IncrementalUpdate runs when `docClock(+0xac4) > session+0x154 + 0.5`
-  (nothing in that function writes +0x154, so after the first 0.5 s it may run every update [not settled]).
+  (+0x154's writers are the session ctor, 0x180135cc6, and this function when it makes the object, 0x180183625: both 0. So it
+  runs on every update once the document clock is past 0.5 s) [D 2026-12-24].
 - `IncrementalUpdate` 0x180a3df60 / 0x180a3db10: `FUN_180a417e0` re-gathers the lights (`FUN_180bb6a50`) and
   keeps a cached entry only when `FUN_180a40e30` finds it unchanged — that check requires bake type 3
   (**directlight 3, Stationary**) and a shadow flag; on a change: optionally a parallel job, then
@@ -788,8 +810,10 @@ With these, the FGD defaults agree for omni2 (1000 lm = 80 cd = 9816 nit = EV 0)
 - **Hull faces [D] for omni.** FUN_180a9ecf0 draws the volume mesh's triangles (+0x30 count, +0x38 shorts) in stored
   order through FUN_18141b620 at alpha 0x40 in mode 0x13 (back faces culled). The omni mesh's order is outward,
   right-handed (§5); port changed to draw OMNI_MESH's triangles in that order (`light-overlap.ts writeOverlap`).
-  [O] which side the GPU culls (the render system's front-face convention, in rendersystemvulkan, not read) and the
-  box hulls' index order (builders above); the port keeps three.js FrontSide (counter-clockwise front) and winds
+  The culled side [D 2026-12-24]: the tools context draws the
+  counter-clockwise-from-outside solids of 0x181414700, 0x181417710 and 0x181413140 with the same back-face culling (§ "Triangle
+  order"), and the front face is one setting for every pipeline of a view (COLLISION_SUBDIV_UV.md), so counter-clockwise is the
+  front here too; the box hulls' order is outward (§5 "Box winding"). The port keeps three.js FrontSide (counter-clockwise front) and winds
   box faces outward. Perf (node, 30 runs, 200 omni lights with faces): writeOverlap p95 13.5 ms, once per overlay
   rebuild (the assignment re-runs at most every 0.5 s).
 - `FUN_180a9ecf0`: focus 0 → fill lightened halfway to white; an oriented box in the outline colour when the
@@ -808,9 +832,8 @@ With these, the FGD defaults agree for omni2 (1000 lm = 80 cd = 9816 nit = EV 0)
 
 ## 7. Not ported / not settled
 - Light rendering: see docs/re/LIGHTS.md (the forward programs; shadows, cookies and fog as listed there).
-- area_footprint (unused by CS2), nav-link lines (no CMapNavLink nodes), path lines until CMapPath nodes exist
-  (builder ready, §2.8; the particles agent hooks it up).
-- CRectangleHelper: the +0xc4 edge handles and the mode-0x1f pick box (§2.5).
+- area_footprint: unused by CS2.
+- CRectangleHelper: the 2D views' mode-0x1f pick box (§2.5; no class of CS2's FGD has the helper).
 - CArcRangeHelper's selected mode-4 lines at alpha 0x20: **alpha test / alpha-to-coverage [D], port already matched**
   (drawn, opaque). Mode 4 = flags 0x11 (table 0x181a3e230: wire + D_NO_ZTEST) → material wireframe_vertex_color,
   whose compiled ints are only {F_WIREFRAME: 1}, so S_ALPHA_TEST = 0. Its pixel programs for static combo 0 (dynamic
@@ -822,8 +845,9 @@ With these, the FGD defaults agree for omni2 (1000 lm = 80 cd = 9816 nit = EV 0)
   per target, none on) in all 16 pixel dynamic states of static 0, against 0xff with SrcBlend 0x44444444 (SrcAlpha)
   / DestBlend 0x55555555 (InvSrcAlpha) in the translucent static 8. So mode 4 does not blend: the 0x20 alpha has no
   effect and the lines draw opaque, as the port does.
-- CFrustumHelper: vf15 converts a
-  VerticalFOV with the aspect parsed so far (key order), the port with the final aspect.
+- (ported 2026-12-24) CFrustumHelper: vf15 0x1807d64e0 converts a VerticalFOV with the aspect the helper has when the key
+  comes: 1 at creation (point_camera_vertical_fov's VerticalFOV stands before aspectRatio), the current one when the key is
+  edited; a new aspect alone leaves the angle. `frustum-fov.ts`, test `frustum-fov.test.ts`.
 
 ### Perf of the 2026-12-10 helper changes (node, this PC, 6000 helpers: 2000 each of arc_range, frustum, rectangle)
 - `HelperSet.build` with one node changed (a drag tick), 40 runs: p50 6.0 ms, p95 10.8, max 12.3 (before: p50 13.4,

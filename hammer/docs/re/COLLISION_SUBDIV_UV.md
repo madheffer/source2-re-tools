@@ -278,7 +278,8 @@ exact path (ported for Show Collision Models 2026-12-23; `physics-shapes.ts` sti
 - a mesh's own detail layer lists (vf 0x6b0 0x1809a37f0: +0x3be8 / +0x3c00 non-empty replace the material's lists): they
   reach only the record's layer mask and type, the same for every slot, so they merge no part differently unless a
   material carries lists of its own;
-- paths and cables (FUN_18081cef0) and the other readers in §1.1;
+- cables (CMapCable::vf2 0x180a068c2: the collision filter on the material, then FUN_18081cef0; no view draws a CMapCable
+  yet) and the other readers in §1.1. CMapPath is ported (HELPERS_LIGHTS.md §2.6, `path-collision.ts`);
 - the debug mesh the physics interface builds for props (the port draws plain triangle shells).
 
 ## 2. Mesh subdivision
@@ -411,7 +412,8 @@ g = n + 1, h the corner's half-edge (the patch is the corner at its head), c = t
   normals (0x180ca2550).
 - 0x180ca27f0, the cage corner normal: the same t = twin(next) walk with 0x180cce430 on t's edge (its lower-handle
   half), the faces' normals summed from the start up to the end, normalised.
-- The smoothing cosine: CMapMesh smoothingAngle, cos(angle · 0.017453292) at +0x3470; a node without the
+- The smoothing cosine: CMapMesh smoothingAngle, cosf(min(angle, 180) · 0.017453292) at +0x3470 (SetSmoothingAngle
+  0x180cdc9c0; the attribute's setter 0x1809b8bc0 flags every vertex 8 when it changes); a node without the
   attribute has the CMapMeshBase constructor's 40 (0x1808ff430, MESH.md §4.11d).
 - Normalising (the inlined VectorNormalize): the reciprocal of the length times each axis for lengths between
   1e-17 and 1e17, zero at zero (0x180bfcdf0 beyond).
@@ -512,6 +514,13 @@ a level change in the file's own rows. (After a merge the second mesh's corners 
 **0x1808c7020(corner)** is UpdateSubdivisionUVs per corner, and also runs after every level change through
 0x1808c7d50. It needs the texcoord face-vertex stream (+0x10e0) and the texcoord subdivision stream (+0x1b1a,
 type 1). It writes only that stream's block, and only when its sample count matches:
+- **Float32 and flat blocks** [D 2026-12-23]: `Subdivision.disp` holds one Float32Array per corner (3 floats a sample,
+  row by row, as the stream's block), replaced and never written in place. The displaced grids (0x180d03d80), their
+  normals (0x180cfa070), the smoothed target (0x180cf7760), the refresh (0x1808d5810), the quad fix (0x180d04e90) and
+  AdaptFacesToDisplacement (0x180cf4480) equal hammer.dll's own results bit for bit on 5 meshes
+  (`tools/re/paint/subdiv_emu.py` runs the dll, `lib/mesh/subdivision-f32.test.ts` compares; −0 and 0 count as equal).
+  The vertex target 0x180d01d30 sums the faces of the half-edges **into** the vertex, from twin(out(v)) by
+  twin(next(h)) (0x180cc3fb0, 0x180cc7220): GetFacesConnectedToVertex's order turned by one.
 - 0x180d03d80 → 0x180cf8690 gives the corner's grid (corners and frame from 0x180cf9470, displacement added
   through 0x180bfcfa0).
 - 0x1808c6ae0 gives the patch texcoords:

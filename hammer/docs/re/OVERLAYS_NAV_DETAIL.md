@@ -59,7 +59,10 @@ it [D 0x18097cb80, F gameinfo.gi].
      and empty ones are dropped. The material index i drives this, so there is **one sub-instance per
      material** [D 2026-12-18: +0x3448 is the material table's count: FUN_1808eaac0 resizes the handle vector +0x34a0,
      which FUN_1808da9c0(mesh, i) reads, to it]. Port: `overlayFaces` groups in table order (`materialOrder`). Each face then gets FUN_180d1d730
-     (transform), FUN_180d24e40(face, 0.125) and FUN_180d24620 (prepare);
+     (through the instance path's matrix, the overlay's own deformer first), 0x180d22840 (normal, triangulation, before
+     the snap), FUN_180d24e40(face, 0.125): every corner coordinate onto the 1/8 unit grid, and FUN_180d24620: the
+     texcoords less the whole tiles of their mean. A face with a hidden flag, or whose slot is hidden, gives no polygon.
+     Port: `overlay-source.ts`, bit for bit against the dll (`overlay-projection-f32.test.ts`);
   2. FUN_180b9df90: the gathering box is the min / max over every corner `p` and `p - faceNormal * far`,
      expanded by 1 on every side;
   3. world vf 0x718(box, flags): gathers the candidate triangles in that box. Box tests [D 2026-12-16]:
@@ -74,6 +77,11 @@ it [D 0x18097cb80, F gameinfo.gi].
        when the box is valid (max >= min per axis) each triangle passes FUN_180bfe8d0(centre, half, a, b, c,
        eps 0), a float separating-axis test (per-axis extents, the 9 edge-cross axes on normalised edges, the
        plane); an invalid box keeps every triangle. Port: `tri-box.ts`, from the disassembly;
+     - the flags word of vf191 also leaves out the slots of tools.toolsmaterial (0x10) and mapbuilder.nonsolid (0x20)
+       materials: every projection mode's flags hold both. After the face test each *triangle* of the mesh (its
+       triangulation, or its displaced grid with the patch normals) must overlap the box too (FUN_180bfe8d0);
+     - a target under an active deformer is deformed first (0x180c219a0), its face filter skipped; node scales are in
+       the matrix (vf 0xb0) for the positions and, unnormalised, the normals. Port: `overlay-triangles.ts`;
   4. per sub-instance (stride 0xf8): FUN_180d23ec0 = **ProjectPolygonsOntoTriangles**
      (meshutils/triangulatepolygon.cpp:1943), then the normals (from the target surface, or from the base
      polygons with useBaseNormals).
@@ -81,8 +89,8 @@ it [D 0x18097cb80, F gameinfo.gi].
 ### 1.3 ProjectPolygonsOntoTriangles FUN_180d23ec0 [D]
 
 - `n` = normalize(sum of the polygons' normals).
-- `d` = n · mean over polygons of (sum of the polygon's first k corners / k). **k is the first polygon's
-  corner count, used for every polygon** (a quirk; it is ported).
+- `d` = n · the mean of the **first polygon's** corners: the loop over the polygons adds the first one's corners each
+  time [D 2026-12-24, checked in the emulator: "first polygon's centre"].
 - A parallel job (lambda 0x180d24aa0 → FUN_180d1cd10) handles each polygon. It calls FUN_180d20f40(poly,
   dir = -n, far, cull = !projectOnBackFaces, angle, triangles…):
   - FUN_180d23780 tests convexity (cached at poly+0, reset by FUN_180d22840): the per-corner value is
@@ -94,8 +102,12 @@ it [D 0x18097cb80, F gameinfo.gi].
     normal divided by |N|; it now uses −cross·N and `loopNormal`; the concave clip used a fan from corner 0 and
     now uses `overlay-uv.ts trianglesOf` (triangulatePolygon, cached per face). Test: `overlay-uv.test.ts`.
 - Every output vertex is moved onto the plane: `p' = p - (p·n - d) n`. Its texcoords are FUN_180d21cd0(poly, p')
-  (§1.5). Two vec4 attributes are blended at face+0x198 and face+0x2b0 (FUN_180d1c2a0); the browser does
-  not use them.
+  (§1.5). Two vec4 attributes are blended at face+0x198 (VertexPaintTintColor, default 1, 1, 1, 1) and
+  face+0x2b0 (VertexPaintBlendParams, default 0) by FUN_180d1c2a0 [D 2026-12-23]: over the triangle holding p', else over
+  the nearest point of the nearest edge (FUN_180bf5f00), the default when the stream is short. Port: `overlay-uv.ts cornerValue`.
+- FUN_180b9cd40 builds the vertices [D 2026-12-23]: three per triangle, position, normal, tangent, texcoord, the two
+  paint streams. Tangent: gu, gv of the output triangle (FUN_180d1de50), then FUN_180d1d8a0 lays both into the
+  normal's plane and takes the direction halfway between U and V turned by 90 degrees; w = the sign of dot(S x T, n). Port: `overlay-geometry.ts`.
 
 ### 1.4 Clipping FUN_180d1f8a0 / FUN_180d1e1c0 [D]
 
@@ -107,8 +119,11 @@ if far > 0:
   clip by plane (normal -dir,  through poly[0])               // behind the polygon
   clip by plane (normal  dir,  through poly[0] + dir * far)   // not beyond the reach
 for each edge (prev -> cur): clip by plane (normalize(cross(dir, normalize(cur - prev))), through prev)
-FUN_180d25610: fan the pieces into triangles
+FUN_180d25610: triangulate the piece (Newell normal, then the ear clipper 0x180d25020), not a fan
 ```
+
+The job hands the clipper at most 4095 target vertices (1365 triangles) at a time, so a concave polygon's parts come
+batch by batch, not part by part.  A crossing edge emits the kept corner first, then the crossing point.
 
 FUN_180d1e1c0 keeps `dot(n, p) + w <= 0`. A distance whose square is below
 `clamp(maxSquaredEdge * 9.999999e-9, 1.4210855e-14, 1)` counts as 0.
@@ -147,8 +162,9 @@ FUN_180d1e1c0 keeps `dot(n, p) + w <= 0`. A distance whose square is below
 ### 1.6 Drawing [D]
 
 - `vf1` 0x1808fcde0 (IToolRenderCallbacks at +0xd0; not in the pick pass): for each instance,
-  FUN_180b9e9c0 draws the projected mesh with its material. Tint = the node's tint (vf195) × the
-  instance colour, plus the render alpha (FUN_1809b3bf0).
+  FUN_180b9e9c0 draws the projected mesh with its material. Tint = the node's tint (vf195 0x1809a1b70, the mesh's:
+  a parent entity's tint, else its own) × the instance colour, plus the render alpha (FUN_1809b3bf0). Its object flag
+  0x400000 puts it in the client pipeline's decal layer (0x1811d7300), sorted by Render Order. Blend: SHADERS.md §7.11.2.
 - **What a view shows [D 2026-12-23]** (was [I] "only in shaded views"): 0x18141e240, the test in `vf1` and `vf2`, is
   the view host's vf 0x20 0x18016b370 = render mode 0 (3d Wire, the 2D views' Wireframe shading), not a pick pass
   (I_CLOSED_G21_BACKUPS.md §2; the two bullets below called it "pick pass"). So `vf1` draws the projected surface in every
@@ -185,7 +201,8 @@ FUN_180d1e1c0 keeps `dot(n, p) + w <= 0`. A distance whose square is below
   box changes.
 - Drawing: `components/StaticOverlayNode.tsx`, routed from `viewport/components/NodeObject.tsx`.
   - Projected parts go into per-view batches by material and render order (`overlay-batches.ts`):
-    decal material, blended, no depth write, polygon offset toward the camera, tint per instance.
+    the material's own CS2 program with its blend mode and depth bias (`overlay-looks.ts`, SHADERS.md §7.11.2), the tint
+    in the vertices. Overlays of one material that cover each other go into separate batches.
   - Box handles are one LineSegments per view (`overlay-box-lines.ts`).
   - With shapes on, the overlay draws as a normal MeshNode plus the white wireframe. With shapes off, it
     draws only a pick-layer mesh. When selected, it also draws the projection volume.
@@ -261,12 +278,16 @@ FUN_180d1e1c0 keeps `dot(n, p) + w <= 0`. A distance whose square is below
     path (b): the model's stored (bind-pose) vertices, which is what the port uses — no change.** When the skinned
     path does run with no pose source, FUN_18143b770 builds the bones with FUN_1810aace0 from the skeleton's parents
     (+0x50), local positions (+0x98) and rotations (+0xb0) under identity (lines 244-247), i.e. the skeleton's rest
-    pose. Still [O]: (1) what the model's +0x440 / +0x448 list is (its only reader is FUN_1810aa140 from
-    FUN_18142d420; no writer in the model library range was found), so whether some static-prop models get an anim
-    instance; (2) the pose an anim instance gives (vf 0x90 → FUN_1810bc0c0, sequence from FUN_181439910) and the
-    entity posed-skeleton path (FUN_1810b7600 / FUN_1810b68b0 / FUN_1810b6eb0), i.e. B_i for those cases; (3) the
-    deformer branch of FUN_180c21270 (lines 51-207). The port poses neither positions nor normals; it has no
-    PosableSkeleton keys and no animation. The target triangulation is the port's fan (as the display
+    pose. (1) The model's +0x440 / +0x448 list is
+    `m_vecNmSkeletonRefs` [D 2026-12-24: meshsystem.dll 20261124 0x18001bcf0 copies it from the resource, 0x18001cac7]:
+    a model that names NM skeletons gets an anim instance even from a static helper (0x181435dd0), and plays nothing.
+    **Such an instance is no projection target [D 2026-12-24]:** 0x181434000 returns before its first triangle when +0x2b0 or
+    +0x2b8 is set or vf 0x170 is not null (0x181434066 / 0x181434074 / 0x181434082), so an overlay skips every model that has
+    an animation controller, moving or not. FUN_18143a3d0 further down is therefore true only for an entity's own pose
+    (base class PosableSkeleton with boneNames): without a deformer its triangles are skinned (FUN_181448760: B_i = matrix(pose) ·
+    the mesh's inverse bind matrix, positions and normals the weighted sums, normals not normalised); with a deformer the rigid path runs
+    and the pose does not count. The deformer branch of FUN_180c21270 is `deformers/lattice-vectors.ts`. Port: `model-triangles.ts`
+    (`controlled`, `ownSkin`), `model-animation/skinned-vertices.ts`. The target triangulation is the port's fan (as the display
     draws), not FUN_180cc7fa0's.
   - **Box handle:** turned by the node's angles as read (`overlay.angles`), and pickable (a solid cube on
     the pick layer, as vf2's pick pass draws it).
@@ -310,9 +331,10 @@ Hammer 20261124 shows these rows for a selected overlay (user's CS2 screenshot),
 | Projection Targets | serialization_disabled, default "0", `HammerObjectPicker( list: )`; get 0x180907140 (ids +0x3ca0, "%i" then " %i", FUN_1814bb0a0); set 0x18090aa90 (whitespace tokens → V_StringToInt32, FUN_1814bbac0; mode → 3 and instances dirtied if it was not 3; FUN_18090a620 stores the list) | ObjectPicker |
 
 - **Accent labels.** Attr slot 33 compares the getter's value with the attr's default (a default getter
-  when one was registered, else the stored default). The screenshots match "differs from a new overlay"
-  (element factory 0x1808fbc40: far 128, angle 90, mode All, white, 255): Material and Projection Targets
-  (default "0") are always accent, Projection Mode once it is Target Objects.
+  when one was registered, else the stored default). The stored defaults are a new overlay's values
+  (BuildRegistry, ENTITY_UI.md §3.4; element factory 0x1808fbc40: far 128, angle 90, mode All, white, 255). Material is a virtual
+  attribute, which is never at its default and has no reset; Projection Targets (default "0") is always accent, Projection Mode
+  once it is Target Objects.
 - **ObjectPicker** (`CQAttributeEditor_ObjectPicker`, ctor 0x1801a9cf0, setup 0x1801aa410, 20261124): HBox
   of a combo, a QLineEdit, a CQEntityPickButton (+0x178; +0x40 = its IObjectListContainer at +0x150,
   +0x50 = 1 multi) and a QToolButton mark_entities.png (MarkObjects). Spec text after `list:` is a class filter;
@@ -332,17 +354,18 @@ Hammer 20261124 shows these rows for a selected overlay (user's CS2 screenshot),
   The property editor's `CQAttributeEditor_AssetBrowseBase` (assetbrowser.dll 20261124 ctor 0x180139cd0) calls
   setFixedHeight(42) and builds it as `CQAssetSelectionWidget(this, 40, 0, 1)` in a margin-less QHBoxLayout: a
   **40 px** thumbnail and no Clear button.
-- **Hidden rows.** The property tree skips a tool attr whose IsHidden (attr vtable slot 18; CMapNode attrs
-  0x18081b530, the material-adjust attr 0x180908410) is true. A row is hidden when **any** of these holds:
-  - the hidden byte (+0x54) is set, or bit 0 of +0x80;
+- **Suppressed rows.** GetPropertyInfo (0x18149db70) returns no row for a tool attr whose IsSuppressed (attr vtable slot 18; CMapNode attrs
+  0x18081b530, the material-adjust attr 0x180908410) is true. A row is suppressed when **any** of these holds:
+  - the suppressed byte (+0x54) is set, or bit 0 of +0x80;
   - the dev-only byte is set and `Plat_IsRunningOnCustomerMachine()` is true (+0x1e8 in the CMapNode attr layout,
     +0x220 in the struct attr's);
   - the hidden callback returns true (+0xd8 / +0x110 by layout), or a second callback that also gets the attr
     (+0xe8 / +0x120);
   - either of two visibility functions returns 2 (+0x1f8 / +0x1f0; +0x230 / +0x228).
-  Show Hidden Attributes (ENTITY_UI.md §3.2) still lists them.
+  Show Hidden Attributes (ENTITY_UI.md §3.2) does not list them: it is for the hidden ones (slot 17, byte +0x55).
   **Material Adjustment Params** registers the hidden callback FUN_1809075f0. It returns true unless one of the
-  overlay's materials has the parameter hashed 0xee009e98, so with ordinary decal materials the row is hidden.
+  overlay's materials has the parameter hashed 0xee009e98, as a bool attribute. None of the 65 bool and int attributes CS2's
+  shaders declare has that hash, and no name in the game's dlls gives it [D 2026-12-24]: the row never shows.
 - **Combo magnifier.** Every `CQAttributeEditor_ComboBox` (propertyeditor.dll 20261124 ctor 0x180025910) has a
   QToolButton `common/browse.png`, tooltip "Click to browse choices", after its combo. Projection Mode's button is
   this one, not an attr command.
@@ -780,7 +803,7 @@ Handlers (build 20261112, tools/re/out/b_old.json; context ToolStaticOverlay) [D
 
 | command | handler | does |
 |---|---|---|
-| LMouse / LMouseAdd / LMouseRemove | 0x1803b29a0 → 0x1803b1340 | nothing while the material is invalid (+0x23d); mode 0 Create: a new CMapStaticOverlay (0x1809020a0) copied from the brush node (vf 0x3d8), added where new nodes go (0x1808794d0), undo "Static Overlay Added"; mode 1 Delete: the overlay under the cursor (0x1803afcb0) deleted (0x18088efb0); mode 2 Localize: that overlay becomes the target (+0x180), the brush takes its frame (0x180bfb8e0), size and rotation, its material becomes the active one (0x180127970) |
+| LMouse / LMouseAdd / LMouseRemove | 0x1803b29a0 → 0x1803b1340 | nothing while the material is invalid (+0x23d); mode 0 Create: a new CMapStaticOverlay (0x1809020a0) copied from the brush node (vf 0x3d8), added where new nodes go (0x1808794d0), undo "Static Overlay Added"; mode 1 Delete: the overlay under the cursor (0x1803afcb0) deleted (0x18088efb0, flags 1); no undo group is opened, so CUndoHistory vf1 0x18152acf0 puts the removal into the last group: one Undo takes back the delete and the operation before it, and the redo list stays (only OpenGroup 0x18152b0c0 clears it). An empty history opens an unnamed group [D 2026-12-23]; mode 2 Localize: that overlay becomes the target (+0x180), the brush takes its frame (0x180bfb8e0), size and rotation, its material becomes the active one (0x180127970) |
 | (the overlay under the cursor) | 0x1803afcb0 | [D 2026-12-23] a hidden overlay is never hit: SetVisible (vf193 0x1808fc2c0) queues it (0x1808873b0), the flush 0x180892d80 runs vf103 0x1808fd450 → 0x1809014a0 → 0x18090ac10, which keeps a projected instance per path of 0x180861040(…, 2), none with +0x370 clear. An instance is tested only when its gathering box (+0x90, 0x180b9df90) overlaps the segment's bounds strictly (0x18086d7d0). Port: `overlay-cursor.ts`, `overlay-under.ts` |
 | CreateMode / DeleteMode / LocalizeMode | 0x1803b10a0 | mode +0x240; leaving Localize clears the selection; the mode buttons checked; entering Create re-poses the brush |
 | BrushScaleUp/Dn | 0x1803b0400 | halfW (+0x150) ± 0.1·s, s = the middle of the three sizes of the node's local box (+0x14c, 0x1808fc740); then max(x, 0.001) (0x1815a1880) [D 2026-12-23] |
@@ -812,9 +835,24 @@ signed angle from normalize(N × normalize((1,0,0) × N)) ((0,0,1) × N for N al
 aspect from its local box; scale and aspect multiplier 1. X0 stays as the last cursor move left it. A target whose
 adjustment params pack to 0 (0x180906d30) gets the defaults, outside the undo record "StaticOverlay Selection Changed".
 
+**The overlay under the cursor, 0x1803afcb0 [D 2026-12-23].** Every CMapStaticOverlay under the world (0x1803b5d10, flags 0xd:
+not in nested worlds or instance targets; a hidden one has no projected instance) whose origin is in front of the view and whose up axis points
+against the view's forward: the segment 0x181420e60 against each triangle of its projected instances from the front
+(0x180c38280, one-sided, −0.001 ≤ t ≤ 1.001 clamped to 0..1, then t > 0). The overlay whose hit is nearest to **its own origin** wins, not the nearest to the view, and
+nothing in the scene covers one. Port `overlay-cursor.ts`, `overlay-under.ts` (it projects
+the overlays itself, so one no view has drawn yet is hit too).
+
+**The surface under the cursor, 0x1803af770 [D 2026-12-23].** Inside the viewport, HitTest (view vf 0x68, flags 0x80, radius 1), in
+any view type; the first hit that is no CMapStaticOverlay gives the point and normal.
+0x1803af870 loads the first record's testable for every record (`rcx` stays the array base) and calls its vf2: true
+(0x180089680) on helpers, false (0x18009db60) on every map node; icon and model helpers record their owner node. HitTestMapObjects
+0x18016f1e0 runs first (no flag 8): a pick shape of a selected object's helper under the cursor is the whole hit list,
+so it makes the test miss even with a surface in front [D 2026-12-24]. Port: `viewport/manipulator-pick.ts` helperTakesPick
+(Paint's trace 0x18034e1c0 too).
+
 **Port** (`web/src/features/static-overlays/overlay-brush.ts`, `overlay-tool.ts`, `overlay-tool-commands.ts`,
 `overlay-template.ts`, `components/OverlayBrushPreview.tsx`; hover hook in `viewport/components/Viewport.tsx`
-[shared]; test `overlay-brush.test.ts`): the brush quad previews on the surface under the cursor (3D views),
+[shared]; test `overlay-brush.test.ts`): the brush quad previews on the surface under the cursor,
 a click creates a CMapStaticOverlay (a copy of the brush node: quad, the material, projectionFar = 2 · depth, the
 brush's render order) with Hammer's class attribute set and order (values: the constructors' defaults
 [D 2026-12-18], `overlay-template.ts`), Delete and Localize act on the overlay under the cursor, every brush command and

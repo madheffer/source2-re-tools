@@ -59,6 +59,12 @@ The tool key is HammerEditorSession/ToolBlock, Shift+B.
      - with align, SetWorkPlane(drag plane);
      - gizmo off, preview deleted, vf18;
      - dragging; start = current = the point in drag-plane coordinates; +0x299 = 2D view.
+- **View segment (view vf 0x40) [D] (2026-12-11):** CMapView slot 8 0x18016b390 → camera +0x500 0x1814a45c0 →
+  FUN_181420e60(camera +0x8b0, point, start, end, flag 0). Perspective: camera position → camera position + unit
+  direction · 65536; orthographic: unprojected point ∓ forward · 65536. 65536 is tier0 g_flToolsDefaultFarZ (export
+  0x18039c404). Port: `features/viewport/view-segment.ts`, shared by block, polygon, bridge, edge arc, entity tool and
+  the work plane fallback pick (they used 1e6 or the three.js near/far planes). Cost: one ray, no allocation beyond
+  the two points.
 - **Drag plane 0x1802d3870**:
   - 2D: 0x1801707e0's work-plane axes nearest the view's left / up. Plane = FromOriginAxes(work-plane origin, −left,
     up). The view segment against it (0x1800d25c0), snapped (0x1802d5df0).
@@ -152,13 +158,17 @@ The type table and generators are in MESH.md §5. Corrections from the 20261112 
 CreateMeshFromPolygons:
 - **Mesh**: CMapMesh_Create → InitializeFromPolygonGroup (one face per polygon, weld 0.001, world-aligned texture
   with alignment mode CHammerSettings +0x8 "Texture Alignment", default 1). Then the pivot goes to the bounds centre
-  and the vertices turn by the drag plane.
+  and the node takes the drag plane's transform (below).
 - **Overlay**:
   1. CMapStaticOverlay (factory 0x1809020a0).
   2. InitializeFromPolygonGroup.
   3. 0x1809b5500 → JustifyFaceTextureParmeters(faces, 3, 6 = fit, frame, null).
   4. ApplyTransform with a **translation (0, 0, 16)** (MESH.md said "scale 16"; it is a translation).
   5. DoTransform (shared, 0x1809a2710).
+- **DoTransform with flags 0x41** (0x18011c1f0 → 0x1809eb800): the origin goes through the drag plane's to-world
+  (0x1809eb380) and, for bit 0x40, the node takes the plane's angles (0x1809eb630 → vf 0x90). Without bit 0x10 the
+  polygon mesh is not transformed, so on a turned plane the vertices stay plane-local under the node's angles. The port
+  keeps a node's mesh turned (rotate-apply.ts), so it sets `angles` and turns vertices and texture axes with them.
 
 ## 4. Gizmo and snapping [D]
 
@@ -248,7 +258,8 @@ tool text is left-aligned at its point and vertically centred on it. Port: `feat
   Directions 0/4 → SizeVer, 1/5 → SizeBDiag, 2/6 → SizeHor, 3/7 → SizeFDiag. The Top view looks along −Z, so it
   never matches.
 - Otherwise `tools/images/hammer/block_tool_cursor.png` through 0x181343610 → 0x1813434a0: magenta → white, cyan →
-  black, yellow → transparent; the first such pixel is the hotspot, (9, 10).
+  black, yellow → transparent, applied to the FIRST such pixel only (the scan stops there; re-read 2026-12-19), which
+  is the hotspot, (9, 10); none → the image centre.
 
 ## 6. Tool Properties (CQToolBlockUI) [D]
 

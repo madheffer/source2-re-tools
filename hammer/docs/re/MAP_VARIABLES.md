@@ -60,6 +60,11 @@ variable no group drives and one per group, in the set's order, under the group 
 CMapPrefab vf254 0x180993330 gives its non-empty own `target_source` values to the entity I/O name set: such a target name draws dark
 cyan, "Entity name is specified by map variable" (`prefab-target-names.ts`).
 
+**Randomize Choices** (Alt+G, 0x180140be0; 2026-12-24): one record for the selected nodes (0x18089fca0). A prefab draws
+RandomInt(0, n − 1) for each choice group with choices (0x18099a410) and sets it through 0x18099c3a0; an entity draws one for
+each key with the FGD metadata `randomizable` (0x18083ba40, 0x1806b27f0), which no .fgd under game/ has, then its helpers
+are made again (0x18089a9d0); a smart prop runs vf180(2) 0x1809bd600. Port: `map-variables/randomize-choices.ts`.
+
 ## 6. Linking a key
 
 Row state 0x180157d60, button 0x180157560, click 0x180158b80, text of a linked row 0x1801586d0, linked editor 0x1801f8c40 (Create
@@ -127,12 +132,10 @@ parameter (KV3 equality 0x1813f3850, `lib/kv3/kv3-equal.ts`: the types with thei
 
 ## 10. Differences and gaps
 
-- [E] A prefab's locators are not saved. Hammer writes them and cannot match them after a load: 0x180b66740 creates one with the
-  parent's file id (+0x58), PreSave 0x180869380 keeps the children whose +0x58 is the parent's, but the class registers only the
-  CMapPoint and CMapNode attributes (vf10 0x180a26a20, 0x180b1d220), not kind +0x4a8, name +0x4b0 or type +0x4b8. The constructor
-  0x180a87640 leaves kind 0 after a load, and both UpdateLocators (0x180a88850 with 0x180a88d50) and the removal 0x180a88590
-  compare the kind, which is 1 for a prefab's (0x180992530, 0x180993100, 0x1809931c0). So each save would leave another set
-  behind. No vmap found on disk contains a CMapPrefabVariableLocator of either kind, so neither half is confirmed by a file.
+- No variable locator is saved, the world's or a prefab's: vf51 (0x198) is `return 0` (0x18009db60) in the class' vtable, and
+  CMapNode's PreSave 0x180851dd0 puts back only the children for which it is true (lib/vmap/saved-children.ts). The load makes
+  them again (UpdateLocators). A CMapPrefabVariableLocator in a file all the same is taken over by its place among the
+  world's children (0x180a88850).
 - Locators of a prefab inside another closed prefab are not drawn: that is Hammer's behaviour (CMapLocator vf2 0x180b65900, vf258
   0x180089680).
 - A selected prefab's locators are hit first (vf7, 0x180a87de0 = 10; comparator 0x18017ecf0): `viewport/hit-priority.ts`.
@@ -140,9 +143,9 @@ parameter (KV3 equality 0x1813f3850, `lib/kv3/kv3-equal.ts`: the types with thei
 - A save writes each type as its canonical text with the parameter in it and leaves `variableTypeParameters` empty (0x180a92b10,
   0x1806b5130): `savedWorld`.
 - The upgrade step v22→v23 (`lib/vmap/upgrade-variable-types.ts`) is the only one of the 39 upgrade steps ported (list: DOCUMENT.md).
-- "Match" in another prefab's world (cyan, "Some entities in prefabs") is still not counted (ENTITY_UI.md).
-- Object Properties has no rows for a mesh's other attributes (Mesh Name, Smoothing Angle, Alpha, physics, lighting, build, fade
-  distances) nor for Custom Vis Group. That is no gap of map variables: only `rendercolor` (0x1809b1460) and origin, angles, scale,
+- Entities in the prefabs' own maps count in the I/O lists (cyan, "Some entities in prefabs"): `entity-io/io-worlds.ts`,
+  I_CLOSED_G21_ENTITIES.md §3c.
+- Of a mesh's rows (ENTITY_UI.md §3.4) only `rendercolor` (0x1809b1460) and origin, angles, scale,
   Transform Locked, Force Hidden and Editor Only (0x180861b30) carry `allow_linking`.
 
 ## 11. Cost

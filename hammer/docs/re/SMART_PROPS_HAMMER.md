@@ -919,9 +919,9 @@ value by value; and four views photographed from the same camera (`cs2 -tools -i
   off by 1e-6; map groups drew a coloured box at their origin, where Hammer draws nothing (CMapNode's 0x180853870,
   NodeObject.tsx); model parts with a `csgo_static_overlay` material (the stains on street signs) drew opaque white, without
   the program's blend state (overlay-draw.ts); path nodes drew their pick sphere in white (HELPERS_LIGHTS.md §2.8).
-- [O] not smart props: Hammer's Fullbright view is brighter than ours by exactly one linear -> sRGB encode (medians within 4 of
-  255 at every level, four views): SHADERS.md §7.8. point_worldtext (19 in the zoo) draws its text in
-  Hammer, nothing here. Hammer showed no 3D grid because its own setting was off (`ShowGrid3D = false` in
+- Not smart props: Hammer's Fullbright view was brighter than ours (medians fit one more linear -> sRGB encode within 4 of 255, four
+  views). **[D 2026-12-24]** it is the PC's saved Brightness, `r_fullscreen_gamma 1`, not an encode: SHADERS.md §7.8. point_worldtext (19 in the zoo) drew its text in
+  Hammer and nothing here: ported since, WORLD_TEXT.md. Hammer showed no 3D grid because its own setting was off (`ShowGrid3D = false` in
   game/_toolsettings/hammer/settings.txt), which also holds the other view settings a comparison needs.
 - Hammer needs a mapper's definition as `.vdata` and `.vsmart` beside each other to compile it.
 

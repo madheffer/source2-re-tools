@@ -37,7 +37,7 @@ Coordinator pass 2026-12-01. Addresses hammer.dll 20261112 unless noted. [D] dec
   (0x1801ee2a0 save / 0x1801ee5a0 load) keep it by name. Cost: none (same selector, same per-mode material key).
   Overdraw draws through
   `features/tools-vis/overdraw-material.ts` (§ Overdraw below).
-- `features/tools-vis/`: `ToolsVisContext` (Scene provides the attributes in render mode 7), `mesh-streams.ts`
+- `features/tools-vis/`: the view's attributes in render mode 7 (`materials/view-mode.ts` `ViewMode`, set by Scene), `mesh-streams.ts`
   (a map mesh as CS2 vertex streams: position, face normal, texcoord 0, texcoord 1 from UV2, tangent U with the V
   sign from the face texture axes; test), `components/MeshCs2Parts.tsx` (MeshNode draws these instead of its
   batch in render mode 7; picking and outline keep the pick meshes).

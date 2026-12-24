@@ -121,7 +121,10 @@ The tool key HammerEditorSession/ToolClipper (Shift+X) goes through 0x180137fb0 
     edge (flag 0). Faces flagged remove are deleted (0x180cd79c0) when bRemove;
   - else the face is kept.
   - caps: per cut edge, the half-edge without a face starts CreateFaceInEdgeLoop 0x180c8fbf0 (scope
-    "CreateFaceInEdgeLoop"); an edge with no open side is skipped.
+    "CreateFaceInEdgeLoop"); an edge with no open side is skipped. CreateFaceInEdgeLoop copies the material of the
+    face across the loop's first edge onto the cap (CopyFaceMaterialIndex 0x180ca7c10, op flag 0x80). The port's caps
+    did not copy it before 2026-12-05 (`lib/mesh/clip-plane.ts`); the texture pass of TOOLBAR.md Appendix E §8 reads
+    the 0x80.
 - **0x180cce8d0(mesh, face, a, b)** (may the face be split between corners a and b): needs the position stream and
   a ≠ b. dir = normalize(B − A); the face's corner positions (0x1808c6700 count, 0x180cc3660) and fitted normal
   (0x180bfb320); the plane S through A with normal normalize(dir × faceNormal); C0 = (dir, dir·A), C1 = (−dir, −dir·B).
@@ -143,8 +146,8 @@ The tool key HammerEditorSession/ToolClipper (Shift+X) goes through 0x180137fb0 
   Without a preview / plane, finish 0 returns at once. **Finish 1** (also without a preview): the plane reset and
   `SetActiveTool(g_SelectionModeToToolId[selection mode], 0, 0, 1)`.
 - Apply runs only when the preview count equals the captured count. Each kept piece: `+0x364 = 0`, added under the
-  original's parent (0x1808794d0), takes its place in the 8 selection sets (0x1808a2930) and the world's layer
-  (0x180a252b0), MarkElement as created.
+  original's parent (0x1808794d0), takes its place in the 8 selection sets (0x1808a2930) and the map's saved
+  selection sets (0x180a252b0: every set, recursively, vf 0x40) — object sets swap the node, vertex / edge / face sets (0x180910a70 / 0x180918bf0 / 0x18091f810) move the handles still valid on the piece to it, last —, MarkElement as created.
   - **type 0 (0x1802e1ae0)**: the edge set (class 4) cleared; the object selection cleared (0x1808a2f10(sel, 0, 1));
     front added unless keep = 1, back unless keep = 0, each selected (op 2) and its cut edges put in the edge set.
   - **type 1 (0x1802e1e00)**: face and edge sets cleared; the piece added; the face set gets the faces on the cut

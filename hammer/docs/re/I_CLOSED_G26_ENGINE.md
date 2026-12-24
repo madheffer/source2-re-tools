@@ -266,3 +266,12 @@ Holds for trace mode 0 and for a map as loaded: 258 more corners of the solver j
 table in both runs, so its bits rest on `crt-sincosf.test.ts`. **Narrowed part**: trace mode 1 on an edited map, where Hammer's order of
 instances with equal box centres depends on the edits' history and on heap addresses (world-order.ts); the port builds the world in
 document order.
+
+## Bug check (2026-12-24, branch bugcheck-render)
+
+Two gaps in the port beside rows whose reversing holds:
+- E12: an entity whose class became `light_*` kept the kind `entity`, so it was no scene light until the map was loaded again
+  (`entities/set-class.ts` now sets the kind); one that stopped being a light left its sun in the lighting
+  (`map-lights/light-changes.ts`, `unlit-map.ts`, `scene-lights.ts`).
+- E18 / E19: an edit of the shown sky's tint, angles or fog only wrote uniforms, which a still view's partial redraw does not
+  see; `SkyboxSky.tsx` now asks for a whole redraw.

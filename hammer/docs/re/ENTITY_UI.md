@@ -235,7 +235,13 @@ token list.
 | 3 | all tokens are in the **display label** (`PE:0x180015ec0`) |
 | 5 | else, unless editor flag bit 6 is set: all tokens are in the row's own value test (`vf 0x68`, the attribute value) |
 | 4 | else, unless flag bit 5 is set: all tokens are in the **raw key name** (`row+0x28`), and every token is at least **2 characters** (`PE:0x180012a50`) |
-| — | otherwise the row is hidden; parents and children of matches stay visible |
+| 2 | else, a row above it matched (3, 4 or 5): it shows, its label darker |
+| 1 | else, a row under it matched: it shows and is forced open (`hierarchy_force_expanded.png`, PE:0x180013dd0), its label darker |
+| 0 | otherwise the row is hidden |
+
+The label of a match marks the found text yellow (PE:0x18004acc0); state 4 shows the raw name instead of the label, state 5 an icon
+`filter_match_in_text.png` (PE:0x1800326e0, 0x180032140). Port [2026-12-24]: `features/entities/row-filter.ts` (states, tests),
+`RowLabel.tsx`; ModelDoc's grid uses the same (`modeldoc/props/prop-filter.ts`).
 
 - **Hidden attributes.** A row flagged hidden (`+0x130` set, `+0x131` clear) is shown only while Show Hidden
   Attributes is checked.
@@ -316,13 +322,37 @@ token list.
   (+0x16a and +0x16b). vf 0x50 is the row's info +0x71 (PE:0x180014780), and for a group also +0x2e8 (PE:0x180022dd0): any
   row under it has +0x71 (0x180022d60, 0x1800139e0). A multi-selection merges +0x71 as "differs in any root"
   (PE:0x1800106d0). GetPropertyInfo sets it when attr vf33 (IsDefault) is false and root table vf6 is false (0x18009db60 for
-  a map node). An FGD key asks provider slot 3 (0x1808400e0). Origin / Angles / Scale compare with the attribute's stored default (0x180826550,
-  0x18081ae90), 0 from the constructors (0x18085aa10, 0x18085b3d0, 0x18085a6f0), so a Scale of 1 always counts as changed
-  and the Transform label is cyan on every node that has a Scale row. Port: `row-default.ts`, `property-colors.ts`.
-- **Scale rows** [O]: `scales` (three numbers, "Scale", setter 0x18085dd40 → vf19) is suppressed only by vf109 or vf113
-  (0x18086c8d0), and vf113 is false for CMapEntity, CMapMesh, CMapGroup, CMapPath, CMapInstance, CMapPrefab, CMapCable …,
-  so those nodes show it. The port shows only `uniformScale` (vf112, smart props); the three-number row needs vf19 per class
-  (CMapEntity 0x180895b20, CMapMesh 0x1809a2670, CMapNode 0x180851760).
+  a map node). An FGD key asks provider slot 3 (0x1808400e0). An attribute compares with its stored
+  default (0x180826550, 0x18081ae90, …).
+- **Stored defaults** [D 2026-12-24; replaces "0 from the constructors, a Scale of 1 always counts as changed"]:
+  `CMapNodeFactory::BuildRegistry` (0x18099d070 in 20261112) makes one node of every class at start-up ("populateDefaultValues"; the
+  descriptor's +0x40, so the element factory without the node factory's extra steps) and every attribute takes that node's value
+  (slot 35). So Scale's default is 1, Pin Angles' is on, a prefab's Fixup entity names / Load If Nested are on, and a lattice's
+  divisions are 0 (its node factory makes them 1 later, so those rows always show as changed). An attribute several classes share has the value
+  of the class visited last (CMapPath for CMapNode's). Attributes on no node class keep 0 / "".
+- A virtual attribute (a static overlay's Material: `CMaterialVirtualAttribute`, `CMaterialListVirtualAttribute`; vf33 0x18009f700)
+  is never at its default and has no reset. An array (Input Shapes) is at its default while empty (0x1809d3e00); an element of it while each of its
+  attributes is, hidden ones too (0x18140bc10), so a named shape reference always shows as changed.
+- **Row menu** [D 2026-12-24] (PE:0x180017400): the row's buttons marked for the menu ("Reset to Default" while vf33 is false, the
+  row is editable and the attribute lacks `disable_reset_to_default`; "Spurious value …"; "Show All Map Variables"), Expand All / Collapse
+  All / Default Expand/Collapse on a row with children, Copy, Paste. Copy writes a KV3 table of the selected rows (PE:0x180017880,
+  0x18001dd60); Paste (PE:0x18001d2d0) sets the members by name in one undo step.
+  Port: `row-default.ts`, `property-colors.ts`, `row-menu.ts`, `row-clipboard.ts`, `row-data.ts`, `RowHost.tsx`.
+- **Scale rows** [D 2026-12-24]: `scales` (three numbers, "Scale", setter 0x18085dd40 → vf19) is suppressed only by vf109 or
+  vf113 (0x18086c8d0). vf113 is false for every class but the CMapTransform family (0x180a1fbf0: vf147 != 2), so an entity, mesh,
+  group, path, instance, prefab, cordon, deformer and saved camera show it; `uniformScale` (vf112) is the smart props'. vf19
+  (`object-align/node-scales.ts`): CMapNode 0x180851760 stores (a cordon's box is its scales); CMapMesh 0x1809a2670 scales the
+  vertices on the mesh's own axes and stores nothing, so the row reads 1 1 1 again; CMapEntity 0x180895b20 of a SolidClass
+  hands F·diag(s)·F⁻¹ to its children (vf25, flags 0x50) and keeps 1 1 1, any other class stores; CMapTransform 0x180a21290 stores
+  what vf147 allows and scales every descendant by new / old.
+- **Mesh and overlay rows** [D 2026-12-24] (CMapMeshBase 0x1808f4b60, CMapMesh 0x1809b1460, CMapStaticOverlay 0x180904a50; one
+  attribute object each, ordered by sort priority, then registration). Priority 2: Mesh Name, Smoothing Angle, Color, Alpha.
+  Then an overlay's Material (a virtual attribute, added before the node's own), Transform, Visibility, Random Seed (hidden, always
+  default), Lighting, Acoustic Properties, Build, the fade distances and Disable Height Displacement, Physics, and an overlay's
+  own rows. Keep Vertices is there for a mesh in an entity only (0x1808fad30). Bake Lighting off drops the
+  PerVertexLighting stream (0x1808faa30). The two detail layer lists are string arrays whose elements are picked from
+  `scripts/collision_detail_layers.vdata` (CQVDataChoicePicker 0x1814d54e0; base CS2's has no entry). An overlay's Lighting Origin is
+  the mesh's `cubeMapName`. Port: `mesh-attrs.ts`, `mesh-layers.ts`, `MeshProperties.tsx`, `lib/vmap/mesh-props.ts`.
 
 ### 3.5 Per-row link / command icons (hammer.dll `CHammerObjectPropertyDomain`, D)
 
@@ -406,7 +436,7 @@ token list.
   Shift click on the row just above the anchor selects that row alone (`PE:0x180038486`). A rebuild empties the selection. The box
   toggles a group, a double click on the label too (`PE:0x180032fa0`), and Shift takes every group below along (`PE:0x180014790`).
   Port: `row-select.ts`, `use-row-events.ts`. [O] Hammer's child list also has the rows that the filter or Show Hidden Attributes
-  hides (`PE:0x180013dd0`), the port's range only the shown ones. The right-click menu (`PE:0x180017400`: Copy, Paste) is not ported.
+  hides (`PE:0x180013dd0`), the port's range only the shown ones. The right-click menu: §3.4.
 
 ### 3.7 Name row
 
@@ -730,7 +760,7 @@ colour, relayed and user relay plugs (2, 3) Qt::darkYellow (0x18004bb00), which 
   [D 2026-12-11] Source styled by 0x1801bb520, Output in ToolsStyle colour 6 = QPalette::Text, Delay tier0 "%.2f" of
   the float, rows 18 px, records grouped per selected entity and matched by V_CompareNameWithWildcards(target, name),
   every column sorted on its text, default indicator section 0 descending (record order)
-  ([I_CLOSED_G21_ENTITIES.md](I_CLOSED_G21_ENTITIES.md) §3c; prefab target worlds still open there).
+  ([I_CLOSED_G21_ENTITIES.md](I_CLOSED_G21_ENTITIES.md) §3c, with the entities of the prefabs' maps).
 - **No edit form.** The bottom row is a `QPushButton("Mark")` (`MarkSelectedConnections()`, which selects the
   source entities under the undo label **`Mark Input Sources`**), a stretch, and `QCheckBox("Show hidden")`
   (the shared global `0x1824c9483`, `OnShowHiddenClicked`). There is no "as broken" here and no
@@ -880,7 +910,5 @@ These stay open because the binaries cannot settle them statically.
   inside helpsystem.dll and on Qt layout at runtime.
 - **Group header label font** (bold in the screenshot). It is drawn by the row's label widget, whose font
   setup was not located among CQPropRow's paths.
-- **Visibility rule** of the Randomize Choices / Update To Current Version buttons. Tie / Untie are settled in
-  ENTITIES.md §9.6 (UpdateClassBar 0x1801dca60); these two were not read.
 - **Mode 2 vs 1** in `CQEntityInputOutputCombo`, and the exact entity set for "Via this input" (all name
   matches vs first). The fill shape was read; the caller arguments were not.

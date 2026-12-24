@@ -35,8 +35,26 @@ The panel group "Hotspot texturing" (CQToolFaceSelectionUI 0x180283900, sync 0x1
   - editingFinished (Enter or focus loss, Acceptable input only) runs 0x1802871d0 (X) / 0x180287230 (Y): toFloat,
     and if the value differs, store it and resync.
   - returnPressed 0x180287920 gives the focus back to the active view.
-- Port: `hotspot-settings.ts`, `hotspot-panel.ts`, `scale-validator.ts` (Qt 5.15.2 validateWithLocale, C locale;
-  group separators are not accepted [I]), `components/HotspotScaleEdit.tsx`.
+- Port: `hotspot-settings.ts`, `hotspot-panel.ts`, `scale-validator.ts`, `components/HotspotScaleEdit.tsx`.
+- **Number parsing [D, 2026-12-10]**:
+  - 0x180283900 creates each validator as `QDoubleValidator(parent)` and then calls only `setRange(0.0001, 10000, 4)`
+    (vtable +0x68). That leaves the default ScientificNotation and no setLocale call.
+  - The validator therefore uses `QLocale()`, the default locale. No tool dll (hammer, toolframework2, tier0,
+    assetsystem, propertyeditor, …) imports QLocale::setDefault, setNumberOptions or setLocale, so the default is
+    the system locale with DefaultNumberOptions. On an English system (en-US, en-AU), the group separator is ','
+    and it is not rejected.
+  - Qt 5.15.2 validateWithLocale → validateChars (decDigits 4, DoubleScientificMode) accepts ',' after a digit
+    and before the point. QLocale::toDouble (numberToCLocale) then requires groups of three.
+  - The slots 0x1802871d0 / 0x180287230 call `QString::toFloat(text, nullptr)`. That is
+    `QLocaleData::c()->stringToDouble(…, RejectGroupSeparator)`, and `ok` is ignored.
+  - So "1,000" is Acceptable, but it reads as **0**, and Hammer stores a scale of 0 (then shows "0.0000").
+    "1,0" and "1,0000" are Intermediate. ",1" and "1.0,0" are Invalid (the keystroke is refused). '.' is not
+    reset by 'e', so "1.2e1.5" is Invalid.
+  - **Port changed**, because the old regex refused every ','. `scale-validator.ts` now follows validateChars,
+    numberToCLocale (English groups, whitespace trim), qt_asciiToDouble (double-conversion NO_FLAGS: overflow not
+    ok, underflow not ok), and the C-locale toFloat (`scaleToFloat`). HotspotScaleEdit stores
+    `scaleToFloat(text)`. Tests: `scale-validator.test.ts`.
+  - Perf: validate + toFloat over 10 texts, 200 runs, p95 0.024 ms, max 0.081 ms (per keystroke).
 
 ## 2. Hotspot data (0x180b273e0 → 0x180b26d20)
 
@@ -204,6 +222,33 @@ The unwrap works in mesh-local space.
    Square, or Automatic. Its rows (0x180d2fe10) pair conj(W) with u + iv, so the conforming result reverses the
    triangles' winding (a CCW quad about +z comes out as (x, −y)). Nothing later undoes it, and the port keeps it.
 6. **Output.** The corners in the corner hashtable's bucket order.
+7. **Solver speed.** `lib/uv-unwrap/lscm-solve.ts` builds its rows into the Fast Texture solver's containers and
+   runs its CG (`lib/mesh/unwrap-linear.ts`, `unwrap-cg-wasm.ts`; docs/PERFORMANCE.md "Float solvers"):
+   compressed typed-array rows, a sparse Aᵀ·A and the WebAssembly SIMD CG instead of row objects, a densified A and
+   a dense B. It keeps the hotspot's own frame, right-angle corner and edge flags (`tri-frame.ts`). B keeps only
+   its set entries: a dense zero cell adds 0·x_L = ±0 to a sum that is never −0, so it changes nothing. The one
+   exception is a non-finite x_L, which turns every row of b into NaN, and the port keeps that case.
+   `sparse-matrix.ts` is gone. `unwrap-patch-pin.test.ts` pins the exact uvs of 35 cases (5 patches × mappings
+   0/1/2 × align modes 0/1/2, pinned / unpinned). It was printed before the change and passes unchanged.
+   Perf (node, 4096-quad 64×64 grid, 8446 unknowns; the conforming CG is ~85 ms of each call, the pinned
+   rectangle / snap solve ~12 ms), p95 / max:
+
+   | case | before (20 runs) | after |
+   | --- | --- | --- |
+   | `unwrapPatch`, jittered bent grid, Conforming, align +U (40 runs) | 879 / 965 ms | 127 / 137 ms |
+   | `unwrapPatch`, same, Square, align +U (40 runs) | 1159 / 1179 ms | 159 / 160 ms |
+   | `unwrapPatch`, same, Automatic, align +U (40 runs) | 2330 / 2637 ms | 158 / 172 ms |
+   | `unwrapPatch`, same, Automatic, no align (40 runs) | 1371 / 1500 ms | 164 / 184 ms |
+   | `unwrapGroup` (chart + solver), flat grid, mappings 0 / 1 / 2 (25 runs) | — | 118–139 / 121–151 ms |
+   | `unwrapGroup`, jittered bent grid, Conforming / Automatic no align (25 runs) | — | 168 / 236, 197 / 222 ms |
+   | `unwrapGroup`, jittered bent grid, Automatic / Square, align +U (30 runs, 10 warm-up) | — | 175 / 191, 193 / 206 ms |
+
+   Other sessions held the CPU at 45–100 % during every run, so these numbers are upper bounds. Per-run CPU time
+   matched wall time (~140–185 ms of work per group call) except for runs where the process was descheduled.
+   Those runs, at 100 % load, took 0.3–3 s and pushed some 30-run p95s to 0.3–1.3 s. The first calls in a fresh
+   page run on baseline code (330 → 140 ms per call), mostly the JS around the kernel; `app/solver-prewarm.ts` warms
+   both solvers behind the first load screen (docs/PERFORMANCE.md "Float solvers"). Margin under the 200 ms
+   budget is thin, and the conforming CG (~85 ms) is two thirds of it.
 
 The earlier port of this function in `lib/mesh/unwrap-chart.ts` (Fast Texture work) uses one queue. The binary keeps
 two (0x180d29f3d–f4f), and the difference moves seams.

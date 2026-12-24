@@ -81,6 +81,20 @@ With `S_MODE_TOOLS_VIS=1,S_SHADER_QUALITY=1,D_BAKED_LIGHTING_FROM_PROBE=1`:
   probe combo), csgo_weapon (`layout(early_fragment_tests)`: no WebGL2 equivalent; a discard there keeps
   the depth write).
 
+### 5.0 The 16 shader resource registers of a D3D11 stage (2026-12-24)
+
+ANGLE's D3D11 backend declares a std140 block whose only member is an array of 50 or more elements as a structured buffer
+(`RecordUniformBlocksWithLargeArrayMember.cpp`, `kMinArraySizeUseStructuredBuffer`). That buffer takes a shader resource register
+after the program's samplers, and nothing checks that both fit in 16. `g_BarnLights_1` has 64 elements, so a lit pixel program
+with 16 samplers asked for register 16 of 0..15: Edge's GPU process trapped at the first draw (0xC000001D, msedge.dll
+159.0.4402.78 +0x3a4c8ad) and every WebGL context of the page was lost. Of 717 program pairs in the cache, 378 could go over.
+
+`sampler-plan.ts` counts such blocks (`structuredBlocks`, `lib/cs2-shader/buffers.ts`); where samplers and blocks together are
+over 16, `plainBlocks` gives each block a second member that nothing reads, which keeps it a constant buffer.
+Checked on cache_zoo in one queue job, CS2 closed: the build with the fix kept its context, master 4bee292d without it lost it twice.
+Cost: ANGLE logs "Uniform block 'g_BarnLights_1_ps' will be slow to compile" for these programs (about 9 in a load of cache_zoo);
+how much longer they link is not measured.
+
 ### 5.1 Added with the smart props (2026-12-22)
 
 - `nInstanceIdx` is `gl_InstanceID`: equal draws go out as one, their transforms and tints in the instance and transform buffers
@@ -614,10 +628,29 @@ are equal. Cost: docs/PERFORMANCE.md "Alpha-tested prepass".
 
 ### 7.8 Still to trace [O]
 
-**Fullbright brightness** (measured 2026-12-23 against Hammer, build 2026-12-17): Hammer's 3D Fullbright view shows our colours
-sRGB-encoded once more: ours 44 / 64 / 84 / 104 / 124 / 144 / 224 of 255 are 115 / 136 / 152 / 167 / 184 / 194 / 239 there (one more encode:
-115 / 137 / 155 / 171 / 185 / 197 / 240), the sky too, black stays black. Where the second encode comes from was not traced, and the
-other render modes were not photographed.
+**Fullbright brightness [D, 2026-12-24]** (was [O]). Hammer's 3D Fullbright view, measured 2026-12-23 (build 2026-12-17), was
+brighter than ours: 44 / 64 / 84 / 104 / 124 / 144 / 224 of 255 are 115 / 136 / 152 / 167 / 184 / 194 / 239 there. It is not a
+second sRGB encode but CS2's Brightness setting, **`r_fullscreen_gamma`**, which was 1 on the PC measured:
+
+- `post_process.vfx` ends, after the sRGB encode, with `pow(rgb, g_flFullScreenGamma · 0.45454544)`. The variable reads the
+  attribute FullScreenGamma, token 0x24470a87, which the pipeline's post pass (client 20261124 0x1811ec180) writes from the
+  convar at 0x1811edf1f..0x1811edf48 with no condition. AddLayersToView 0x1811dd410 calls that pass for every view
+  (0x1811e323a), so **every render mode, 2D and 3D, takes it**, and PET's and ModelDoc's scenes, which run the same pipeline.
+- The convar (rendersystemdx11 20261124 0x180006a50): default 2.2 (the identity), 1..4, archived in the user's
+  `cs2_machine_convars.vcfg`. gameinfo.gi has `UseHardwareGammaRamp 0`, so the pass is the only place it acts. Hammer has no
+  control for it: it takes what the game's video settings saved.
+- pow(1 / 2.2) of our values is 115 / 136 / 154 / 170 / 184 / 197 / 240: mean error 1.3 against 2.3 for an sRGB encode.
+- The rest of the chain adds no encode: SetupRenderLayers (hammer 20261112 0x180173d60) renders into `scratchcolor` (image
+  format 9) and BackBufferBlit (0x180176760) copies it to the swap chain with sRGB write off (0x1801767d2).
+- **What takes it**: what is drawn before the post chain (world, models, overlays, sky). The grid, helpers, gizmos, tools, F8
+  wireframe, selection outline and HUD are drawn after it and take neither it nor the tonemap (BUILD_TONEMAP_MISC.md §2.7).
+
+Port: `features/materials/fullscreen-gamma.ts`, used by `view-encode.ts`, `destination-blend.ts` (its inverse too),
+`view-tonemapping.ts` and `toolscene-post/tonemap.ts`. The value is the saved setting `r_fullscreen_gamma` (local storage
+`hammer.settings`), read at start-up, 2.2 when unsaved. At 2.2 the CS2 and sky programs' text is what it was. To compare with a running
+Hammer, give both the same value. Limits: the programs encode before they blend, so a translucent draw blends in encoded
+colour where Hammer blends in linear light first (as with the sRGB encode itself), and the Overdraw mode's additive draws take
+no post step. Thumbnails are drawn in a worker, which has no saved settings: 2.2.
 
 The barn light record writer and the CsgoForward lit path (maps with lights, the worklight), envmap records
 (FUN_1801b0fb0), PerViewConstantBufferCsgo_t +132 / +136, the shadow compare state, `MatrixColorCorrect2` /

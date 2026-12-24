@@ -19,7 +19,7 @@ Addresses: hammer.dll build 20261112, unless another dll or build is named.
 **Menu** (0x1801d18c0). Load is enabled with an active session whose world is the one being edited; Clear also needs a
 CMapVisData in the map. No view toggle for vis data was found.
 
-**LoadVisClusters 0x180149950.** session+0x260 is the map's asset; a map never saved has none and the command returns
+**LoadVisClusters 0x1801498e0.** session+0x260 is the map's asset; a map never saved has none and the command returns
 without a word. Then, in this order, in one undo record "Load Vis Data" (it stays when a later step fails):
 
 1. 0x1801496d0 removes the vis nodes that are there.
@@ -137,8 +137,9 @@ WebGL context the clusters are not drawn (they still take clicks) until a new Lo
 
 ## 7. Saving
 
-Hammer writes both classes into the .vmap as plain elements without attributes of their own. Reloaded, they have no
-boxes and read "Vis Cluster -1". The port does the same.
+Neither class is saved: vf51 (0x198) is `return 0` (0x18009db60) in both vtables, and CMapNode's PreSave 0x180851dd0 puts back
+only the children for which it is true (`lib/vmap/saved-children.ts`; the visibility rows the same way, 0x180b74770). The save
+restores the children afterwards (vf126 0x180852140), so the open document keeps its vis data.
 
 ## 8. Performance
 
@@ -185,13 +186,14 @@ undo and redo until the next load.
 
 ## 9. Differences and what is not verified
 
-- `/vis` looks in `csgo_addons/*/maps` (the newest first), then the workshop item, then `csgo/maps`. It does not look in the output of the app's own
-  server build. An open file that lies under `content/` is known by its size and write time, and its own compiled map is then the only one
+- `/vis` looks in `csgo_addons/*/maps` (the newest first), then the workshop item, then `csgo/maps`. The output of the app's own server build is asked for too
+  (`GET /api/build/vis`, `vis-source.ts`); of the two compiled files the one written last is read. An open file that lies under `content/` is known by its size and write time, and its own compiled map is then the only one
   read; two addons that hold the same untouched file (a template) cannot be told apart. It was run through the CLI (`--vis`), not over HTTP.
 - Compared with Hammer's own machine code on this PC (Ryzen 7 7800X3D): 0x180c38650 gives the same answer in 4,194,304
   of 4,194,304 cases, 0x180c37a20 the same hit, distance and side in 400,000 of 400,000. `rcpps` differs between
   processors, so on another one Hammer itself may answer a grazing line differently.
 - A vvis file of another version than 7 shows a message instead of Hammer's stand-in (§3): that one is made of memory the
   engine never writes, so it has no defined content to match.
-- Messages name `maps/<session file name>`, not a sub-folder below `maps/`.
+- Messages name `maps/<session file name>`, not a sub-folder below `maps/`: a browser's FileSystemFileHandle gives a file's name
+  and no folder, and a map of the account has none.
 - The nudge gate was run in the browser on 2026-12-23: arrow keys move a prop and leave a selected cluster in place.

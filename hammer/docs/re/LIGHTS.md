@@ -110,9 +110,8 @@ and one depth slice. [W: the kernels' bytecode is in the shader VPKs; porting th
 Names found by MurmurHash2 (lower case, seed 0x31415926): `directlighting` 0x1f900c45 = 1 in every lit
 mode; `indirectlighting` 0xdb409112 = 1 for view type 4, render modes 4, 6, 7, and GPU mode 9 sub-mode 2;
 `rendersky` 0x987b4595 = 1 in view type 5, else (type 3, mode not 9 or sub-mode 2) the Draw Skybox option
-(+0xcb); `rendertranslucent` 0xf820ab6c; `renderdecals` 0xa2fc1ab8 = 1. Unresolved hashes, by behaviour:
-0xd32ae2c4 = 1 for modes 3, 5, 6, 7, 9 (mask 0x2e8) or view type 4; 0x958fd22c / 0xa5629c23 /
-`EnvironmentMaps` 0xae401481 lit-mode toggles from view +0xc8 / +0xcd. `ClearColor` 0x3bd56002 = the
+(+0xcb); `rendertranslucent` 0xf820ab6c; `renderdecals` 0xa2fc1ab8 = 1. `rendersun` 0xd32ae2c4 = 1 for modes 3, 5, 6, 7, 9 (mask 0x2e8) or view type 4;
+`drawshadows` 0x958fd22c from view +0xc8, `renderreflections` 0xa5629c23 and `EnvironmentMaps` 0xae401481 from +0xcd. `ClearColor` 0x3bd56002 = the
 setting g_HammerSettings +0x140 (RGB bytes, alpha 255), which the settings constructor 0x180846f80 zeroes and
 nothing else writes: **(0, 0, 0, 1)**. The lighting buffer's 0x120 (the flat ambient the program adds to the
 diffuse sum) is view attribute 0xff90c40e (PET_LIGHTING.md §4): Hammer writes (0, 0, 0, 0) in lit views
@@ -139,9 +138,17 @@ diffuse sum) is view attribute 0xff90c40e (PET_LIGHTING.md §4): Hammer writes (
   CUBEMAP_REFLECTIONS 0 / 1).
 - Hammer's attributes (0x1801773f0): mode 0 zeroes them all; otherwise `directlighting` = 1 always (line 132),
   `indirectlighting` = 1 for view type 4 and modes 4, 6, 7 and 9 (sub-mode 2), `rendersun` for the mask 0x2e8
-  (modes 3, 5, 6, 7, 9) or view type 4. So every lit mode, Indirect Only (4) included, bins the same light objects:
-  the map's lights and the sun (mode 5 never reaches the lit path: 0x1801773f0 sends it through the fullbright block,
-  UI.md "Render-mode attributes", 2026-12-11). Port: `MapLights.tsx` gives every lit mode the same lighting. What
+  (modes 3, 5, 6, 7, 9) or view type 4. **But the light objects are only there in some modes** [D 2026-12-24]:
+  the view build 0x180184810 (at 0x180184c50) adds the document's AllViewsDirectLight world (0x181442440, every light)
+  only for render modes 3, 5, 6, 7, 9 (the mask 0x2e8) and view type ≠ 4, and the AllViewsIndirectLight world
+  (0x181442450) for 4, 6, 7 and 9 sub-mode 2; external maps follow through 0x180178040 (0x08 direct, 0x10 indirect, 0x20
+  particles, 0x40 sky, 0x04 main). So **Indirect Only (4) has no light and no sun** (mode 5 never reaches the lit path: 0x1801773f0 sends it through the fullbright block,
+  UI.md "Render-mode attributes", 2026-12-11). Port: `MapLights.tsx` (`NO_LIGHTS` in Indirect).
+- **Draw Shadows** (F10, view +0xc8) [D 2026-12-24]: the attribute `drawshadows` is read by the reflection views only.
+  The switch is SetupRenderLayers (0x1801748c4..0x180174962): scene view vf 0x180 (scenesystem 0x180122180 → view
+  +0x5736) with view type 3+, mode > 2 and ≠ 5, and +0xc8. The light binner 0x1801a8150 copies it (vf 0x178) to +0xe539:
+  off → no cascades and no barn shadow rectangles (0x1801a3980), no atlas (0x18019eea0). With no CSM light the sun is the
+  first directional light and has no sky ambient (PET_LIGHTING.md §3). Port: `unshadowed()` in `scene-lights.ts`. What
   the programs do with `indirectlighting` / `rendersun` [W: csgo_complex's bytecode, shader VPKs].
 
 ## 6. Hammer's view post-processing [D]
@@ -162,6 +169,8 @@ diffuse sum) is view attribute 0xff90c40e (PET_LIGHTING.md §4): Hammer writes (
   and r_csgo_postprocess_enable is on (0x1811ec5fc, 0x1811fa6fc), and not otherwise (blend 2). The same flag gates the
   colour correction LUT (D_COLOR_CORRECTION_LUT 0xea0b4e62). So 3d Fullbright shows min(2.8 · c, 2^1.5) / 2^1.5 (white is
   0.98995, one step under 255), without the Tonemap Scale. Port: `view-encode.ts` `viewExposure`.
+- The pass ends with the full-screen gamma, `pow(rgb, r_fullscreen_gamma · 0.45454544)`, in every mode (2.2: identity; SHADERS.md §7.8). The
+  tool layers come after it (BUILD_TONEMAP_MISC.md §2.7).
 - 0x7202b8dc (= !Post Processing option) switches the bloom chain off (line 533 of 0x1811ec180).
 
 ## 7. Port notes
@@ -225,8 +234,7 @@ Former open / inferred items (each closed, or waiting [W]):
   0x18003af90: gameinfo RenderSystem/UseReverseDepth, default RenderSystem/Use32BitDepthBuffer, default false), else
   DAT_18066f400 = identity (every reference reads it). CS2's gameinfo sets neither key: m1 is the inverse projection
   (0x1801b14b0; I_CLOSED_G22_LIGHTING.md).
-- static overlays in lit views draw their colour-texture look (csgo_static_overlay's programs are not drawn yet,
-  SHADERS.md §5).
+- static overlays draw with their own programs in every CS2 mode (SHADERS.md §7.11.2).
 
 ## 8. The sun's cascaded shadow maps [D unless tagged]
 
@@ -620,3 +628,16 @@ Port: `web/src/features/fog/` (`gradient-fog.ts`, `cubemap-fog.ts`, `fog-curve.t
   gradients, 200 styles with tier0's V_powf and ucrtbase's ceilf, bit for bit).
 - Waiting on thumbsrv (stopped for a CS2 content lock): the real `scripts/light_styles.vdata` (only in the VPK), so
   the shipped styles have not been looked at in a view; the perf run injected a style through `setLightStylesRoot`.
+
+## 14. Reflections (view +0xcd): not in the port, what has to be built [D] (2026-12-24)
+
+ToggleReflections 0x1801ee070 flips +0xcd (on by default). The view build hands it on as two attributes, and the port draws
+neither thing they switch, so the menu item stays disabled:
+
+- `renderreflections` 0xa5629c23: scenesystem 20261124 0x1800ebf80 (client AddLayersToView 0x1811de181 → vf 0x2c0) makes the
+  planar reflection views "CsgoReflectionColor" / "CsgoReflectionDepth" for water materials that ask for one
+  (`dynamic-reflection.ts` knows which). To build: a mirrored render of the scene per water plane into a target the water
+  programs sample, following 0x1800ebf80.
+- `EnvironmentMaps` 0xae401481: client LightBinnerCsgo 0x18121d4c0 adds env-map objects (flag 0x20000) to the view's binned
+  env maps. The port writes 0 records (`lighting-images.ts` 0x140–0x14c; `engine-textures.ts` 0xe498c3b2). To build: the
+  records of the map's env_cubemap / env_combined_light_probe_volume textures, their cube array and the binning.

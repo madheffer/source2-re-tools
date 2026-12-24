@@ -359,7 +359,8 @@ range, and only in render modes 5 (Direct +), 7, 8, or a lit map.
     CTonemapSystem vf 0x40 as they are.
   - Port: `luminance-histogram.ts` (Σ count[i] · i is the sum of the pixels' bins, added up on the GPU in 8 × 8 blocks of
     unsigned integers) and `view-meter.ts` (the view drawn once more in linear light, `materials/linear-view.ts`, with
-    the outline and overlay layers left out: SetupRenderLayers adds those after the pipeline). Until then the port metered the
+    the outline, overlay and tool layers left out: SetupRenderLayers adds those after the pipeline, §2.7; the tool draws are
+    skipped in `draw-runs.ts` by `beforePost`, 2026-12-24). Until then the port metered the
     display-encoded colour (≤ 1) of a 32 × 32 draw. Browser-only: an image that did not change is not metered again, and
     draws rest four times their own cost. With CS2's defaults (min = max) it never runs.
 - **The scale goes on the view's lights**, not on three.js tone mapping: g_flToneMapScalarLinear
@@ -403,18 +404,29 @@ a group without changing it (its helper moves to the end there, not here).
 
 ### 2.7 Tool layers and post-processing [D]
 
-Hammer post-processes its tool geometry together with the world. Read in client.dll 20261124 and the core shaders 2026-12-05:
-- `CRenderingPipelineCsgo::AddLayersToView` 0x1811dd410 adds the tool layers among the forward layers. The layers are `Tools_Opaque`, `Tools_PreTranslucent`, `ToolsUtil Opaque` (required flag 1), `ToolsUtil Translucent` and `Tools_Translucent`. Every one of them takes `intermediate_color_rt` / `intermediate_depth_rt` as its colour / depth target (layer +0x60 / +0xa8 = the function's [rbp+0x10] / [rbp+0x18], the targets created at 0x1811dd6d9 / 0x1811dd64f), exactly as the forward layers do.
-- The pipeline 0x1811ec180 then runs its post chain on that target: `Histogram Update`, `IntermediateOutputColorResolved`, Bloom, `PostProcessing`, then `After PostProcess -> Output`. No tool layer is added after it.
-- The render context's materials (`materials/tools/vertex_color_solid.vmat`, `vertex_color_translucent.vmat`, `wireframe_vertex_color(_translucent).vmat`) use `tools_wireframe.vfx`:
-  - its vertex program linearises the vertex colour (sRGB → linear) and multiplies it by the instance tint (also linearised);
-  - its pixel program writes that colour unchanged, with no exposure or tonemap compensation.
-- So an overlay's displayed colour is the view's post step applied to its linear colour. That is the same encode as the world's CS2 draws: in lit views the default filmic curve with `g_flToneMapScalarLinear` (LIGHTS.md §6), so the Tonemap Scale brightens overlays too.
-- Port: `web/src/features/materials/view-tonemapping.ts`.
-  - Map views render with three's `CustomToneMapping`, whose chunk is the view encode (`view-encode.ts`' curve and constants).
-  - `ViewToneMapping` (mounted by `Scene.tsx`) sets `gl.toneMappingExposure` each frame to the view's exposure (`viewExposure`: the tone scalar, or 1 in ToolsVis modes 1 and 5 up; a uniform, so a mode swap links no program).
-  - Before this, every three.js material in a view went through R3F's default ACES curve (pure green showed as (107, 214, 59)).
-  - The non-lit views take the same post step (LIGHTS.md §6, 2026-12-23), so overlays there do too.
+**Corrected 2026-12-24.** This section said that Hammer post-processes its tool geometry with the world ("no tool layer is added
+after it"). That holds only for the client pipeline's own tool layers, which no tool draw uses. Hammer adds its layers later:
+- `CRenderingPipelineCsgo::AddLayersToView` 0x1811dd410 (client 20261124) adds `Tools_Opaque`, `Tools_PreTranslucent`,
+  `ToolsUtil Opaque`, `ToolsUtil Translucent` and `Tools_Translucent` among the forward layers, then runs the post chain (0x1811ec180:
+  Bloom, PostProcessing, `After PostProcess -> Output`).
+- SetupRenderLayers (hammer 20261112 0x180173d60) calls that pipeline and adds afterwards, all with sRGB write on (layer +0xa0 = 1,
+  0x181444d80):
+  - 0x181444fc0: Tools_Unlit_Opaque, _Wireframe, _Translucent, _PostTranslucent, _OpaqueNOZ, _TranslucentNOZ;
+  - 0x181444970: Tools_Unlit_PreOverlay, _Overlay0..3;
+  - 0x181444c20: Tools_ScreenSpace, Tools_ScreenSpace_Overlay; then the HUD and BackBufferBlit.
+- Layer ids (ToolsRenderLayer_GetHash 0x1814453c0, table 0x182215eb0, checked by hash): 1 Tools_Opaque, 2 Tools_PreTranslucent,
+  3 Tools_Translucent, 4..9 the first list in its order, 0xa..0xe the second, 0xf and 0x10 the third.
+- A CToolRenderContext draw takes ctx+0xb8, else SetRenderLayer's (ctx+0xa0), else its state's layer (0x18141cf60). The states:
+  0x181440ce0 (PushRenderMode) and 0x181440c40 (markers) give 4, 6, 8 or 9; 0x181440cb0 (modes 0x1c..0x1e) gives 7; the grid
+  (0x180a9c2b0, analytic 0x181440c10) 4 or 6. So **every helper, gizmo, tool and grid draw comes after the post chain**.
+- The tool shader (`tools_wireframe.vfx`: `materials/tools/vertex_color_solid.vmat` and its variants) linearises the vertex colour
+  and writes it unchanged. So a tool colour shows as it is: no exposure (Tonemap Scale), curve or full-screen gamma.
+- PET (0x1803f2010) and ModelDoc (0x180b4fd00) have the same order: pipeline, UnlitPostPass, then the same two layer lists.
+
+Port: `web/src/features/materials/view-tonemapping.ts`. Map views render with three's `CustomToneMapping`: a tool material passes
+unchanged; a material marked `worldPost` (stand-ins and plain looks of world content) takes the view encode (`view-encode.ts`' curve,
+the full-screen gamma, SHADERS.md §7.8) with the exposure `ViewToneMapping` sets in `gl.toneMappingExposure` each frame (a uniform, so a
+mode swap links no program).
 
 ## 3. View distance extras
 
@@ -496,8 +508,9 @@ vf 0x420 overrides (slot 132, read from the 20261112 PE): CMapEntity / CMapPath 
 **CMapEntity::vf132 0x180895370** [D]: true if any helper (+0x180 list) hits through helper vf 0x1e0;
 else for entity kinds (+0x550 → +0xc) 4, 6..9, 0xd, 0xe the entity's origin in the cordon box
 (0x180c38fe0(entity +0xa0, …)); else the base. **[D 2026-12-16]** (was [I: helper boxes = the entity's box]):
-every entity helper class's vf 0x1e0 is 0x18009db60 (`xor al, al; ret`, RTTI scan of all 110 C*Helper vtables;
-only the gizmo helpers differ), so the helper loop is always false. +0xc is the GD class type of the table
+every entity helper class's vf 0x1e0 is 0x18009db60 (`xor al, al; ret`, RTTI scan of all 110 C*Helper vtables) but
+CSweptPlayerHullHelper's 0x1802c1330 [D 2026-12-24]: 0x180c38f30 of the entity's +0x134 against the cordon, so a ladder
+stays while either hull is inside. +0xc is the GD class type of the table
 0x1821b97c0 ({type, name}: 1 baseclass, 2 struct, 3 overrideclass, 4 pointclass, 5 solidclass, 6 npcclass,
 7 filterclass, 8 moveclass, 9 keyframeclass, 10 pathclass, 11 pathnodeclass, 12 cableclass, 13 navlinkclass,
 14 choreoanchorclass, …). 0x180c38fe0 is not a box test: 0x180bf4fa0 builds the cordon's world→local 3x4

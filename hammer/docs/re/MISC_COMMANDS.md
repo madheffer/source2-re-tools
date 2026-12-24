@@ -10,8 +10,8 @@ both builds** (bindings extracted from both). [D] = read in the decompile/disass
 | --- | --- |
 | ToolFaceSelection/SetSubdivisionLevel0..5 | features/subdivision/subdivision-commands.ts |
 | ToolSelection/NudgeRotateUp/Down/Left/Right (0x1803a52e0) | features/viewport/commands/nudge-commands.ts |
-| ToolFaceSelection/LiftMaterialFromSelection (0x180382810) | ASSETBROWSER.md; already registered |
-| SelectContiguous / SelectContiguousFiltered (0x180384350, arg 0/1) | SELECTION.md §3.6 |
+| ToolFaceSelection/LiftMaterialFromSelection (0x180382810) | ASSETBROWSER.md; features/viewport/commands/face-contiguous.ts (ported 2026-12-23) |
+| SelectContiguous / SelectContiguousFiltered (0x180384350, arg 0/1) | SELECTION.md §3.6; features/viewport/commands/face-contiguous.ts (arg 1 ported 2026-12-23) |
 | CancelSelectOperation | SELECTION.md §2.4 |
 
 ## 1. ToolSelection
@@ -112,10 +112,12 @@ active set vf 0x70 (component sets 0x1800ba430 return none → nothing in compon
 - vf55 IsEmptyDeformTarget (0x1809db8f0, groups and deformers): children (+0x1f8) == 0.
 - AddChild (CMapNode 0x18084f650): null / cycle / already the parent → nothing; world move; SetParent (vf63), vf82 auto
   material (game-data parents only). Group AddChild 0x1809eba50 also files the child with a deformer target (vf 0x4f8)
-  [O: deformer agent's area; not ported].
+  (+0x4f8, its
+  member list +0x20 and the target's own +8, unless +0x68 > 0) [D 2026-12-24]. Port: nothing to file; `activeDeformer` (deformers/
+  active-deformer.ts, 0x1809dcac0) reads the parents, so a child added to a deformer or its groups is deformed at once.
 
 ### 6.3 UngroupSelection / UngroupSelectionRecursive [D]
-Cmd_GroupSelection_etc 0x18013a0f0(session, arg): 0 → GroupSelection 0x1808895c0 (not in this batch), 1 / 2 →
+Cmd_GroupSelection_etc 0x18013a0f0(session, arg): 0 → GroupSelection 0x1808895c0 (`hierarchy/group-selection.ts`), 1 / 2 →
 0x180889e20(doc, recursive = arg == 2). Bound Ctrl+U / Ctrl+Alt+U (HammerEditorSession).
 - Selection mode (0x180089690) > 2 → "The selection mode must be groups, objects, or meshes in order to un-group" (4).
 - Gather 0x18087bbd0(sel, pass, keys, sets): per item (0x18089fca0) its vf54 (vf 0x1b0) list keyed by the item; an item
@@ -283,12 +285,12 @@ a hot view (the first view with vf 0x18) and **bMoveSelectedEnabled** (DAT_1824c
 - Start 0x1803a0790: start = delta; with delta 0, the set's bounds (vf 0x158) centre, or for one item (vf 0xe0) that is
   a CMapEntity with FUN_180107820 (GD class (+0x550) type (+0xc) − 4 < 0xb and not 1, 6, 7, 8: types 4, 6..9, 13, 14,
   the point-like group of ENTITY_UI.md §2.1) its origin (+0xa0). In a 2D view: box = 0x1800cf0e0 (world bounds when the
-  work plane's rotation is the identity, IsDefault 0x180924f50 ignoring the origin; else the set's bounds through the
+  work plane is the default one, IsDefault 0x180924f50, origin included; else the set's bounds through the
   plane's world → local matrix, vf 0x168); the cursor's view segment (vf 0x40) to plane-local (0x180925290, with the
   origin); t = 0x180939810(min, max, a, b) (bounding-sphere early-out; six faces as parallelograms from the corner table
   0x1821df674 = 0,4,2 / 4,5,6 / 5,1,7 / 1,0,3 / 2,6,3 / 5,4,1; [e1 e2 −d]·(u, v, t) = a − c0 by a 3×3 inverse
-  0x180c00210; u, v, t in [0, 1], smallest t from 999999; returns t·|b − a|, **0.0 on a miss**, constant 0x181e51ea0);
-  p = a + normalize(b − a)·t; the box corner nearest p (0x1803a0390: (minx, miny, minz), (minx, miny, maxz),
+  0x180c00210; u, v, t in [0, 1], smallest t from 999999; returns t·|b − a|, **−1.0 on a miss**, constant 0x181e51e80 [corrected
+  2026-12-23: an earlier note read 0.0]); on a miss (t < 0) the start above is kept, else p = a + normalize(b − a)·t; the box corner nearest p (0x1803a0390: (minx, miny, minz), (minx, miny, maxz),
   (minx, maxy, minz), …, strictly nearer); back to world (0x1809251c0).
 - Helper (CTranslateGizmoHelper, CGizmo +0x60; the gizmo's current helper is hidden for the drag, CGizmo +0x10):
   begin 0x1806c04b0: vf 0x28(start) = pivot; 0x1806bf1d0 the plane normal: an orthographic camera (+0x68 = −1) the

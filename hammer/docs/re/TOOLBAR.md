@@ -173,7 +173,7 @@ Each RE document ends with its own open list; the ones that are still gaps in be
 - **Tonemap**: the GPU luminance histogram (a mean-luminance stand-in measures instead).
 - **LPV grid**: needs compiled light-probe data.
 - **Lights**: sky / indirect light of unbaked maps (inferred), shadows, cookies.
-- **Path tool**: complete for CS2 (PathPointManipulator only serves the `path_position` helper, which no CS2 class
+- **Path tool**: complete (PathPointManipulator, ported, only serves the `path_position` helper, which no CS2 class
   uses).
 - **RE only** (behaviour ported, a detail unsettled): see each document's open list.
 
@@ -340,7 +340,7 @@ Component frame `cs.vf46` [D outline, details I]:
   (0x180ccb3f0 / 0x180ccb060), normalized.
 - `CPolyVertexSelectionSet::vf46` 0x18090f500 → 0x1808c4eb0: via the faces/edges around the vertices.
 - All three write a 4x4 with last row (0,0,0,1); identity when nothing qualifies.
-  The full axis construction of these three (which axis is X/Y/Z, handedness) is **not settled**.
+  The axis construction of the three is settled in SELECTION.md ("Faces, CPolyFaceSelectionSet vf46" and after).
 
 **Workplane tool gizmo** 0x1803cba40 [D]: passes the workplane to-world matrix as **both** objectMatrix and
 workplaneMatrix, pivot = workplane origin, so its gizmo is on the workplane axes in either space.
@@ -349,7 +349,7 @@ Texture-projection tool 0x1803bcb60 also forwards `S.space` to its gizmo [D].
 **Snapping in local mode** 0x1800cf970 [D]: when the tool builds its CSnapContext for a gizmo drag with
 `param_3 == 1` and `S.space == 1`, the snap work plane is replaced by the gizmo's frame
 (`gizmo.vf 0x50` → `CWorkPlane::FromMatrix` 0x180924be0); otherwise it uses `doc` workplane. So in local mode the
-grid snap happens in the gizmo's local axes. (Which call sites pass 1 is not checked.) `CSnapContext(grid,
+grid snap happens in the gizmo's local axes. (The gizmo snap providers' slots 4 and 5 pass 1: WORKPLANE.md §3.3.) `CSnapContext(grid,
 angleSnap, workplane, owner)`.
 
 ---------------------------------------------------------------------------------------------------
@@ -454,7 +454,7 @@ From `CWorkPlane::FromOriginAxes` 0x180924ce0 (wp, origin, xAxis, yAxis) and `Fr
 | +0xb0 | plane distance = dot(normal, origin) |
 
 `CWorkPlane::Init` 0x180924b90 only zeroes the X/Y axes (a member-init helper). `IsDefault` test
-0x180924f50 = rotation part of to-world is identity (origin ignored).
+0x180924f50 = origin (0,0,0), X (1,0,0) and Y (0,1,0), exactly [D 2026-12-24].
 
 #### 3.2 Where state lives [D]
 
@@ -483,7 +483,7 @@ FUN_180182dd0(doc.session.viewMgr, mode == 1, instanceArg)       // re-orient 2D
 its camera basis from the workplane (X = +0xdb4, Y = +0xdc0, N = +0xe4c) via 0x181422b40(cam, a, b, c):
 type 0: (−N, −X, Y); type 1: (X, Y, N); type 2: (Y, −X, N); 3D views: 0x181422ab0/0x181422f40/0x181422af0
 (reset). With `instanceArg == 0` it then re-centres each of them (0x180171540): when the active selection set (doc+0x120, slot = selection mode) is not empty (vf 0xd8), on its world bounds' centre (0x18089f310 = set vf 0x158 → FUN_18086d750, (min + max) · 0.5), else on the plane origin (+0xda8); with an instance, on its +0xa0 [D 2026-12-11]. Port `workplane/selection-centre.ts` (component modes included, through activeSetBounds).
-The argument semantics of 0x181422b40 (forward/right/up order) are **not settled**.
+The argument semantics of 0x181422b40 are settled in WORKPLANE.md §4.
 
 #### 3.4 Reset [D]
 
@@ -492,7 +492,7 @@ The argument semantics of 0x181422b40 (forward/right/up order) are **not settled
 - `FUN_18014c6a0`: finds the first view whose vf 0x18 is true (the active view) and returns unless it is 3D
   (`+0x84 >= 3`); then `FUN_1801726c0(view, doc+0xdcc /*current to-world 3x4*/)` — re-orients the 3D camera to
   the workplane (camera axes expressed through the workplane matrix, 0x181422830 / 0x180bfa9b0 / MatrixAngles
-  0x180bfc760 / set angles 0x181422780). Exact camera math **not settled**.
+  0x180bfc760 / set angles 0x181422780). The camera math: WORKPLANE.md §4.3.
 - `ReorientCameraToWorkplane` (Shift+Alt+W) 0x18014c760: same `FUN_18014c6a0`, but **beeps** (QApplication::beep)
   if the active view isn't 3D or there is none.
 - Workplane tool: `ResetWorkPlane` 0x1803caf10 (same reset); `ResetWorkPlaneAndDropTool` (**Esc**) 0x1803caf50:
@@ -535,7 +535,7 @@ else SetWorkPlane(doc, wp, 0, 0, null)
 ```
 `FrameFromHit` 0x1803ca930 (node = dynamic_cast<CMapNode>(hit.object)):
 - **CMapMesh**: 0x1803ca550 — frame from the hit face of the polygon mesh (nearest face to the hit point among
-  the hit candidates; details not decompiled fully) → returns true;
+  the hit candidates; WORKPLANE.md §3.2) → returns true;
 - **CMapEntity**: AngleVectors(entity angles) → F, L, U (0x180bfb8e0 returns forward, *left* (matrix column 1),
   up). n = hit normal (+0x24). Pick the axis by `|axis·n|`: F most aligned → use L; L most aligned → use U;
   U most aligned → use F. Then `Y = normalize(n × chosen)`, `X = normalize(Y × n)`; origin stays the hit point.
@@ -597,19 +597,19 @@ workplane").
 
 ---------------------------------------------------------------------------------------------------
 
-### 5. Not settled
+### 5. Once not settled (all read since, 2026-12-24)
 
-1. Exact axis construction of the component frames (0x1808c45d0 face, 0x1808c3d20 edge, 0x1808c4eb0 vertex),
-   including which vector becomes X/Y/Z and how the face texture tangent is picked.
+1. Settled (SELECTION.md): the axis construction of the component frames (0x1808c45d0 face, 0x1808c3d20 edge, 0x1808c4eb0 vertex).
 2. Which node classes override `vf 0x5c0` (custom gizmo matrix) in CToolSelection. [G21: only CMapLatticeControlPointLocator::vf184 0x180a27310 (DOCUMENT.md slot 184); ported 1:1 (lib/deform/control-point-frame.ts, [I_CLOSED_G21_VIEWS_PINS.md](I_CLOSED_G21_VIEWS_PINS.md) §6b). The local snap frame is gizmo+0x18 = this object matrix, frozen during a drag (tool +0x3b2): [I_CLOSED_G21_VIEWS_PINS.md](I_CLOSED_G21_VIEWS_PINS.md) §6]
-3. Meaning of node `+0x14c/+0x158` (assumed node-local bounds min/max) and object-set `+0x60/+0x6c` (assumed cached
-   world AABB min/max).
-4. The mesh-face branch of FrameFromHit (0x1803ca550) in full.
-5. How CToolWorkPlane's gizmo drag writes the new workplane; DragWorkPlane's purpose (no binding).
-6. 3D camera math in 0x1801726c0 and argument order of 0x181422b40 (2D camera basis).
-7. Value of the default workplane at doc+0xe5c (assumed identity; constructor not found).
-8. `owner+0x3c8` and `FUN_180866be0` semantics in the pin update.
-9. Which CSnapContext builders pass `param_3 == 1` to 0x1800cf970 (local-frame snapping).
+3. Node `+0x14c/+0x158` is the node's local box, built by the bounds update FUN_18085eb20 (WORKPLANE.md §7); the object
+   set's `+0x60/+0x6c`: SELECTION.md §8.
+4. The mesh-face branch of FrameFromHit (0x1803ca550): WORKPLANE.md §3.2.
+5. CToolWorkPlane's gizmo drag: WORKPLANE.md §3.3. DragWorkPlane has no binding and only looks up the active view.
+6. Settled (WORKPLANE.md §4): 3D camera math in 0x1801726c0 and argument order of 0x181422b40 (2D camera basis).
+7. The default workplane at doc+0xe5c is the identity (CMapDocSession ctor 0x180163120, §3.1's table).
+8. `owner+0x3c8` and `FUN_180866be0` in the pin update: §2.3.
+9. 0x1800cf970 has one caller, 0x1800cfaf0 (0x1800cfc61), the gizmo snap provider's slot 5, and gets 1 there
+   (WORKPLANE.md §3.3).
 
 ## Appendix B: View filter toggles (hammer.dll 20261112)
 
@@ -748,7 +748,8 @@ count mesh+0x38e0; material = 0x1808da9c0(mesh+0x498, i)):
 
 ```
 hide = false
-if !mesh.selected (+0x1f0 == 0):                        // a selected mesh shows all faces
+if !mesh.selected (+0x1f0 == 0):                        // a selected mesh shows all faces;
+                                                        // so does a mesh under a selected node (0x18086bf80)
     if (f & 1) && material attr "tools.toolsmaterial" != 0      hide = true   // 0xed93bc73
     if (f & 2) && (MaterialFlags(mat) & 0x801) != 0             hide = true   // 0x1808dbde0
 bit = material attr "mapbuilder.blocklight" != 0 ? 4 : 1                      // 0xaacfcf0b
@@ -949,10 +950,11 @@ Other SelectionOverlay readers [D]:
 - **CToolFastTexture::vf2 0x1803302de**: same flags `0x22 + overlay` for its face highlight (0x1808fa040).
 - **CEditBoxHelper::vf2 0x180104d03**: when helper+0xb6 is set the box's face fill is drawn only if
   DrawSelectionOverlay is on.
-- CHammerObjectPropertyDomain::vf7 0x18015840c and several Qt vf7 (0x180e12cdc, 0x181070f12, 0x180e67911,
-  0x18104c0ef): UI only (not traced).
+- (corrected 2026-12-24) CHammerObjectPropertyDomain::vf7 0x18015840c builds property rows; the others listed here before
+  are vf7 of ModelDoc nodes (CModelDoc1DBlend 0x180e12cdc, CModelDocAnimFile 0x180e67911, CModelDocClothEffectWind
+  0x181070f12): they register attributes and read no Hammer setting.
 
-DrawInstanceOverlay other readers: Qt vf7 0x1810711f6 (UI). [D]
+DrawInstanceOverlay has no other reader: 0x1810711f6 is inside CModelDocClothEffectWind::vf7. [D]
 
 ### 6. Mesh subdivision [D]
 
@@ -991,10 +993,14 @@ It also adds `|8` to the face-set draw flags (§5) → selected faces filled on 
   was a wrong address. mesh +0x3b6a = visexclude [D] (§2).
 - Full list of helper classes whose vf45/vf46 return true (only stub-returning classes with the base vf43
   were scanned).
-- mgr+0x67c bits, mgr+0xac8/+0xa5c/+0xa5a/+0xa5b filter bits (0x2,0x4,0x40,0x80,0x100) and vf107 handling
-  of 0x40/0x80/0x100 (vf107 itself ignores them; something else may) — not settled.
+- (settled) The filter bits: 0x2 (mgr+0x67c bit 3) hides editor helpers and editor-only nodes (HELPERS_LIGHTS.md §1); 0x40
+  (!mgr+0xac8) CMapPrefab::vf107 0x180992f60 (INSTANCES_OVERLAYS.md); 0x80 and 0x100 CMapEntity::vf107 0x180896930 and
+  CMapNavData::vf107 0x180b29f80, and 0x4 (bit 0) lifts 0x80 (OVERLAYS_NAV_DETAIL.md §2.2, `nav/nav-visibility.ts`).
 - COverlayRenderable mode +0x70 = 1 (forced overlay): written by CToolPhysics::Activate (vf21 0x18035e1e0, through FUN_180891ba0; prefab colour +0x78 = (128,255,128,64) DAT_181e3a8c8 through FUN_180891b10), reset by its Deactivate [D] (PHYSICS_TOOL.md §2.1).
-- What 0x1801831a0(session+0x130, 1) and 0x1808a2020 refresh (tool / outliner) — not traced.
+- (settled 2026-12-24) 0x1801831a0(view manager, mask) walks the session's views (+0x58 / +0x60): mask 0x20 skips the 2D ones,
+  0x40 the views below type 3, 0x100 reloads the scene settings and the grid's hidden flag; every view left gets its fov /
+  near / far (0x1814229b0; the fog's far clip when fog shows) and a redraw (0x181442480). 0x1808a2020 calls vf 0xa0 of the
+  document's eight listeners (+0x50..+0x88). The browser draws from the store, so neither has a counterpart to port.
 - (settled 2026-12-11; was [I]) ShowHelpers' doc+0x678 dirty flag does trigger a full visibility pass on the next document
   frame: the consumer is the document frame update 0x180883e70 → 0x18088db30 [D] (2026-12-11): with doc+0x678 set it walks the whole world (0x180860620(doc+0x88, 0x180894b60)), refreshes its bounds (0x18085eb20(world, 1)) and clears the flag; without it only the queued nodes (doc+0x660 list) are re-evaluated. The browser derives visibility from the store on every render, so the toggle shows on the next frame
   as in Hammer (already matched).
@@ -1546,7 +1552,7 @@ Readers:
   game-side bake-resource renderable (`FUN_18143f1a0`). **The grid is drawn by the game client, not by Hammer** [D 2026-12-11: client.dll 20261124
   0x1802823a0, the light-probe-volume KV parse that also reads light_probe_size_*/atlas_*, voxel_size and the
   lightprobetexture* keys, stores `show_lpv_sample_grid` at byte +0x6a; toolscenenodes 0x18023ac97 only writes the
-  key, like Hammer's vf2]. [O] port: the browser draws no LPV sample grid; that needs the client's draw path for
+  key, like Hammer's vf2]. Not portable for base content (OVERLAYS_NAV_DETAIL.md §4: the grid shades the baked atlas of a compiled map). It needs the client's draw path for
   +0x6a (not in hammer.dll). Leads for that port: the client's tool object CBaseLightProbeVolume
   (CToolObjectFactory, `ToolObjects/LightProbeVolume`) and the strings `LightProbeVolumeToolsSelection_AmbientCube` /
   `_SH2_DC` next to the key; the grid shades each probe from the baked probe textures (`lightprobetexture*`), so the
@@ -1646,14 +1652,14 @@ Readers [D 2026-12-11, binary scan]: CMapDoc::IsNodeVisible 0x180891cd0 adds fil
 
 ### Open items
 - (settled 2026-12-11) ForceLightsOn listeners: see §Force all lights on (EventForceLightsOnChange_t).
-- The model animation sequence choice (default/idle/anim graph) inside the model instance (0x18142def0 →
-  controller vf 0x88).
-- The LPV grid visuals (client-side renderable built from KV3 at 0x18143f1a0).
+- (settled) The model animation sequence choice: MAP_PARTICLES_ANIMATION.md, `model-animation/sequence-choice.ts`.
+- (not portable) The LPV grid visuals: OVERLAYS_NAV_DETAIL.md §4.
 - (settled 2026-12-10) The geometry of light-overlap volumes: HELPERS_LIGHTS.md §5 "Volume builders" [D] (legacy
-  light_spot FUN_180a3f2c0 partly [O]).
-- The readers of the nav flags +0xa5b/+0xa5c, and whether the flags persist in the vmap.
-- The users of `CollisionWireframe(Disabled)` colours (model physics hull drawer).
-- Which view mode (+0x88==9, +0x90==2) also turns on the shadow-assignment computation.
+  light_spot FUN_180a3f2c0 too, no port consumer).
+- (settled) The nav flags' readers, and that no file keeps them: OVERLAYS_NAV_DETAIL.md §2.
+- (settled) The `CollisionWireframe(Disabled)` colours: COLLISION_SUBDIV_UV.md §1.5.
+- (settled) The shadow assignment runs in the view mode +0x88 == 9 with +0x90 == 2 too: HELPERS_LIGHTS.md §5; the browser has
+  no GPU modes.
 
 ## Appendix E: Texture lock / scale lock / component lock: RE pass (hammer.dll 20261112, Ghidra/ReVa)
 
@@ -1942,7 +1948,9 @@ when 0 or not finite; w / h: GetMaterialTextureSizes, 1 when ≤ 1; a corner wit
 0x180d22690 → gradients 0x180d1de50 → record 0x180d212f0 with the texture size (w, h): U = gU/|gU|,
 textureScale.x = 1/(|gU|·w), U.w = wrap(frac(u0) − frac(dot(p0, gU)))·w, less w when ≥ w (V alike). Failed gradients:
 U = (1, 0, 0, 0), V = (0, 1, 0, 0), scale (1, 1). The UVs are not written. (BevelEdges' capture, MESH.md §4.10,
-is the same fit with size (1, 1).)
+is the same fit with size (1, 1).) Both functions work in float32: dots sum z + y + x, U.w's d = dot(p0, U)·|gU|
+[D 2026-12-23]; the record is checked bit for bit against 0x180d212f0 (`tools/re/meshutils/uv_record_emu.py`,
+`face-uv-fit.test.ts`), 0x1808c1e90's formula is ported from the decompile (`faceUVs`).
 
 **Flag writers** (the face flags the pass reads; ported in the same writers) [D]:
 - InitializeFaceTextureParameters 0x1808de040 (its own op): every listed face gets 0x180cc7ec0(channel), 0x60 for

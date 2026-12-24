@@ -274,7 +274,9 @@ pair twin first) hammer.dll wins.
   out(origin) = twin(h).next, twin(h).next = h; the last edge leaves the origin with none (freed when asked).
 - **RemoveVertex** 0x180cd8f60(v, bRemoveFreeVerts): (incoming, outgoing) pairs per face in ring order; triangles go;
   each other face has its pair replaced by one edge A→B (0x180cd9610 ReplaceFaceEdges: a new pair unless A→B exists,
-  the face re-attached with the new edge last, so it is the face's first; loose edges then removed); the vertex freed.
+  the new pair is spliced in: prev(inc).next = new, new.next = next(out), new.twin.next = inc or, when it went,
+  next(twin(inc)), and out or, when it went, prev(twin(out)) leads to new.twin; out(A) = new, out(B) = its twin, the
+  face's first = new; the other half-edges keep their links; loose edges then removed); the vertex freed.
 - **DissolveEdge** = CHalfEdgeMesh::RemoveEdge 0x180ca9060(h): faces differ on both sides; twin's face's half-edges
   join h's face, whose first becomes next(h); the pair goes (free vertices removed), loose edges in the face go, the
   twin's face is freed.
@@ -343,7 +345,7 @@ or UI).
 | Collapse | 0x18036ee40 | CollapseEdges 0x1809ab3f0 | CPolygonMesh::CollapseEdges 0x180ca04b0 (§4.4, §4.28; port `lib/mesh/collapse-edges.ts`) | D |
 | Split | 0x18036d3f0 (20261112) | 0x180cdea20 after ClassifyEdgeChain 0x180c9c830 (§4.28) | port `lib/mesh/split-edges.ts` | D |
 | Dissolve / DissolveAgressive | 0x18036c7f0 (cond 2 / 3) | DissolveEdges 0x1809af970 | CHammerPolyMesh::DissolveEdges 0x1808cbce0; §4.26, port `lib/mesh/dissolve-command.ts` | D |
-| Bevel | 0x18036e920 | BevelEdges 0x1809aa270 | CPolygonMesh::BevelEdges 0x180d0d7f0 (§4.10) | D |
+| Bevel | 0x18036e920 | BevelEdges 0x1809aa270 (1112 0x1809aa280) | CPolygonMesh::BevelEdges 0x180d0d7f0 (§4.10); port `features/edge-bevel/bevel-command.ts` | D |
 | BevelTool | 0x18036edb0 | → CToolBevel (UpdateBevelParameters 0x1802d1690 → 0x180d0d7f0) | | D |
 | Bridge | 0x18036cbe0 | BridgeEdges 0x1809aad60 / BridgeEdgeLists 0x1809aa8e0 | CHammerPolyMesh::BridgeEdges 0x1808bd650 | S/D |
 | BridgeTool | 0x18036cfb0 | → CToolBridge (UpdateBridgeParameters 0x1802dd8e0, §4.21) | BridgeEdgesInterpolated 0x1808bd830 (§4.21) | D |
@@ -426,8 +428,12 @@ They keep a working copy and re-run on every parameter change: "Update*Parameter
    (oldFace, newFace) pairs for cap/side correspondence.
 3. **Data.** BevelFaces writes the snapshot back: each new element takes its source corner's
    data.
-4. **Face attributes.** Every new face copies **materialindex** and **flags** from its source
-   face (`pair.second ← pair.first`).
+   [D 2026-12-23] The write-back covers the caps only (vertices, corners, edges, face row). A side
+   keeps what AddFace 0x180c8e7c0 left: the face row's defaults, and at the head of the half-edge
+   o[j]→o[i], which AddFace reuses when a face is across it, that face's corner at o[j] (twin row,
+   0x180ce1220); its other corners are the defaults, as the caps' rows still are at that point.
+4. **Face attributes.** Every side copies **materialindex** and **flags** from its source: the face
+   across the boundary edge, else the cap (`pair.second ← pair.first`). Nothing else is copied.
 5. **Caps (optional).** When the caller asks for outCaps, each cap is resolved through
    0x180cb0400/0x180cbc9f0 (the face across the paired half-edge).
 6. **Offset.** `OffsetFacesAlongNormal(faces, dist, inset, 0)` 0x1808e12e0 runs **only if
@@ -570,11 +576,13 @@ outermost ops with no texture pass); the command in `features/thicken/thicken-co
       - 1 = remove if colinear;
       - 2 = remove if colinear, or if the vertex is not open;
       - 3 = always remove.
-   5. Queued vertices are removed afterwards (RemoveColinearVertex).
+   5. Queued vertices are removed afterwards (RemoveVertex 0x180cd9580); then every snapshot vertex that lost an edge
+      gets RemoveColinearVertex (5°), and every merged face CollapseZeroLengthEdges 0x1808bed90 (0.001): its edges are
+      listed first and measured one by one as they stand, so a run of short edges goes entirely.
+   AreEdgesColinear is 0x1808baff0 (20261112), all in float.
 
 The same conditions appear in the s&box/VRF PolygonMesh port (`DissolveRemoveVertexCondition`),
-which agrees with this read. Cmd_Dissolve vs DissolveAgressive pick the flag values; not
-traced.
+which agrees with this read. Cmd_Dissolve passes 2, DissolveAgressive 3 (§4.26).
 
 ### 4.6 BridgeEdges (pair) [D] (0x1808bd650)
 
@@ -686,7 +694,8 @@ also used by the bevel profile):
   make the merge fail (return 0). The member then stays pending.
 - **0x180cd1860 in detail [D]:** each vertex needs exactly one open half-edge (0x180ca3920 count = 1, then
   0x180cb8ba0); with N = head(open A), an open half-edge N→B means a triangle AddFace([A, N, B]) then the collapse
-  core (RemoveFace(triangle, 0) when that fails), likewise M = head(open B) with M→A; otherwise refused when the
+  core (RemoveFace(triangle, 0) only in the test run, 0x180cd1cd1: a real run whose collapse is refused leaves the
+  triangle in the mesh), likewise M = head(open B) with M→A; otherwise refused when the
   closed sides share a face or a neighbour of A joins B (0x180c95b60), else AddVertex, redirect A then B
   (0x180cd5e70), splice the boundary loops (prev(open A) → open B, prev(open B) → open A), RemoveVertex(A, 0),
   RemoveVertex(B, 0). Port: `FullEditMesh.mergeVertices`, `half-edge-split.ts` spliceVertices.
@@ -1318,7 +1327,13 @@ unit directions have |dot| >= 0.95 gets the lines' closest points from 0x180bf68
 reports the parallel case (|den| < 1e-6: s = midpoint of [c, c + (d1·d2)/|d1|²] clamped to [0, 1], c = (q0−p0)·d1/|d1|²,
 the second point the projection of the first); the smallest squared distance between them wins (strictly less, from
 FLT_MAX), and both planes come from 0x1808d9530 with each face's edge of the pair. No pair → face planes (0x180cc2c40).
-Port: `closestOnLines`, `parallelPair` in wrap-face-textures.ts.
+Port: `closestLines` in closest-lines.ts, the planes in wrap-planes.ts.
+
+All of the wrap is float32 in Hammer and in the port, checked bit for bit against 120 cases run through 0x180ae5020 and
+0x180c01380 in the dll (`tools/re/meshutils/mesh_float_emu.py`, `mesh-float-vectors.test.ts`). A reference with a texture
+scale of 0 (a new face's zero-filled data) makes Hammer store NaN offsets (0/0; the callers 0x1808ebe10 and 0x180a6d300
+don't guard), which its next UV write 0x1808c1e90 turns into (0, 0). The port stores zero parameters instead: the same
+UVs, no NaN in the document (`wrap-zero-scale.test.ts`).
 
 The edge-pass A is the face of the edge's canonical (lower-handle) half and B its twin's (GetFacesConnectedToEdge,
 from the half-edge table); a pair without a shared edge is skipped in the weld: Hammer passes the invalid edge on and
@@ -1365,7 +1380,9 @@ the path."), checkbox "Delete Profile Object" (tool+0x4ac). Both start at 0 (Cre
 (0x180cc44a0 otherwise keeps the canonical half). Closed (3): walked from the first edge's first half, points start at
 its tail. Open (2): the walk turns at both ends; output starts at the last turn-around that is not on the first edge,
 so the chain runs in the first half's direction, but towards the first edge when that edge's tail is a chain end. One
-edge: [tail, head] of the canonical half (0x180ccb7f0). Points: open → edges + 1, closed → one per edge. Path points
+edge: [tail, head] of the canonical half (0x180ccb7f0). A closed loop is turned over before it is returned (twins, last
+first; same start point) when the faces across its halves are fewer than the faces on them, no face counting as one
+(two sets of face handles, 0x180c9bbf0 on); Split, Extrude Along Edges and Radial Align read that order. Points: open → edges + 1, closed → one per edge. Path points
 are world (node frame, vf 0xa0); Absolute profile points world, Object Local profile points object-local (identity).
 
 **Path frames** 0x180371340 [D]: up₀ = +z. Per point i: t = outgoing segment direction (last point of an open path:
@@ -1657,9 +1674,12 @@ run with the most edges.
    every mesh, arg 1 only the last edge's mesh, filtered to FindEdgeLoops([last edge])). Vertex
    SelectLoop 0x1809114c0 turns selected vertex pairs into their connecting edges (0x180cb0440),
    runs FindEdgeLoops, and selects the loops' vertices.
-5. **Face SelectLoop** 0x180921f20, per mesh [D outline]:
-   1. For each selected face, its half-edges (0x1800bf220) are tested against the faces across
-      them (GetFacesConnectedToEdge). Pairs of adjacent selected faces seed a strip direction.
+5. **Face SelectLoop** 0x180921f20, per mesh [D]:
+   1. The selected faces are a list; the first selected is taken out of it, then the next one left. An odd-sided face is
+      skipped. Its edge whose neighbour is in the list, the earliest selected one winning, gives the strip direction;
+      with no such neighbour, the edge whose ring (step 2) holds the earliest selected face still listed. No edge
+      either way: the face adds nothing, so a **lone** selected face has no loop. The ring, trimmed (step 3), is
+      collected and its faces leave the list.
    2. **Ring walk [D]** 0x18091de70(mesh, faceA, edge, out), from faceA across `edge`:
       1. take the face on the other side (GetFacesConnectedToEdge);
       2. step to the edge **opposite** the entry edge in that face (0x180cbc9f0 →
@@ -1683,7 +1703,8 @@ run with the most edges.
    4. **Opposite edge [D]** (0x180cbd040(h, max)): the face valence k must be **even and > 2**
       (and ≤ max when max > 0). The result is h advanced by `next` k/2 times. Odd-sided faces
       and triangles return invalid, so the ring stops at them.
-   5. The results are selected with the requested mode (0x180922b60 twice).
+   5. Trimmed rings are selected with the requested mode; the untrimmed ones only when no ring was trimmed (0x180922b60).
+   Port: `faceSelectLoop` in `lib/mesh/face-ring-between.ts`.
 
 ### 4.16 Fast-texture edge peel [D] (ComputeEdgePeelTextureCoordinates 0x1808c0910)
 
@@ -2161,8 +2182,10 @@ SetActiveTool 0x18033a210 then runs these slots:
    extrude and inset are both 0. Otherwise it runs `ExtrudeFaces(faces, extrude, inset, caps, sides)`
    once, or, with Each Face, once per face in list order with the caps and sides collected. The caps
    are stored at +0x6ab0.
-3. If extrude ≠ 0 or inset ≠ 0, run `InitializeFaceTextureParameters(sides, channel 3, frame,
-   align 1, flags 0xf)` (0x1808ddfd0, world alignment on every channel).
+3. If extrude ≠ 0 or inset ≠ 0, run `InitializeFaceTextureParameters(sides, channel 3, frame, frame,
+   align 1, flags 0xf)` (0x1808ddfd0, world alignment on every channel). The node's frame (vf 0xa0) goes in twice
+   (0x18032c2be / 0x18032c2c6); every other caller but the hotspot pass 0x1809b4b50 gives the identity as the matrix.
+   So the offsets are the node's translation modulo the material's world mapping size (HOTSPOT.md, 0x1808c8570).
 
 **Bindings** (handlers from tools/re/out/b_old.json; slot 0x40 = phase 0, 0xc0 = phase 2 drag-move,
 0x180 = phase 5, 0x1c0 = phase 6):
@@ -2210,7 +2233,8 @@ SetActiveTool 0x18033a210 then runs these slots:
 1. Undo "Drop Bevel Tool".
 2. If records exist, commit (0x18032c1a0 with 1).
 3. Show the meshes again (vf 0x608(1)).
-4. Clear the face selection (vf 0xb8) and select each record's caps (0x180922b70, mode 2).
+4. Clear the face selection (vf 0xb8) and select each record's caps (0x180922b70, mode 2). With extrude and inset
+   both 0, 0x18032cdd0 never fills +0x6ab0 (0x18032ce55 skips it), so nothing is selected afterwards.
 5. Clear the face lists.
 
 vf23 (0x18032afd0) disconnects the signals and frees the records.
@@ -2265,7 +2289,9 @@ vf23 (0x18032afd0) disconnects the signals and frees the records.
   selection stays as it is (Hammer's clear + select caps leaves the same set).
 - **Undo records.** Undo entries can carry state outside the document (`UndoAux`, the counterpart of
   CUndoManager_MarkElement on an IUndoable that is not a map node). "Activate Bevel Tool" and "Drop Bevel
-  Tool" snapshot the tool manager's state (active tool, the tool to return to) and the parameter block;
+  Tool" snapshot the selection sets (CSelection, session+0x130), the tool manager's state (active tool, the tool to
+  return to) and the parameter block, which holds the kept faces by mesh (+0x148 / +0x160, copied by the element's vf1
+  0x1803293f0; cleared by PreActivate and Deactivate): undoing the drop shows the same bevel again;
   "Adjust Extrude" / "Adjust Inset", the panel's "Adjust extrude" / "Adjust inset", "Toggle Each Face" and
   "Set extrude" / "Set inset" (merged by their keys) snapshot the parameter block; the X key records
   nothing. Undo and redo restore the tool with force, so the switch runs neither PreActivate's record and
@@ -2568,7 +2594,7 @@ v = (dot(p, V.xyz) / sv + V.w) / texHeight
 
   The faces are then marked dirty with the channel's flag (0x180cc7eb0).
 
-**Justify [D]** (`JustifyTextureParameters` 0x180ae4890, called per face by
+**Justify [D]** (20261112: 0x180ae48a0, bounds 0x180ae4460; float32, checked bit for bit by tools/re/meshutils/texture_align_emu.py) (`JustifyTextureParameters` 0x180ae4890, called per face by
 JustifyFaceTextureParmeters 0x1808dfeb0):
 - **Inputs:** `bounds` is the min/max of `(dot(p,U)/su, dot(p,V)/sv)`-like texel
   coordinates from 0x180ae4450. The faces' own bounds come from 0x1808e9fe0, or shared
@@ -2787,6 +2813,16 @@ preventDefault).
 
   Grow uses vertex adjacency for faces, shrink uses edge adjacency, so face grow and face shrink
   are **not inverses**. Each op brackets its changes with set vf 0x220 / 0x228.
+- **Rules missing above [D 2026-12-23]** (20261112: grow 0x180910100 / 0x180918200 / 0x18091f0b0, shrink 0x1809124d0 /
+  0x18091a150 / 0x180923df0, loop 0x1809114d0 / 0x1809194b0 / 0x180921f30; the table's are 0x10 lower):
+  - a shrink that would drop **every** selected component of a mesh drops none (`if (dropped < selected)`);
+  - SelectFaces 0x180922b70 skips faces failing 0x1808dfac0(face, 3, 1); SelectVertices 0x1809119d0 and SelectEdges skip
+    nothing but dead handles;
+  - the set 0x1800bfcf0 (flags 0 from every component caller): add appends, removing **one** item puts the last one in
+    its slot, removing several compacts in order;
+  - grow and shrink share one merge descriptor ("CBaseMeshSelectionTool:grow/shrink selection"), so consecutive ones are
+    one undo step.
+  Port: `lib/mesh/grow-selection.ts`, `features/mesh/component-select-ops.ts`.
 
 ## 8. CBaseMeshSelectionTool / CGizmoBasedTool vtable slots
 
@@ -3012,7 +3048,7 @@ then set vf19 (drop invalid): the surviving faces stay selected.
 - CHammerPolyMesh::DissolveEdges 0x1808cbcf0(edges, coplanar 1, removeVertexCondition 1) (§4.5): DissolveEdge
   0x180ca9610 → RemoveEdge 0x180ca9060 (the face of h survives, its loop restarts at head(h); subdivision levels
   max-or-0, 0x180d08150); RemoveVertex 0x180cd8f60 (each face A→v→B gets A→B carrying v→B's row as its first
-  half-edge; triangles go); RemoveColinearVertex 0x1808e4100; CollapseZeroLengthEdges 0x1808e3b20 (0.001, t 0.5).
+  half-edge; triangles go); RemoveColinearVertex 0x1808e4100; CollapseZeroLengthEdges 0x1808bed90 (0.001, t 0.5).
 - Tangents (faceVertexData tangent:0) are corner data Hammer carries and never recomputes; base CS2 vmaps hold
   w = 1, −1 and 0. PolyMesh.tangents carries them.
 Port: `lib/mesh/combine-faces.ts`, `dissolve-edges.ts`, `edit-mesh-full.ts`; `features/mesh/topology-commands.ts`,
@@ -3030,14 +3066,17 @@ both halves; SplitFace's new edge ends with the row of the edge entering a. Port
 
 **CToolBevel** (tool 20, ToolBevel; ToolEdgeSelection/BevelTool F 0x18036edb0): parameter block tool+0x128
 {width +0x138 (0 → grid at PreActivate), shape +0x13c (1), steps +0x140 (1), smooth normals +0x144}; CanActivate
-0x1802cec00 (closed edges, filter 2); Activate clears the edge selection; UpdateBevelParameters 0x1802d1690 =
+0x1802cec00 (closed edges, filter 2); the element also keeps the edges by mesh (+0x148 / +0x160, vf1 0x1802cd410;
+cleared by PreActivate and Deactivate, gathered by Activate 0x1802d0210 when empty), so undoing the drop shows the same
+bevel; Activate clears the edge selection; UpdateBevelParameters 0x1802d1690 =
 BevelEdges(mode 2, max(1, 2·steps), width, shape), AssignSmoothingModeToEdges(inner, smooth ? 2 : 0),
 ComputeUVsForFacesFromNeighbors 0x1808c8860 (rounds of 0x1808d3910: best neighbour by max(unit cross) + 100·dot;
 then WrapFaceTextureParameters, §4.11c step 1); Drop selects the new faces and inner+outer edges. Keys C/F/V adjust
 steps/width/shape (press 0x1802cfd80, drag 0x1802cfb30), panel CQToolBevelUI 0x18026bc10 / redraw 0x18026c7f0 / slots
 0x180081ac0. BevelEdges Phase 5 (mode ≠ 0) is the Valve routine s&box ships as BevelEdgesRemoveOriginalEdges +
 CreateSegmentedBevelFaces (0x180d101c0, 0x180d14f10), with two UV channels per vertex record, CS2's shape curve
-(§4.10 step 3), cleanup 0x180d13170 (0x180d132f0 merge 0.01 + IsFaceShapeValid 0x180cce610, then the CS2-only
+(§4.10 step 3; a bevel end where both strips meet in one vertex gives triangle edge patches, tri 1, cut by
+0x180d0b940, and with an odd count that vertex goes with the centre vertices), cleanup 0x180d13170 (0x180d132f0 merge 0.01 + IsFaceShapeValid 0x180cce610, then the CS2-only
 boundary weld 0x180d12500: nearest neighbour under 0.0001² merged at 0.5 inside, else 1). Port: `lib/mesh/bevel-edges.ts`,
 `bevel-profile-faces.ts`, `bevel-profile-segments.ts`, `quad-slice.ts`, `mesh-merge.ts`, `face-uvs-from-neighbors.ts`;
 `features/edge-bevel/`.
@@ -3072,7 +3111,8 @@ one mesh exactly two ("Bridge: There must be exactly two connected sets of faces
 FindBoundaryEdgesOfFaces. The two groups must be the same size ("Bridge: Both groups must have the same number of
 edges.").
 
-**PreActivate** vf22 0x1802d9a70: "Activate Bridge Tool" (tool manager marked), the kept selection cleared, twist = 0.
+**PreActivate** vf22 0x1802d9a70: "Activate Bridge Tool" (selection sets, tool manager marked), the kept selection by
+mesh (+0x168 / +0x180 / +0x198, part of the element: vf1 0x1802d8b90) cleared, twist = 0.
 **Activate** vf21 0x1802d99a0 → 0x1802dac00: a 0x6ae0-byte state (tool+0x1c8) with two CHammerPolyMesh copies (+0x10,
 +0x3550), the working node handle +0x6a90, the preview node +0x6a94, lists A +0x6a98, B +0x6ab0, out edges +0x6ac8.
 - edges (0x1802dca20, 1 or 2 meshes): state[0] = the first mesh, the working node = CreateCopy (0x18085f930) of it;
@@ -3596,6 +3636,7 @@ Port: `lib/mesh/split-edges.ts`, `half-edge-rip.ts`, `rip-edit-mesh.ts`, `lib/me
 - 0x180c9b450 output walk: start = set[0] (loop) or the half the classifier's first walk turned onto at a dead end
   (list; later turn wins unless the tracked half is already set[0]/set[1]); push h, h = successor (0x180caeff0) until
   successor == twin(h) or back at start.
+  A loop is then turned over when its other side touches fewer faces (§4.11d Chain order).
 - 0x180cdd0e0 (list H0..Hn-1): A = [prev(H0) (0x180cbd530), H0..Hn-1, next(Hn-1)]; B = [prev(twin Hn-1),
   twin Hn-1 .. twin H0, next(twin H0)], both built first. Rip 0x180cdf030 on each consecutive pair of A, then B,
   slots written back. A[k] = slot k+1, B[k] = slot n-k. Returns 1.
@@ -3819,7 +3860,7 @@ their UVs (refit) or get them rewritten from their parameters.
      0x1800bd110 ResetPivot.
 
 Port: `features/snap-to-grid/snap-grid-mesh.ts` (`snapVertices`, `snapEdges` with `edgeTarget` / `majorAxis` /
-`projectOnLine`, `snapFaces`) and `lib/mesh/set-vertex-positions.ts`. Each op runs inside `onNode`, so mode 0 ends it
+`snapFaces`; the projection is `onLine` in lib/mesh/closest-lines.ts) and `lib/mesh/set-vertex-positions.ts`. Each op runs inside `onNode`, so mode 0 ends it
 with the live component lock.
 
 The port numbers components by index where Hammer keeps handles, so a merge renumbers them:
@@ -3850,7 +3891,7 @@ existing records, Invalidate, panel refresh.
 - record 0x1803bff60 (0x6ad0 bytes): rec[0] the real mesh, hidden (vf 0x608(0)); rec+0x6a98 the face handles still
   valid; rec+0x18 a copy of the real polymesh; rec[1] a clone of the mesh (vf 0x1f8(0), +0x364 = 1) with op
   "RemoveUnmodifiedFaces" removing every non-selected face (0x180cd79c0(face, 1), handle order); rec[2] a clone with
-  op "RemoveModifiedFaces" removing the selected faces; rec+0x6ac8 = length of rec[1]'s world bounding-box size
+  op "RemoveModifiedFaces" removing the selected faces; rec+0x6ac8 = length of rec[1]'s world bounding-box size, its own scales included (vf 0xb0)
   (1.0 when it has no vertices); rec+0x3558 a copy of rec[1]'s polymesh. Then per record: rec[1] = copy of +0x3558,
   UpdateThickenParameters, Invalidate.
 - UpdateThickenParameters 0x1803c0830: op "UpdateThickenParameters" with 0x180cdcaa0(op, 1) (op+0xd0 = 1, UVs kept);
@@ -3927,7 +3968,9 @@ radius hit test (vf 0x68): centre then ±k rays, flag 0x20 first ray per mesh, c
 points (grid crossings 0x1808af460 and midpoints, aligned flags 1 / 2), face points 0x18031cdd0 (path mode, points
 placed, StartNewCut up, level-0 face: aligned lines k = 3..0, then the 12 lines of the hit's grid cell). AlignedSnap
 held with points placed keeps only aligned ones; a non-vertex candidate within max(g/8, 1/32) of a kept one is
-dropped. The nearest to the hit wins. Snapping = SnappingEnabled XOR the ToggleSnapping modifier (Ctrl).
+dropped. The nearest to the hit wins. All in float32 (`cut-snap-face-float.test.ts`). When 0x180c010b0 finds no point (only
+for k = 3 with e_j along the cut direction) Hammer goes on with the points of the pass before, whose candidate it has
+already looked at; the port skips the pass. Snapping = SnappingEnabled XOR the ToggleSnapping modifier (Ctrl).
 
 #### 4.32.4 Cut direction, AutoCutEnd, band alignment (`cut-direction.ts`)
 CutDirection 0x180317760: edge point → N = edge direction in the face, B = n × N; face point → B = unit(L − prev.L),
@@ -4029,6 +4072,10 @@ Port: `lib/mesh/smooth-edges.ts`, shared queries in `lib/mesh/he-queries.ts`, co
 
 ### 4.34 Radial Align (Alt+S, edge and face tools) [D] (build 20261112 addresses, read 2026-12-07)
 Port: `lib/mesh/radial-align.ts`, commands in `features/mesh/radial-align-commands.ts`.
+
+**Float32.** The function and what it calls compute in float32 (V_acosf, V_sincosf): the port does the same, checked
+bit for bit against 80 loops run through the dll (`tools/re/meshutils/radial_float_emu.py`, `radial-align.test.ts`). The
+turn is q × t + (w·t + v) with t = 2·(q × v).
 
 **Commands.** The edge handler is 0x18036f6f0 and the face handler 0x180388010:
 1. GetSelected*ByMesh. Nothing happens without a mesh.

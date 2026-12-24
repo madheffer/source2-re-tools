@@ -62,7 +62,7 @@ runs a projection (§3.3) and refreshes the panel.
 
 Records cleared (0x18033eec0). When the mesh list is not empty (a forced activation after undo restored it) nothing is
 gathered. Else face and vertex lists are cleared and, by the current set's type:
-- objects (0x180935470): each selected object that IsKindOf `CMapMesh` (vf 0x770) → the mesh and **all** its faces
+- objects (0x180935470): each selected object that IsKindOf `CMapMesh` (vf 0x770; a static overlay too, 0x1808fc0f0) → the mesh and **all** its faces
   (polymesh+0x88 face handles, handle order);
 - vertices: GetSelectedVerticesByMesh;
 - edges: GetSelectedEdgesByMesh, then CPolygonMesh::GetVerticesOfEdges per mesh into the vertex lists;
@@ -110,7 +110,9 @@ MarkElement(mesh+200); the polymesh restored from the record's copy (every run s
 `(mesh, positions, normals, world, dir, settings)`, float32:
 - cull = hit backfaces ? 0 : 2; maxTravel = startOffset + maxDistance.
 - Mode 1: per point d = −normal, start = P − d·startOffset, one single trace.
-- Else d = dir; mode 3: d = −(m02, m12, m22) of vf 0xa0 (the node's Z column, **not normalised**). Starts = P −
+- Else d = dir; mode 3: d = −(m02, m12, m22) of vf 0xa0 (the node's Z column; CMapMesh's vf 0xa0 is
+  CMapPoint::GetLocalTransform 0x1809eb280, angles and origin without scales [D 2026-12-23], so the port reads the
+  rotation's column). Starts = P −
   d·startOffset, one batch trace.
 - Hit count > 0: hit 0 (record floats [0..2] normal, [4] t): travel = t − surfaceOffset, replaced by maxTravel when
   maxTravel ≤ travel; P' = (d·travel + start) + normalOffset·n. No hit: P unchanged.
@@ -124,10 +126,17 @@ MarkElement(mesh+200); the polymesh restored from the record's copy (every run s
   Z when |d.z| ≤ that), a = normalize(d × A), b = normalize(d × a), u = normalize(a + b)·0.0625, v = normalize(b −
   a)·0.0625. All hits of the 4 rays are merged and V_qsort'ed by t (comparator 0x180930b10 / 0x180930b00) → hit 0 is
   the nearest. `hammer_world_trace_pack_rays` (default 0) only changes batching.
-- BVH 0x181386600 / 0x1813865f0: an instance environment is skipped when its flags & 0x4000000 (0x181394970). The
+- Walk 0x181386600: the env's own triangles through its kd-tree (every hit kept), then its instances (0x181394970), each
+  traced in its own space and its hits taken back (0x18139bf60); an environment whose flags & 0x4000000 is skipped. The
   flags come from CMapMeshBase vf6 0x1808f08c0 → CMapNode::vf6 0x180855ce0: 0x20 not visible, 0x1000000, 0x2000000
-  scope mode 1, **0x4000000 scope mode 2** (node+0x3c8). So the meshes being projected never hit themselves or each
-  other; hidden meshes are hit. Only CMapMeshBase objects are in the world environment (entities and models are not).
+  scope mode 1, **0x4000000 scope mode 2** (node+0x3c8). So the meshes being projected never hit themselves or each other.
+- The environment (world+0x2bd0) holds every raytrace provider: meshes, model helpers, cables, prefab worlds, smart prop
+  parts; a node that does not show has no placement (0x180b69520 over vf3 0x180855c90), so it is not hit. (An earlier
+  version of this section said meshes only, hidden ones included: wrong.)
+- The own walk ends by spreading its records over the lanes' lists (0x1813991e0), and 0x18092f9f0 does it again, so a hit
+  on the traced env's own triangle is listed twice (`laneHits`); the world's environment has instances only.
+- Port: `env-trace.ts` (vectors from the dll, 40 cases / 240 rays, `tools/re/smartprops/projection_emu.py`),
+  `projection-env.ts`.
 - Leaf (cull 2: 0x18138dc20, cull 1: 0x18138a210, cull 0: 0x181391560): |n·d| > 1e-10, t > 0, both edge weights ≥ 0
   with sum ≤ 1; cull 2 needs n·d < 0 unless the triangle has flag 2 (MaterialFlags 0x1808dbb20 bit 2, `renderbackfaces`).
 - Triangles: the mesh raytrace data 0x180d3b2d0 (`raytrace-triangles.ts`).
@@ -176,12 +185,26 @@ value differs: set, a run, the panel refresh. Then "Direction:" (80 px label, co
 
 - The document keeps meshes in display space (R·S applied); the face path works in the node's local space
   (`nodeSpace`) as Hammer does, and only the vertices it wrote go back through R·S.
-- `projection-world.ts` caches each mesh's triangles by node object and the environment by the node array; a run
+- `projection-env.ts` keeps each provider (its environment is made when a ray first reaches its bounds) and the whole by the node array; a run
   carries the environment over to the array it produced (only skipped meshes changed), so a slider drag rebuilds
   nothing. Per tick the work is the projected corners' traces.
 - The port's SetActiveTool has no veto: activate() undoes a switch CanActivate refuses (quietly).
-- Undo restores the nodes, then the tool state ([I] the order of elements inside one Hammer record is not traced;
-  the port restores the state element before the tool manager, as the other tool ports do). A forced activation
+- Element order inside one record [D, 2026-12-10, build 20261124]:
+  - CUndoHistory::vf2 PopAndApply 0x18152bca0 applies the group's entries from last to first: the loop at
+    0x18152bd90 runs `rbp = count − 1 … 0` over UndoEntry::Apply 0x18152bb40. A second pass, also last to first,
+    calls vf 0x30 on the type-0 entries.
+  - Redo is the same function on the redo history. Its group was filled in apply order (Apply records the inverse
+    into the opposite history), so redo replays in the original mark order.
+  - This tool marks the state element or the tool manager first and the run's meshes after it (§6). So:
+    - Hammer undo: meshes, then state element, then tool manager, then selection set. The port matches (nodes,
+      then aux; inside the aux the state element before the tool manager).
+    - Hammer redo: selection set, tool manager / state element, then meshes. The port restores nodes first and
+      the aux second.
+  - The final state is the same: the port's aux run re-projects the records held at record time with the
+    restored settings and records nothing, giving the recorded meshes. Hammer's meshes element overwrites
+    whatever its forced activation did.
+  - Not changed: the nodes-then-aux order is shared by the 21 tool ports in `stores/editor/document-slice.ts`
+    doRedo, and reversing it there needs every one of them re-checked [O]. A forced activation
   (undo / redo bringing the tool back) takes the records the tool held when the record was made, so a redo re-projects
   from the gathered meshes, not from their projected state. Runs inside undo / redo record nothing (Hammer's
   MarkElement does not record while undoing).
@@ -200,3 +223,53 @@ value differs: set, a run, the panel refresh. Then "Direction:" (80 px label, co
   the record's projection: ~1500 corners × 4 sample rays; the rest the document write); Cancel 9 ms, the mesh
   object restored as it was.
 - The panel renders as §7 (screenshot checked). No console errors from the tool.
+
+## 10. Performance pass (2026-12-10, train_zoo, headless Edge, own dev server)
+
+Every user operation, 20 repeats (the first activation once), development build, ms to the end of the second animation
+frame after the operation (p95; max equals p95 at 20 repeats). Selection: 1 mesh, or 10 meshes (20-400 vertices
+each). The first activation used to build the trace world eagerly, every mesh's triangles: 130 ms for train_zoo's
+3,007 meshes (137-225 ms on cache_zoo). The world is now lazy (`projection-trace.ts` `LazyMesh`, boxes from the
+display vertices, `projection-env.ts`): a provider's environment is made by the first cast that reaches its bounds.
+
+| operation (p95 to frame) | 1 mesh | 10 meshes |
+| --- | --- | --- |
+| first activation | 410 | 452 |
+| activate | 352 | 765 |
+| slider tick | 303 | 560 |
+| direction change | 311 | 616 |
+| Space (re-project) | 415 | 347 |
+| undo | 289 | 301 |
+| redo | 284 | 297 |
+| Enter | 510 | 438 |
+| Esc | 614 | 710 |
+
+These were measured before the app-wide trail and chunking fixes (docs/PERFORMANCE.md "Idle frames and per-edit
+costs"): every row was dominated by the ~165 ms of synchronous work each editor store write cost on train_zoo then
+(every keyed subscriber woken, `Scene` re-reconciling 13,000 children), times the writes an operation makes (Enter
+and Esc: the record, the tool state, the tool switch). Still over the 200 ms limit as measured; the re-measure after
+those fixes, and cache_zoo, were cut short when CS2 started (no Edge runs while it is open).
+
+Second pass (2026-12-11, docs/PERFORMANCE.md "Second pass"): the preview's quiet write is one store write
+(`editNodes(…, unrecorded)`, was three with the `historyEnabled` toggle), the trace prunes boxes beyond the nearest hit
+so far (`projection-trace.ts` `nearest`, same answer), and the app-wide per-view lists patch along the edit trail.
+Before = commit 7f623e7, same harness, machine and hour; after, development and production build. p95 to frame, 20
+repeats; "GC" = one rep in a major collection of ~1 GB (the other 19 in brackets where known).
+
+| operation (p95 to frame, ms) | 1 mesh before / dev / prod | 10 meshes before / dev / prod |
+| --- | --- | --- |
+| first activation | 278 / 190 / 142 | 369 / 220 / 159 |
+| activate | 255 / 232 / 116 | 422 / 265 / 220 |
+| slider tick | 196 / 197 / 98 | 313 / 261 / 146 |
+| direction change | 217 / 931 (one rep, 234 the rest) / 111 | 365 / 432 / 688 GC (224) |
+| Space (re-project) | 201 / 218 / 99 | 347 / 1441 (one rep, 336 the rest) / 158 |
+| undo | 201 / 155 / 102 | 760 GC / 237 / 131 |
+| redo | 205 / 115 / 80 | 264 / 196 / 131 |
+| Enter | 416 / 134 / 113 | 357 / 155 / 110 |
+| Esc | 485 / 306 GC (≤ 200) / 109 | 515 / 815 (one rep, 222 the rest) / 154 |
+
+The production build keeps every operation at or under 200 ms but the 10-mesh activation (220, one rep) and reps in a
+major GC. The development build stays over with 10 meshes (activate, slider, direction, Space): ~130-200 ms of
+synchronous work (React rendering of the 10 changed meshes and their geometry in development, the trace) plus two
+frames of ~40 ms each on train_zoo. The development MP rows ran while the shared machine was loaded again (the 1-mesh
+direction / Space outliers have no program link, table read or GC behind them).
