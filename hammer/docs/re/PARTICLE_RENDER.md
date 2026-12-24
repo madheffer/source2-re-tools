@@ -87,7 +87,9 @@ offset U/V 0, rotation 0, zoom 1, distortion 1, bools 0, every per-particle sele
 the stock corpus; they agree.)
 
 **Layer list** (0x1802c4d00): the groups in order that are enabled, have a texture (a gradient group gets
-`__procedural_colorgradient.vtex` built from m_Gradient, 0x1802be660 — **[O]** not ported) and a type below 5
+`__procedural_colorgradient.vtex` in place of any texture it names, built from m_Gradient by 0x1802be660: 64 × 1 RGBA8888,
+one mip, no flags (render device vf 0x198, rendersystemdx11 0x18002fef0); texel i is 0x180371b40's colour at i / 64: binary
+search of the stops in their stored order, bytes interpolated and cut off, no stops = white, alpha always 255) and a type below 5
 (NORMALMAP); at most 5 (with a low-end flag DAT_18065b046 and refraction or a non-DIFFUSE type, 3).
 
 **Slots** (0x1802c0360): the first enabled group with a texture of type 5 → +0x2c60, 6 (ANIMMOTIONVEC) → +0x2c68,
@@ -128,7 +130,7 @@ from the word; the material is `procedural_spritecard.vmat` (0x1802c0360).
 | 0xd / 0xc | F_DISABLE_DEPTHTEST / F_REVERSE_DEPTH | – | m_bDisableZBuffering, else m_bReverseZBuffering |
 | 7 | F_HSV_SHIFT | – | m_nHSVShiftControlPoint ≥ 0 |
 | 0x15 | F_TINT_BY_FOW | 0x40 | |
-| 0x16 | F_FOG_PARTICLES | 0x80 | fog ENABLED, or GAME_DEFAULT and DAT_18065b047 (**[O]** host-set; taken as on) |
+| 0x16 | F_FOG_PARTICLES | 0x80 | fog ENABLED, or GAME_DEFAULT and DAT_18065b047 (manager +0x167: gameinfo `Particles/ParticlesFoggedByDefault`, 0x1800b1541; "1" in CS2) |
 | 0x17 | F_GLOBAL_LIGHT | 0x100 | |
 | 0x18 | F_SELF_ILLUM_OVER_1 | 0x200 | self-illum literal (1.1 if not literal) > 1 |
 | 5 / 6 | F_REFRACT / F_REFRACT_BLUR | – | m_bRefract; and blur radius ≥ 1 |
@@ -143,7 +145,7 @@ from the word; the material is `procedural_spritecard.vmat` (0x1802c0360).
 | 0x1f | F_MAXLUMINANCE_BLENDING | 0x10000 | |
 | 0x1b | F_ANIMATE_IN_FPS | 0x1000 | |
 | 0x13 | F_ADDSELF | 0x10 | add-self literal (1 if not literal) > 0 |
-| 4 | F_TEXTURE_LAYERS | – | count of layer 1–4 textures (& 7), capped by DAT_18065bdc0+0x58 (**[O]** no cap) |
+| 4 | F_TEXTURE_LAYERS | – | count of layer 1–4 textures (& 7), capped by the convar r_particle_max_texture_layers (DAT_18065bdc0, 0x180007310; default -1: no cap) |
 | 0x12 | F_PARTICLE_ORIENTATION | value << 1 | orientation 1..5 (slot 70) |
 | 0x1c | F_HAS_NO_NORMAL_FOR_LIGHTING | 0x2000 | orientation ≠ ALIGN_TO_PARTICLE_NORMAL |
 | 2 / 8 | F_NORMAL_MAP / F_PARTICLE_SHADOWS | – | a NORMALMAP slot / m_bParticleShadows |
@@ -216,6 +218,9 @@ INV_DEST_ALPHA / ONE (MOD2X: ZERO / ONE), no depth write, LESS_EQUAL (ALWAYS wit
 (F_REVERSE_DEPTH) stores its own depth state in spritecard_vulkan_50_ps.vcs: GREATER, no write (2026-12-23); with S_OPAQUE 1 too (a rope's
 m_bDrawAsOpaque) GREATER with depth write.
 Textures by name hash (0x1802c7510): base = layer 0, TextureLayer1–4, the slots, Particle sheet = the atlas.
+**[O]** a renderer without any layer: the port binds no base texture, so its sprites come out black; what the engine reads for a texture
+attribute nobody set is not reversed. One renderer of the 2,676 game systems is like that (ui_hud_kill_streaks_motion's ropes, its only
+entry off; 2026-12-24).
 **PET's preview** (pet.dll 20261124, Ghidra `/pet_20261124.dll`): the shared tool-scene widget (0x1803dfd40 from
 the preview constructor 0x180055890) with vis mode index 0 = "None" (`toolscenevismodes.txt`, 0x1803e22d0): the
 forward lit programs, S_MODE_TOOLS_VIS = 0. Another entry's attributes (ToolsVisMode 0xc6767b23 among them) come from the
@@ -430,3 +435,284 @@ centre inside it) [D]. n = (int)(size · m_flTessScale · 0.1), at most the maxi
 program's tangent a NaN, which a D3D rasteriser drops but which reaches the browser's HDR target and turns the frame
 black through bloom. They draw nothing in the game either: a rope's have alpha 0; a
 trail's length and radius can be above 0 (`m_flMinLength`, ε), but its four points are equal.
+
+## 11. Lights at control points (C_OP_ControlpointLight)
+
+An operator, not a renderer: up to four lights at control points write the particles' colour (`particle-sim/`
+control-point-light, falloff-light; the light 0x180376e70). It lights only its own particles, in every view that shows
+them. Checked against the dll in unicorn: `tools/re/particles/cp_light_emu.py`, bit for bit.
+
+## 12. Models (C_OP_RenderModels)
+
+Update 0x1802e16e0, per-particle block 0x1802e2b20, new particles 0x1802e5aa0, context init 0x1802e0670. `model-draws.ts`
+gives each particle's model, transform, colour and animation values (`render_models_emu.py`, bit for bit);
+`model-renderer.ts` makes one object per particle and model draw, on the model's shared geometry, with the tool scene's or
+the map view's materials (`model-materials.ts`).
+
+- In the particles' own pass (context +0x69): never with m_bDoNotDrawInParticlePass; from the start with
+  m_bForceDrawInterlevedWithSiblings, the bloom or water pass flags, VisibilityInputs.m_nCPin ≥ 0 or
+  m_flRadiusScaleFOVBase > 0; else for good once one of the first four particles' alphas is below 1.
+- m_ActivityName names nothing: the map view's query has none (0x180664c60), a tool scene's (0x1803ea170) only with the gameinfo's
+  ToolsEnvironment / SupportsActivities, which CS2 has not.
+- Hammer's queries have no control-point model (vf 0xe8: null in Hammer; PET 0x1803eba80 the point's model node).
+
+**The points models carry** (`model-points.ts`) **[D]**. A renderer's update (vf 0x180) is part of every step (0x1800474a0: after the
+operators, before the children's frames and before the points are saved), so it runs in the simulation, drawn or not. With an operator
+that answers vf 0x128 (collection +0x8c0 bit 0x20) each particle, hidden ones too, goes through 0x1802e1080: for each point of the
+operator that this collection set to this particle's id, first the record of boxes (0x18004eaf0, the bones with m_bSkin), then with
+m_bAttachment the point's place and axes from the attachment (0x18037ca30, 0x18037e890).
+
+- The object is made at the end of the particle's first step, so that step's operator puts none on the point: the boxes come from the
+  host, but the attachment moves the point already.
+- The particle's model (attribute 25) is the first C_OP_RenderModels' object.
+- An attachment's matrix is 0x18037e180 (`attachment-matrix.ts`; a model's record holds three bones), the weights meshsystem 0x18001b620's.
+- The bones (scenesystem 0x18017d6d0, 0x1804b4890) are worked out for flags in 0x538 and their parents. The hitbox set is 0x18004d7f0's: the
+  first of that name in the meshes shown, no name the first of all, else "default".
+- Render bounds: the sequence's (0x1804afd00), turned (0x18049bfb0) and out to whole units (0x1800d5410), about the object's place.
+
+Checks: `model_points_emu.py` with `scene_model_emu.py` (scenesystem's own code for the bones and bounds): 6,400 cases over 4 seeds, every
+bit equal (1,600 attachment matrices, 1,600 bounds, 3,200 particles with 3,982 points filled and 1,407 moved);
+`model-points.vectors.json` keeps a few. The order in the step: `model-steps.test.ts`.
+
+[browser] The views' renderers of one system share the step's values and objects: the first that has its models in runs it. No point is
+written before the models, their parts (`/modelparts`) and the sequences the particles can play (`shown-sequences.ts`) are in.
+
+m_MaterialVars are float4 attributes on the model's draw, by name (`material-variables.ts`), read by the material's dynamic
+expressions (materialsystem2_20261124.dll 0x18009cae0, op 0x19: the draw's vectors, then its integers, then textures). An
+expression that asks for a name nobody set fails, and the parameter keeps its stored value (0x18009ddce, 0x18002c0d9). A
+shader variable with an expression of its own (sources `__Expression__`, `__SetByArtistAndExpression__`, 0x18002d6b1) works on
+the parameter's dynamic value (0x18009dd6e), not instead of it. Of the 32 shipped systems with variables one draws with a
+material that reads its own: `ui_annotation_stand_here` (`annotate_feet.vmat`, `g_vColorTint = $COLOR`); the `$ALPHA` of the
+others is read by none of their materials.
+
+**[O]** wireframe views show no particle models; the size cull's bloat (object +0x9a); m_nLOD ≥ 1
+(only LOD 0 is exported); an opaque material with an alpha below 1 in the particle pass; shadows of particle models
+(map-lights); body groups set by animation events; m_modelInput. [browser] animated models are never frustum-culled.
+
+## 13. Omni2 lights (C_OP_RenderOmni2Light)
+
+Draw 0x1802f10a0: every particle is a light of the scene, given to the query's vf 0x120 (PET 0x1803ecff0, Hammer
+0x1807f5e30, both to client 0x180b7edf0). m_nBrightnessUnit 0 = candelas, 1 = lumens (over the solid angle).
+`omni2-light.ts` builds the 300-byte light descriptions, `omni2-inputs.ts` the slots by particle id. Checked with
+`omni2_light_emu.py`: bit for bit, a barn's matrices and solid angle in float (`barn-light-f32.ts`: 0x18037aac0, 0x18036a0a0, 0x180378de0).
+
+**[O]** the lights light PET's preview and the thumbnails, not the map views, as §9's (map-lights' light list is the map's);
+the cookie (one cookie set per page, the lit map view's; the c4 systems use `c4_bomb_led_cookie`); m_bCastShadows makes
+the pieces but no shadow; fog, bounce, m_strLightStyle in a map; the sphere's radius (the forward program does not read it);
+the draw context's tint and visibility scale (+0x4c, +0x40, +0x44; 1 here); at most 64 lights in the preview's cull words.
+
+## 14. Projected decals (C_OP_RenderProjected)
+
+Update 0x1802ea5e0. Hammer's and PET's queries (vf 0xf0: 0x1807f6640, 0x1803ed100) pass each description to the client
+(ToolService 0x1801f9e70 → client 0x180b7f300, deleted by 0x180b618e0), which keeps a projected decal in the view's own
+scene world: it **does draw** in Hammer and in PET, on whatever is opaque in its box.
+
+- Nothing without materials. Material = m_vecProjectedMaterials[clamp((int)m_flMaterialSelection)]; 12 of the 26 game
+  records still say m_hProjectedMaterial, a name this dll does not contain, so they draw nothing in the game either.
+- radius = particle radius · m_flRadiusScale; ≤ 0 deletes the decal. Turn = −(roll · m_flRollScale).
+- Angles (0, −180, 0), or with m_bOrientToNormal 0x18035d720 of (normalize(ref × n), n), ref (0,1,0), or (1,0,0) when
+  n.y > 0.99.
+- Colour: the cables' blend on the bytes (0x1800a0720), alpha2 · alpha a byte before m_flAlphaScale.
+- The box (client 0x180b1e660): columns of angles · turn about Z; X and Y by 2 · radius, Z by max − min depth, **centred on
+  the particle**: only the depths' difference counts (∓radius without m_bEnableProjectedDepthControls).
+- m_MaterialVars become attributes of the decal, scalars then vectors. csgo_projected_decals reads one,
+  `$particle_age` (0x38c7fbae → g_flDecalAgeTimer, F_BLOOD_AGING). It reads neither 0x9f9fe13a (attribute 13) nor
+  0x2238ea95, which the client and the update also set.
+
+`projected-draws.ts` is bit-exact with both dlls (`projected_emu.py`); `projected-renderer.ts` draws the material's program on
+the surfaces clipped to the box, as DECALS.md §3 does for env_decal. `decal-surfaces.ts` gives the surfaces: a map's meshes
+and models, PET's ground plane and preview model, nothing in a thumbnail. In PET's linear target Mod2X and Liquid blend
+directly. The geometry is cut again only when the box or a surface in it changes: a decal whose radius grows is cut every
+frame.
+
+**[O]** the project on world / characters / water flags (shown only for Dota's schema; the client keeps them at +0x58..+0x5a,
+their reader was not found); sheet animation (no CS2 decal material has a sheet); decals on particles' own models.
+
+## 15. Nothing in the picture, and what is not drawn
+
+- C_OP_RenderSound (0x1802f7970, stop 0x1802f7880): the query's vf 0x160, a bare `ret` in Hammer (0x180070df0). Listed as
+  handled (`silent-renderer.ts`). **[O]** PET's query (0x1803ed120 → 0x1805c4160) queues the sound event; no sound plays here.
+
+The query is the host's (IParticleSystemQuery): Hammer's map view 0x181753638, Hammer's tool scenes 0x181a42b10, assetpreview.dll 0x180c20b00,
+PET 0x18069d540 (vtables, dlls of 20261124). In all four these renderers draw nothing. **[D]**
+
+| class | draw | asks for | answer |
+| --- | --- | --- | --- |
+| C_OP_RenderScreenShake | 0x1802f6ce0 | vf 0x180, 0x188 | bare `ret`: Hammer 0x180070df0, assetpreview 0x180018460, PET 0x180012510 |
+| C_OP_RenderPostProcessing | 0x1802f70b0 | vf 0x130, 0x138, 0x140 | returns 0 (0x180070e00, 0x18001a100, 0x18001bf70) and bare `ret`s |
+| C_OP_GameLiquidSpill | 0x1802f6a40 | vf 0x1e8 | the same |
+| C_OP_RenderDeferredLight | 0x1802ecbd0 | vf 0x100, 0x108 | engine2 CToolService vf 0x128 (0x1801f9eb0) → CSource2Client vf 0x348 (client.dll 0x180b7f0b0), which returns 0: there is never a light |
+| C_OP_RenderVolumetricEmitter | 0x1802fa640, events 0x1802f8240 | vf 0x148, 0x150, 0x2c8 | map view: `ret`, and 0x1807f2b50 answers no. Tool scenes pass both on to a smoke object that vf 0x2c8 (0x18146c6d0) asks of the client's tool simulation API: CSource2Client vf 0x470 (0x180b6b790) → CToolClientSimulationAPI vf 0x30 (0x180bf3070), which gives a null pointer |
+| C_OP_CreateParticleSystemRenderer | event 0x1803049d0 | vf 0x2d8 | bare `ret` |
+| C_OP_GameDecalRenderer | event 0x180301930 | vf 0x2d0 | bare `ret` |
+| C_OP_WaterImpulseRenderer | event 0x180303070 | vf 0x2e8 | bare `ret` |
+| C_OP_RenderClientPhysicsImpulse | new particles 0x1803007e0 | vf 0x2c0 | bare `ret` |
+| C_OP_RenderClothForce | 0x1802f6720 | vf 0x170, 0x178 | bare `ret` |
+| C_OP_RenderTreeShake | 0x1802fe140 | vf 0x1d8, 60 times a second at most | bare `ret`; it writes no particle |
+| C_OP_RenderFlattenGrass | 0x1802fdab0 | vf 0x1d0 | bare `ret` |
+| C_OP_RenderVRHapticEvent | 0x1802ff410 | nobody: it evaluates m_flAmplitude and drops it | |
+| C_OP_RenderText | 0x1802fe6c0, 0x1802fe7d0 | the root collection's text (+0x938, +0x940) | empty: only collection vf 0x2d0 (0x1800472b0) sets it, and no host calls that; the draw returns at 0x1802fe7f8 |
+| C_OP_RenderStatusEffect, -Citadel, -Tf | vf 0x168, 0x170: 0x1802fbb60, 0x1802fbca0; 0x1802fc680, 0x1802fc7c0; 0x1802fd070, 0x1802fd1b0 | attributes for a model the host draws | asked for through collection vf 0x1a0, 0x1a8 (0x18003f170, 0x18003f240), which no host calls (§18) |
+
+All of these are in `SILENT_RENDERERS` (`renderer-classes.ts`): handled, no object is made. The query's bare `ret`s are 0x180070df0 in
+both of Hammer's, 0x180018460 in assetpreview and 0x180012510 in PET. An input that varies at random still takes numbers of the thread's stream there; the port draws none.
+
+Two leave something behind that other functions can read, so that part is ported, in the step (vf 0x180 runs after the operators, 0x180048287; `renderer-parts.ts`).
+C_OP_RenderFlattenGrass (`flatten-grass.ts`) adds the square of each step's way to the scratch float and starts at 0 again from 256 on (`grass_emu.py`,
+300 cases on each of three seeds). ScreenShake writes 1
+into the scratch float (attribute 18) of each particle it has shaken, if amplitude, frequency and radius are not 0 (the duration is not
+asked), and a particle with 1 there is not shaken again (`screen-shake.ts`).
+
+## 16. Implicit surfaces (C_OP_RenderGpuImplicit)
+
+Vtable 0x18052a088, draw 0x1802ddb70: one surface round all the particles, meshed on the GPU every frame. Each particle adds
+1 − 22/9 u + 17/9 u² − 4/9 u³ to a field (u = squared distance / squared radius, nothing past the radius); the surface is
+where the field is the threshold. The manager (0x18065b3b8, set up by 0x180010d80) holds the buffers and the lookup tables.
+
+| step | dll | port |
+| --- | --- | --- |
+| inputs, order, radii | 0x1802ddb70, 0x1800238b0 | `implicit-inputs.ts` |
+| columns and bricks | 0x1800151b0 (a radius each), 0x180012cf0 (one for all) | `implicit-columns.ts`, `column-hash.ts` |
+| triangles | implicit_surface.vfx compute, D3D11 programs 12 and 4 | `implicit-mesher.ts`, `implicit-field.ts` |
+| tables | 0x180010d80 (Transvoxel, 0x1804d0a50, repacked) | `data/implicit-tables.ts` (generated) |
+| draw | m_hMaterial's own program | `implicit-renderer.ts` |
+
+- Grid, threshold and radius scale are evaluated in that order, then with m_nScaleCP ≥ 0 multiplied by the point's x, z and
+  y. The threshold is held in 0.05..0.95 after that, the grid at 0.15 at least. The cells are the surface's size over its count
+  of cells, not the grid size.
+- **Radii all alike** (max − min < 0.01, so one particle too) leave the per-particle path, and the radius is then
+  **m_fRadiusScale itself, not the particles' radius times it**: with the default 1 the surface all but vanishes. The
+  shipped system clamps its radii to 40..75, so small parents end there.
+- Without m_bUsePerParticleRadius the particles' radii are never read. A negative radius takes away from the field.
+- A column is 7 × 7 cells (8 × 8 threads), a brick 4 layers high under 192 columns and 8 from there on. The columns go out in
+  the order of the dll's hash table. A column's particles are sorted by their lowest point (one radius: by their middle).
+- The particles come farthest first, keyed before VisibilityInputs.m_flCameraBias moves them.
+- The buffers belong to all implicit renderers: 192 KB and 256 KB, grown to m_nVertexCountKb / m_nIndexCountKb, at most 1 MB and
+  2 MB. A vertex takes 16 bytes. The shader's limits are the **bytes** less 12 and 15 though it counts vertices and indices,
+  so a surface can run past the buffer (12,288 vertices at 192 KB): those vertices read 0, 0, 0 and stray triangles show. The
+  shipped system does so from about 130 overlapping particles.
+- Material: only a place and a packed frame (1 | x << 12 | y << 22, octahedral) are given; any other stream reads zeros.
+  `dev/visualize_implicit.vmat`, the one shipped, puts out g_vColor (attribute TintColor), which the draw sets only for its
+  wireframe pass (convar 0x18065bc28): the surface is **flat black**, and casts no shadow (no Depth mode).
+- One game system has the class, incendiary_groundfire_filler_napalm; no other system names it as a child. On its own it is
+  empty: it emits per parent particle, and kills what finds no ground under it.
+
+Checked: `implicit_emu.py` runs the whole draw up to its two uploads; the bricks, particle lists, constants and random
+numbers are the same bit for bit. `implicit_dxbc.mjs` turns the D3D11 bytecode into JavaScript one instruction at a time and
+runs it on those bricks; vertices (with their use) and triangles are the same bit for bit, as sets.
+
+[browser] The surface is made on the CPU, whole (the dll leaves out columns outside the view), and again only when a
+particle, an input or, with a camera bias, the camera changed: between those the order of the particles, which can turn a last
+bit, stays. Mesh cost in Edge on the shipped system (radii 40..75, parents spread over a radius of 110): 45 particles 8 ms,
+134 16 ms, 338 31 ms, 656 53 ms (median) for each step that moves them; nothing while they rest.
+
+**[I]** what the bytecode leaves to the GPU: whether mad rounds once (here it does), the last bits of div and rsq (here to
+nearest), the order in dp3 (x, y, z). The order of vertices and triangles comes from atomic counters; past the buffers' end it
+decides which are lost. Indices of cells left out at the limits keep an earlier draw's; 0 here. **[O]** the visibility
+input's radius scale (1 here, as for the sprites, §1); the wireframe convar.
+
+### 16.1 C_OP_RenderBlobs
+
+Draw 0x1802dc1d0 (`blob-inputs.ts`), the same manager, mesher and object with a field of its own: (r² / 2c² − ½)² up to the
+radius c = m_cutoffRadius, and as threshold the field's value at m_renderRadius, so one particle alone is a ball of m_renderRadius
+(0x180011b70: g_vBlobulatorConstants = c², (1 / (c · √2))², 0, c).
+
+- Cube width, cutoff and render radius are evaluated in that order; m_nScaleCP's x, y, z multiply cube, cutoff and render radius
+  (held to 63 at most by 0x1802dbef0). The render radius is at most 0.999 of the cutoff. A cutoff or render radius under 0.01 draws nothing.
+- Always the path with one radius for all (0x180012cf0); bricks are cut with the cutoff + 0.01 cubes. Radius, colour and alpha of the particles
+  are not read.
+- m_MaterialVars go to the draw from the first particle (0x1802dc3f0). m_hMaterial empty: nothing (vf 0x1d8 0x1802dc1b0).
+
+Systems to look at, for §17 and §18 too: `tools/re/particles/pictures/*.vpcf`, opened in the Particle Editor.
+
+Checked with `blobs_emu.py` (the whole draw) and compute program 0 through `implicit_dxbc.mjs`: seeds 1 (60 cases, 31 meshes) and 77 (150
+cases, 72 meshes, 86,652 triangles), every bit equal. No case has bricks of 8 layers (192 columns or more).
+
+## 17. Light beams (C_OP_RenderLightBeam)
+
+Vtable 0x180526840, draw 0x1802f4950 (`light-beam.ts`, `principal-axes.ts`, `light-beam-renderer.ts`). Nothing is drawn; the particles are cut
+into m_flNumberOfLightsToCreate runs in their order and each run is one tube light. **[D]**
+
+- One particle or none makes no light. A run is floor(i · share) .. ceil((i + 1) · share), two at least; past the last particle it takes that one again.
+- The tube lies along the longest principal axis of the run's points (covariance, Jacobi), through the box along the axes; its length is the box's.
+  Power = length · m_flBrightnessLumensPerMeter · 0.0254 / (0.0079577 · 4π), spread evenly over the run's colours · alpha.
+- A slot (vf 0x190 0x1802f48a0, m_nMaxAllowed at most) goes by the id of the i-th particle. A light that is skipped (range or thickness ≤ 0, a filtered
+  particle, no length, no power) leaves the slot's last light on. No light to create at all leaves every slot as it is. A restart starts without lights.
+- The query's vf 0x120 makes the light: Hammer 0x1807f5e30 → CToolService vf 0x148 → client.dll 0x180b7edf0.
+
+Checked with `light_beam_emu.py`, seeds 1, 7, 8, 9 (531 to 3,001 lights): transforms and colours bit for bit, the descriptions' matrices within
+float noise (`lib/lights` builds them in double). Not reached: 0x1802f4a9c, runs of more than 256 points (0x1802f50ff), light styles
+(0x1802f5468), m_bDebugOrientation's lines (0x1802f57d1), the arc's fallback 0x180360c8c, allocator paths.
+
+**[O]** As for the omni2 lights (§13): shadows of m_bCastShadows, fog, bounce, light styles in a map; the lights reach the tool scenes only,
+not a map view's meshes.
+
+## 18. Material proxies (C_OP_RenderMaterialProxy)
+
+Vtable 0x18052d260, draw 0x1802e97d0 (`material-proxy.ts`). It draws nothing: it changes the model on m_nMaterialControlPoint. **[D]**
+
+| query | does | tool scenes (PET; hammer.dll; assetpreview.dll) |
+| --- | --- | --- |
+| vf 0x240 | the colour under the tint: 1, 1, 1, 1 | 0x1803ebc70; 0x18146e330; 0x1806eab70 |
+| vf 0x238 | tint, four bytes | 0x1803ec720; 0x18146ecf0; 0x1806eb600 |
+| vf 0x230 | one material for every mesh, or their own again | 0x1803ec510; 0x18146eaf0; 0x1806eb3f0 |
+| vf 0x220, 0x228 | an attribute by the name's hash: a float in all four, or a vector | 0x1803ec5a0, 0x1803ec660; 0x18146eb70, ec30; 0x1806eb480, eb540 |
+
+- Hammer's **map view** answers the first with ones and the rest with a bare `ret` (0x180070df0): a proxy never shows on a map.
+- A tool scene takes the CToolSceneModel on the point (vf 0xd0), else its own preview model (+0x10 → +0xe8). Without either, nothing.
+- With no particle nothing happens. The tint is always sent, but for MULTIPLY by exactly 1, 1, 1, whatever the alpha is. m_flAlpha is evaluated for
+  every particle and the first one's taken (0x1800e7250), so a varying random input takes a number per block of four.
+- MATERIAL_PROXY_TINT stops there. Otherwise the material goes on when m_flMaterialOverrideEnabled is above 0 and off when it is not, each only when the
+  context says it is not so yet (+4, −1 at the start), and then every variable from the first particle.
+- Nothing takes any of it back when the system ends: it stays on the model.
+
+In the Particle Editor the preview model takes it (`pet-model-proxy.ts`, `PetPreviewModel.tsx`): the material by a new CS2 material, tint and attributes in
+place through the meshes' userData (§12's `material-variables.ts`). No other view here has such a model.
+
+Checked with `proxy_emu.py`, ScreenShake too: 1,008 cases with 2,496 draws and 252 shakes (seeds 20261224, 1, 77, 4242, 90125), every value told the query equal. Not reached: a collection
+whose host is its parent's (0x1802e983c) or that the debug filter hides (0x1802e987b), a blend type past the last (0x1802e9c45), allocator paths.
+
+The class also answers vf 0x168, 0x170 and 0x178 (attributes and material for one draw), which the collection offers its host (vf 0x1a0 0x18003f170,
+0x1a8 0x18003f240). No virtual call at those two slots in hammer, PET, assetpreview, scenesystem, meshsystem or animationsystem is one on a collection.
+
+## 19. Models without animation (C_OP_RenderAsModels, C_OP_RenderSimpleModelCollection)
+
+Both draw through `model-renderer.ts` (§12) with a transform of their own; no skin, no body group, no variables: the model's default mesh groups. **[D]**
+
+**C_OP_RenderAsModels** (`as-models.ts`): a new particle's model by weight (0x1802db960), and in every step (0x1802db730) scenesystem's 0x1800d7a50 places the objects.
+
+- Roll, yaw and pitch through a sine of scenesystem's own (0x1800d8f70, a parabola bent once; the cosine is a root), so a turn is off by up to a
+  thousandth. Times m_flModelScale and the radius. Yaw, pitch and radius count only when a function of the system writes them (§12, strides).
+- m_bNonUniformScaling: each column times an attribute. m_bFitToModelSize is read nowhere. Colour and alpha do not count.
+
+**C_OP_RenderSimpleModelCollection** (`simple-models.ts`, 0x1802e7b60): instances of one scene object (CInstancedMeshSceneObject, scenesystem 0x180062970),
+at most eight draws of the first mesh.
+
+- The model is taken at the first draw and kept: m_modelInput's (0x1800a1200), else m_hModel. In Hammer only a model that C_OP_SetControlPointsToModelParticles
+  has put on the point answers.
+- m_bCenterOffset puts the model's middle on the particle, without the scale. The radius counts only when written.
+- Colours and alpha become bytes, a value below 0 wrapped round. A particle with m_fDrawFilter below 1 is left out.
+- Two more ways to draw (0x1803388b0 ff.) are behind the console variables r_particle_model_new and r_particle_model_new8, off.
+
+With no strength neither is updated and both stay as they were (vf 0x188 is empty). Checks: `as_models_emu.py`, `simple_models_emu.py`, 300 cases on each
+of four and five seeds, every bit equal.
+
+**[O]** motion blur (m_nAngularVelocityField, m_bDisableMotionBlur: the matrix of the frame before), the size cull (m_fSizeCullScale, m_nSizeCullBloat) and
+the shadow and decal flags, as in §12.
+
+## 20. The way across the screen (C_OP_RenderScreenVelocityRotate)
+
+Draw 0x1802de790 (`screen-velocity-rotate.ts`, run by `silent-renderer.ts`). It draws nothing: each view that draws the system gives every particle the
+roll atan2(up, right) + m_flForwardDegrees of its last step's way in the camera's axes, for the renderers behind it in the list and the next step. **[D]**
+Without perspective; particles behind the camera too; m_flRotateRateDegrees is read nowhere. A second view turns them again: with several views the last one
+drawn stays. `screen_rotate_emu.py`, 300 cases on each of two seeds, every bit equal.
+
+## 21. Points (C_OP_RenderPoints, C_OP_RenderLights)
+
+One draw for both, 0x1802beb80 (`points-renderer.ts`): a point list with m_hMaterial, one white point of one pixel per particle, from the farthest (or, without
+the system's m_bShouldSort, from the last). No material, or none for the view: nothing. Alpha, radius and colour do not count, nor do C_OP_RenderLights' own members. **[D]**
+
+- **[I]** The vertices' texture coordinate is what was on the stack (0x1802bf1d9 copies 24 bytes, 16 of them written). Zeros here.
+- [browser] WebGL draws no points with a program that does not write their size; the material's program gets one line more (`point-size.ts`).
+
+Systems to look at, for §19 to §21: `tools/re/particles/pictures/{as_models,simple_models,screen_velocity_rotate,points}.vpcf`.

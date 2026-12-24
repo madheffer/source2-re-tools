@@ -616,7 +616,7 @@ Open [I] / [O] items (hand-over: the shared notes folder's `pet-closeout-handove
   (function +0x1c8 / +0x1d0) run vf 0x10, which fills a name → type map, then FUN_18038cb70(list, id, type, flags 1).
   PET's refresh FUN_180033a20 lists kind ≠ 0 entries through FUN_1800f90d0 (type) and FUN_180029fc0 (named value in
   the CP manager, a typed KV3 default). The browser's reports are numbered points only (`CpReport.kind`). The CP
-  attach settings' effect needs the preview model, which the browser does not load (thumbsrv).
+  attach settings put the preview model on the point (`pet-cp-attach.ts`, PARTICLE_SIM.md 11.18); where they move it is open there.
 - The SequencePicker popup: ShowPickerPopup (metacall 0x180012070 case 1) finds the renderer's sheet (FUN_18002dee0,
   document list 6) and opens CQSequencePickerPopup (FUN_18042d6e0, a CQSequencePickerToolScene inside; FUN_18042dbc0
   fills it) under the widget; SequencePicked(QString) sets the text and commits (slot 0). The cells are ported

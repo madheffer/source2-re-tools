@@ -69,7 +69,7 @@ _nimp = [0]
 
 def native_dpps():
     """Run every dpps of the dll natively: the processor adds (x + y) + (z + w), unicorn's core the four in turn, which
-    differs in the last bit now and then. A form with a memory operand stops the run."""
+    differs in the last bit now and then."""
     from capstone import Cs, CS_ARCH_X86, CS_MODE_64
     md, stubs, n = Cs(CS_ARCH_X86, CS_MODE_64), {}, 0
     names = {f"xmm{i}": i for i in range(16)}
@@ -89,10 +89,13 @@ def native_dpps():
         if x is None or x.mnemonic != "dpps": continue
         dst, src, imm = [t.strip() for t in x.op_str.rsplit(",", 2)]
 
-        def hook(uc, a, size, data, d=names[dst], s=names.get(src), fn=stub(int(imm, 0))):
-            if s is None: raise RuntimeError("dpps from memory at " + hex(a))
+        at = re.fullmatch(r"xmmword ptr \[(\w+)(?: ([+-]) (0x[0-9a-f]+|\d+))?\]", src)
+        mem = at and (getattr(__import__("unicorn.x86_const", fromlist=["x"]), "UC_X86_REG_" + at[1].upper()), int(at[3] or "0", 0) * (-1 if at[2] == "-" else 1))
+
+        def hook(uc, a, size, data, d=names[dst], s=names.get(src), mem=mem, fn=stub(int(imm, 0))):
+            if s is None and not mem: raise RuntimeError("dpps from memory at " + hex(a))
             ctypes.memmove(_src, uc.reg_read(XMM[d]).to_bytes(16, "little"), 16)
-            ctypes.memmove(_src2, uc.reg_read(XMM[s]).to_bytes(16, "little"), 16)
+            ctypes.memmove(_src2, bytes(uc.mem_read((a + size if mem[0] == UC_X86_REG_RIP else uc.reg_read(mem[0])) + mem[1], 16)) if s is None else uc.reg_read(XMM[s]).to_bytes(16, "little"), 16)
             fn(ctypes.addressof(_src), ctypes.addressof(_src2), ctypes.addressof(_dst))
             uc.reg_write(XMM[d], int.from_bytes(bytes(_dst), "little"))
             uc.reg_write(UC_X86_REG_RIP, a + size)

@@ -371,7 +371,7 @@ particle normal, 5 full 3-axis) reads no CP. The sprite's and trail's `m_nOrient
 FUN_18038c810(list, cp, 3, 1)) and the KV3 read / write (a displacement scan of the image finds no other reader);
 C_OP_RenderRopes has no such field (its +0x2edc is m_flMinSize, read by the draw setup 0x1802d8c70); Omni2Light's
 orientation comes from per-particle vector inputs (m_vNormal / m_vTarget), and it and C_OP_RenderTreeShake are not
-among the ported renderers (`function-registry.ts` RENDERERS). So the port has nothing to add here.
+among the ported renderers (`renderer-classes.ts` RENDERERS). So the port has nothing to add here.
 
 ### 4.2 `cpoint<N>_parent` and uncontrolled points
 
@@ -534,16 +534,17 @@ column 0.08 / 0.16 ms.
   columns 0x1f / 0x20 (and normal 0x15, tint 6, alpha 7, radius 3 when flagged), then refresh the CP's hitbox cache
   (FUN_18004f2f0 / FUN_18004eaf0 with "use the model" 1 → FUN_18004e6c0). With no entity or renderable on the CP, as in
   Hammer, the hitbox count is the query's vf 0x68, which Hammer's query (vtable 0x181753638 +0x68 = 0x180070e00)
-  answers 0; so the bone path (FUN_1800a3750 / FUN_1800a3b10, rigid lock, normal and bone velocity) never runs in
-  Hammer and only the no-bone branch is ported: the init copies the point into XYZ = PREV_XYZ (normal, radius, tint,
+  answers 0; so the bone path (FUN_1800a3750 / FUN_1800a3b10, rigid lock, normal and bone velocity) does not run on a
+  map entity's own points. It does run on a point that carries a particle's model
+  (C_OP_SetControlPointsToModelParticles) and is ported since 2026-12-24: PARTICLE_SIM.md §11.14. Without bones the init copies the point into XYZ = PREV_XYZ (normal, radius, tint,
   alpha when flagged), the movement lerps XYZ, PREV_XYZ (normal, radius) toward it by `m_flInterpolation`. The point:
   DIRECT (uint)(int)index % count; random (int)((float)count · T[…]) (collection counter, or seed + the context's
   counter); else the uint32 order counter with the full-loop wrap and (int)(int64)increment, kept in the init's
   context (start +0x388), restarted from the start-point input every movement step. Inputs are evaluated before the
   gate (init: the read index over the new particles; movement: interpolation, read index, increment, full loop, start).
   C_OP_SnapshotSkinToBones (0x1801eb670) and C_OP_SnapshotRigidSkinToBones (0x1801eaef0) need hitboxes and
-  FUN_1800a3750 (a CP model or renderable; Hammer's query vf 0x1f0 = 0x18009db60 returns false): no-ops in Hammer,
-  registered as such. Port: `particle-sim/skinned-snapshot.ts` (+ test). Cost (node, 10,000 particles, init and
+  FUN_1800a3750 (a CP model or renderable; Hammer's query vf 0x1f0 = 0x18009db60 returns false): nothing to do on such
+  points; the first is ported (§11.14), the second is still a no-op. Port: `particle-sim/skinned-snapshot.ts` (+ test). Cost (node, 10,000 particles, init and
   movement with normal and radius): the step p95 1.6 ms.
 
 ### 6.4 snapshot_mesh and the path snapshot
