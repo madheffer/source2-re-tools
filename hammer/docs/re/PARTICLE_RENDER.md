@@ -573,7 +573,7 @@ where the field is the threshold. The manager (0x18065b3b8, set up by 0x180010d8
 | --- | --- | --- |
 | inputs, order, radii | 0x1802ddb70, 0x1800238b0 | `implicit-inputs.ts` |
 | columns and bricks | 0x1800151b0 (a radius each), 0x180012cf0 (one for all) | `implicit-columns.ts`, `column-hash.ts` |
-| triangles | implicit_surface.vfx compute, D3D11 programs 12 and 4 | `implicit-mesher.ts`, `implicit-field.ts` |
+| triangles | implicit_surface.vfx compute, D3D11 programs 12 and 4 | `implicit-mesher.ts`, `implicit-field.ts`, `implicit-wasm.ts` |
 | tables | 0x180010d80 (Transvoxel, 0x1804d0a50, repacked) | `data/implicit-tables.ts` (generated) |
 | draw | m_hMaterial's own program | `implicit-renderer.ts` |
 
@@ -603,8 +603,9 @@ runs it on those bricks; vertices (with their use) and triangles are the same bi
 
 [browser] The surface is made on the CPU, whole (the dll leaves out columns outside the view), and again only when a
 particle, an input or, with a camera bias, the camera changed: between those the order of the particles, which can turn a last
-bit, stays. Mesh cost in Edge on the shipped system (radii 40..75, parents spread over a radius of 110): 45 particles 8 ms,
-134 16 ms, 338 31 ms, 656 53 ms (median) for each step that moves them; nothing while they rest.
+bit, stays. The sums run in WebAssembly with the same bits (docs/PERFORMANCE.md "Float solvers"). Mesh cost on the shipped system
+(radii 40..75, parents spread over a radius of 110) for each step that moves it, median in node: 134 particles 16 → 6 ms,
+338 29 → 11 ms, 656 52 → 19 ms (p95 79 → 23); nothing while they rest.
 
 **[I]** what the bytecode leaves to the GPU: whether mad rounds once (here it does), the last bits of div and rsq (here to
 nearest), the order in dp3 (x, y, z). The order of vertices and triangles comes from atomic counters; past the buffers' end it

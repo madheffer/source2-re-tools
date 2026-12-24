@@ -1155,6 +1155,23 @@ answers, or the Particle Editor's preview model, which 0x18002a840 puts on a lis
 new point's; the editor showed absorigin there before) (`pet-cp-attach.ts`). Hammer's map view has none. A named value holds no model in any
 host here: the stores carry floats, vectors and transforms. Sample: `tools/re/particles/pictures/model_surface.vpcf`.
 
+**The points of the Particle Editor on its preview model** (pet_20261124.dll; `pet-cp-attach.ts`, `pet-attach-place.ts`, `pet-preview-pose.ts`,
+`pet-preview-host.ts`).
+
+- Where (0x1803e9700): types 0, 1, 9, 10, 14, 15 the model's place moved by the point's values; 4 and 5 the named attachment moved by them; 7 above the
+  model, by the top of its box; 13 the middle of its box, without the values; 2, 3, 6, 8, 11, 12 leave the point alone. The box is that of the model's
+  physics (0x1800ba660), else its view bounds, else its hull bounds (0x1800ba520).
+- When: a new collection sets every point the system reads to its definition's initial value (0x1803dacd0), then each listed point (0x180059240 →
+  0x18002a840). Attached points are placed again before every frame (0x180111760), so the model's animation carries them and what an operator
+  wrote there is gone. An edit (0x180059530) sets the point's own values first; one of a type that is left alone stays on those.
+- The model plays its default sequence, looped, at rate 1 (0x180058690): from the start with a new or edited system or a new model, not with Restart Sim
+  (0x180019d10). A frame takes 0.3 s at most (0x1803e1680) times the rate, the particles 0.1 s of it (0x18010e3c0). Its scale is the client's
+  answer (engine2 0x1801fa130 → client 0x180b68fb0): 1 for every model.
+- The query: hitboxes on their bones (0x1803dca80), a box of 16 units a bone (0x1803eace0), no hulls (0x18001bf70), bounds over the meshes shown (0x1803c1c00).
+  C_OP_RemapModelVolumetoCP reads the model's own bounds and hull volume (particles 0x18037d660, 0x18037d5a0, 0x18037d870) instead.
+- [browser] A model arrives after the system has started; its points are set again then.
+- Checked: `pet_attach_run.py` runs the dlls' own code in-process: places, bounds, volumes, bones and attachments bit for bit on four seeds.
+
 **Checks.** `op2_emu.py` with `rest_cases.py`, `skin_emu.py` and `generator_cases.py`: 200 or more random cases per class on each of two fresh seeds, every
 bit equal; `operators-rest.vectors.json` and `generators.vectors.json` keep a few of each. `emu_base.py` runs a dpps with a
 rip-relative operand too. A number printed with a fixed count of decimals rounds an exact tie to the even digit (`printf-f.ts`; tier0 loaded
@@ -1162,8 +1179,6 @@ natively, where the old vectors came from an emulator that rounds it up).
 
 Open:
 
-- **[O]** Where the Particle Editor moves an attached point (0x1803e9700): types 0, 1, 9, 10, 14, 15 go to the model's place moved by the point's
-  values, as here; the attachment (4, 5), the box's top (7) or middle (13) and the types that leave the point alone (2, 3, 6, 11, 12) are not ported.
 - **[O]** VectorFieldSnapshot with attribute −1 and m_bSetVelocity reads a mask word in front of the attributes' pointers (+0x2d0).
 - **[I]** The segment display's masks outside ' ' … '}' are function addresses that move with where the dll is loaded: dark here.
 - **[I]** IntraParticleForce with more than 1024 particles and m_bUseAABB adds its pairs in the order Valve's threads finish.

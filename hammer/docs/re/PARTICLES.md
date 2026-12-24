@@ -616,7 +616,7 @@ Open [I] / [O] items (hand-over: the shared notes folder's `pet-closeout-handove
   (function +0x1c8 / +0x1d0) run vf 0x10, which fills a name → type map, then FUN_18038cb70(list, id, type, flags 1).
   PET's refresh FUN_180033a20 lists kind ≠ 0 entries through FUN_1800f90d0 (type) and FUN_180029fc0 (named value in
   the CP manager, a typed KV3 default). The browser's reports are numbered points only (`CpReport.kind`). The CP
-  attach settings put the preview model on the point (`pet-cp-attach.ts`, PARTICLE_SIM.md 11.18); where they move it is open there.
+  attach settings put the preview model on the point and move it (`pet-cp-attach.ts`, `pet-attach-place.ts`, PARTICLE_SIM.md 11.18).
 - The SequencePicker popup: ShowPickerPopup (metacall 0x180012070 case 1) finds the renderer's sheet (FUN_18002dee0,
   document list 6) and opens CQSequencePickerPopup (FUN_18042d6e0, a CQSequencePickerToolScene inside; FUN_18042dbc0
   fills it) under the widget; SequencePicked(QString) sets the text and commits (slot 0). The cells are ported
@@ -674,8 +674,8 @@ Closed 2026-12-19 (fifth pass, branch claude/pet-closeout-b642ef):
   starting-value table (vf 0x310 = particles 0x1800363d0, `particle-sim/constant-table.ts`), the sheet as the texture
   override (vf 0x318). thumbsrv's sheet JSON gains noColor / noAlpha.
 - Ground plane: generic.vfx's forward program in PET's view (`PetCs2Part.tsx`, `Cs2View.linear`); preview model: the
-  picker → SetModel FUN_180030000's head → LOD 0 default draws (`PetPreviewModel.tsx`); its items, skins, sequences and
-  traces are [O] (`pet-preview-parts.ts`). Both [W: thumbsrv].
+  picker → SetModel FUN_180030000's head → LOD 0 default draws (`PetPreviewModel.tsx`) in the pose of its default sequence
+  (`pet-preview-pose.ts`); its items, skins, the pickers of a sequence and traces are [O] (`pet-preview-parts.ts`). Both [W: thumbsrv].
 - The view texts' font: descriptor font 0 → MaterialUtils_001 (not the font manager) vf 0x58(1) = 0x180064150, the
   outlined debug font: debug_font_name "Courier New", debug_font_size 14, weight 400, flags 0x200 (0x180063d20).
 - Dock camera: allocation-free per tick (`asset-frame.ts`; PERFORMANCE.md "Particle Editor preview").
