@@ -595,7 +595,9 @@ light_environment is brightness 1, colour white: scene light = colour × 1 (FUN_
 ### 4.1 The light description's intensity (FUN_1807d9a60 → FUN_1807dc910) [D]
 `FUN_1807dc910(entity, P, F, A, Ω)` by `brightness_units` (missing → 0): 0 EV `2^brightness · P`; 1 Lumens
 `brightness_lumens / F`; 2 Nits `brightness_nits · A · π · 0.00064516 / F` (0.00064516 = in² to m²); 3 Legacy
-`brightness_legacy · P`; 4 Candelas `brightness_candelas · Ω / F`; then x brightnessscale, and the colour x S.
+`brightness_legacy · P`; 4 Candelas `brightness_candelas · Ω / F`; the colour x S. FUN_1807d9a60 multiplies by brightnessscale too, but only light_barn's vf78 takes
+its scene light from there: light_omni2 (0x18080b5f0) and light_rect (0x180808c80) make theirs from the colour (0x1807dca20) x S,
+so the key does not change them in the views; an omni with every channel of that within 0.01 of 0 makes no scene light.
 size_params x, y are clamped to >= 1 (z >= 0) first.
 - light_omni2: P = 100² (FUN_180c311e0 = x²); Ω = 2π(1 - (cos outer + cos inner)/2) with outer_angle in [1, 180],
   inner_angle in [0, outer]; F = Ω · 0.007957747; A = 4πr² for shape 0 / 3 (FUN_180c2acd0), else the tube

@@ -316,7 +316,8 @@ Corrections from the secondary-dock port (re2_docks.md, 2026-12-12; port in web/
   range `*`..`+` and the class is {`*`, `+`, `/`}: `-= n` never matches (Valve's). `/` applies only when |n| > 1.1920929e-07.
 - Bone Merge Tool enables (0x1800bbcc0): no document or no compiled preview (session +0xbd8) → list cleared and
   read-only (+0x4c0 = 1), all six buttons disabled; otherwise Remove iff a selection, Clear and Save iff items. Attach
-  type names: `MODEL_CONFIG_ATTACHMENT_INVALID`, `_BONE_OR_ATTACHMENT`, `_ROOT_RELATIVE`, `_BONEMERGE` (2), `_COUNT`.
+  type names: `MODEL_CONFIG_ATTACHMENT_INVALID`, `_BONE_OR_ATTACHMENT`, `_ROOT_RELATIVE`, `_BONEMERGE` (2), `_COUNT`. Those are the
+  compiled model's names; the prefab the tool writes has `bonemerge` (0x180745890, `bone-merge-model.ts`).
 - Sound Event Preview filter 0x180107ed0: words split on `\s+` (empty parts skipped); every word must occur
   (QString::contains, Qt::CaseInsensitive) in the text or the UserRole data (r8d = 0x100) of column 1, 0 or 2
   (DAT_18138ed20 = {1, 0, 2}); the list is sorted with V_stricmp_fast (0x180108e40). Animation Controls sequence combos

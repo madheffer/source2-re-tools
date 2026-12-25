@@ -98,7 +98,8 @@ scenesystem / client **20261124**, tier0 **20261124** exports. [D] = read in the
 
 ## 5. The draw: CSkyBoxObjectDesc vf1 and sky.vfx [D]
 
-scenesystem 0x180154fb0: nothing without a material (or the view's override at view+0x6e0 [O: when it is set]).
+scenesystem 0x180154fb0: nothing without a material (or the view's override at view+0x6e0, which only its constructor 0x1800c6f90 and its release
+0x1800c6d70 write in scenesystem, both null [D 2026-12-24]).
 Attributes: **SkyWsToOs** 0xfba7d427 = FUN_18049b6d0, the transpose of the object's world 3×3 (columns as rows),
 row 4 (0, 0, 0, 1); **SkyTint** 0x99e6002a = (+0xe8, 0). Dynamic combo **D_FOG_TYPE** 0x83cb90d6 = +0xf4 & 0xff.
 Fog type 2 only: **D_MIN_ANGULAR_FOG** 0x85e23571 = 1 with `g_flFogMinDotStart` / `End` (0x901d9b63 / 0x511bf777)
@@ -202,6 +203,8 @@ both stencils whether or not the view draws the sky. The outline then tints the 
 - The draw order is renderOrder 0.25: after the opaque world, before the grid and the tool layers.
 - The pixel program is the one above, with all fog combos as uniforms (one program, linked through compileAsync),
   and the view's own encode (view-encode.ts: tonemapped in the lit modes, sRGB otherwise).
+- An edit asks the 3D views for a whole redraw only when a value that draws the sky changed (`skyLook`): a rename, a move or a
+  hide elsewhere gives the node new objects and the same image.
 - The per-view fog block is 0, because no fog controller is ported. So fog type 1 leaves the colour, and type 2
   blends toward black.
 - When the env_sky is selected, a colour-less copy of the box sits on the pick layer under its node group, so the
@@ -220,8 +223,8 @@ is 0. Neither key is in game/csgo/gameinfo.gi (or in core's), so the depth is th
 (+0x1688, 0x1803fceb4).
 
 - An orthographic view gets no sky: `rendersky` is 1 only in view types 3 and 5.
-- [O] Render mode 8 (Asset Tag View) and the GPU modes set rendersky, but the browser has no CS2 rendering for
-  them, so there is no sky in those modes.
+- Render mode 8 (Asset Tag View) sets rendersky and draws it here too (`viewRendersSky`, Scene.tsx). The GPU modes set it as well,
+  but their menu items are disabled in CS2's Hammer.
 
 ## 6. The 3D skybox layer: not in the port, what has to be built [D] (2026-12-24)
 

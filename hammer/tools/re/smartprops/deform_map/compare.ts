@@ -6,7 +6,7 @@
 // normals are from it (the two methods differ where the lattice bends within one unit).
 //
 // The compiled inputs: copy each .vsmart to .vdata, compile it with game/bin/win64/resourcecompiler.exe and rename the
-// .vdata_c to .vsmart_c (the shipped compiler has no .vsmart identifier); the map with cs2-map-compiler's
+// .vdata_c to .vsmart_c (the shipped compiler has no .vsmart identifier); Hammer wants both .vdata and .vsmart there; the map with cs2-map-compiler's
 // tools/pipeline/compile_fresh.py <addon> <map> --out <map.vpk>; world_dump then writes its geometry.
 import { existsSync, readFileSync } from 'node:fs'
 import * as THREE from '../../../../web/node_modules/three/build/three.module.js'

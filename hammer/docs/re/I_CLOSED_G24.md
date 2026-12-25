@@ -36,6 +36,12 @@ Also changed because the reading showed it: a blob keeps the bytes of a too long
 writes the rest behind its allocation), and a damaged 4-stream Huffman block decodes as in tier0's fast decoder, which has
 no end-of-stream check (0x18022f990, 0x180233bf0, 0x1802361a0; `zstd-huffman-fast.ts`).
 
+Check of 2026-12-24 (tier0 20261112 in-process): a string that starts with a byte order mark lost it (0x1800c2cd0 copies the bytes);
+and KV3 text had length limits for a number and a bare key that tier0 has not. Both fixed.
+Second pass, same day: bytes that are not UTF-8 are kept too; a member named `__proto__` is kept; a size of 2^31 or more
+(tier0's buffer has no memory and it faults on the null pointer) and one the browser has no memory for fail the read, and
+the "Buffers extend past" message has tier0's number for counts past 2^31.
+
 Checks, all against tier0.dll loaded in-process, never against the port's own output:
 
 - LZ4: 90,000 single blocks and 126,000 stream blocks, sound and damaged: no difference.
@@ -94,35 +100,46 @@ draw the old way (COLLISION_SUBDIV_UV.md §1.7): the fix belongs in `viewport/`,
   (0x1808b49a0).
 - SAVED_CAMERAS.md 196: stale, the font was known.
 
+Read again in the DLL on 2026-12-24 by an independent reader: 0x180063a70, 0x18130fcc0, 0x180cb5bf0, 0x1808b49a0, the table at
+0x1821b97b8 and PE 0x1800324c5 say what is written here.
+
 ## Narrowed
 
-- Cloth chain table (outside item 20): a cell that holds an array, a table or a blob takes KV3 text in Hammer (0x180ab04f0, LoadKV3);
-  here it is not edited. A column's min / max that is not a number does not clamp here; Hammer converts it.
+- Cloth chain table (outside item 20): closed since. An array or table cell takes KV3 text (I_CLOSED_G28_REST.md), a blob is edited
+  by neither; a column's min / max that is not a number is converted (0c38bb3b).
 
-- Entity Report's asset filter (0x18010cfc0, 0x180865530): mesh materials and entity keys match; what is left is in ENTITY_UI.md.
+- Entity Report's asset filter (0x18010cfc0, 0x180865530): mesh materials and entity keys match. Left: the filter's widget (the asset
+  browser's vf 0x80; the port has a path field) and the Animation Events group (0x18010cbf0), both noted in ENTITIES.md §16.2 and
+  `EntityReportDialog.tsx`. The node's own ToolAttrs, which the key filter also tries, are in since 22caefcd (I_CLOSED_G28_REST.md).
 - MODELDOC.md 447, the weight list's Show Values: the application's saved copy (0x180ba29f0, 0x180ba1dd0, 0x180201ce0,
   0x180201140) is in, checked and corrected in 6072ae5b; some actions that save the settings in ModelDoc have no port
   (autosave, dragging the outliners' top lists, Export options, Import's Recent Files entry), and the time between a window's
   closing and the next one's activation differs.
 - `WeightRow.tsx:14` the weight slider's input (CQSlider, I_CLOSED_G24_MD3.md §2; second check edc8f6ee): in, but for the first
   wheel step after a PC uptime of 24.9 to 49.7 days (or under 0.5 s), which Valve takes as a quick one: a page cannot read the uptime.
-- `map-check-references.ts:17`: a prefab's map (0x180992870) is in; the model helper's materials, a smart prop's inner objects
-  and a mesh's scene-object containers (0x1808f0270) are not.
-- Merge Meshes (MESH.md §4.23): materials, stream rows and samples are in; the refresh 0x1808ea6c0 after it, which removes
-  the Tint / BlendParams streams no material asks for, is not.
+- `map-check-references.ts:17`: closed since (I_CLOSED_G26_HAM.md row 6; 0x180992870 and 0x1808f0270 read again 2026-12-24).
+- Merge Meshes (MESH.md §4.23): closed since. The refresh 0x1808ea6c0 is `lib/mesh/material-refresh.ts`, which `merge-mesh.ts` runs.
 - `MdValueEditor.tsx:9` the surface property row: the names, their order, the read-only state and Reveal (CS2 has no
   "surfacepropertyeditor" tool: a log line and a beep, 0x18004d390) are in; entries with `hidden` set are left out since
   2026-12-23 (I_CLOSED_G26_MDW.md).
 
 ## Read, not closed
 
-- `paint/material-info.ts:30` `asks`: 0x1808ea6c0 compares each material's input names (0x181440e20, the element's +0x40) with the
-  stream table, adds streams 0 to 2 a material lists and removes those none does; 0x1808eaac0 runs it after a load (0x1809a2aa0)
-  and in AssignMaterialToFaces (0x1808bb5a0). thumbsrv `/material` now sends the list (`inputSignature`). The port still derives it
-  from the paint attributes and adds or removes nothing on assign.
-- `WORKPLANE.md` 86: the Work Plane tool's gizmo is still drei's; it needs the ported translate / rotate gizmos (`viewport/`) to
-  take a target other than the selection.
-- Post process volumes: which of several tonemap volumes wins depends on the scene system's list order, which was not settled.
-- ModelDoc's node array order (`node-placement.ts:15`, `prop-choices.ts:24`, `md-attachment-camera.ts:19`): undo and redo register
-  nodes again (0x1805f8040, 0x1805f2060), so the order depends on the edit history; those functions were not all read.
-- `session-switch.ts:24`: Deactivate calls the tool's vf 0xb8 and Activate its vf 0xa8 with the tool kept; needs both per tool.
+- `session-switch.ts:24`: Deactivate (0x180137890) calls the tool's vf 0xb8 and Activate its vf 0xa8 with the tool kept; needs both per
+  tool (SESSIONS.md §3.1). The only one left of this list.
+
+Closed since, each checked 2026-12-24:
+
+- `paint/material-info.ts:30` `asks`: `materials/material-inputs.ts` reads the list the material sends and `lib/mesh/material-refresh.ts`
+  adds and removes the streams (0x1808ea6c0, 0x1808eaac0).
+- `WORKPLANE.md` 86: the Work Plane tool uses the ported gizmos (`work-plane-gizmo.ts`).
+- Post process volumes: `tonemap/volume-order.ts`; the order of several volumes restored by one undo step followed (`volume-record.ts`, ac0a23cf).
+- ModelDoc's node array order: `modeldoc/node-order.ts` (0x1805f8040, 0x1805f2060).
+
+## Recheck, 2026-12-24 (branch `recheck-g24`)
+
+Second reader, every function read again in the decompile against the port. Browser not run.
+
+- 19: **holds**. The address is one of **pet.dll 20261124**, not hammer.dll (there 0x1803fd490 is the middle of another function). Read:
+  pet 0x1803fd490, 0x1803fc1f0, 0x1803fcf30, 0x18040fd70, 0x1803fc880. The values of the game's vdata file were not compared (not found).
+- 1 to 18 and 20 to 22 had a recorded second check before this one and were not read again.

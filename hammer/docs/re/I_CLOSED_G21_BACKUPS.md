@@ -182,3 +182,14 @@ change.
   (120, 200, 255), so nothing draws differently.
 - Test: `nav.test.ts`.
 - Perf: a module constant, read once.
+
+## Independent check, 2026-12-24
+
+Branch recheck-g21. Every row was read again by a second person against hammer.dll 20261112; the addresses are the ones that
+person read in this check. "Not read" names what the row cites and this check did not open.
+
+| row | verdict | read |
+| --- | --- | --- |
+| 1 class combo recent list | holds | 0x18029f500, 0x1801b9830, 0x1801b9700, jump table 0x1801b9dfc, parts of 0x18027ece0 and 0x1801da470. The scan for writers of +0x78 was not repeated |
+| 2 decal box picking | holds | 0x1807f1430, 0x18141cf60, 0x18140eba0, 0x18141ca40, 0x18141e240, 0x18141d1d0, 0x18016e4d0, 0x18016b370, 0x18143cad0 (first part) |
+| 3 nav mesh edge colour | holds | 0x180b2a010, 0x180847530, 0x180847d60 (slot 0x4c = 0xffffc878) |

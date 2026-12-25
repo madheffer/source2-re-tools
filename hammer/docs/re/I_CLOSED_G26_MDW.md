@@ -106,3 +106,38 @@ Read again: 5 (0x180ab3c10), 7 (0x18014f5c0, 0x180ab1070), 9 (0x180ab42d0, 0x180
 - **14, fixed beside it.** A weight list entry whose name key is spelled in another case ("Bone") was dropped by a rename
   (FUN_180617b80 reads members without case).
 - 3, 6 and 8a: the port's code only; the functions were not read again.
+
+## Independent check, second part (2026-12-24, branch `bugcheck-modeldoc2`)
+
+Read again in the binary: 3 (0x180147100, 0x180149050, 0x18014a9d0, 0x180761220, 0x180155380), 4's Settings edit (0x180ab04f0), 6 as narrowed
+(0x180aae7e0, 0x180ab1560, 0x180ab1980, 0x180ab3160, 0x180aee170) and 8a (0x180ab21a0, 0x180ab3620): they hold. The cell writes 0x180ab2680 hold.
+4, fixed in one point: a "min" or "max" that is no number is converted (0x180064ca0, 0x1809c6ae0), where the port ignored it.
+
+- **The table's selection, fixed.** Shift started at the wrong cell and dropped earlier Ctrl ranges; drag, the arrow keys and the context menu were
+  not Valve's (0x180aadd20, 0x180ab4840, 0x180ab3410; `use-chain-selection.ts`, `chain-cell-press.ts`).
+- **Undo, fixed.** A selection made without a step (find results, preview right-click, Track Selection) joins the newest step, and a step without a
+  selection leaves the selection alone (0x1805f6b40, 0x180bdaf30, 0x180bdbe50).
+- **Weight lists and scale sets, fixed.** The save wrote a name key as the file had spelled it; Valve writes `bone` / `morph` and a missing weight as
+  0 (0x1806175b0, 0x1807a2890).
+- **Names, fixed.** Name lookups ignore case (0x1805e0b70, 0x18005a9e0), and a load gives the second of two equal names a free one
+  (0x1805dbca0, 0x1805e1060).
+
+Run in headless Edge on smoker.vmdl (497 nodes) with one made ClothChain, since no installed file has one: presses with Ctrl and Shift, drag,
+arrow keys, one edit into three selected cells, the context menu, the Settings names (41, none blank), a selection without a step and its undo, a
+bone rename with its weight lists. All as the functions say. Timings: docs/PERFORMANCE.md "ModelDoc docks".
+
+## Third part (2026-12-24, branch `modeldoc-rest`)
+
+What is still open in the rows above, after reading what answers it. None of the five closes.
+
+- **1, 2 Match Frame Counts: read, open.** 0x180632300 (IModelDocLoaderUtils vf 0x58 loads the base file and each additional one; frames 0x18062bc00, rate
+  0x18062bc10; another rate stops with "Cannot Merge: Frame Rate %d..."; the count is the largest of base and offset + frames), 0x180632090 (start at least 0,
+  end -1 is frames - 1, "Invalid Start Frame %d > End Frame %d, Empty Animation", then the holds 0x180631d70 / 0x1805919f0; a framerate below 0 is the
+  file's), modeldoc_utils 0x18007d59b (frames at least 1, rate an int of at least 1). Left: the count itself, which is in the source .dmx / .fbx / .smd; the
+  browser reads no animation from those files.
+- **6 presets: the file is known, open.** `clothchain_presets.txt` in one CONTENT search path: the list split at ";", its entry before the last when there are
+  two or more (0x180ab1560), read with LoadKV3FromFile, written with SaveKV3ToFile when the last preset strip goes (0x180aaf490, "Cannot save %s: %s"). The
+  browser stores the same KV3 text. The change that closes it: `web/server/src/api/routes/content.mjs` (the convert-export branches change that file) reads and
+  writes this one name in that folder, and `cloth-chain-presets.ts` uses it instead of the local storage.
+- **8b cell messages: open.** The texts are made while the ClothSelfCollisionCluster viewport helper is built (0x1809bad80, 0x1809c0f70); that helper is not ported.
+- **10 order of nodes one change selects together: cannot be reproduced.** It is the slot order of a hash table keyed by node addresses, another one per run.

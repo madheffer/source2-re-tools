@@ -6,33 +6,51 @@
 // the texture variable it names.
 // toolsWireframe: each shader's ToolsWireframe mode, the program another shader ("csgo_tools_wireframe"), "own" (its
 // S_MODE_TOOLS_WIREFRAME combo) or "self"; a shader missing from it has no such mode. depth: the same for the Depth mode
-// ("own": S_MODE_DEPTH 1 in the shader's own programs).
+// ("own": S_MODE_DEPTH 1 in the shader's own programs), and toolsShadingComplexity for that mode ("own":
+// S_MODE_TOOLS_SHADING_COMPLEXITY 1).
 // vertex: the same per attribute of the vertex program ("V" lines), left out where the pixel program's rule is the same: the
 // engine gives a material the attributes of every stage (materialsystem2 0x18000fa90). renderState: likewise the render state
 // program's ("S" lines), left out where the pixel program's rule is the same.
+// draw: the forward programs' blend, depth and coverage state ("BR" lines, Program.cs DrawState) under the names of STATE, decided the
+// same way; a column that is the default everywhere is left out, and the factors of a shader that never blends.
+// features: per shader its features "name:min:max" in order, and their own rules (Program.cs "X" lines), for the shaders
+// with a rule above.
 // defaults: the default of each parameter the expressions read ("D" lines), for a material that does not set it.
+// The lines of texture_attrs.fsx ("T": attribute=@variable per combo) give shader_texture_attributes.json the same way.
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const [src, dst] = process.argv.slice(2)
 const lines = readFileSync(src, 'utf8').split(/\r?\n/).filter(Boolean)
-const attrs = lines[0].split('\t').slice(1)
+const textures = !lines.some((l) => l.startsWith('A\t'))
+const attrs = textures
+  ? [...new Set(lines.filter((l) => l.startsWith('T\t')).flatMap((l) => l.split('\t').slice(3).map((x) => x.split('=')[0])))].sort()
+  : lines[0].split('\t').slice(1)
 const shaders = new Map()
 const vertex = new Map()
 const renderState = new Map()
+const draw = new Map()
 const defaults = {}
-const modes = { ToolsWireframe: {}, Depth: {} }
+const features = {}
+const modes = { ToolsWireframe: {}, ToolsShadingComplexity: {}, Depth: {} }
 for (const l of lines.slice(1)) {
   const [k, name, ...rest] = l.split('\t')
   if (k === 'M') modes[rest[2]][name] = rest[0] ? rest[0].replace(/\.vfx$/, '') : rest[1] ? 'own' : 'self'
-  if (k === 'D') { (defaults[name] ??= {})[rest[0]] = rest[1].split(',').slice(0, Number(/\d?$/.exec(rest[2])[0] || 1)).map(Number); continue }
-  const into = k[0] === 'V' ? vertex : k[0] === 'S' ? renderState : shaders
-  const kind = k.replace(/^[VS]/, '')
-  if (kind === 'C') into.set(name, { combos: rest[0].split(','), links: {}, rows: [] })
-  else if (kind === 'F') for (const p of rest[0] ? rest[0].split(',') : []) { const [s, f] = p.split('='); into.get(name).links[s] = f }
-  else if (kind === 'R') into.get(name).rows.push({ combo: rest[0].split(',').map(Number), vals: rest.slice(1) })
+  else if (k === 'X') features[name] = { ranges: rest[0], rules: rest[1] ?? '' }
+  else if (k === 'D') (defaults[name] ??= {})[rest[0]] = rest[1].split(',').slice(0, Number(/\d?$/.exec(rest[2])[0] || 1)).map(Number)
+  else if (k === 'T') {
+    const at = Object.fromEntries(rest.slice(1).map((x) => x.split('=')))
+    shaders.get(name).rows.push({ combo: rest[0].split(',').map(Number), vals: attrs.map((a) => at[a] ?? '-') })
+  } else {
+    const into = k[0] === 'V' ? vertex : k[0] === 'S' ? renderState : k[0] === 'B' ? draw : shaders
+    const kind = k.replace(/^[VSB]/, '')
+    if (kind === 'C') into.set(name, { combos: rest[0].split(','), links: {}, rows: [] })
+    else if (kind === 'F') for (const p of rest[0] ? rest[0].split(',') : []) { const [s, f] = p.split('='); into.get(name).links[s] = f }
+    else if (kind === 'R') into.get(name).rows.push({ combo: rest[0].split(',').map(Number), vals: rest.slice(1) })
+  }
 }
 
-const value = (v) => (v === '-' ? null : v === 'True' ? true : v === 'False' ? false : v.startsWith('=') ? v.slice(1) : v.startsWith('@') ? v : /^-?\d+$/.test(v) ? Number(v) : (() => { throw new Error(`value ${v}`) })())
+// an '@' value names a shader variable: shader_attributes.json keeps the sign, the texture attributes hold only variables
+const value = (v) => (v === '-' ? null : v === 'True' ? true : v === 'False' ? false : v.startsWith('=') ? v.slice(1) : v.startsWith('@') ? (textures ? v.slice(1) : v) : /^-?\d+$/.test(v) ? Number(v) : (() => { throw new Error(`value ${v}`) })())
 
 function* subsets(n, k, from = 0) {
   if (k === 0) { yield []; return }
@@ -78,7 +96,20 @@ for (const name of names) {
     }
   }
 }
+// the default state (materialsystem2 0x18000a250). VfxEval prints `x ? 1 : y` as `x || y`: a factor is written out again
+const STATE = [['blend', 0], ['src', 4], ['dst', 5], ['op', 0], ['srcAlpha', 4], ['dstAlpha', 5], ['depthTest', 1], ['depthWrite', 1], ['depthFunc', 3], ['coverage', 0], ['mask', 15]]
+const outDraw = {}
+for (const [name, s] of [...draw].sort(([a], [b]) => a.localeCompare(b))) {
+  const blends = s.rows.some((r) => r.vals[0] !== '0')
+  STATE.forEach(([key, initial], col) => {
+    if (s.rows.every((r) => r.vals[col] === String(initial)) || (!blends && col > 0 && col < 6)) return
+    const { set, map } = decide(s.rows, col, s.combos.length), combos = set.map((i) => s.combos[i])
+    const factor = (v) => (col > 0 && col < 6 && typeof v === 'string' ? v.replaceAll('||', '? 1 :') : v)
+    ;(outDraw[name] ??= {})[key] = { combos, features: combos.map((c) => s.links[c] ?? null), values: Object.fromEntries([...map].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, factor(value(v))])) }
+  })
+}
 const sorted = (m) => Object.fromEntries(Object.entries(m).sort(([a], [b]) => a.localeCompare(b)))
-writeFileSync(dst, JSON.stringify({ toolsWireframe: sorted(modes.ToolsWireframe), depth: sorted(modes.Depth), attributes: out, vertex: outVertex, renderState: outState, defaults: sorted(defaults) }, null, 1) + '\n')
+if (textures) writeFileSync(dst, JSON.stringify(out, null, 1) + '\n')
+else writeFileSync(dst, JSON.stringify({ toolsWireframe: sorted(modes.ToolsWireframe), toolsShadingComplexity: sorted(modes.ToolsShadingComplexity), depth: sorted(modes.Depth), attributes: out, vertex: outVertex, renderState: outState, draw: outDraw, features: sorted(Object.fromEntries(Object.entries(features).filter(([n, f]) => f.ranges && (out[n] || outVertex[n] || outState[n])))), defaults: sorted(defaults) }, null, 1) + '\n')
 const engine = Object.entries(out).flatMap(([n, a]) => Object.entries(a).filter(([, x]) => x.features.includes(null)).map(([k, x]) => `${n}.${k}: ${x.combos.join(',')}`))
 console.log(`${Object.keys(out).length} shaders; combos the engine sets: ${engine.join('; ') || 'none'}`)

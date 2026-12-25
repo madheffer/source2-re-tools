@@ -356,8 +356,8 @@ on every selected prop; material-group rows list the model's groups once the mod
 
 ### 4.7 Material seam [D, 2026-12-22] — `evaluation-material.ts`
 - SurfaceProperties / MaterialAttributes read the hit material through IMaterial2 vf 0x60 / vf 0x50 (materialsystem2
-  0x18000bd80 / 0x18000bb80): the material's own m_stringAttributes / m_intAttributes by key hash, then the shader's
-  attributes (data/shader_attributes.json, every Bool / Int attribute of every CS2 pixel program). No CS2 shader
+  0x18000bd80 / 0x18000bb80): the material's own m_stringAttributes / m_intAttributes by key hash, the ints written over
+  by the shader's attributes (0x18000e690; data/shader_attributes.json, every Bool / Int attribute of every CS2 pixel program). No CS2 shader
   declares a string attribute a filter could ask for. A material not loaded yet answers null (as an unloaded binding)
   and the prop evaluates again when it arrives [browser].
 
@@ -366,9 +366,9 @@ on every selected prop; material-group rows list the model's groups once the mod
   0x18099cf80 with the object's document type +0x58), origin (+0xa0) and angles (+0xac) copied, added under the
   object's parent (0x1808794d0), creation recorded (0x18086e270: only while the undo history records; it opens no
   record of its own), the object deleted (0x180880d70); the new nodes selected (vf 0x38, replace). No file is set.
-  Undo: the command opens no group. CUndoHistory AddUndoElement (24-build 0x18152acf0) opens an anonymous group
-  (OpenGroup(history, NULL)) when the top group is closed at depth 0, so the replace is one record with an empty
-  description. Port `features/smart-props/replace-with-smart-prop.ts`.
+  Undo: the command opens no group. The two records (added 0x18152aee0, deleted 0x18152acf0) go into the newest group of the
+  history (list +0x08 / +0x10, a closed one too); only an empty history gets a group for them, without a name. So one undo
+  takes back the replace and the edit before it, and the redo list stays (corrected 2026-12-24). Port `features/smart-props/replace-with-smart-prop.ts`.
 - ConvertObjectsToSmartProp 0x18013cb10: behind feature mask 2 (Generic Internal only, 0x1808480a0): not in CS2.
 - BakeSelectedSmartProps 0x1803a6410 [D]: the selected smart props (0x1803ab9e0); UndoRecordStateWithDesc "Collapse
   smart prop"; selection cleared (0x1808a2f10(set, 0, 1, 0)); per prop 0x1809c6d10: a new group node (factory
@@ -814,7 +814,8 @@ Done on branch worktree-agent-acbcbb02f1ca1ccd3 (runtime merged from worktree-ag
   has the transform's origin, ortho / width from 0x1804a7a60's edge-ray test on the inverse (0x180498c70, Gauss-Jordan)
   of S · R · m0, and tan / K = 1 (the template 0x1804a6d80; 0x1804a94d0 never runs on it).
 - Port: `lib/smartprops/clutter.ts` (packing, sizes, tile gate and size, the shader's sphere size, hash and density
-  test, tile bounds), `features/smart-props/detail-part.ts` (vf1's gate; a detail part keeps LOD 0: no draw
+  test, tile bounds), `features/smart-props/detail-part.ts` (vf1's gate; a detail part draws LOD 0, as
+  cull_instanced_meshes picks none, SHADERS.md "LOD selection": no draw
   description), `SmartPropBody.tsx` (the packed matrix is drawn; one batch entry per (model, materialGroup, start,
   end) in part order) and `SmartPropClutter.tsx` (per view and frame: tile gate, then per instance the density test,
   hidden through `ModelBatches.setShown` / `WireBatches.setShown` and the part's group, written only on change;
@@ -859,7 +860,8 @@ the configuration entry's +0x40 byte (the store's save flag) in the result; fill
   the view's vf 0x270, then +0x44b; a forced k gives the LOD mask 1 << k, unclamped (a model without LOD k draws
   nothing), and a mesh draws when its LOD mask (+0x6e) has the bit (0x180078170). Port: part-look `lod`,
   `useModel(name, lod)`, thumbsrv `/model?lod=k` (VRF …ForLod(k)). Not on the shared thumbsrv until it is rebuilt
-  from this branch: an older server ignores `lod` and answers LOD 0.
+  from this branch: an older server ignores `lod` and answers LOD 0. Without a `lodLevel` (part-look `auto`) each view
+  chooses by size (SHADERS.md "LOD selection", ported 2026-12-24).
 - **Perf plan (coordinator, p95 < 40 ms for every action incl. gk01)**: (1) parts straight into `model-batches`
   instances (one entry per part, no JSX per part; a re-evaluation patches only changed instance ranges; picking
   through `nodeMeshHits` style per-part boxes); (2) evaluation in a Web Worker (CMapSmartPropUpdateJob is an async

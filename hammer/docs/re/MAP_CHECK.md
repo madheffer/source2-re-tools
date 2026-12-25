@@ -109,17 +109,33 @@ for map-level issues.
   Tests: map-check-goto.test.ts. Perf (cache_zoo, 1542 nodes, headless Edge, 24 runs): row select sync p95 37.4 /
   max 42.1 ms (with the next frame p95 65.7 / max 90.8), Go to sync p95 30.5 / max 32.5 ms (with the frame p95 50.8 /
   max 58.6); runMapCheck itself (unchanged) p95 60–95 ms.
+  A Fix that removes an instance also removes its target when no other instance names it (RemoveNode 0x18088efb0 ->
+  0x180887ef0) [D 2026-12-24].
   The Fix undo text is the button's, "Fix Selected Errors" / "Fix All Errors Of Type" (FUN_1801fcfa0's argument [D]).
-- [I] "Check active map or prefab": FUN_180ace700 shows it is NOT a no-op. Off = the root world plus every loaded
-  prefab world, deduped by file path; on = only the active prefab world. The browser checks only the root; the
-  prefab-world part is not ported yet. [D 2026-12-23] The rule, for that port: the prefabs of the root world and of
-  every loaded prefab world (0x180860300 with type CMapPrefab, flags 0xa, or 0x2a with "only visible parts"), each whose
-  target world is not a tile-editor world (+0x2e15) and, when on, whose map (+0x5c8) is the active scope's; one context
-  per file path (CMapFileManager::GetFilePath), the first prefab's world, replaced by the one of a prefab being edited
-  (+0x55f); the contexts follow the root's in the hash table's slot order (FNV-1a, h << 17 ^ h, + h >> 21). With the
-  option on and a prefab open the root is not checked. The table is sorted by column 1 (Severity) descending after
-  every fill (0x1801ff0c0), which the browser's list is not yet [O]: the fill turns sorting off, inserts, turns it on
-  (which sorts by the header's current indicator, section 0 descending the first time), then sortItems(1, descending).
+- [D 20261112, 2026-12-24] **Which maps are checked** (`map-check-contexts.ts`; was: only the document's own). 0x180ace700 makes one
+  check context (0x180acc940) for the document's world and one for each loaded prefab map; 0x180acd7b0 runs all 16 checks on
+  each, so a row belongs to a map. The names a check looks up are those of its map and of the prefab maps below it.
+  - The prefabs: 0x18012a040 → 0x180860300(world, CMapPrefab, flags 0xa, 1), pre-order over the whole tree: those in other prefabs
+    and in instance targets too; with "Check only visible parts" (0x2a) not the hidden ones. Tile-editor worlds (+0x2e15) are left out.
+  - One context per file (0x18097f410): the world of the first prefab that has it, replaced by that of a prefab being edited
+    (+0x55f). They follow in the slot order of a hash table over the file's path (FNV-1a, h << 17 ^ h, + h >> 21). That path is
+    the full one on disk in lower case (0x18097e2c0), so the order depends on where CS2 is installed; the browser has no such
+    path and keeps the order found.
+  - "Check only active map or prefab" with a prefab open: the open prefab's map alone (+0x5c8 against 0x180931a90); with none
+    open: the document's alone.
+  - "No Player start" is asked of the document's own world only (context vf 0x20).
+- [D 20261112, 2026-12-24] **The table** (`map-check-rows.ts`): the texts 0x1801fe900 (Node ID is the id path, `5.3.7`; Class the game data class,
+  empty when unknown; Entity a node's name or a smart prop's file; Map the context's file), the background 0x1801fe760 (fixed
+  dark green, Error dark red, Warning dark yellow), the count of all issues, an unticked type's too. The fill 0x1801ff0c0 turns
+  sorting off, inserts, turns it on (a sort by the header's indicator: column 0, descending, the first time), then
+  sortItems(1, descending). Severity compares by number (role 0x101, 0x1801fa600). A click on the header sorts.
+- [D 20261112, 2026-12-24] **Rows of prefab maps** (`map-check-goto.ts`, `map-check-fix-run.ts`): Go to error takes the rows of the first row's map
+  (0x1801fc170) and sets the scope to it (0x180883a40), which opens the prefabs. A row selection leaves the scope alone, so vf89
+  0x1809369b0 → 0x180881d60 refuses a node of another map and the selection is empty. Fix 0x1801fcfa0: rows of one map are fixed in
+  its scope with a record in its history; rows of several after a warning (flags 0x402), with undo off, map by map, each prefab's copy
+  then the newest of its file (0x180981750). Fix All (0x1801fd719) takes the types of every selected row.
+  An open prefab is checked as it stands: its edits go into its map first (`flushOpen`), and a node made in it keeps its file id.
+  Tests: `map-check-nodes.test.ts`, `map-check-rows.test.ts`, `map-check-prefabs.test.ts`.
 - [D 20261112, 2026-12-23, G26 audit] **Where names are looked up**: never in the checked list. 0x180aa9dc0(context, world,
   bVisibleOnly) → 0x1808833f0 collects the entity I/O lists (+0x1828: every CMapEntityIONode, prefabs and instances too, the
   content of instance targets as well) of the map's world and of every loaded prefab world under it (tile-editor worlds
@@ -137,11 +153,11 @@ for map-level issues.
     shown prefabs, without the name rule: `ref_ent` with wildcards, **no match reports nothing**, `navgen_on_ref_ent` "true" or
     atoi ≠ 0.
   - No Player Start (0x180bbd220) walks the whole world (0x180860620, no flags), instance targets too, for a visible node.
-  - [O] Left: the names of overridden map variables (vf 0x7f0, 0x180993330; the variables are on branch claude/g25-with-g24);
-    I/O of asset game data (+0x570), of an entity's own relay plugs and of the point_pulse entities a prefab
-    relays (+0x510): an output or input that only those declare is reported here and not by Hammer. While a prefab is open its
-    content counts as it was entered.
-- [D 2026-12-11] The node list (map-check-store.ts checkedNodes): CMapWorldCheckContext 0x180acc940 →
+  - [D 2026-12-24] The names a prefab gives through a map variable count (0x180993330, 0x180aa9dc0), and an entity's own relay plugs
+    are inputs and outputs (0x18082aec0, 0x180988ac0). Asset game data (+0x570) needs the FGD metadata
+    `asset_specific_keys_destination` (0x180828cb0) and +0x510 the class point_pulse (0x180926970): CS2's FGDs have neither.
+    See I_CLOSED_G29_CODE.md.
+- [D 2026-12-11] The node list (map-check-contexts.ts): CMapWorldCheckContext 0x180acc940 →
   0x180860300(world, list, 0, 0x1d or 0x3d, 1): pre-order; flag 1 skips worlds, 4 instance targets, 0x10 generated
   nodes (vf 0x188), 0x20 ("Check only visible parts", static 0x1824c947f) nodes whose visibility state +0x370
   (IsNodeVisible) is clear; a skipped node's subtree goes with it.
@@ -166,7 +182,7 @@ for map-level issues.
       `editorobject`, factory 0x1807e46e0; the model itself comes from the `model` key as game data). For each material
       of the model (0x1810aa360: the draw calls of every reference mesh, so every LOD, each once): the
       `materialoverride` (+0x510), else the entry of the override table +0x518, else, when that leaves the model's own
-      material, the `skin` group's (0x1810ab340, 0x1810ab630); then the `materialoverride` itself and the replacements of
+      material (also when the override is that same material), the `skin` group's (0x1810ab340, 0x1810ab630); then the `materialoverride` itself and the replacements of
       the per-path tables (+0x54c / +0x550, each +0xf8). Only a tile mesh (CMapTileMesh vf1 0x1809fb520 → 0x180b6c4d0)
       fills those tables, and CS2 maps have none.
     - 0x1807ef0f0 keeps every `materialoverride` with the extension .vmat, one that does not load too: it asks the

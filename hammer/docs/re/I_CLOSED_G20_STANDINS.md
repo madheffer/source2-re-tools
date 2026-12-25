@@ -60,3 +60,35 @@ means the op to the second rAF; an idle frame is 33.3 ms.
    - The port's `point-handle.ts` pointHit already tests in Hammer px in every view, so there is no runtime change.
      Only the comment changed.
    - Test: `point-handle.test.ts`. No cost.
+
+## Independent check, 2026-12-24
+
+A second reader decompiled the functions named here (hammer.dll 20261112) and compared them with today's port code.
+Only addresses that were read are listed. "Not checked" rows were not looked at, or not far enough for a verdict.
+
+- Not checked: 1, 2, 3.
+
+## Independent check, 2026-12-24 (second reader)
+
+Only addresses decompiled or disassembled for this check are listed (hammer.dll 20261112 unless noted).
+
+- Not checked: 1, 2, 3.
+
+## Independent check, 2026-12-24 (third pass, the rest)
+
+This replaces the "Not checked" lines above.
+
+- 1: the rule holds (0x18016dcc0, 0x1801831a0, 0x1814229b0, 0x181422e20, 0x180172490, 0x180171b90). **Fixed**: SAVED_CAMERAS §9 said
+  no caller passes the 0x100 flag that zeroes +0xdc. The flags of the listed call sites of both functions were read: the settings events registered in
+  0x18012d0e0 pass it (handlers 0x18013e940..0x18013eb00). So after Align Camera To Selection on a camera with its own fov, a new
+  grid size, angle snap, view distance or overlay toggle puts the view back on the FOV setting; the port kept the camera's fov.
+  New viewport/view-settings-events.ts (also the tool change, 0x1800cf720 flags 0); its test fails without the registration. Not ported: the
+  same reset in the maps of the other open sessions (session-frame.ts `cams[i].viewFov`, changed on other branches), and the plain
+  pass after a property edit (0x180158550), which shows only right after a detach.
+- 2: holds (0x1802cf2e0, 0x1802d60b0, 0x1802e0ed0, 0x18030ffe0, 0x1803163b0, 0x180321eb0, 0x18032fba0, 0x18035a860, 0x1802ead40; chain
+  0x180932950, 0x180931ee0 to line 145, 0x180887990, 0x180163590). "Not settled" is half settled: 0x18152bcb0 applies the group's
+  undoables from the last marked to the first. So the tool's edit wins only on a node marked after the scope stack; the mark order
+  of the records that open a scope was not read.
+- 3: holds (0x181422890, 0x181422f90, 0x181422420, 0x18141eb70 whole).
+
+The pass after a property edit (0x180158550) is read, not ported: see I_CLOSED_G44_OLD_ROWS.md.

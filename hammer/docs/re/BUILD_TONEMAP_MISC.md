@@ -170,7 +170,9 @@ source2-compiler's `s2c compile-map` (its CONTAINERS.md: it takes Hammer's resou
   want to terminate mapbuilder?" [D: 0x1800de870 = QMessageBox::question(this, title **"Abort"**, text, buttons
   0x400 Ok, default 0x400000 Cancel): Cancel is not among the buttons, so the box has **one OK button** and any
   answer is Ok; if the process still runs, SetStatus("Aborted", QColor(7) = Qt::red background) and KillProcess
-  0x1800dcb40 (stops the timer, drops the process; no LogEndBuild). Port: `build-run.ts` ABORT_BOX /
+  0x1800dcb40 (stops the timer, drops the process; no LogEndBuild). Every SetStatus caller's colour [D 2026-12-24]: "Building …" 4 darkGray, "Compile
+  skipped." 8 green (a status, not a log line; the log gets LogEndBuild), all "Failed …" 7 red; a good build leaves the last
+  "Building …" there (0x1800df460). Build clears the log and writes "Start build: <date>"; both dates are Qt::ISODate. Port: `build-run.ts` ABORT_BOX /
   ABORTED_STATUS, `use-build-runner.ts` (was Yes / No and an "End build" line); test `build-console-commands.test.ts`]. The log is plain text
   (s2c does not write Hammer's `-html` markup).
 - Run ( Skip Build ) and a successful build's LoadMapInEngine report "Launching the game is not
@@ -259,6 +261,13 @@ logf(that) / logf(2). Every QString::number of the widget passes 'g' with **prec
 UpdateTonemapMode, 0x1813256a8, 0x181325251), so the min box reads "0.0313", not "0.03125". Port:
 `tonemap-controls.ts` `qNumberG` + float `scaleFromSlider` / `fstopFromScale`, `TonemapControls.tsx` (was 6
 digits); test `tonemap-controls.test.ts`.
+
+[D 2026-12-24] The ctor connects the slider's **valueChanged(int)** (not sliderMoved) to both slider slots, and no slot
+blocks the signal, so a `setValue` from code runs them too when the step changes. Typing in the Scale box therefore also
+rewrites the FStops box (and 0x181325710 puts the typed text back into the Scale box at its end); typing in the FStops box
+rewrites both boxes from the slider's step ("1.5" becomes "1.49"), and the settings, which read the Scale box, follow;
+SetAutoValues shows the step's values on the tick that moves the slider and the exact ones on the next. Port:
+`setSlider` / `editScale` / `editFstop` / `autoValues`. The logarithms are tier0's V_logf (`crtLogf`).
 
 ### 2.3 Button and label [D]
 
@@ -375,8 +384,7 @@ range, and only in render modes 5 (Direct +), 7, 8, or a lit map.
   generic / sky / solidcolor / spritecard / simple_water programs and the post programs do [D 2026-12-23] (`setToneMapScalar`; LIGHTS.md §6).
 - PostProcessingEnabled is state + saved key only: in Hammer SetupRenderLayers (0x180174d82-0x180174dd4; render modes above 2 except 5) hands the map's
   post_processing_volume state to the view (attribute 0xdeff7e36) only while it is on, and 0x7202b8dc = !it switches the
-  bloom chain off (LIGHTS.md §6) [D]. The map views run the default state's pass; a volume's own curve, bloom and colour
-  correction are not ported [O].
+  bloom chain off (LIGHTS.md §6) [D]. What a volume does to the picture: §2.8.
 - Setters for the Options dialog session: `setTonemapMode`, `setTonemapScaleOverride`,
   `setPostProcessingEnabled` (tonemap-store.ts). Test: tonemap-auto.test.ts.
 
@@ -398,9 +406,10 @@ others keep their order. So the order is the order in which the helpers were las
   last to first, and makes their helpers again: the end.
 
 Port: `features/tonemap/volume-order.ts`, one order per open session, followed along the edit trail.
-**[I]** What stays open: the order among several volumes that one undo step restores (it is the reverse of the order the
-command recorded them in, which the port's undo record, a node array, does not hold), and a volume Hammer recorded in
-a group without changing it (its helper moves to the end there, not here).
+Several volumes that one undo step restores [D, ported 2026-12-24, `volume-record.ts`]: the group's record is kept in the order it was made
+(RecordState 0x18152aba0, one entry per node and kind 0x18152b8c0; an added or removed root alone, 0x18152aed0, 0x18152ad00), a node recorded without
+a change included when the edit's trail names it. Undo applies it from last to first, removed roots with their children first, then the state entries, and
+hands the inverse to the redo history.
 
 ### 2.7 Tool layers and post-processing [D]
 
@@ -427,6 +436,62 @@ Port: `web/src/features/materials/view-tonemapping.ts`. Map views render with th
 unchanged; a material marked `worldPost` (stand-ins and plain looks of world content) takes the view encode (`view-encode.ts`' curve,
 the full-screen gamma, SHADERS.md §7.8) with the exposure `ViewToneMapping` sets in `gl.toneMappingExposure` each frame (a uniform, so a
 mode swap links no program).
+
+### 2.8 What a post_processing_volume does in a map view [D, 2026-12-25]
+
+hammer.dll 20261112, materialsystem2 and client 20261124. Every 3D view holds one CPostProcessingState (+0x1928, made in the
+view's ctor 0x18016d3b0) and a stack of the volumes it is in (+0x1930, +0x1938).
+- **Which volumes.** CreateViewRenderPipeline 0x180184810 calls 0x18017a8e0 each rendered frame of a view of type over 2, in every
+  render mode. 0x18017ac30 gives two lists: the volumes the view is in (§2.6's: the first shown master, then the shown others
+  whose box holds the camera) and all others of the document. A volume in the first goes through 0x180097500: new ones go on top of the
+  stack and become the target over their own `fadetime` (+0xb8); one already there keeps its place; another resource on the top one shows
+  at once. A volume of the second leaves the stack; if it was on top, the one under it becomes the target over the leaving one's
+  fade time, or nothing does. So **the volume entered last shows alone**; volumes do not add up by priority. Nothing else writes the
+  stack: a volume deleted while the view is in it keeps its look until it is back or the stack changes otherwise.
+- **The fade** (materialsystem2 Update 0x18005c830, target 0x18005c180): all weights go linearly to 0, the target's to 1, starting at the
+  last update. The state starts at time -1, so a view opened inside a volume has it at once.
+- **When it shows.** SetupRenderLayers updates the state each frame (0x1801746cf) and hands it over (attribute 0xdeff7e36, 0x180174dd0)
+  only in a 3D view, render mode over 2 and not 5, with Post Processing on. Else the default state. The option off also stops the
+  bloom chain (0x7202b8dc, 0x180174df5). hammer.dll sets no other attribute the chain reads (0xbad93cb2, 0x09fa9a71, 0x525283e5 off).
+- **The blend** (state 0x180058620): each block on its own over the entries that have it, divided by the weights' sum when that is over 1.
+  Under 1: the curve takes the rest from the default curve (0x18005a3b0); bloom (0x18005b220) and local contrast (0x18005bd10) fade from 0;
+  the vignette (0x18005b420) from radius 2 and a white tint; colour correction (0x18005cfa0, up to 8 volumes, 32³ RGBA8) from the
+  uncorrected colour. The resource's bloom mode is not read, its three strengths are.
+- **The chain** (client 0x1811ec180, post_process.vfx): exposure and 2^bias, bloom (bright pass, pyramid), local contrast against the
+  blurred quarter-size scene, the curve, the sRGB encode, the screen bloom, colour correction, vignette, full-screen gamma. With
+  g_nToolsVisMode not 0, 2, 3 or 4 there is no exposure, colour correction or vignette and the curve is the default one; the volume's bloom
+  is added at 1, and local contrast stays. Convars at their defaults: r_csgo_postprocess_enable, r_csgo_render_post_bloom,
+  r_csgo_render_post_local_contrast 1; r_csgo_render_post_bloom_strength -1.
+- The chain runs without a volume too (strength 0): then it shows only the particles that draw in the bloom alone (PARTICLE_RENDER.md §22).
+- Not read by the chain: the volume's fog scattering and local exposure blocks (blended at 0x18005be30, 0x18005bfc0; no shipped resource
+  has fog). The view fade colour (default 0) has no writer in hammer.dll.
+- Of CS2's 112 resources 72 have a curve, 72 colour correction, 63 bloom (~10 with a strength), 10 a vignette, 12 local contrast.
+
+Port: `web/src/features/map-post/` (`view-volumes.ts` the stack, `post-mixer.ts` the fades, `post-state.ts` the blend, `lut-mix.ts`,
+`view-post.ts` the passes) on `features/toolscene-post`'s shaders; the resource comes from thumbsrv's `GET /vpost`
+(`lib/vpost/vpost-resource.ts`). A view waits with its volumes until a named resource is there (Hammer loads it on the spot); a missing one
+is a null resource, the default look, as in 0x18017a8e0. Browser limits: the resolve of the linear target is WebGL's plain mean, where
+the engine weighs the samples by the exposed colour (WebGL2 cannot read a target's samples), so a bright edge is a little harder;
+the outline over the finished image tests one depth a pixel, where Hammer's stencil and outline layers keep scratchdepth with its samples
+(hammer 0x180173d60: both scratch targets take the swap chain's sample count, and SelectionOutline a combo 0x251eecb0 of it, at most 2).
+- **The blurred image in the local contrast** is read through DefaultSamplerState_0 [D 2026-12-25; was [I: clamped]]: materialsystem2's
+  default draw state (0x180032ae0 fills its 32 sampler descs with 0x180008730(255, 0, 0, 0, 0.0, -1, 1)), which wraps on every axis,
+  with the user's filter (SHADERS.md §7.7.1). post_process clamps the coordinate at the right and bottom only, so the first pixels
+  at the left and top blend with the opposite edge. The port's texture repeats.
+- A local contrast with a negative strength can take the colour below 0: post_process then takes the linear part of the sRGB encode
+  (`t <= 0.0031308 ? t * 12.92 : ...`).
+- **What draws in linear light.** The chain runs for a volume, for particles in the bloom only, for the Overdraw entry
+  (TOOLS_VIS.md) and, since 2026-12-25, in every 3D view that shows particle sprites, trails or ropes: then every blend of the view
+  (CS2 materials, decals, overlays, particles) is in the linear target. In every other view the canvas holds encoded colour:
+  SrcAlpha / InvSrcAlpha and SrcAlpha / One of CS2 materials, decals and overlays blend encoded, the multiplying ones in linear
+  light over an 8-bit copy (`materials/destination-blend.ts`).
+- **Which particle renderers write what** (the port's programs). `spritecard-material.ts` (C_OP_RenderSprites, RenderTrails,
+  RenderRopes) has no output encode: linear, in every view mode. The renderers that draw a CS2 material of the view's own pool
+  (`model-materials.ts` `mapMaterials`: models, cables, projected decals, implicit surfaces, the points of RenderPoints and
+  RenderLights) take the encode of `materials/program-main.ts`: encoded into the canvas, passed through in the linear target, so
+  nothing is encoded twice. The light, sound and proxy renderers draw nothing. Only the first group asks for the target
+  (`map-post/linear-particles.ts`): a count per open map and view, changed as a renderer gets its first particle or loses its
+  last. [browser] The target stays 2 s after the last particle, so an effect that pulses does not make and drop it each time.
 
 ## 3. View distance extras
 
@@ -544,5 +609,8 @@ source's copies only when none overlaps (Scene.tsx; `copySource` added to instan
 - Cordon: that mode 0x1f draws nothing visible (FUN_18141cf60's flag) (the helpers' vf 0x1e0 tests: closed above). Narrowed
   2026-12-11: the flag lands at batch +0x114 (FUN_18143f990 copies the key to +0xd8..); CVertexListSceneObject::vf2
   0x18143c9a0 and its descriptor's vf14 0x18143da80 skip, when it is set, both the bounds pass 0x1814405b0 and
-  g_pSceneSystem vf 0xe0(obj, +0x5e0, +0x5ec), so a pick batch never gets bounds [I: that scenesystem then never
-  draws it in a colour view].
+  g_pSceneSystem vf 0xe0(obj, +0x5e0, +0x5ec), so a pick batch never gets bounds. Closed
+  2026-12-25 (scenesystem 20261124): an object has no entry in its world's cull list when it is made (vf 0x240 0x1800d5260 sets
+  +0x20 = 0); only vf 0xe0 0x1800d5410 and vf 0xe8 0x1800d52f0 (infinite bounds) add one (0x1801497e0), and hammer calls neither
+  for a pick batch (0x18143f990). A view's gather 0x1800f3b10 reaches objects only through such entries (entry +0x28), so no view
+  draws it.

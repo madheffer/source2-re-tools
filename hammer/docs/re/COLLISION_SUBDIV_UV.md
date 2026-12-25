@@ -176,24 +176,14 @@ if (instance+0x40 & 0x20 /* draws physics */ && vf41() /* ShowCollision */ && !v
   model helper (`modelHelperOf`), unless `solid` is 0, in the two colours, with the same two passes as meshes.
   Checked against a scratch build of thumbsrv on another port (dev_cube, a dust crate); the running thumbsrv
   needs a restart to serve it.
-- **Model fill culling [O]** (mode 0x16 = flags 0x22: vertex_color_translucent, CullMode Back, no D_SHADED; the port
-  draws it two-sided). Read 2026-12-10: the GPU's front face is per pipeline, rendersystemvulkan (installed game,
-  bin/win64) 0x180052040 writes VkPipelineRasterizationStateCreateInfo.frontFace = (state word +0x60 >> 17) & 1, cull
-  mode (+0x20) = bits 15..16, polygon mode (+0x1c) = bits 13..14. Blocked: (1) which value that bit has for the tools
-  material pipelines (the compiled tools_wireframe programs carry no RasterizerStateDesc, ShaderDump prints null, so
-  it comes from a default raster desc in the render system that was not found); (2) the triangle order of the debug
-  mesh the physics interface builds (vf 0x460, vphysics2.dll, not read); (3) whether VRF's hull face loops
-  (ModelPhys.cs) keep that order. Until all three are read the port stays two-sided.
-  **Read 2026-12-11 (installed rendersystemvulkan.dll, capstone):** (1) the front face is not a material or shader
-  setting: CreateRasterizerState 0x1800b2f80 copies the desc's fill (byte 0, table 0x180576550) and cull (byte 1,
-  table 0x180576540 = {0 → VK NONE, 1 → BACK, 2 → FRONT}) and always stores frontFace[0] = 0
-  (VK_FRONT_FACE_COUNTER_CLOCKWISE) and frontFace[1] = 1 (CLOCKWISE) (0x1800b3053 / 0x1800b305a); the draw path sets
-  the dynamic cull mode from +0x14 and the front face from frontFace[context +0x431] (0x180076254..0x180076318), the
-  byte written only by IRenderContext slot 0x188 (CRenderContextVulkan 0x180067800, vtable entry 0x18056c5d8;
-  initialised 0 at 0x180066206). So bit 17 is frontFace[flip], the same for every pipeline. Still [O]: who calls
-  slot 0x188 for the tools views and the sign of their viewport height (what CCW in Vulkan means on screen there);
-  (2) vphysics2.dll's debug mesh triangle order (interface vf 0x460, not read); (3) VRF's order in ModelPhys.cs.
-  The port stays two-sided.
+- **Model fill culling [D 2026-12-24]** (mode 0x16 = flags 0x22: vertex_color_translucent, CullMode Back, no D_SHADED). Back faces are
+  culled, as in the mesh collision fill (mode 0x1a), which has the same state. The debug mesh is vphysics2 vf 0x460 0x180052d80 →
+  0x18012d350: a hull's face is the fan (first, i, i + 1) along its half-edges from the face's edge (0x180130750), a mesh's triangles keep
+  their stored order (0x180168a80), spheres 0x18016c380, capsules 0x18016ed30. ModelPhys.cs exports hulls and meshes in the same order;
+  hull loops run counter-clockwise seen from outside (`collision-winding.test.ts`: the box tables of RnHullCreateBox). hammer 0x181437600
+  asks for the reversed front face (flag 4, 0x18141d1f0) only for a flipped deformer; rendersystemdx11 0x180047420 applies it. An open
+  collision mesh therefore shows its fill from one side only. The port drew both sides until 2026-12-24.
+  Not Valve's: the port's sphere and capsule tessellation (ModelPhys.cs `Shell`, 12 x 8), outward as well.
 
 **Debug lists [D].** The polysoup builder keeps triangles (+0x50, 3 indices) and per-triangle neighbours
 (+0x68). FUN_180ab09f0 fills three lists for every polysoup part (the mesh drawer always passes the debug
@@ -417,8 +407,8 @@ g = n + 1, h the corner's half-edge (the patch is the corner at its head), c = t
   attribute has the CMapMeshBase constructor's 40 (0x1808ff430, MESH.md §4.11d).
 - Normalising (the inlined VectorNormalize): the reciprocal of the length times each axis for lengths between
   1e-17 and 1e17, zero at zero (0x180bfcdf0 beyond).
-- A corner with a level and no displacement block is not handled by Hammer (0x180cf8d70 reads it unchecked); the
-  port reads zeros [I].
+- A corner with a level and no displacement block is not handled by Hammer (0x180cf8d70 reads it unchecked, so
+  what it finds is not defined); the port reads zeros.
 
 **Triangle order, 0x180b97600.** Patches in loop order from the face's first half-edge (corner 1, 2, …, 0 in
 PolyMesh numbering). Per patch the vertices are emitted as (a, b, t) records, every attribute lerped between two
@@ -436,6 +426,15 @@ are (the normal stream is the cage's corner normals); from the first half-edge's
 points (0x180d03cd0: the level of the twin's corner, the neighbour's corner at the edge's start; one point when
 there is no neighbour), every stream lerped by i/count. The loop is triangulated by **0x180d25020** against the
 corners' Newell normal (0x180bfb320); a result of another count than points − 2 zeroes the indices.
+
+**Meshes without subdivision data take the same path** [D, 2026-12-24, disassembly 0x180b94423..0x180b94a19]: per face the
+corners from the first half-edge's head on through the node matrix, 0x180bfb320 (call 0x180b945b0), 0x180d25020 with
+room for (n − 2)·3 indices (call 0x180b94600), the indices zeroed when the count differs (0x180b949c7). So no face is a
+fan: a concave face is cut into ears, a quad splits along its shorter diagonal (corner 1 to corner 3 on a tie). The port
+drew fans from corner 0 (a concave face covered its notch, a bent quad folded the other way); now
+`lib/mesh/render-triangles.ts`, used by the world cells, the per-node parts, the CS2 streams, paint colours and picking.
+The gatherers for overlays (0x180cc7fa0, call 0x180cc88d7) and collision (0x180cc46f0) cut the same way in mesh space.
+Cost: ~0.4 µs a quad, once per mesh (90,000 quads 30–55 ms), kept while vertices, faces and place stay.
 
 **Node transform.** The vertex buffer is the polymesh's streams and the patch grids in mesh space. The node
 transform (CMapMesh vf 0xa0 = 0x1809eb280: origin and angles, no scales; the caller 0x1808faf20 passes it in) is applied only to the
@@ -994,6 +993,8 @@ recording and only marks the document modified (vf 0x58 → 0x180891230), so the
   an unmapped one. A channel exists when its texcoord attribute is mapped (0x180ccae10 / 0x180ccc220 test mesh+0x10d8
   + 2·{4, 5} from the table 0x181817af8); the face parameters are not looked at (`hasChannel`).
   `save.ts` compares and converts `tex1` like `tex`.
+  The face-vertex rows go by half-edge (`edgeVertexDataIndices`), so a face that passes a vertex twice writes both
+  corners' own values (`loopPositions`, 2026-12-24: the second pass had got the first one's UVs).
 - After a load, a material assignment and every other run of 0x1808eaac0 (the list is in PAINT.md, "The streams follow the
   materials") the four channel-1 attributes are added at zero when a material's vertex layout takes texcoord index 1
   (0x1808dc410) and removed when none does [D 2026-12-23]. Port: `lib/mesh/material-refresh.ts`; the writer adds and drops

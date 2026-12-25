@@ -368,3 +368,22 @@ layout side is already recorded in MISC_COMMANDS.md §3.1 [D]: CTextListSceneObj
 materialsystem2 CTextLayout vf 0x90 0x180060200 / pen 0x180060830, y down. That part was not re-read this session.
 
 **Changed:** the comment in `EntityNames.tsx` (no behaviour change).
+
+## Independent check, 2026-12-24
+
+Branch recheck-g21. Every row was read again by a second person against hammer.dll 20261112; the addresses are the ones that
+person read in this check. "Not read" names what the row cites and this check did not open.
+
+| row | verdict | read |
+| --- | --- | --- |
+| 1 ToggleSingleView | holds | 0x18013f930, 0x1813173d0, 0x18013faa0, 0x1813173a0, 0x181317c30, table 0x1821ff128. Not read: 0x181317a60, 0x1801d77d0, 0x180181fb0 |
+| 2 new pane camera | holds (closed after this list) | 0x18016e650, 0x180886bc0, 0x181422b90 |
+| 3 PinToObject's view | holds | 0x18016b360, 0x1803a3690, 0x1803a32e0, 0x1801797e0 |
+| 4 "being transformed" set | holds | 0x180850af0, 0x180861950 |
+| 5 pin helpers' render pass | holds | 0x180b46250, 0x181444220, 0x180847a30, 0x180847a60, 0x180847b60, 0x180866d90 |
+| 6, 6b local snap frame, lattice point matrix | holds | vf184 0x180a27310, 0x180c23d20, 0x180c23dc0, 0x180bfcfa0, 0x180bfcfe0, 0x180a2d660, 0x1800cefd0, 0x1806b6a40, 0x18090b5f0, 0x18035bd30, 0x1800cfcb0, 0x1806b7a80, 0x1806b6ea0, 0x1803a9f80, 0x1803a9d80, 0x18039b670, 0x18039b840, 0x180924be0. Not read: 0x180a2d100 |
+| 7 leaving an instance | fixed (cd19e703): undo / redo of Activate / Deactivate and opening or leaving a prefab post the event too (WORKPLANE.md §6) | 0x180931ee0, 0x180887820, 0x180138a20, 0x1808a4a00, 0x1801635d0, 0x180932950, 0x180931b90, 0x18088dfa0, 0x18088bc60, 0x18086f1e0, 0x1809eb280, 0x180924be0, 0x180141f70 |
+| Backup EntityNames offset | holds; lights got no name (fixed since, `EntityNames.tsx`) | 0x18141c810, 0x1808956f0. The text layout side was not read again |
+
+EntityNames: 0x1808956f0 draws for every CMapEntity, lights included. `EntityNames.tsx` leaves out nodes whose `kind` is
+'light'; the condition should be `n.kind !== 'entity' && n.kind !== 'light'`. The file belongs to branch i-items-g28-view.

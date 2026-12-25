@@ -23,3 +23,26 @@ headless Edge through tools/edge/edge-slot.mjs, 1600x1000, 26 to 30 runs; "to fr
    0x180b45d30 runs from CMapNode::OnTransformChanged 0x180851510 on every SetOrigin / SetAngles / SetScales. Port:
    every transform path writes through editNodesPinned (already so; doc was stale). Test pin-edit.test.ts. One-shot
    pinned write own p95 2.3 / max 2.4 ms, to frame p95 50.4 / max 54.6.
+
+## Independent check, 2026-12-24
+
+A second reader decompiled the functions named here (hammer.dll 20261112) and compared them with today's port code.
+Only addresses that were read are listed. "Not checked" rows were not looked at, or not far enough for a verdict.
+
+- 5: the follow from OnTransformChanged holds (0x180851510, 0x180b45d30); **fixed**: the end of the gesture's edit scope
+  runs the pins again (0x180934600). Commit 3b6ffb06.
+- Not checked: 1, 2, 3, 4.
+
+## Independent check, 2026-12-24 (second reader)
+
+Only addresses decompiled or disassembled for this check are listed (hammer.dll 20261112 unless noted).
+
+- 1: holds for the per-render follow (0x180178160, most of it); view-attach.ts.
+- 2: holds (0x18016b520); active-frame.ts. The writers of +0x168 were not read.
+- 4: holds (0x1814a5010); views.ts cameraBindFlags.
+- 3: started, no verdict (0x180887990: session vf3, then the selection is emptied).
+
+## Independent check, 2026-12-24 (third pass, the rest)
+
+- 3: holds (0x180163590 tail-calls vf34 of the active tool; its caller 0x180887990 is called only from 0x180931ee0, when the new stack
+  drops entries; 0x180932950). Overrides: I_CLOSED_G20_STANDINS.md row 2.

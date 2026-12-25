@@ -47,7 +47,7 @@ narrowed (1), 3 not closed (3, 4, 12); the audit below changes them. Nothing of 
 | 6 | incomplete, fixed; holds | several missing references of one node came in registration order; Hammer walks the table's slots (0x180bbc170, 0x18099d7f0): `map-check/resource-table.ts`, compared with the binary's code in unicorn |
 | 7 | incomplete, fixed; holds | a closed prefab's copies showed what its map's selection sets hide (0x180891cd0 asks the node's own world, 0x18092da70) |
 | 8 | holds | an independent byte scan of every add / inc / dec / xadd at a dword +0x50 found no writer; plain stores were covered by the first scan only |
-| 9 | holds | no VPK or loose file of the install has the list. An addon that ships hammer_asset_tag_visualizations.txt would not be read by the port |
+| 9 | holds | no VPK or loose file of the install has the list. An addon that ships hammer_asset_tag_visualizations.txt would not be read by the port; see I_CLOSED_G28_VIEW.md |
 | 10 | wrong when the server is unreachable, fixed; holds | a network failure counted as a missing material. The error flag was read in the installed resourcesystem.dll, not in the 20261112 build, which is not at hand |
 | 11 | holds | label colour confirmed in Qt5Widgets.dll (QToolBar 0x1801a5f40 background role Button → ButtonText). Outside the marker: the same bar in the Map Properties popup (0x1801f6e00), and picking a closed lattice's points (DEFORMERS.md [O]) |
 | 13 | holds, notes only | writer of +0x1f0 found (0x18086bf80). The CMapTerrain grid is documented, not drawn: only a map made by another game's Hammer can hold one |
@@ -55,7 +55,7 @@ narrowed (1), 3 not closed (3, 4, 12); the audit below changes them. Nothing of 
 | 15 | wrong off devicePixelRatio 1, fixed; holds | polygon, padding, depth buffer and 2D scale are in device pixels (0x181422e20, 0x181425700); the camera's jitter is always 0 (0x180c31b70). Displaced grids are computed in doubles and rounded |
 | 16 | wrong, fixed; holds | the cursor found hidden overlays (0x1808fc2c0 → 0x18090ac10 drops their surface), had no gathering box test (0x18086d7d0) and used three's 2D camera. The segment test ran in doubles: fixed in the audit |
 | 17 | confirmed | 0xc6767b23 is used at four places in the binary, none in the paint code; 0x50e7f81d at none |
-| 3 | not closed | the tool table was compared with the binary's vtables: 29 rows, 0 different; 0x180137350 calls vf47 and vf21 |
+| 3 | not closed (**closed in round two**) | the tool table was compared with the binary's vtables: 29 rows, 0 different; 0x180137350 calls vf47 and vf21 |
 | 4 | not closed | not checked again |
 | 12 | not closed | the corrected notes hold (0x18092c780, 0x180885640, 0x180993330) |
 
@@ -68,6 +68,56 @@ narrowed (1), 3 not closed (3, 4, 12); the audit below changes them. Nothing of 
   The segment test, the segment's bounds and the distance now run in float32 in the binary's order. The overlay's projected surface
   itself (`overlay-projection.ts`) is computed in doubles; that is not this row's question.
 - **15, narrowed:** the depth buffer is bit-exact, but the displaced corners that go into it are computed in doubles
-  (`subdivision-frame.ts`) and then rounded, so an occluder's vertex can be one float off.
+  (`subdivision-frame.ts`) and then rounded, so an occluder's vertex can be one float off. Closed with g27-all
+  (2026-12-24): the grids are float32 in the dll's order, compared bit for bit (`subdivision-f32.test.ts`).
 - **9, narrowed:** the colours of an addon's own hammer_asset_tag_visualizations.txt are not read.
 - **8 and 13, confirmed:** the port changed nothing for them.
+
+## Recheck (2026-12-24, branch recheck-g26)
+
+| # | verdict | read in this check | what is left |
+|---|---|---|---|
+| 3 | not closed | the list and SESSIONS.md only; no function was opened | the port itself: vf21 / vf23 as functions of each tool, tool state per session |
+| 4 | not closed; the rule holds (**closed in round two**) | 0x1808967a0, 0x180898bb0, 0x18084f8e0, 0x18152bcb0, 0x18152bb50, the start of 0x1808991e0 | see below |
+| 6 | the port holds, **the row's wording is wrong** | 0x1808f0270, 0x1807e6fc0 (first 200 lines), 0x180b9c010, 0x180bf3370, 0x180b9bfa0, 0x180bf3ce0, 0x180bbc170, 0x1807ef0f0, 0x180865530, 0x180112210, 0x1806b70d0, 0x1806b6990, 0x1808685c0 | one detail, below |
+| 8 | holds | ctor 0x180886800 sets +0x50 to 0. Every inc / dec / add 1 / sub 1 on a dword at +0x50 was listed again, and those at +0x48 as well, since the list object inside the bus starts at +8 (0x181484d00) and the first scan did not cover that form. Of the +0x48 hits only 0x1808a3580, in the document code's range, was opened: a selection cycle, not the bus | the other hits were not opened; the row's claim that none reaches the bus through a loaded pointer rests on the earlier scans |
+| 9 | holds, stays narrowed (**answered in round two**) | 0x180a9d980: without a list the colour is -0xff01 = 0xffff00ff | an addon's own hammer_asset_tag_visualizations.txt |
+| 12 | not closed | the list only | the port, on top of the map variables of `claude/g25-with-g24`; Mark with a prefab's world |
+
+**4.** Undo applies the group's entries last to first; then a second loop, also last to first, calls slot +0x30 on each entry's object, and that is where the
+volumes join the list again. So several volumes one step restores come back in the reverse of the record order. `tonemap/volume-order.ts` takes document
+order. An exact port needs the undo record to hold the recorded nodes in order, with those recorded without a change. The undo record is part of
+`stores/editor`, which other branches change.
+
+**6, the wording that is right:** per material the `materialoverride` when there is one, else the material itself. When the result still is the model's own
+material (also when the override names that same one), the `skin` group's replacement is taken. Then the `materialoverride` itself. The row says "the
+`materialoverride` for all, else the `skin` group's, else its own", which is wrong for an override equal to the model's own material. The code does it
+right (eb411b49).
+Open detail: Hammer registers every slot of a mesh's material table (+0x38e0), the port only the slots a face uses. 0x1808e4960 (one direct
+caller, in 0x1808eaac0) drops unused slots; whether an unused slot of a loaded file lives until the check: it does not, see round two.
+
+## Recheck, round two (2026-12-24, branch recheck-g26)
+
+| # | verdict | read | port |
+|---|---|---|---|
+| 3 | **closed** on g28-rest (d77eb314) | 0x180137890 (Deactivate: the tool's vf 0xb8, manipulators cleared, events with -1), 0x180137350 (Activate: +0x3c \|= 0x10, vf 0x178, vf 0xa8, events, reference update when 0x18097e020) | `session-switch/session-tools.ts` |
+| 4 | **closed** | 0x18152b8c0, 0x18152aba0, 0x18152ad00, 0x18086e270, 0x18086e0a0, 0x18084f8e0, 0x18152bcb0, 0x18152bb50, 0x1808561a0, 0x180880d70, 0x18088efb0, 0x180887ef0, 0x18084f760 | ac0a23cf: `tonemap/volume-record.ts`, `volume-order.ts`. Entries last to first, a removed root with its children, then the state entries; work follows the edit trail |
+| 6 | **closed**, the order was wrong | 0x1809a2aa0 → 0x1808eaac0 on both of its ways → 0x1808e4960 → 0x180cd8d80; 0x180cba990, 0x1808f0270 | 12204005: `lib/mesh/material-slots.ts` |
+| 9 | **closed** (list, lookup, menu, the per-object colour) | 0x180135cf9 → 0x180a9db60, 0x180a9d980, 0x180a9e4a0, 0x1801ed5a0, 0x180079e40 → 0x180a9e590 | a8a0e9e0: `viewport/asset-tag-view.ts`, `view-menu.ts`, `ViewHeader.tsx`, `tools/thumbsrv/GameText.cs` (not built, the shared server not restarted) |
+| 12 | **closed** | the port on the map variables: `io-worlds.ts`, `prefab-target-names.ts`, `io-style.ts`; Mark: `io-mark.ts` (0x180212560, 0x1802037b0) | in master since 67994eee, I_CLOSED_G21_ENTITIES.md §3c |
+
+**6.** A load removes the slots no face uses, and the last slot takes the removed one's place, so the order changes. With an unused slot in a file, the nav build's and
+the duplicate check's slot order differed from Hammer's. Done everywhere 2026-12-24: the reader compacts the table at load
+(`polygon-mesh-reader.ts`), every refresh keeps it compact (`material-refresh.ts` `withCompactSlots`), the writer and Map Check take it from
+`material-slots.ts`; `overlayFaces` (overlay-projection.ts) then reads a compact table. A face with material index -1 is not cleaned up by
+0x1808e4960 (a signed compare: it counts at index -1, outside the array), so Hammer cannot hold one safely and the port needs no form for it.
+
+**9.** The list is `hammer_asset_tag_visualizations.txt`, read with path id GAME, so an addon's copy comes before the game's. Format: `tag_visualizations` [{name,
+fallback_color (0x808080), match_all_rejected_assets, rejected_color (ff, 80, 80), tags [{tag, color (black)}]}]. The last matching tag gives the colour, else the fallback;
+0xffff00ff with no visualization chosen or no tags. Each object has its own g_vFlatOverlayColor (attribute 0x996c7f1e), **ported 2026-12-24**
+(`materials/tag-view-color.ts`, `viewport/tag-visualizations.ts`): a model instance its model asset's colour (vf39 0x180983de0 → 0x180a9d8c0); a map mesh
+its material's. 0x180b9b1a0 asks for exactly one material per scene object, and 0x180b9ac90 → 0x180b9a300 makes one scene object per entry of the render
+data (0x180b92bc0, stride 0x170, one material each), so every part of a mesh with several materials has its own colour, not magenta as this row said
+before. The objects 0x180b9a690 and 0x180b9a9f0 make are lines, points and pushed-material draws, not the shaded map. Without a list nothing changes.
+Not ported, a feature of the Asset Browser and not of this view: tags a user gives an asset (assetsystem, files under `tools/assettags`, tag definitions in
+`scripts/tools/game_asset_tags.vdata`). The port knows the automatic and system tags, so a list that names a user's own tag shows the fallback for it.

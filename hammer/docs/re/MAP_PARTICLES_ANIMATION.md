@@ -273,6 +273,7 @@ here): an animation with an m_hierarchyArray goes through 0x18047d530 instead (C
 - `?path=m.vmdl&seq=N` → fps, frames, cycleFrames, looping, `animated` (per frame per bone: 1 position, 2 rotation,
   4 scale held by an animated decoder in the frame's block; §2.3 Sampler) and per frame per bone pos/rot/scale
   (`AnimationFrameCache.GetFrame`).
+- `?path=m.vmdl&clip=a.vnmclip` → an AnimGraph2 clip's own frames, for the Particle Editor's Open Clip (`ModelClip.cs`).
 VRF lists the sequences' animation descs too (names starting with `@`); the browser does not treat them as
 sequences [I] (superseded: §16.4, they are sequences). nmclip models (e.g. the chicken) listed their clips, and
 reported an anim graph (both wrong, fixed in §16).
@@ -305,6 +306,31 @@ too), and is back at frame 0 when it is turned off. An info_particle_system with
 `particles/burning_fx/env_fire_large.vpcf` burns at the entity in the 3D view.
 
 ---
+
+### 2.6 The pose in the bounds, and extracted motion (hammer.dll 20261112, animationsystem.dll 20261124) [D 2026-12-24]
+
+- **The boxes.** 0x1807eeb40 writes a model helper's local box (+0xc0) and world box (+0xd8, about the origin). With the
+  default bounds mode they hold the instance's pose when it has one (0x181430060 → 0x18142e520): the positions of the bones
+  a mesh uses (m_nFlag & 0x4a0 = 0x480, and 0x400000 only together with 8) and the model's box moved by what bone 0 moved
+  from its rest place (translation of pose[0] · inverse(rest[0])). An active deformer turns both model boxes through its lattice first.
+  `fixedbounds` and `nobounds` never take a pose. vf61 0x1807ef910 adds them to every box of the node (+0x11c, +0x134, +0x14c, +0x164).
+- **Who has a pose.** An instance with an animation controller (+0x2b0). 0x181435dd0 makes it when the model has
+  `m_vecNmSkeletonRefs` (then nothing plays, a static helper too), or when the helper is not `static` and the model has sequences.
+  An entity's own pose (PosableSkeleton with boneNames, vf 0x78) goes first (0x18143b770). Of base CS2's 14,007 models 446 have
+  a bone that counts and a sequence or an NM skeleton.
+- **Which frame.** The update runs when the helper is made, its model changes, and the entity's origin, angles or scales
+  change. An animation tick, a new animation key and Toggle Model Animation do not run it: the box keeps the pose it was made with.
+- **Extracted motion.** With General option "Apply extracted motion when previewing animations" (`bPreviewMotionExtraction`,
+  key `Preview MotionExtraction`, 0x1824c948f, default on; instance vf 0x158 0x180983580) the root bones hang under +0x2d0, the
+  motion of the sequence from cycle 0 to the current cycle: controller update 0x18006e8c0 (movement mode 2, vf 0x50) → sequence vf 0x1a0
+  0x18007d190 → 0x1800833f0 over `m_movementArray` (piece: d = (v1 − v0) · t² / 2 + v0 · t along its vector, the angle
+  linear; each whole cycle adds the last piece). Only the yaw turns. A model that plays nothing (sequence −1) keeps the rest pose but takes
+  sequence 0's motion (0x1804aea80). No base CS2 model has `m_movementArray` entries; addon models may.
+- **Port.** `lib/vmdl/model-pose.ts`, `lib/vmdl/extracted-motion.ts`, `features/model-animation/bone-pose-points.ts` (bones →
+  points and offset), `posed-box.ts` (who, which frame), `features/models/model-helper-box.ts` (the two boxes),
+  `loaded-model-box.ts` (what every reader of node boxes asks). thumbsrv: `/model` "pose" and `/modelanim&seq` "motion" (`ModelPose.cs`;
+  `thumbsrv --modelpose <model.vmdl>` prints both). [browser] A model's sequences and frames load on demand; until they are
+  in, the box is the model's own.
 
 ## 3. Functions
 
@@ -413,6 +439,10 @@ among the ported renderers (`renderer-classes.ts` RENDERERS). So the port has no
   C_OP_RenderRopes).
 
 ### 4.4 Particles in the 2D views [D 2026-12-19, ported]
+
+  [Wrong, corrected 2026-12-24: the effects live in the AllViewsParticles world (CParticlesLibHost_MapDocLib vf19 0x180b81ce0 →
+  0x1808862b0 → 0x181442420), which the view build 0x180184810 hands only to a 3D view (0x180184cb6) that does not draw
+  wireframe (0x180184cbe) with Draw Particles on (0x180184cc5). 2D views and 3d Wire draw none: `ViewParticles.tsx`.]
 
 The helper's draw path does not look at the view: vf2 0x1807f4a40 only sets selection / overlay layer flags on
 the instance's scene object (0x18085f5a0), vf43 only tests Show Particles [D]. 2D views render the same scene
@@ -624,7 +654,7 @@ Path nodes and the Path tool: §12.
 What it needs, in order: the path snapshot (§6.4: the curve sampler FUN_180c17ec0 and how CParticleRopeHelper hands
 the snapshot and the path's CPs to its effect, not reversed); then, in the default effect
 `particles/entity/path_particle_cable_default.vpcf`, C_OP_RopeSpringConstraint (the simulation runs no constraints,
-PARTICLE_SIM.md §7) and the C_OP_RenderCables renderer (not among the browser's renderers); with 15 s of
+PARTICLE_SIM.md §7) and the C_OP_RenderCables renderer (§11.4); with 15 s of
 pre-simulation. Without the constraint the rope falls under gravity, so drawing it now would be wrong.
 
 ## 8. Uncontrolled points and the 2D views (follow-up)
@@ -634,7 +664,7 @@ pre-simulation. Without the constraint the rope falls under gravity, so drawing 
   them: position (0,0,0) at entry +0. A point the helper never binds keeps that. Port: the map effect's CP array starts
   with 64 points at (0,0,0) (`map-effects.ts`), replacing the CP0 fallback for map effects (PET's preview keeps its own
   choice).
-- **2D views** [D 2026-12-19, ported]: SetupRenderLayers 0x180173d60 runs the same world pipeline for 2D views; for
+- **2D views** [wrong: see the correction in §4.4]: SetupRenderLayers 0x180173d60 runs the same world pipeline for 2D views; for
   render modes < 3 it also sets the string 0xe3bf15cd to "FullBright" / "HighContrast" (FUN_18017d940), a pipeline
   variant name that no CS2 DLL reads (DECALS.md; no string in any 20261124 DLL hashes to it, MurmurHash2 seeds
   0x31415926 / 0x3501a674). 0x1801773f0 sets `rendertranslucent` (0xf820ab6c, MurmurHash2 seed 0x31415926), the
@@ -667,7 +697,7 @@ at (radius, slack, 0) (0x1807f5540).
   `radius_scale`, and `radius_scale_height` when the class has both; 1 otherwise) and their tint lerped (vf195
   GetTintColor → linear, 0x180826470).
 - FUN_1801994a0: radius = lerped radius_scale · rope radius; colour = linear→sRGB (0x180bfdda0) of rope tint · node
-  tint per channel; force scale 1, 0 at the point of every node with `pin_enabled` (0x1808260c0; FGD default 1).
+  tint per channel; force scale 1, 0 at the point of every node with `pin_enabled` (0x1808260c0: V_atoi of the key, 0 when the node has none).
 Port: `features/paths/rope-snapshot.ts` (+ test). [D] (2026-12-11; was [I] "64-step polyline", "0x180bfdbe0's tail
 not read"), all in float (`lib/mathlib/cubic-f32.ts`, `srgb-f32.ts`, tests):
 - FUN_180823a10(curve, tol, &n): power basis c3 = ((P1·3 − P0) − P2·3) + P3, c2 = (P0·3 − P1·6) + P2·3, c1 = P1·3 − P0·3;
@@ -752,11 +782,12 @@ Ported 2026-12-19 (branch `claude/particles-2-af520d`), each bit-exact in unicor
   TraceLine 0x1807f5bb0 (`map-particles/particle-trace-line.ts`, + test): len = sqrt((dz² + dy²) + dx²), FLT_MIN or
   FLT_EPSILON, dir = d·rcpNewton(len), the packet leaf FUN_181390c10 with cull 0 (nd = ((D2·r2) + (D1·r1)) + D0·r0
   kept outside ±f(1e-10); t = (d − no) / nd in (0, len); barycentric w1, w2 ≥ 0, w1 + w2 ≤ 1), frac = min(1, t / len).
-  Hammer keeps the nearest hit under len; equal-t ties follow the browser BVH's order. Skip mask 0x20: CMapMeshBase vf6
-  0x1808f08c0 on the +0xf8 interface sets it when node+0x370 (the visible state IsNodeVisible stores) is 0
-  (`hiddenSkip`: `shownTest` + instances); triangles carry the material flags (0x1808dbb20: 0x20 mapbuilder.nodraw, 2
-  renderbackfaces) plus 0x20 for face-flag bit 2 (`projection-world.ts`; Mesh Projection reads only bit 2, unchanged).
-  The other source of the node bit, mesh data +0x3508 (0x1808dba40), has no writer by displacement in hammer 20261112.
+  The trace walks the document world's environment as Hammer does (`smart-props/rt-trace.ts` with both sides, the same
+  distance bit for bit as the packet walk for four equal rays). What it holds (`particle-world.ts`) [D 2026-12-24]: every raytrace
+  provider of the map that shows (+0x370; 0x180b69520 places no hidden one): meshes, model helpers, cables, the worlds of
+  prefabs and the instances of smart props; no overlays, lights, sprites or helper brushes. Skip mask 0x20: triangles of
+  mapbuilder.nodraw materials and of faces with flag bit 2. The other source of the env bit, mesh data +0x3508
+  (0x1808dba40), has no writer by displacement in hammer 20261112.
 - C_OP_WorldTraceConstraint (`constraints-world-trace.ts`, `world-trace-block.ts`, `world-trace-bounce.ts`,
   `plane-cache.ts`, `plane-test.ts`, `event-flags.ts`; 160 cases of 1..3 applies, bit-exact, `world_trace_emu.py`)
   [D 2026-12-19]: setup 0x1800edd10 (modeMin = min(modeMin, mode); m_nMaxTracesPerFrame −1 → 100); ctx 0x1800edd50
@@ -830,14 +861,24 @@ again when DAT_180655bf0 vf 0x2b0's frame number differs from cache +0x2a8 or th
   9 + level] ..); meshlet path: the descriptors of each visible segment's (roundness, level), +0xc = id + segment, one
   dispatch. Which path a material takes is its compiled program's (material system vf 0x88 for a mode-4 pass).
 
-`particle-render/cable-renderer.ts` builds all of this per frame and view (10k points p95 2.7 ms in node, 1k 0.56 ms)
-and draws nothing: the vertex positions come from cables.vfx's vertex program, so Hammer has no cable drawing without
-it, and the approximated tube is gone. **[W: shader VPK, content lock]** cables.vfx's programs and whether the material
-has the mode-4 pass live only in the game's shader VPK, which waits on the CS2 content lock (thumbsrv stopped, the
-Steam VPKs off-limits); the indexed path is taken until then. [browser] the view comes from the three camera
-(projectionMatrix[0] = 1 / tan(horizontal fov / 2), planes made relative to the eye, the viewport width in device
-pixels); the frame key is the simulation's time and count. The Particle Editor's preview passes no view (it is in
-`features/particles`), so it builds only the frame's buffers.
+- **The program** [D 2026-12-25]: no shader VPK of the build (csgo or core, pc or vulkan) has a mesh or amplification program for
+  cables.vfx (`cables_pc_50_{features,vs,ps,psrs}.vcs` only), so 0x1800c454e finds no mode-4 pass and the indexed path always runs.
+  The vertex program takes the instance number (TEXCOORD13, a buffer of 0, 1, 2, … that scene system vf 0x2b8 0x1800eb6b0 binds
+  from the id on) and the grid's vertex, reads the instance record and the one after it (the two ends' colours) and the points
+  first - 1 .. first + 2: a Catmull-Rom curve and its radius, the frame of the nearer end, the normal away from a cap's point
+  when its w is negative. With F_CLAMP_MIN_RADIUS the radius is at least |view z| · g +0x274, which client 0x181202c70
+  (word 0x9d) sets to tan(view fov / viewport width) · r_csgo_cable_pixel_radius_clamp (1.2).
+- **Shadows** [D 2026-12-25]: an opaque cable without donotcastshadows is drawn in the sun's cascades, tessellated for each cascade's view
+  (PET_LIGHTING.md §9d). Ported for the Particle Editor's preview (`toolscene-shadows/cable-set.ts`) and
+  for map views (`map-lights/moving-shadows.ts`, LIGHTS.md §8).
+- **A scale of 0** (id -1): 0x1800c7e90 runs all the same, and vf 0x2b8 binds the numbers 4 bytes before their buffer, so every
+  instance reads the frame's record 0, some other object's. No picture to port; nothing is drawn.
+
+Port: `particle-render/cable-renderer.ts` builds the buffers per frame and the tessellation per view (10k points p95 2.7 ms in
+node, 1k 0.56 ms), `cable-program.ts` has the material's own program read the two buffers from textures ([browser] a cable has
+more records than a uniform block holds), `cable-object.ts` draws one object per DrawIndexedInstanced. [browser] The view comes
+from the three camera (projectionMatrix[0] = 1 / tan(horizontal fov / 2), planes made relative to the eye, the viewport width in
+device pixels); the frame key is the simulation's time and count.
 
 ## 12. Paths: nodes and the Path tool
 
@@ -867,8 +908,14 @@ pixels); the frame key is the simulation's time and count. The Particle Editor's
   node's radius_scale when the class has it. Apply 0x18035b530(0) ends the path; Finish 0x18035b530(1) selects it and
   returns to the selection mode's tool; Cancel 0x18035b600 returns to that tool. Port: `paths/path-tool.ts` (+ test),
   `paths/path-tool-commands.ts` (PlacePathNode held with `drags: false`), registered in `app/register-commands.ts`;
-  `lib/vmap/save.ts` (shared) now creates CMapPath / CMapPathNode elements with their attribute order. Not ported:
-  AdjustRadiusScale, the tool panel (class combo), PathPointManipulator dragging.
+  `lib/vmap/save.ts` (shared) now creates CMapPath / CMapPathNode elements with their attribute order.
+  Checked again 2026-12-23 [D]: the click point is not rounded (the trace's float point, else the view segment of 65536
+  units against the work plane, 0.001 parallel test, t in 0..1). Apply, Finish and Cancel act at the execute phase only
+  (slot 0x180). Finish and Cancel call SetActiveTool(mode's tool, 0, 0, 1): manipulation mode 0 (Selection), like every
+  DropTool 0x1802ead40 (port: `toSelectionTool` in `stores/editor/tool-slice.ts`). With no class found the record is made
+  and nothing else; a cable class makes a CMapCable with the active material (0x180a11980). The new node takes the last
+  node's radius pair, both keys. vf21 0x18035a2c0 sets the Objects mode and leaves only the CMapPathNodes of the previous
+  selection selected; vf23 0x18035a560 ends the path. AdjustRadiusScale and the panel: §15.
 - **The combo's default class [D]** (2026-12-11; was [I]: "the first FGD `path` class"): CToolPath +0x3c0 (the
   remembered class) is zeroed by its ctor (CreateTools 0x18033932d) and written only by CQToolPathUI's
   OnValueChanged (qt_metacall 0x180087910 / 0x180087820); vf14 0x18035a0c0 restores it only when not empty. The combo
@@ -906,7 +953,7 @@ pixels); the frame key is the simulation's time and count. The Particle Editor's
 
 ## 13. 2D views, snapshot_mesh, skinned snapshots, anim graphs (follow-up)
 
-- **2D views**: settled 2026-12-19 (§8 above): they draw particles.
+- **2D views**: they draw no particles (corrected 2026-12-24, §4.4).
 - **snapshot_mesh**: ported 2026-12-18 (§6.4). **The skinned / generator snapshot functions**: ported 2026-12-19
   (§6.3): C_OP_LightningSnapshotGenerator bit-exact; the skinned init and movement in their no-bone branch, the only
   one Hammer runs (no hitboxes on a map CP); SkinToBones / RigidSkinToBones are no-ops in Hammer.
@@ -932,8 +979,7 @@ InitFromCPSnapshot's subset / angle paths and SetFromCPSnapshot's interpolation 
 texture override and the env_sun type (§4.3), the CP target order (below), V_powf and the path transform's float
 order (§11). The Path tool's AdjustRadiusScale, class combo and point dragging were already ported (§15).
 Still not ported (each needs its own RE pass; nothing in the port guesses at them):
-- the engine's cable programs (§11.4, [W: shader VPK, content lock]; the buffers are ported). Render variants 0x1807f5f80 /
-  0x180861040: [D] 2026-12-19, already ported through the instance copies (§1.3);
+- Render variants 0x1807f5f80 / 0x180861040: [D] 2026-12-19, already ported through the instance copies (§1.3);
 - Renderer orientation modes that read a point's axes: none exist in 20261124 (§11). (CLOSEST_CAMERA_POSITION: ported
   2026-12-19, PARTICLE_SIM.md §3.4.)
 - [D] Entity CP targets: CMapWorld FindEntityByName 0x18092b9e0 (from 0x1807f53e0, bOnlyVisible 0). A query with
@@ -958,11 +1004,13 @@ Still not ported (each needs its own RE pass; nothing in the port guesses at the
 ## 15. Path tool additions (coordinator pass 2026-12-01)
 
 - **AdjustRadiusScale** (MMouse drag; press 0x18035b1a0, move 0x18035af30, end 0x18035b500) [D]: on press, with a
-  path in progress whose last node supports a radius: undo "Adjust radius scale"; max = max(64, grid · 32);
-  f0 = sqrt((r − 1/16) / (max − 1/16)); a pixel range W = clamp(viewWidth / 2, 100, 400) starting at
-  cursorX − f0 · W, kept inside 16 .. viewWidth − 16. Each move: f = (x − start) / W clamped, r = (max − 1/16) ·
-  f² + 1/16; with snapping (tool vf 0x1b0) r ≥ grid rounds to the grid, else to 2^round(log2 r); the node's
-  radius_scale is set. Port: `features/paths/path-radius.ts` (+test), registered in `path-tool-commands.ts`.
+  path in progress whose last node's class has radius_scale: undo "Adjust radius scale" (changed or not); max =
+  max(64, grid · 32); t = sqrt(clamp((r − 1/16) / (max − 1/16))); the span is the bevel tools' (`sliderSpan`): W =
+  clamp(viewWidth / 2, 100, 400) round the cursor; a start under 16 gives 16 .. W (not 16 + W); an end past
+  viewWidth − 16 is moved there; a view narrower than W centres it; the cursor goes to round(min + t · (max − min)).
+  Each move: r = (max − 1/16) · t² + 1/16; with snapping (vf54 0x1800ce470) r ≥ grid rounds to the grid, else to
+  2^round(log2 r). A radius that differs is written as "%g" (0x18083e7b0) to radius_scale, and to radius_scale_height when
+  the class has both (0x180827540). Port: `features/paths/path-radius.ts`, tests in `path-tool.test.ts`.
 - **Tool panel** (CQToolPathUI, build 0x18029f500, docs/data/tool_panels.json): group "Path Tool", "Path Type:"
   entity class combo with filter mask 0x14 (path and cable classes), bound to the tool's path class, and the
   key table. Port: `features/paths/components/PathToolPanel.tsx`, mounted for tool 29 in
@@ -971,8 +1019,9 @@ Still not ported (each needs its own RE pass; nothing in the port guesses at the
 - **PathPointManipulator is not a path-node drag** [D]: its Drag (press 0x18019bf10 / move 0x18019bfc0 / end
   0x18019c000) belongs to **CPathPositionHelper** (pathpositionhelper.cpp, FGD helper `path_position`): it drags an
   entity's position-along-its-path keyvalue (one key, or a start / end pair kept inside 0..1, 0x18019a7d0, undo
-  "Adjust Path Position"). **No class in CS2's game data uses `path_position`**, so there is nothing to drag in
-  CS2 content: exact parity. Path nodes and their tangent handles move with the normal gizmo.
+  "Adjust Path Position"). **No class in CS2's own .fgd files uses `path_position`**; an addon's .fgd can. Ported in full
+  (`features/paths/path-position.ts`, `components/PathPositionHandle.tsx`, test); one difference: the arrow follows its
+  path's nodes, Hammer's waits for a change of the path or the key (CMapPath::vf74 calls the helpers' empty slot 23). Path nodes and their tangent handles move with the normal gizmo.
 
 ## 16. AnimGraph2 in Hammer (2026-12-02)
 

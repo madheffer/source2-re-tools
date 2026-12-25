@@ -301,6 +301,19 @@ pair twin first) hammer.dll wins.
   (0x180902150 for a dropped overlay material, 0x1809022a0 for the Overlay tool's brush, which every new overlay
   copies): AddVertices(4) + AddFace(0, 1, 2, 3), so the quad reads [3, 0, 1, 2] (`create-face.ts`).
 
+### Which corner a vertex means [D] (build 20261112, read 2026-12-24)
+A corner row belongs to a half-edge and sits at its head (0x180cc1130 returns the row of a half-edge handle). A face may
+pass one vertex several times: two lobes that meet in a point, a hole joined to the outline by an edge used both ways.
+- Code that holds a half-edge takes that half-edge's row, so every pass has its own corner.
+- Code that has a face and a vertex asks 0x180cb5ba0 → 0x180cafdd0: from out(v), h = next(twin(h)), the first twin(h) whose
+  face is the asked one. That is the order round the vertex, not the order of the face's loop.
+- An edge in a face is 0x180ccb3f0: the full edge's own half when its face is the asked one, else the twin.
+- Port: `lib/mesh/face-corner.ts` (EditMesh: `cornerRound`, `edgeAt` in `edit-mesh-rows.ts`). Never `loop.indexOf(vertex)`.
+- AttachEdgesToFace 0x180c95e70 itself loses the hole when AddFace gets a joined hole whose list starts with the joining
+  edge; the port does the same. Hammer makes these faces by dissolving edges (0x180ca9060), not by AddFace.
+- Hammer's bake (0x180d08df0) names every cut by its vertices, so a displaced face that passes a vertex twice bakes
+  into partly wrong cells in Hammer too.
+
 ### Element numbering after edits [D] (build 20261112, read 2026-12-03)
 
 What index Hammer gives each vertex, edge and face, and which handle an edge op is handed. Every topology op keeps the
@@ -3023,12 +3036,11 @@ widget, and where:
   `face-texture-commands.ts`), the lightmap slider (`face-texture-lightmap.ts`, `components/LightmapResolution.tsx`),
   the spin boxes (`components/TextureSpinBox.tsx`) and the Texture Rescale popup (`components/texture-scale-dialog.tsx`).
   `features/tools/components/ToolPanel.tsx` lays out tool_panels.json `grid` sections and binds those slots.
-- **Assumptions [I] / open.**
+- **Settled since.**
   - [D] (2026-12-05) Corner UVs follow the parameters after SetFaceTextureParameters: the CMapMesh op-end listener
     rewrites them (UI.md "UVs after an edit"); a hand-unwrapped face snaps to its parameter mapping.
   - Align View [D] (2026-12-05, settled; was [I]): UI.md "Align View" — U = view right, V = view **up**.
-  - The work plane is the identity (no work plane in the port), so Align World offsets and the cylinder axis use
-    world space.
+  - Align World, Align Face and Align Cylinder use the document's work plane (`face-texture-align.ts`; UI.md, doc+0xe0c / +0xdcc) [D].
   - [D] (2026-12-11, port fixed; was a port difference) After the Scale dialog Hammer does not refresh the spin
     boxes (DoScaleDialog writes back without 0x180256660, so 0x180256a10 does not redisplay); the port matches: the boxes
     show what the last refresh put there, or the value last set in the box itself (`face-texture-ops.ts` shown,
@@ -3530,8 +3542,8 @@ subdivision order) are in §4.29.
   vertex each get a fresh copy of that vertex.
 - Subdivision levels (BevelFaces, after the topology): per cap in input order, l = 0x180d03b60(cap), then round the cap's
   half-edges from the first, the face across each edge (0x180cc7750) gets 0x180d08150(l). For Detach those faces are the
-  neighbouring caps. For Extrude the same loop covers sides AND caps across internal edges. extrude-faces.ts only applies
-  side <- cap: this is a parity gap when adjacent caps have different levels. It was not fixed here.
+  neighbouring caps. For Extrude the same loop covers sides AND caps across internal edges. `extrude-faces.ts` orders the
+  sets the same way (§4.29 "BevelFaces subdivision-level order").
 - 0x180922b70(face set, mesh, outCaps, mode 2 = add, 0): only handles that resolve and pass 0x1808dfac0(face, 3, 1) are
   added: face flags & 3 == 0 and the face's material is visible (0x180ccf5b0). Then tool vf 0x178.
 - Panel enable: >= 1 face.

@@ -361,3 +361,34 @@ its box or it is a master volume [I]".
 ## Area docs
 
 LIGHTS.md §12, SKYBOX.md §5, HELPERS_LIGHTS.md (CLightConeHelper), BUILD_TONEMAP_MISC.md §2.2 / §2.6 point here.
+
+## Independent check, 2026-12-24
+
+Branch recheck-g21. Every row was read again by a second person against hammer.dll 20261112; the addresses are the ones that
+person read in this check. "Not read" names what the row cites and this check did not open.
+
+| row | verdict | read |
+| --- | --- | --- |
+| 1 fog curve floats | holds | 0x180216690, 0x180c11ac0, 0x180c108f0, 0x180c10a90, 0x180c11e00, 0x180c12130, 0x180c10c30. Not read: tier0 0x180018ff0 |
+| 2, 2b first fog entity, shown / world filters | holds | 0x1808842a0, 0x1808826d0 (to about line 286), 0x180891cd0, 0x180894ca0 |
+| 3 3D skybox map list order | not checked in full; the load walk is as LIGHTS.md §12 says (each node of the preorder walk gets vf 0x238 in turn, CreateHelpers attaches its helpers in order). The code belongs to branch skybox-3d | 0x1808018c0, 0x180856ee0, 0x18088c530 (to the node loop). Not read: 0x180801a50, 0x180864a30, 0x180864f00 |
+| 4 sky order | holds | scenesystem 20261124 0x1801497e0 (asm). Not read: 0x1800d50ef, 0x1800d4f70 |
+| 5a frustum colour | holds | 0x1807d64e0; tier0's V_CheckStringToColor natively |
+| 5b light cone | fixed (e5e491ee) | 0x1807d8a50, 0x1807d8590, 0x1807d8800 (decompile and asm), 0x18141e220; tanf / powf natively, 60,000 values each, no difference |
+| 6 tonemap slider | the clamp holds; the slots around it fixed (3fdd3653) | 0x181324230, 0x1813251d0, 0x181325640, 0x181325710, 0x1813252c0, 0x181325380, 0x181324f60, 0x18134ba50, 0x180078550. Not read: 0x1815b1000 |
+| 7a, 7b tonemap params | holds | 0x1801a02d0, 0x180177b60, 0x18017ac30, 0x180884700 |
+
+- **§5b above is wrong about two fields.** vf15 writes `attenuation0` to +0xa8 (0x1807d88e2) and `attenuation2` to +0xa0
+  (0x1807d8936); vf2 weighs +0xa0 by 10000. So the test is attenuation2·10000 + attenuation1·100 + attenuation0. No CS2 class uses
+  `lightcone`. vf2 also returns in orthographic views (0x18141e220); `helper-shapes.ts` drew the cone there until 2026-12-24.
+- **§6:** the slider's valueChanged, not only a drag, runs both slots (ctor 0x181324230). Typing FStops changes the scale and
+  typing Scale rewrites FStops (BUILD_TONEMAP_MISC.md §2.2).
+- **Frustum number keys** (`helper-shapes-extra.ts`), fixed 2026-12-24: a key that is present and does not parse is 0
+  (V_StringToFloat32 with default 0, 0x1807d64e0); so are the capsule's and the oriented box's (V_atofloat32, 0x1807d5750,
+  0x180192b00) and the rectangle's (V_sscanf "%f", 0x1802b7270). The corners are Hammer's floats (V_tanf).
+- **Rounded sines** (fixed 2026-12-24). `Math.fround(Math.sin(x))` is not tier0's V_sinf: over the light meshes 13 of 948
+  floats differed. `barn-desc.ts`, `omni-split.ts` and `volume-meshes.ts` now run Hammer's float steps with the CRT ports
+  and equal the DLL bit for bit (12,000 values). The earlier vectors hid it: their harness answered V_sinf / V_cosf / V_acosf
+  with Python's; `solid_angle_emu.py` and `cap_mesh_emu.py` in `tools/re/lights` made them again with tier0's own.
+  [O] Still in doubles: `csm.ts` after the tangent, `light-entity.ts` (units and solid angle), the box corners of
+  `volume-meshes.ts` (Hammer meets planes, FUN_180bf9580).

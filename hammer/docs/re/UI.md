@@ -130,7 +130,7 @@ yet read). File's `aboutToShow` is vf53 `0x1801ced40` (traced, below).
 | View | `0x1801d1ae0` | 28 top-level (incl. Toolbars submenu of 16) | Water Planes is HL-only (mask 8). Take Large Screenshot... is mask 0x800 (shown) |
 | Tools | `0x1801d4260` | 21 top-level (incl. Deformer Creation Axis submenu of 7) | the deformer block depends on +0x9e0 (shown in CS2). Create Test Node / Create IsoSurface need mask 2 **and** a command-line switch (hashes 0x11207c9d / 0xe6f73aa1): hidden. Ends with &Options... (`ShowOptions()`) |
 | Prefabs | `0x1801d3160` | 5 top-level (incl. Collapse prefabs submenu of 2) | Display Prefabs is checkable |
-| Preview Baked Lighting | `0x1801d3cd0` | 7 | with BakeOnlyCubemaps the lighting items vanish and the Clear items are relabelled "Clear All Cubemaps" / "Clear Selected Cubemaps" |
+| Preview Baked Lighting | `0x1801d3cd0` | 7 | with BakeOnlyCubemaps the lighting items vanish and the Clear items are relabelled "Clear All Cubemaps" / "Clear Selected Cubemaps". What the items do: LIGHTS.md §15.5 |
 | Steam Audio | inline in `0x1801ceee0` | 9 | Preview Scene is checkable |
 | Window | `CQMdiArea` ctor `0x1813157e0`, rebuilt every time by `BuildWindowMenu 0x1813161a0` | 5 + one per session | Tabbed Mode (checkable), Cascade/Tile, Close All, `&%1 %2` per subwindow, &Windows... (CQMdiWindowsList) |
 | Help | `0x18148c1e0` + insert in `0x1801ceee0` | 4 | Show &Key Bindings... (`ShowKeyBindings()`), &Help... (`OnDevHelp()`), About &Qt, &About |
@@ -547,7 +547,7 @@ Atlas +0xd4 0, Resolution Gate +0xc6 0, Grid Of Thirds +0xc7 0.
   shadow-atlas-overlay.ts`. The fog square never shows in CS2: 0x1801c2630 makes that atlas only with gameinfo
   FogCachedShadowAtlasWidth / Height / TileSize, whose default is 0 and which no CS2 gameinfo sets. [Browser-only: the
   views share one atlas, so the square shows every view's rects, and a serial stands for the light's address in the hash.]
-- **Draw 3D Skybox** (+0xcc): SKYBOX.md §6. **Reflections** (+0xcd): LIGHTS.md §14. Both need drawn things the port lacks.
+- **Draw 3D Skybox** (+0xcc): SKYBOX.md §6. It needs a layer the port lacks. **Reflections** (+0xcd): the environment maps, ported (LIGHTS.md §14).
 - **Lighting Only** (+0xc1) is not in CS2's menu; client 0x181204b40 turns it into `g_bLightingOnly`, which no csgo or core
   shader has. **HammerApp/ToggleFog** 0x1801237d0 flips the setting FogEnabled (+0xf9), which nothing else reads.
 
@@ -713,6 +713,7 @@ has no pane in a new session; a layout that shows it creates one, 3D All Lightin
   is empty, and `0x1801ed5a0` hides both the "3d Asset Tag View" row and the "Asset Tag View Mode" submenu
   (`setVisible(count > 0)`). The command 3D_TagVis (no key) still sets draw mode 8: with no entry the lookup `0x180a9d980`
   answers 0xffff00ff for every asset (magenta), also the default (1, 0, 1) of the programs' `g_vFlatOverlayColor`.
+  With an addon's list each mesh part has its material's colour and each model its asset's (`materials/tag-view-color.ts`).
 - **Runtime lists.** Tools Visualization modes and the GPU/RTX submenus come from
   scenesystem or the render device at runtime. RTX availability is hardware-dependent.
 - **Version Control submenu.** Depends on P4/VCS availability at runtime.
@@ -1478,10 +1479,11 @@ NONANTIALIASED_QUALITY (aliased), and tall goes in positive, so it is the cell h
 view's own pixels. Nothing scales it with the view size or the display scale: a resize changes only where the
 text is. Layout (TextLayout_001 vf15 0x1800603d0): without a screen rect (descriptor +8 = 0) the alignment fields
 are not read; ScreenText.tsx has the placement.
-Not ported [O]: a character 0x7f or 0x80–0x9f gets a quad with no advance (0x180060830 tests only 0x20 < ch;
-`gdi-font.ts` skips 0x7f and advances for the others); a text is drawn only when its top-left corner (x, y − h/2) or its
-bottom-right corner is strictly inside the viewport (hammer 0x18143c7d0; `EntityNames.tsx` tests the anchor with a
-margin, `ScreenText.tsx` nothing).
+A character above 0x20 has a quad; one that V_iswcntrl takes (0x7f .. 0x9f, 0xad, the zero-width and direction marks) has
+no advance (0x180060830, 0x18004aba0, tier0 0x18000a630), so the next one lies on it. A text is drawn only when its
+top-left corner (x, y - h/2) or the bottom-right corner of its measured size is strictly inside the viewport (hammer
+0x18143c7d0). The measured size (0x180060200, 0x180060290) is the longest line's characters times the advance of 'W', and
+the lines times the height. Port: `gdi-font.ts`, `viewport-font.ts` `textInView`.
 
 Glyphs (CWin32Font, materialsystem2 0x180054c00 / 0x180055b00 / 0x180055150; the same code as Source's vgui
 CWin32Font): GetCharABCWidthsW then a −= outline, b += 2 · outline, c −= outline; the font's height is tmHeight +
@@ -1497,14 +1499,23 @@ Port: `tools/re/viewport_font.py` runs that GDI path for tall 8 … 64 and chara
 Windows). `features/viewport/gdi-font.ts` adds the outline per glyph and lays the quads out at pen + a, advancing a +
 b + c, later quads covering earlier ones; `viewport-font-data.ts` loads a size's file when first needed;
 `components/ScreenText.tsx` shows the texels a device pixel each, at device-pixel positions, the line top half the
-font's height above the point. A character outside 32 … 126 draws as '?' [I: GDI would draw it]. The line code
+font's height above the point. The other characters are in a second file per size, `viewport-<tall>.bin`, loaded
+when a text first has one: the font manager gives 0 .. 0x52f to Courier New and 0x530 .. 0x10ffff to **Tahoma** at the same
+tall, weight and flags (end of 0x180054c00: 0x180055043, 0x180055084; lookup 0x1800476f0). A Tahoma glyph's texture has
+Tahoma's cell height and the quad Courier New's (0x180061580), so it is stretched where they differ (17 of the 57 sizes,
+not at the default 14) and filtered linearly between two rows: 0x18006ba45 sets
+sampler 0 to filter 0xff, wrap (rendersystemdx11 0x18001b4c0), the user's `r_texturefilteringquality` (SHADERS.md), on a 1024 × 1024 page of one
+level (0x18004fa90) with one white, empty texel between glyphs (packer 0x180080b20): `gdi-font.ts` `stretched`; the browser's
+own layering mixes such a half covered pixel with the view in coded values [browser]. Characters neither
+font has draw as the font's box; Windows may link another font in for them (Chinese, Japanese, Korean), which is a setting
+of the machine, not of Hammer. The line code
 (0x180060830, quads 0x180061580) puts each quad at pen + a, the pen advancing by a + b + c (0 for a control character),
 in string order; characters up to 0x20 have no quad; '\n' starts the next line one font height down, '\r' is nothing [D
 2026-12-23]. The draw 0x18006b850 rounds every corner once, floor(viewport origin + position + corner + 0.5), so an odd
 font height does not shift the line by a pixel (the port rounded position and half height apart; fixed, `textTopLeft`).
 The texture page is white with alpha 0, a glyph's texels have alpha 0 or 1 (aliased) and the shader is `ui.vfx`
-(materials `renderui.vmat`), depth test off: an opaque texel covers what is under it. ui.vfx's file names no blend state;
-the one the render system then takes was not read [O].
+(materials `renderui.vmat`), depth test off: an opaque texel covers what is under it. ui.vfx's file has
+BlendEnable 1, SrcBlend 4 and DstBlend 5 without F_ADDITIVE (source alpha, inverse source alpha) [D 2026-12-25].
 
 ## Hammer Options [D]
 

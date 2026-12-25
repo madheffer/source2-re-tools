@@ -130,8 +130,8 @@ alpha takes `m_nAlpha2Field`, its V is 0 with a texture sheet and closes at 0 at
 - PET_LIGHTING.md §8 sprite layer: a renderer without `m_bUseMixedResolutionRendering` draws in the main layer
   (particles 0x1802be8d0) [D]; one with it also draws in client 0x1811e8fb0's layers, not ported [O].
 
-- DynamicAmbientOcclusion is the AO proxy pass (client 0x1811d3e50, gameinfo AmbientOcclusionProxies); not ported [O].
-- A map's own baked light probe volumes and cubemaps are drawn by Hammer (client tool objects) and not by the port [O].
+- DynamicAmbientOcclusion is the AO proxy pass (client 0x1811d3e50, gameinfo AmbientOcclusionProxies); no tool but SFM makes a proxy, so it stays white in Hammer (SHADERS.md §7.4.1).
+- A map's own baked light probe volumes and cubemaps are drawn by Hammer (client tool objects): ported 2026-12-24 / 25, LIGHTS.md §14 and §15.
 
 ## Second check (2026-12-23)
 
@@ -180,13 +180,13 @@ Each row read again from the binaries. "Holds" = the named code says what the ro
 | E39 | holds | the tool read and run again: 583 pairs, 18 without a match, all in shaders with a geometry program |
 | E40 | layers and modes hold, one state fixed | read again: 0x1803f1660 (four layers, their bits, depth 1 / 0 / 0 / 0), 0x18001d250 and 0x180042060 (0x80, 0x1000 and the required bits), the three vf 0x120 bodies, client 0x181204b40 (order: complexity, then ToolsVisMode) and 0x1811ec180 (post in modes 0, 2, 3, 4), the stored states of every spritecard and sky pixel combo. Fixed: S_REVERSE_DEPTH with S_OPAQUE stores depth write **on**; the row had "no write" for every combo, so an opaque rope with reversed z did not write depth (`render-state.ts`). Not run in a browser |
 | E41 | evaluation holds, delivery fixed | materialsystem2 0x1800a59f0, line by line: methods 1 / 2 / 3, −1 = nonzero, the clears, 100 passes; 0x180013cb0 (feature values, clamp to the range), no csgo or core shader uses its source types 8 / 9 (feature == / != a value). `ShaderService.cs Rules` passes the fields 0x1800a59f0 reads. Fixed: the answer's shape changed without a bump of `AnswerVersion`, so a restarted thumbsrv would have served cached answers without `staticRules` and no rule would have run. The 17,328 / 214 sweep was not repeated |
-| C1 | holds | csgo_projected_decals' state variables, D3D blend table 0x1803f3820 (12 = SRC1_COLOR); the blend blocks were not decoded again |
+| C1 | holds | csgo_projected_decals' state variables, D3D blend table 0x1803f3820 (12 = SRC1_COLOR); the stored render states of all 256 combinations decoded again on 2026-12-24: source / destination 4 / 5, 8 / 2, 1 / 4, 1 / 12 for S_BLEND_MODE 0..3 (SrcAlpha / InvSrcAlpha, DestColor / SrcColor, One / SrcAlpha, One / Src1Color), alpha 4 / 5, operation Add, write mask 7 (RGB): DECALS.md §3 |
 | C2 | not repeated | the sampler's variable was seen, its state (LessEqual, 149) not decoded again |
 | C3 | holds | 0x180078170 (+0x3c, +0x54 = 1.0), 0x1800784ae |
 | C4 | holds | 0x180078b29 (bit 41 -> 0x40); the static cube half not read again |
 | C5 | holds | client 0x1802813c0 |
-| C6 | not repeated | rests on the two programs' sums |
-| C7 | not repeated | the numeric comparison was not run again |
+| C6 | holds | csgo_complex's two lit programs (D_BAKED_LIGHTING_FROM_PROBE 0 / 1, static 5120) read side by side: with no probe volume the loops leave weight 0, irradiance 0 and occlusion 0, so the sky rows count whole (× (1 − 0)) and the sun's factor is 1 − 0 |
+| C7 | holds | the comparison run again on 2026-12-24 over 2,097,152 packed values: largest difference 4.9e-7 (normal) and 7.8e-7 (tangent), no sign differs |
 | C8 | holds | particles 0x1800b14c5, csgo/gameinfo.gi line 681 |
 | C9 | not repeated | an argument from LIGHTS.md §1 |
 | C10 | conclusion holds, reason wrong, fixed | the lit csgo_* pixel programs do not read PerView 0x120; the resolve applies it to the whole image (BUILD_TONEMAP_MISC.md §2.7) |
@@ -237,11 +237,11 @@ A third reader went over the second check's reservations. Read again and **settl
 
 | # | what is left |
 |---|---|
-| E2 | PerView 0x110, 0x190, 0x1e0, 0x210, 0x230 are not written; programs read 0x1e0 (generic) and 0x210 (spritecard's refraction) |
-| E11 | the engine uploads every record; the port's uniform block stops at 64 barn lights |
+| E2 | PerView 0x110, 0x190, 0x1e0, 0x210, 0x230 are not written; programs read 0x1e0 (generic) and 0x210 (spritecard's refraction); see I_CLOSED_G28_VIEW.md |
+| E11 | the engine uploads every record; the port's uniform block stops at 64 barn lights; see I_CLOSED_G28_VIEW.md |
 | E16 | the answer for the draw holds. "Only the collision build reads +0xb8" does **not**: CMapPoint vf 0xb0 (0x1809eb2d0) multiplies the frame by the scales when vf 0xd8 is true, and both are the same bodies in CMapMesh. Its 84 call sites in Hammer's own code were not followed, so which of them get a mesh is unknown |
-| E21 | a cloth model's bounds in a thumbnail [O] |
-| E26 | the glyph quads of 0x7f and 0x80-0x9f, characters outside 32..126 ('?' in the port), and the culling 0x18143c7d0 |
+| E21 | a cloth model's bounds in a thumbnail [O]; see I_CLOSED_G28_VIEW.md |
+| E26 | the glyph quads of 0x7f and 0x80-0x9f, characters outside 32..126 ('?' in the port), and the culling 0x18143c7d0; see I_CLOSED_G28_VIEW.md |
 
 Still true of E9, E10, E14, E15, E25, E27, E36, E38 and E40: read and ported, not looked at in a browser. E41's sweep was not repeated (it is
 not counted).
@@ -275,3 +275,98 @@ Two gaps in the port beside rows whose reversing holds:
   (`map-lights/light-changes.ts`, `unlit-map.ts`, `scene-lights.ts`).
 - E18 / E19: an edit of the shown sky's tint, angles or fog only wrote uniforms, which a still view's partial redraw does not
   see; `SkyboxSky.tsx` now asks for a whole redraw.
+
+## Bug check, second reader (2026-12-24, branch bugcheck-render2)
+
+- E12: the omni helper makes no scene light for a colour x units within 0.01 of black in every channel (0x18080b5f0; barn and rect
+  have no such test), so a map with only such a light is unlit (`light-params.ts` darkOmni). Beside it: `brightnessscale` changed an
+  omni or rect light in the views; only a barn's description reads it (`light-entity.ts` barnLightDescs, HELPERS_LIGHTS.md §4.1).
+- E12: a node's `kind` was `light` only for a class typed in lower case, and the smart prop bake and entity creation had their own
+  rule. `lib/vmap/entity-kind.ts` is the one rule now, case-blind as CGameData::FindClass (0x1806ab1f0 -> 0x1806aa420).
+- E13: right as it is. The client (0x181215e80) divides the dispatch by 3 on vendor 0x8086 and by 1 on any other; the shader
+  loops over 3 x 3 pixels, so both count each pixel once. A page needs no vendor.
+- E18 / E19: the whole redraw above came for any edit that gave the sky new objects; it now follows the values that draw
+  (`view-sky.ts` skyLook).
+- E41: the engine clamps each feature to its range before the combo rules (materialsystem2 0x180014330: the low byte, unsigned, to
+  the bytes +0x86 / +0x87); ported (`lib/vfx/combos.ts` featureValues). 38 of 24,009 materials have a value out of range
+  (23 of them csgo_environment_blend with F_BLEND_BY_FACING_DIRECTION_2 2), none gets another program by it. The features' **own
+  rules** (0x180014800 -> 0x1800a5bd0: the records at shader +0x450, over the clamped bytes in place, before any program's rules) are
+  ported too since branch bugcheck-g24: `featureValues(features, ints, featureRules)`; thumbsrv's /shaderinfo sends `featureRules`
+  (shader answer version 5; an older server sends none and nothing changes). 7 shipped materials break one. The render state,
+  the attributes and the variable expressions read the resulting values (0x18009cae0 opcode 0x1a, context +0x20; SHADERS.md §7.11.1).
+  The attributes read them too (`shader-attributes.ts` modeInts): `data/shader_attributes.json` holds each shader's `features` (ranges and
+  rules) since 2026-12-24, made by tools/re/shader_attrs' "X" lines; everything else in the file came out as before.
+- Overlays, no row: deleting the overlay a view mode swap waited for left the others in the old mode (`overlay-looks.ts` release).
+
+## Bug check, third reader (2026-12-24, branch bugcheck-g24)
+
+Read again, nothing to change: C12 (the tokens are in client.dll only; `BloodDefaultColor` 0x33d19ae8, `LastDecalTime` 0x38f5d591,
+`FrostState` 0xc7f65bac, `RainExposureToSkyWetness` 0x0f592812, `SpawnInvulnerability` 0x244ec9b0), C14 (all seven tokens: client and
+scenesystem only), C29 (resourcecompiler 0x1801103ff-0x18011054b, 0x1801106df, 0x180111ba0, 0x180111ca4, 0x180111fd6), C30 (the first part
+of assetbrowser 0x1800698be, toolframework2 0x18004c5f0 and 0x18004c810), C39 (0x180333300: `& 0xffffff` on both colours), E31's stream
+set-up 0x18003d9c0 (a stream nobody writes points at the constant block with step 0), E40 (pet 0x1803e3490: the mode of +0x2940 is laid over the view's attributes
+by 0x1803e2a60, a plain merge of attribute lists). C10: the forward programs of csgo_complex, csgo_environment, csgo_foliage and
+csgo_vertexlitgeneric, one static combo each, read one PerView float, environment's time.
+
+Not repeated: C1's blend blocks, C6, C7, E39 (they need shader dumps, which waited in the job queue); C9 is the argument of LIGHTS.md §1.
+
+## Recheck of E16 and E35 (2026-12-24, branch recheck-g26)
+
+**E16: closed in round two; two readers of the scaled frame do get a mesh.** CMapPoint slot 22 0x1809eb2d0 (vf 0xb0) and its inverse, slot 23
+0x1809eb320, use the scales when slot 27 is true. It is false only for CMapSmartProp, CMapBox, CImagePlaneNode, CMapCordon and
+CMapTerrain, so a mesh is scaled there. The call sites followed:
+- CMapNode::vf227 0x180855520 hands the scaled matrix to the triangle gather vf191 0x1808ee080, used by static overlays (0x180b9f61f, 0x180b9fe7e)
+  and detail props (0x180b7fcaf). Its test of the node's box uses the frame without scales (vf 0xa0).
+- The Thicken record 0x1803bff60: +0x6ac8 is the length of the clone's scaled world box, which the drag step reads (MESH.md).
+- The Face Bevel record 0x18032c500 stores the same length; no reader of it was found.
+- Not a mesh: 0x18015aac0, 0x18015dd80, 0x1808a45b0.
+
+Port change: **made on g27-all**, by `overlay-triangles.ts` `targetMatrix` and `thicken/record-size.ts`; the note in `mesh-node-scales.ts` names the sites
+(2026-12-24, 0x180855520 read again: vf 0xa0 for the box test, vf 0xb0 handed to vf191 0x1808ee080). As it was asked for: it matters only for a mesh whose file has scales
+other than 1: `overlay-projection.ts` gathers the target's triangles from `collisionMesh(mesh, props)` and keeps the node box test unscaled;
+`thicken-tool.ts` takes `diag` from the bounds of `collisionMesh(base, props)`; the [O] note in `mesh-node-scales.ts` then names these sites.
+Before it, an overlay on such a mesh was projected on the unscaled faces.
+Left: the node behind 0x180b8e140, 0x180b65934 and 0x180b65bec, and every call site of slot 23. Answered in round two below.
+
+**E35, trace mode 1: stays narrowed, and the reason is right.** Read 0x180b69520, 0x18139a630, 0x18139a7e0 and 0x1809312e0.
+`smart-props/world-order.ts` does what they do: missing placements appended, surplus ones removed from the last down, each slot rewritten in place, a
+removal swaps the list's last instance into the hole, prefab worlds after their parent. 0x1809312e0 walks the pending providers by hash
+slot, and the key is the provider's address, so the order of providers flushed together differs from run to run of Hammer itself. No reading
+of the binary can give one answer. The bake's own world is built in document order, as a freshly loaded map has it.
+
+Still without a second reading: C1's blend blocks, C6 and C7 (C2, C9 and E39: round two below; C2 also in I_CLOSED_G29_CODE.md).
+
+## Recheck, round two: E16 and C9 (2026-12-24, branch recheck-g26)
+
+**E16: closed; the port change above is on g27-all.**
+- 0x180b8e140 is the frame of a baked lighting target: CBakedLightingTargetMesh vf3 0x180befc5c and vf4 0x180befe53, ...Model 0x180bf095f and 0x180bf0cc0,
+  ...StaticOverlay 0x180bf19f0 and 0x180bf1a90, and 0x1808aac53 for env_light_probe_volume. So the light bake takes a mesh with its scales. The port bakes no light.
+- 0x180b65934 and 0x180b65bec are CMapLocator vf2 and vf0: never a mesh.
+- Slot 23: the 192 indirect calls at +0xb8 and the 27 places that load it and call later were listed; there is no direct call. Those with a matrix to fill are 0x18015ad06 and
+  0x18015b0b6 (prop_dynamic's parent, not a mesh) and 0x180855a7d in CMapNode::vf227 under flag 0x40, the inverse that belongs to the scaled frame named
+  above. The others take no argument or have a global interface as receiver.
+
+**C9: holds, now read instead of argued.** Both kernels were dumped from CS2's shaders (`--shader-src compute_tile_cullbits`, `compute_depthbin_cullbits`), and the CPU half was read in
+scenesystem 20261124: 0x1801b2850, 0x1801ad810, 0x1801aa3f0, 0x1801abf30, the end of 0x1801aac90, 0x1801acd50, the start of 0x1801ace50, 0x1801aa270, 0x1804a3ca0,
+0x1804a4ed0, 0x1804a4ee0.
+- The tile kernel tests a tile at its centre only, against the rect, an ellipse and two sets of silhouette planes. That is safe because the silhouette is grown first: 0x1801aac90 adds the
+  tile's rectangle (+-tile / width, +-tile / height, tile = view +0xf370 from lb_tile_pixels, default 8) to the projected outline, 0x1801ad810 adds a quarter of a pixel's
+  half diagonal, the rect is widened by the same tile, and the ellipse test adds its slope times half a tile.
+- The outline is that of the light's own clip volume (the eight corners at 0x1805fe380 through the record's inverse matrix), with the clip box as the second set. A light flagged
+  +0xed bit 0 gets a sphere with radius -m3.x / m3.y, exactly where the range fade reaches 0. A directional light without bounds gets no planes and the whole depth range.
+- The depth kernel keeps a record when its depth range, widened by 0.001, meets the slice (lb_bin_slices, default 0x2000).
+- So a cleared bit always belongs to a light that adds nothing there, and one cluster gives the same sum.
+For LIGHTS.md §1 (other branches' file): replace the last sentence, "[W: the kernels' bytecode ...]", by "[D 2026-12-24: both kernels read, I_CLOSED_G26_ENGINE.md, round two]".
+One limit outside the row: Hammer keeps at most 0x13b (315) barn lights a view (0x1801a9410); the port's 64 are E11.
+
+## Recheck, round two: C2 and E39 (2026-12-25, branch recheck-g26)
+
+**C2: closed, holds.** Read from csgo_complex's pixel program (shaders_vulkan, static combo 5120), this time with the link between the name and the
+state. A SamplerIndex variable stores its state slot in the field VRF calls `ExtConstantBufferId`: `g_tShadowDepthBufferCmpSampler` 11. The static
+combo writes slot 11's states (`Dest` 11): AddressU and AddressV 2 (clamp), ComparisonFunc 3 (LessEqual), Filter 149 (comparison, linear); AddressW
+is not written. The first dynamic combo's list has the same four. In the decompiled program every shadow compare reads through this sampler and
+no other. The other seven agree with SHADERS.md §7.7.1: `g_sBilinearClamp` 1, `g_sCookieSampler` 3, `g_sPointClamp` 4, `g_sTrilinearClamp` 7,
+`g_sTrilinearWrap` 8, `g_sUserConfig` 9, `g_sUserConfigAllowGlobalMipBias` 10. (Their own `Dest`, 15 to 25, is the place in `_Globals_`, not the slot.)
+
+**E39: closed, holds.** `tools/re/shader_interface` run again over the csgo and core shaders: 583 interface pairs, 18 without a match, in
+lpv_debug_grid, tools_wireframe, visualize_physics (csgo and core), test, tools_sprite and visualize_cloth (core). Each has a geometry program.

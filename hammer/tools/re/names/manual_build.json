@@ -976,7 +976,7 @@
    "addr": "0x180183720",
    "name": "CMapViewMgr::PaintViews",
    "kind": "f",
-   "note": "[decompiled] from AppRunFrame after FrameUpdate. Unforced: if the hot view (mgr+0x38, set only during mouse capture) is visible, sized and dirty (camera moved 0x181442460(view+0x4b0), +0x512, or +0xa0 camera-active) it paints the hot view plus other visible views with +0xa0, and stops; else every visible sized view that is 3D (+0x84 > 2) or dirty; a painted view with +0xd6 clears it, runs IMapViewWindow vf3 (context menu) and stops [D, Ghidra 20261112]"
+   "note": "[decompiled] from AppRunFrame after FrameUpdate: paints the focus view and dirty views, or every visible sized view that is 3D (+0x84 > 2) or dirty; stops after a view with +0xd6"
   },
   {
    "addr": "0x1801846b0",
@@ -1025,6 +1025,90 @@
    "name": "g_DefaultMapBuildersCode",
    "kind": "l",
    "note": "[disasm] 10 bytes 1 1 1 0 0 0 0 0 0 0: code defaults for the DefaultMapBuilders keys"
+  },
+  {
+   "addr": "0x180171b90",
+   "name": "CMapView::UpdateGridDesc",
+   "kind": "f",
+   "note": "[decompiled] fills the grid descriptor from the view colours (+0x68..+0x7c) and settings; 2D: spacing doubled while ppu*g<2, HideSmallGrid at 4 px, extents 0x1801717f0; 3D: ±GridDisplayExtent, work plane, no fractional lines; -> CGridSceneObject_SetDesc"
+  },
+  {
+   "addr": "0x1801717f0",
+   "name": "CMapView::GetGridExtents2D",
+   "kind": "f",
+   "note": "[decompiled] view corners snapped to the grid, floor(min)-max(1,int g) / floor(max)+max(1,int g), clamped to ±GridDisplayExtent"
+  },
+  {
+   "addr": "0x180178780",
+   "name": "CMapView::UpdateGridColors",
+   "kind": "f",
+   "note": "[decompiled] view +0x68 Grid, +0x6c GridFractional, +0x70 Grid1024, +0x74 Grid10 (1.5x intensity), +0x78 GridDot (+20), +0x7c Grid0; each scaled by GridIntensity (2D +0x8c / 3D +0xe4) when its ScaleGrid* flag is set"
+  },
+  {
+   "addr": "0x18016b450",
+   "name": "Color_ScaleByIntensity",
+   "kind": "f",
+   "note": "[decompiled] f = whiteOnBlack ? i : 100-i clamped 0..100; rgb = min(255, c*f/100)"
+  },
+  {
+   "addr": "0x180a9a940",
+   "name": "GridDesc_Init",
+   "kind": "f",
+   "note": "[decompiled] grid descriptor defaults (colours white/grey/red/green/blue, 64 and 1024 highlights on, spec 8)"
+  },
+  {
+   "addr": "0x180a9a7e0",
+   "name": "CGridSceneObjectDescriptor::CreateObject",
+   "kind": "f",
+   "note": "[decompiled] 0x1b0 CGridSceneObject in scene layer 'HammerGrid'"
+  },
+  {
+   "addr": "0x180a9ae50",
+   "name": "CGridSceneObject::UpdateVertices",
+   "kind": "f",
+   "note": "[decompiled] 2D line list: origin / 1024 / 64 / spec / fractional / whole-unit colours; analytic: a 6-vertex unit quad"
+  },
+  {
+   "addr": "0x180a9b770",
+   "name": "CGridSceneObject::Draw",
+   "kind": "f",
+   "note": "[decompiled] sets the tools_grid constants (axes, extents, spacing clamped >=1 without fractional, colours, 64/1024 masks 0x3f/0x3ff)"
+  },
+  {
+   "addr": "0x180a9c2a0",
+   "name": "CGridSceneObject::SetDesc",
+   "kind": "f",
+   "note": "[decompiled] picks the grid material (analytic, translucent, 2D flags), copies the 0xa0-byte descriptor"
+  },
+  {
+   "addr": "0x180a9c590",
+   "name": "CGridSceneObject::Update",
+   "kind": "f",
+   "note": "[decompiled] analytic = Hammer/UseAnalyticGrid (default 1) && hammer_analytic_grid && !desc+0x6c (2D views)"
+  },
+  {
+   "addr": "0x180055a40",
+   "name": "ConVar_hammer_analytic_grid",
+   "kind": "f",
+   "note": "[decompiled] registration, default true"
+  },
+  {
+   "addr": "0x180055ae0",
+   "name": "ConVar_hammer_analytic_grid_transparent",
+   "kind": "f",
+   "note": "[decompiled] registration, default true"
+  },
+  {
+   "addr": "0x180865590",
+   "name": "CMapNode::Get2DWireColor",
+   "kind": "f",
+   "note": "[decompiled] (220,220,220); selected (+0x1f0) SelectionWireframe; not selectable (+0x371) (100,100,100); else node/group colour vf 0x550"
+  },
+  {
+   "addr": "0x1808eda70",
+   "name": "CMapMeshBase::RenderTools",
+   "kind": "f",
+   "note": "[decompiled] vf2: 2D edges in Get2DWireColor; 3D edges only with DrawMeshEdges ('viewport' property, black a 0x30) or render flags (+0x3908, zero-initialised)"
   }
  ]
 }

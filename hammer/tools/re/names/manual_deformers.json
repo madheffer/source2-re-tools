@@ -1,0 +1,394 @@
+{
+ "functions": [
+  {
+   "addr": "0x1809dcac0",
+   "name": "CMapNode::GetActiveDeformer",
+   "kind": "f",
+   "note": "node vf148 must be 3; every ancestor between needs (mode & ~2) != 0; deformer shown (+0x4b1) and lattice valid -> &deformer+0x4c0 [D] (20261112; 20261124 0x1809dcab0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x1809db660",
+   "name": "CMapDeformer::GetLatticeFrame",
+   "kind": "f",
+   "note": "vf16: rotation from the node angles, origin = node origin less R*size/2 when centred (Path) [D] (20261112; 20261124 0x1809db650, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x1809dbc70",
+   "name": "CMapDeformer::BeginEditScope",
+   "kind": "f",
+   "note": "vf5 (IMapEditScope): open; deformation hidden while editing [D] (20261112; 20261124 0x1809dbc60, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x1809dbcb0",
+   "name": "CMapDeformer::EndEditScope",
+   "kind": "f",
+   "note": "vf6: close; show (+0x4b1) = 1 again [D] (20261112; 20261124 0x1809dbca0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x1809ddb50",
+   "name": "CMapDeformer::SetSize",
+   "kind": "f",
+   "note": "size attribute change: CLatticeDeformer resize with scale flag 1 [D] (20261112; 20261124 0x1809ddb40, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x1809dd200",
+   "name": "CMapDeformer::CreateFromSelection",
+   "kind": "f",
+   "note": "Create*Deformer common: bounds +-32 then selection bounds, size max(extent,1), axis frame, reparent [D] (20261112; 20261124 0x1809dd1f0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x18089e3f0",
+   "name": "CSelectionSet_GetBoundsInFrame",
+   "kind": "f",
+   "note": "selection set vf 0x168 bounds used by deformer creation [D] (20261112; 20261124 0x18089e3e0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a2e1a0",
+   "name": "CMapDeformerLattice::SetDivisions",
+   "kind": "f",
+   "note": "x clamped 1..12, y/z 1..3; new rest grid re-deformed through the old lattice [D] (20261112; 20261124 0x180a2e190, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a29d30",
+   "name": "CMapDeformerLattice::BeginEditScope",
+   "kind": "f",
+   "note": "vf5: CMapDeformer vf5 then selects the control points [D] (20261112; 20261124 0x180a29d20, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a2ecb0",
+   "name": "CMapDeformerLattice::SelectControlPoints",
+   "kind": "f",
+   "note": "selection = the lattice's CMapLatticeControlPointLocator children [D] (20261112; 20261124 0x180a2eca0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a28740",
+   "name": "CMapDeformerLattice::OnChildTransformed",
+   "kind": "f",
+   "note": "vf100: a moved control point writes its lattice point [D] (20261112; 20261124 0x180a28730, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a2e810",
+   "name": "CMapDeformerLattice::SyncControlPoints",
+   "kind": "f",
+   "note": "one CMapLatticeControlPointLocator per lattice point at frame*point [D] (20261112; 20261124 0x180a2e800, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a2bb40",
+   "name": "CMapDeformerLattice::DrawCage",
+   "kind": "f",
+   "note": "lines between neighbouring control points [D] (20261112; 20261124 0x180a2bb30, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a2bc40",
+   "name": "CMapDeformerLattice::DrawCageSegment",
+   "kind": "f",
+   "note": "one cage segment [D] (20261112; 20261124 0x180a2bc30, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a33ce0",
+   "name": "CMapDeformerPath::BuildLattice",
+   "kind": "f",
+   "note": "path -> 0x180c25ac0 curve fit [D]; not ported [O] (20261112; 20261124 0x180a33cd0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c25ac0",
+   "name": "CLatticeDeformer::FitToCurve",
+   "kind": "f",
+   "note": "100 samples per segment, maxError; FUN_180c27300 / FUN_180c1d4a0 [D] (20261112; 20261124 0x180c25ab0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c23e60",
+   "name": "CLatticeDeformer::GetControlPoint",
+   "kind": "f",
+   "note": "index outside 0..nx extrapolates along the end tangent (sx/nx when normalised) [D] (20261112; 20261124 0x180c23e50, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c23d20",
+   "name": "CLatticeDeformer::GetNeighbour",
+   "kind": "f",
+   "note": "neighbour point index for the cage [D] (20261112; 20261124 0x180c23d10, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c20520",
+   "name": "CLatticeDeformer::SegmentBezier",
+   "kind": "f",
+   "note": "per x segment Bezier / power basis coefficients [D] (20261112; 20261124 0x180c20510, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c231f0",
+   "name": "CLatticeDeformer::CombineYZ",
+   "kind": "f",
+   "note": "y/z rows combined linearly or as a 3/4-row Bezier [D] (20261112; 20261124 0x180c231e0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c24c20",
+   "name": "CLatticeDeformer::BuildBend",
+   "kind": "f",
+   "note": "Simple deformer bend: axis tables Z/Y, seg = max(1, ceil(|a|/90)), 4/3 tan arcs [D] (20261112; 20261124 0x180c24c10, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c285c0",
+   "name": "CLatticeDeformer::SetPoint",
+   "kind": "f",
+   "note": "writes one control point [D] (20261112; 20261124 0x180c285b0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c286f0",
+   "name": "CLatticeDeformer::Resize",
+   "kind": "f",
+   "note": "new size; flag 1 scales the points [D] (20261112; 20261124 0x180c286e0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180896980",
+   "name": "CMapEntity::GetDeformationMode",
+   "kind": "f",
+   "note": "vf148: 3 when the GD class metadata has static_prop or deformable, else 0 [D] (20261112; 20261124 0x180896970, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x1806a9e40",
+   "name": "GDclass_HasMetadataKey",
+   "kind": "f",
+   "note": "GD class metadata lookup (static_prop / deformable) [D] (20261112; 20261124 0x1806a9e30, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x1803a1be0",
+   "name": "CToolSelection::Cmd_BakeMeshDeformers",
+   "kind": "f",
+   "note": "selected meshes with an active deformer -> reparent + ApplyDeformer, undo 'Bake Mesh Deformers', empty deformer removed [D] (20261112; 20261124 0x1803a1be0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180925500",
+   "name": "CMapMesh_IsUnderActiveDeformer",
+   "kind": "f",
+   "note": "Cut tool face ref: face = none when the mesh is under an active deformer [D] (20261112; 20261124 0x1809254f0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c27300",
+   "name": "CLatticeDeformer_FitCurveRun",
+   "kind": "f",
+   "note": "0x180c1b520 records, 0x180c1a780 100/segment, 0x180c19cd0 frames, start..end run, cap clamp(2*spanned,2,16), 0x180c1d060 fit; out start normal [D] (20261112; 20261124 0x180c272f0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c1d060",
+   "name": "FitSplineToPolyline",
+   "kind": "f",
+   "note": "k=1..cap equal index spans until worst 0x180c1d4a0 error <= maxError; inner tangents 0x180c1b1d0 [D] (20261112; 20261124 0x180c1d050, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c1d4a0",
+   "name": "FitBezierToPoints",
+   "kind": "f",
+   "note": "Schneider: chord params, LSQ, max sq error, <=10 rounds with Newton reparam while err >= (L*0.001)^2; returns percent of chord [D] (20261112; 20261124 0x180c1d490, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c18650",
+   "name": "ChordLengthParameterize",
+   "kind": "f",
+   "note": "u_i = cumulative chord / total; returns total [D] (20261112; 20261124 0x180c18640, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c18a10",
+   "name": "BezierLeastSquares",
+   "kind": "f",
+   "note": "alpha1/alpha2 from C11,C12,C22,X1,X2; alpha < |P3-P0|*FLT_EPSILON -> both a third [D] (20261112; 20261124 0x180c18a00, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c18f50",
+   "name": "BezierMaxSquaredError",
+   "kind": "f",
+   "note": "max |Q(u_i) - p_i|^2 [D] (20261112; 20261124 0x180c18f40, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c1dab0",
+   "name": "BezierReparameterize",
+   "kind": "f",
+   "note": "Newton step per u, worse -> up to 10 steps of max(u-prev,0.001)/10 against the derivative sign [D] (20261112; 20261124 0x180c1daa0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c19cd0",
+   "name": "PolylineTransportFrames",
+   "kind": "f",
+   "note": "unit edge tangents, normals from up via 0x180c19690 core, last copied [D] (20261112; 20261124 0x180c19cc0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c19690",
+   "name": "TransportFrames",
+   "kind": "f",
+   "note": "N0 = up minus T0 part (0x180bfcec0 fallback); rotate by acos(Tp.T) about Tp x T when |cos|<=0.999; re-orthogonalize [D] (20261112; 20261124 0x180c19680, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c1b520",
+   "name": "CurveFromBezierPolygon",
+   "kind": "f",
+   "note": "mode 2: first in / last out tangents zero; then 0x180c1d7a0 [D] (20261112; 20261124 0x180c1b510, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c1d7a0",
+   "name": "CurveComputeKnots",
+   "kind": "f",
+   "note": "cumulative segment length (0x180823a10, tol 1) / total [D] (20261112; 20261124 0x180c1d790, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c1a780",
+   "name": "CurveTessellate",
+   "kind": "f",
+   "note": "mode 2: max(2, round(n)) points per segment, shared ends, param t_i+(t_i+1-t_i)u [D] (20261112; 20261124 0x180c1a770, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c1b1d0",
+   "name": "PolylineInnerTangent",
+   "kind": "f",
+   "note": "normalize(normalize(p_i-p_i-1) + normalize(p_i+1-p_i)) [D] (20261112; 20261124 0x180c1b1c0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c1b460",
+   "name": "CurveSegmentBezier",
+   "kind": "f",
+   "note": "P0=pos, P1=pos+tout, P2=next.pos+next.tin, P3=next.pos [D] (20261112; 20261124 0x180c1b450, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c17680",
+   "name": "BezierEvaluate",
+   "kind": "f",
+   "note": "Bernstein cubic [D] (20261112; 20261124 0x180c17670, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c045f0",
+   "name": "TransformInvert",
+   "kind": "f",
+   "note": "pos/scale/quat inverse [D] (20261112; 20261124 0x180c045e0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180bfcec0",
+   "name": "VectorPerpendicular",
+   "kind": "f",
+   "note": "p=((1-v.z)v.y^2+v.z,0,-v.x) normalized, minus v part, normalized [D] (20261112; 20261124 0x180bfceb0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180c042c0",
+   "name": "AxisAngleQuaternion",
+   "kind": "f",
+   "note": "quaternion from axis and angle [D] (20261112; 20261124 0x180c042b0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a31170",
+   "name": "CMapDeformerSimple::SetBendAngle",
+   "kind": "f",
+   "note": "clamp [-360,360], 0x180c24c20 [D] (20261112; 20261124 0x180a31160, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a312b0",
+   "name": "CMapDeformerSimple::SetBendPoint",
+   "kind": "f",
+   "note": "clamp [0,1], 0x180c24c20 [D] (20261112; 20261124 0x180a312a0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a31360",
+   "name": "CMapDeformerSimple::SetBendRadius",
+   "kind": "f",
+   "note": "max(0,r), 0x180c24c20 [D] (20261112; 20261124 0x180a31350, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a33c90",
+   "name": "CMapDeformerPath::SetStart",
+   "kind": "f",
+   "note": "clamp [0, end-0.01], refit [D] (20261112; 20261124 0x180a33c80, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a33c00",
+   "name": "CMapDeformerPath::SetEnd",
+   "kind": "f",
+   "note": "clamp [start+0.01, 1], refit [D] (20261112; 20261124 0x180a33bf0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a33c50",
+   "name": "CMapDeformerPath::SetMaxError",
+   "kind": "f",
+   "note": "no clamp, refit [D] (20261112; 20261124 0x180a33c40, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x1809dbd80",
+   "name": "CMapDeformer_EditScope_GetName",
+   "kind": "f",
+   "note": "\"Deformer\" / \"Deformer %i\" (undo 'Activate Deformer' / 'Deactivate Deformer') [D] (20261112; 20261124 0x1809dbd70, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x1809dbdc0",
+   "name": "CMapDeformer_EditScope_IsEditable",
+   "kind": "f",
+   "note": "vf10: node or ancestor is the deformer before any scope holder (vf 0x730) or world; recurse -> 0x1808667c0 [D] (20261112; 20261124 0x1809dbdb0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x1809dbc60",
+   "name": "CMapDeformer_EditScope_GetNode",
+   "kind": "f",
+   "note": "lea rax,[rcx-0x498]: vf0/vf1, new nodes go into the open deformer [D] (20261112; 20261124 0x1809dbc50, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a28ea0",
+   "name": "CMapDeformerLattice::IsEmpty",
+   "kind": "f",
+   "note": "vf55: vf54 list empty (bake removes the deformer) [D] (20261112; 20261124 0x180a28e90, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a28c70",
+   "name": "CMapDeformerLattice::GetContentChildren",
+   "kind": "f",
+   "note": "vf54: children but CMapLatticeControlPointLocator [D] (20261112; 20261124 0x180a28c60, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a26df0",
+   "name": "CMapLatticeControlPointLocator::Draw",
+   "kind": "f",
+   "note": "vf2; pick sphere 5x5 radius = world size of 15 px (0x1814219b0) [D] (20261112; 20261124 0x180a26de0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x18097c350",
+   "name": "HammerGameSettings_DeformersEnabled",
+   "kind": "f",
+   "note": "+0x9e0 = Hammer.LatticeDeformerEnabled && SceneSystem.ComputeShaderSkinning [D] (20261112; 20261124 0x18097c340, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x1808b9670",
+   "name": "CHammerPolyMesh::ApplyDeformer",
+   "kind": "f",
+   "note": "positions/normals/tangents via 0x180c1fe90; lattice +0x70 (flipFaces) -> tangent w negated + FlipAllFaces; UVs untouched [D] (20261112; 20261124 0x1808b9660, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a32760",
+   "name": "CMapDeformerPath_CreateFromSelection",
+   "kind": "f",
+   "note": "selected CMapPath -> target; else path_generic with 3 nodes along x (origin -/+ x*w/2) [D] (20261112; 20261124 0x180a32750, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180933950",
+   "name": "CObjectSelectionSet::GetBoundsInFrame",
+   "kind": "f",
+   "note": "vf45: union of node vf91 [D] (20261112; 20261124 0x180933940, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180850ec0",
+   "name": "CMapNode::GetBoundsInFrame",
+   "kind": "f",
+   "note": "vf91: local box +0x14c by node transform into the frame [D] (20261112; 20261124 0x180850eb0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x1809ebe40",
+   "name": "CMapGroup_Factory",
+   "kind": "f",
+   "note": "+0x49c deformationMode = 1 [D] (20261112; 20261124 0x1809ebe30, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x180a2e100",
+   "name": "CMapDeformerLattice::SetFlipFaces",
+   "kind": "f",
+   "note": "+0x540 and lattice +0x70 (0x180c285f0) [D] (20261112; 20261124 0x180a2e0f0, fn-same; DEFORMERS.md)"
+  },
+  {
+   "addr": "0x1809ddab0",
+   "name": "CMapDeformer::SetShowDeformation",
+   "kind": "f",
+   "note": "+0x4b1; hiding only while open (+0x4b0); no undo [D] (20261112; 20261124 0x1809ddaa0, fn-same; DEFORMERS.md)"
+  }
+ ]
+}

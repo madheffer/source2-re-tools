@@ -84,7 +84,7 @@ Known differences:
 | MapView/ToggleFollowHierarchy | 0x180179df0 | ported 2026-12-24: `viewport/view-attach.ts` (SAVED_CAMERAS.md §7.3a) |
 | PaneContainer/ToggleLightingOnly | 0x1801edee0 | not in CS2's menu, and no csgo or core shader has `g_bLightingOnly`, what client 0x181204b40 makes of it: no effect to port (UI.md "What each Display Option does") |
 | PaneContainer/Toggle3DSkybox | 0x1801ee040 (+0xcc) | needs the 3D skybox layer, which the port does not draw: what to build is in SKYBOX.md §6 |
-| PaneContainer/ToggleReflections | 0x1801ee070 (+0xcd) | needs planar water reflections and binned env maps, neither drawn by the port: what to build is in LIGHTS.md §14 |
+| PaneContainer/ToggleReflections | 0x1801ee070 (+0xcd) | ported: env-maps/reflections-commands.ts; it switches the environment maps, Hammer draws no planar reflections (LIGHTS.md §14) |
 | PaneContainer/CreateFloatingCopy | 0x1801ec2a0 | ported 2026-12-24, `features/workspace/pane-windows.ts` |
 | PaneContainer/EngineView | 0x1801ecb30 (type 4) | the pane "Game": needs the running game; its menu row is disabled |
 | PaneContainer/3D_HighContrastLighting | 0x1801ecb30 (3, 2) | no menu row in CS2, and its pipeline name "HighContrast" has no reader in any CS2 DLL (DECALS.md) |

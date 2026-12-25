@@ -547,7 +547,7 @@ Addresses: assetpreview.dll 20261124 unless named.
   described that one before.
 - **Background** [D]: `0x1806c51d0` stores the bytes / 255 without decoding them and they reach the pipeline as ClearColor, so 57
   is 0.2235 in the linear target and displays as 129..130. Every thumbnail with background in the user's caches of csgo and
-  dkr_remix holds 129 [C]; one addon cache (ze_doom_p2) has 65 [O].
+  dkr_remix holds 129 [C]. What an old cache holds (ze_doom_p2: 65) says nothing about this build (below, "Caches that disagree").
 - **What is drawn** (`0x18001b230`) [D]:
   - shader attribute `Sky` (0xf6c4aab0; sky.vfx, 64 materials): a CToolSceneSky (`0x1806d4030`), FOV 120, looking along +x;
   - `bPreviewAsCableParticleSystem` (0x59200c29; cables.vfx, 8 materials): `particles/dev/dev_cables_preview.vpcf`;
@@ -567,18 +567,60 @@ Addresses: assetpreview.dll 20261124 unless named.
   sits at the left / top edge, the rest is background.
 - **Port**: `assets/material-plane.ts` (all 441 vertices, 2,400 indices and 8 cameras equal the dll's own code run in unicorn,
   `tools/re/assetpreview/plane_emu.py`), `models/material-thumbnail-render.ts` in the model thumbnails' worker,
-  `shader-attributes.ts representativeTexture`. Cached per path in this browser until Clear Thumbnail Cache; Hammer draws a tile
-  again when the asset's fingerprint changes, the port does not.
+  `shader-attributes.ts representativeTexture`. Cached per path in this browser until Clear Thumbnail Cache; A tile
+  is drawn again when the asset's fingerprint changes (below).
 - **Which materials it reaches** (2026-12-24, 6 shipped materials of each shader through the program selection, translation and
   constants; nothing was drawn): all six of character, complex, unlitgeneric, simple, textile_layer, water_fancy, lightmappedgeneric,
   vertexlitgeneric, 2way_blend, foliage, static_overlay, environment, environment_blend, 3layer_parallax, decalmodulate, weapon_sticker;
   part of glass, water, effects, simple_liquid, projected_decals, generic (its F_UNLIT combo has no program with the probe) and weapon.
-- **Left** [O], these keep the look below: customweapon, composite_inputs, customglove, ui, unlit and copytexture (their vertex
-  program takes a screen position), customglove_preview and some weapons (more than 16 samplers), expressions with `lerp`, `time`,
-  `$NAME` or `exists`, sky and cables. Translucent materials blend the encoded colour, as in the editor's views.
-- **Not checked** [O]: no browser run was possible (cs2.exe open). The caches also disagree among themselves: reflectivity_30
-  is 171 in the base game's capture, 177 in ze_doom_p2, 212 in four other addons. The rig's diffuse light alone (1.373) gives 170.
-  Which state gives 212 is open; 255 (171 / 255)^(1 / 2.2) is 212.7, but the background of the same tiles is encoded once.
+- **The tile of each kind** [D, ported 2026-12-24, `models/material-thumb-modes.ts`]:
+  - `Sky` (CToolSceneSky 0x1806d4030, 0x1806d41c0): scenesystem's sky object (0x180155aa0) alone, tint 1, fog type 1 (0x1801557e0)
+    with the density 0 of a scene without fog; FOV 120 along +x.
+  - `ui` (mode 3, 0x1806d2a7a, 0x1806c0d99..0x1806c1059): the material draws one quad (0x1806ced80) over a 2048 x 2048 RGBA8888
+    target cleared to 0; the plane shows it through materials/tools/ui_material_preview_on_model.vmat.
+  - decals (mode 1, 0x1806d2736, 0x1806d3571..0x1806d3737): the plane is materials/dev/gray_50.vmat and the material a projected decal
+    over it, box (width, height, 32). The mode asks for the attribute `decal`, not the shader, so csgo_decalmodulate (26 materials) and
+    aoproxy_splat have it too [D 2026-12-25]: their program draws the decal object's own mesh, a unit cube with a position stream only
+    (scenesystem 0x180076980, indices 0x18066f4d0, draw 0x180076f80). Every other stream reads 0, so the whole cube has the texel at uv 0
+    and the tile is the gray plane, as a rule unchanged. An addon's cached tiles of blood3, bloodstain_002 and bloodstain_101 show
+    that: flat 199 / 200, no picture [C]. Port: `decalMesh` (`models/material-thumb-modes.ts`).
+  - mode 2 (bool attribute 0x98bed7f6): no attribute name of any CS2 shader or shipped material has this hash (2026-12-25), so nothing
+    shipped is drawn that way; its name is unknown and it is not ported [O]. Tried: every identifier in the 38 DLLs of tools/re/binaries (162,308) and three-word compounds.
+    The mode reads g_vLayerHeightRangeOffset1 and g_vLayerBlendParams1.w (0x1806d38aa..0x1806d392a). scenesystem tests the attribute twice: 0x1800d4723 gives
+    the mesh object flag 8 and skips the `overlay` test, 0x180098ab8 classes the material before its `translucent` / `alphatest` tests [D].
+    Flag 8 (object +0x80) is the one an `overlay` material gives (0x1800d4863 for both); that one also gets the match id "StaticOverlayLayer" (0x1800d4ac5..0x1800d4b03), which
+    this attribute does not give. A search of scenesystem, meshsystem and client's pipeline (0x1811c0000..0x181230000) found no test of the flag alone and no layer
+    that puts it into its required or excluded flags (+0x480 / +0x488) as an immediate [D 2026-12-25].
+- **Render and post** (0x1806c4810, view "ScenePreview" 0x1806c2b00) [D]: a linear HDR target with 4 samples, the resolve
+  c / (1 + max c), the default tone curve, read back. Port: `models/thumb-post.ts`; a scene with a blend resolves plain averages
+  [browser]. The background map's post_processing_volume does not apply: no tool scene reads it (PET_LIGHTING.md §6) [D 2026-12-25]; the cached
+  pictures show the default curve [C].
+- **Combos and expressions** [D, materialsystem2]: a shader's draw-time rules (0x180016090, 0x1800a59f0, 0x1800a5e90) choose the
+  dynamic combos (`lib/vfx/combos.ts`); `time` 0x18009b630, `random` 0x18009b7a0 and the other functions 0x18009a760..0x18009ba50.
+  Programs with more than 16 textures read same-sized ones as layers of one array [browser] (`lib/cs2-shader/array-pack.ts`).
+- **Fingerprint** [D, 0x1807039d0, 0x180706820; assetsystem 0x18006ccf0]: over the asset and what it refers to. The port's number is made
+  of the CRC-32s of the compiled files (`tools/thumbsrv/Fingerprint.cs`, `/fingerprint`), checked when a kept tile is shown.
+- **What still has the look below** (2026-12-25, programs, sampler plan and constants of all 23,994 shipped vmat paths run outside a browser;
+  cables, 8, are a particle system and were left out): 417 fail, 308 of them for reasons that remain. No `$NAME`, `ATTRIBUTE[hash]` or DamageSize
+  is left among them.
+  - 109 are generic.vfx with F_UNLIT: the running asset server is older than `pixel.dynamicRules` in `/shaderinfo`, without which the client
+    applies no dynamic rules; with them D_BAKED_LIGHTING_FROM_PROBE is cleared and the program exists. They draw once the server is rebuilt.
+  - 145 tools_sprite (the editor icons and handles), 14 wireframe, 5 visualize_physics, lpv_debug_grid: their pixel programs take inputs no vertex program writes, or
+    streams the plane lacks (tools_sprite: a geometry shader, HELPERS_LIGHTS.md §2.1, which WebGL does not have). 
+    Their tile in Hammer is the graphics driver's choice: tools_sprite's geometry shader takes points and the plane is a triangle list, which Direct3D 11 leaves
+    undefined. Tried 2026-12-25 with a shader of that shape: this PC's GPU draws a sprite at each triangle's first corner, Microsoft's software
+    renderer draws nothing. The port shows the icon itself [browser].
+  - 28 csgo_weapon with 18 textures (souvenir crates; the browser's compiler does not finish the packed program) and 11 glove previews with
+    pattern paint (29 to 34 textures; one packed program drew black, cause unknown [O]).
+  - the rest are dev, compute and ray-tracing shaders with no program or no vertex stream for a plane.
+- **Seen in a browser** (2026-12-24): character, environment, environment_blend, customweapon, composite_inputs, customglove, a glove preview,
+  sticker, lightmappedgeneric, static_overlay, foliage, ui, sky and the tools materials draw. A program with 16 textures that also reads the
+  barn lights lost the WebGL context until commit d95acc76 (branch fix-shader-slot-crash) was applied; with it both materials tried drew.
+- **Caches that disagree are old** [D 2026-12-25]: reflectivity_30 is 171 in the base game's capture, 177 in ze_doom_p2 and 212 in other
+  addons. The rig's diffuse light alone (1.373) gives 170. assetpreview writes the cache through Windows' winsqlite3.dll, and a SQLite file
+  names the version that wrote it last (byte 96). Every addon cache that holds this material (dkr_remix, s2c_rc_probe, s2port_doom,
+  ze_doom_p2) says 3.51.1; Windows has 3.53.4 here since 2026-10-14, and the base game's cache says so. So the pictures that disagree are from
+  Hammer builds before that day, not from the one the port follows. Compare with caches of 3.53.4 only.
 - **Cache** [D, assetpreview.dll strings, `toolutils2/assetthumbnailcache.cpp`]: thumbnails are stored in
   `game/<mod>/tools_thumbnail_cache.sqlite3`, `CREATE TABLE Thumbnails (AssetPath TEXT PRIMARY KEY,
   Fingerprint INTEGER, PNGData BLOB)`.
@@ -625,14 +667,14 @@ Addresses: assetpreview.dll 20261124 unless named.
     contrast / saturation / brightness, around the texture's average); csgo_environment_blend first `a = g_mTextureAdjust1 a`
     with g_bAdjustBaseColor1, then the same mix by the contrasted mask. The recolouring by the model tint after it is
     weighted by `g_flModelTintAmount * (1 - min(tint))`, 0 for the white a thumbnail draws with.
-  - **Approximate** [I]: a blend material's thumbnail takes the first layer only, unblended. csgo_liquid, refract, water,
-    decalmodulate, weapon_sticker, textile_layer and solidcolor were not read; they tint everywhere.
+  - Blend materials, csgo_liquid, refract, water, decalmodulate, weapon_sticker, textile_layer and solidcolor have no rule here and need
+    none: every shipped material of those shaders draws with its own program (the count above, 2026-12-25), so none comes to this look.
+    Should a program ever fail to load, the look shows the first layer, tinted everywhere [browser].
   - Port: `thumbnail-tint.ts` (the weight), `thumbnail-mask.ts` (the mask, read as stored floats: the height texture's alpha is
     near 0 and a 2D canvas would wipe its colour).
-- **Not reproduced by the look** [O]: shaders whose output is more than albedo × light. This covers metalness
-  (`metal_door`), transmissive foliage (RMS 16 after alpha test), `csgo_customweapon` paints (Hammer draws
-  the composited paint, 2:1, in the top half) and `csgo_composite_inputs`. These need the material's own
-  lit program under the rig, which waits on the CsgoForward lit path (SHADERS.md §7.8).
+- **Not reproduced by the look**: shaders whose output is more than albedo × light: metalness (`metal_door`), transmissive foliage (RMS 16
+  after alpha test), `csgo_customweapon` paints (Hammer draws the composited paint, 2:1, in the top half) and `csgo_composite_inputs`.
+  They draw with their own programs under the rig now (above), not with this look.
 
 Look: `web/src/features/assets/lit-thumbnail.ts` (the rule above) and `thumbnail-look.ts` (tint and
 alpha mode from `/material` and `/shaderinfo`).
@@ -664,7 +706,14 @@ The asset browser's Models tiles show the asset system's render of the model (as
     (the bind pose: the thumbnail sets no sequence), leaving out vertices with a squared length of 1e12 or more; the box is
     then moved by the node's transform. Without any vertex: the instance's own box (+0x18 / +0x24). The query answers mode 1.
     The averaging of two boxes (factor 0.5, `0x182a79cec`) needs the two last arguments, which the thumbnail's call
-    `0x1800260d6` passes as 0. [O] a model with cloth: whether the two 0.1 s steps move its vertices.
+    `0x1800260d6` passes as 0.
+    A model with cloth is framed the same way [D, 2026-12-24]: the pose `0x1806a8dd0` that skins the vertices never reads the
+    cloth simulation (instance +0x3e0). Without a sequence (+0x2b8 empty, vf 0x78 returns 0) it takes the bind pose
+    (`0x1806a9359`, `0x18057ee00`); the branch that treats cloth bones apart (`0x1806a91eb`) runs only with a sequence. The
+    step's update `0x1806cda30` -> `0x1806cc5d0` -> `0x18069f000` passes 0 as "simulate" (r8b), so the cloth's own update
+    `0x1806a8310` is skipped. [O] the picture, not the framing: `0x18069f000` still makes the cloth object (`0x1806a3e20`), the
+    preview's physics world steps at up to 1/60 s (`0x1806c6617`..`0x1806c6714`) and the draw gets the cloth object
+    (`0x1806a9ff0`). Whether vphysics2 moves it in those 0.2 s without `0x1806a8310` is not read; the port draws the bind pose.
   - `preview_model_vertex_framing_enabled` is a KeyValues key (hash 0x4a669af8) of the preview's saved settings, written from
     vf 0x170 (`0x180024534`) and read back at `0x180024756` into setter vf 0x178. The control is the check box "Preview Model
     Vertex Framing" of the Asset Browser's settings dialog ("Frame preview models using the bounding box of the vertices
@@ -700,12 +749,14 @@ The asset browser's Models tiles show the asset system's render of the model (as
   - [D 2026-12-23] The record is written by client.dll `0x1802813c0`: _m5 / _m7 are 1 / 0 for this volume and the clamp
     is half a texel inside a face (THUMBNAIL_LIGHTING.md §2.1).
   - Diffuse = albedo x (1 - metalness) x (sum of light colour x N.L + probe irradiance x AO), with no 1/pi.
-- Which THUMBNAIL rig the browser picks: "Dark (Thumbnail)" by its background [C]; the code that picks it is [O].
+- Which THUMBNAIL rig the browser picks [D, assetpreview 20261124]: the scene builder `0x18001b230` gives back 1 for a .vmdl (`0x18001b366`; a
+  .vmat overwrites it with 2, `0x18001b43c`), and `0x180025860` then applies the rig at +0xf0, made by `0x180024030` as type 1 (THUMBNAIL),
+  index 0: the first one of that type in the file, "Dark (Thumbnail)". Nothing sets another index. Its background agrees with the pictures [C].
 - **Specular: the parts draw with their own CS2 programs** (2026-12-04). The full reversing log, every [I] with its reason, and the dead ends are in THUMBNAIL_LIGHTING.md. Each part is drawn with its material's
   CsgoForward programs (`features/materials/cs2-material.ts`), through an engine view of the thumbnail scene's own
   (`features/models/thumb-view.ts`), so normal maps, metalness and the cubemap reflection are the shaders' own:
   - Lights: the shadowed light_environment is the view's sun and the other one a directional barn light, as in PET's
-    preview. There are no cascades (count 0), so the programs treat the sun as unshadowed [O: Hammer's thumbnail CSM pass].
+    preview. The model casts shadows on itself through the sun's cascades (THUMBNAIL_LIGHTING.md §6.2).
   - Probe and envmap: the combined volume is one probe volume and one envmap, binned into the view's one cluster, with
     D_BAKED_LIGHTING_FROM_PROBE 1 and D_SPECULAR_CUBE_MAP_STATIC 0 [D: THUMBNAIL_LIGHTING.md §6].
   - Record offsets in PerViewLightingConstantBufferGpu_t (from the probe combo's SPIR-V):
@@ -724,7 +775,7 @@ The asset browser's Models tiles show the asset system's render of the model (as
     (THUMBNAIL_LIGHTING.md §4.1) [D].
   - csgo_vertexlitgeneric has only quality-0 programs outside ToolsVis (LIGHTS.md). These reflect the
     LowShaderQualityFallbackCubemap scaled by the diffuse light, not the envmap, and read the same `_m15.y`.
-  - The worker binds its own 1×1 compare-depth texture and 1×1×1 cookie set. The editor-rendered shadow atlas and
+  - The worker binds its own compare-depth texture (its cascades', THUMBNAIL_LIGHTING.md §6.2) and 1×1×1 cookie set. The editor-rendered shadow atlas and
     cookie set are never drawn there, and a sampler2DShadow on a texture with no compare mode fails the draw.
   - A part whose programs cannot be had keeps the colour-texture look, lit by three's lights and the probe volume.
   - **Bug found on the way, which also affects the viewport's lit modes:** three 0.187 uploads only level 0 of a

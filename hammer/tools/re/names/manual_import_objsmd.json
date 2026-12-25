@@ -1,0 +1,532 @@
+{
+ "functions": [
+  {
+   "addr": "0x181147210",
+   "name": "CDmObjSerializer::ReadOBJFile",
+   "kind": "f",
+   "note": "ReadOBJ(file): FixSlashes, ReadFile text, FileBase, '='/_zero delta-file globbing, calls 0x181144ea0(ser,buf,fileId,base,path,0,&mesh,1) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181144ea0",
+   "name": "CDmObjSerializer::ReadOBJ",
+   "kind": "f",
+   "note": "line loop: v/vn/vt/mtllib/usemtl/g/f; DmeDag+DmeMesh per material run; returns root or NULL [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181144120",
+   "name": "CDmObjSerializer::AddMtl",
+   "kind": "f",
+   "note": "appends a 0x20-byte mtl entry {name,map_Kd,map_d,material=-1}; returns index [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181144250",
+   "name": "CDmObjSerializer::BuildFaceSets",
+   "kind": "f",
+   "note": "one DmeFaceSet per material symbol; DmeMaterial '<base>' mtlName '<mat>.vmat', $DiffuseColor/$TransparentColor from the mtl entry [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181144790",
+   "name": "CDmObjSerializer::FlushVertexData",
+   "kind": "f",
+   "note": "bind state, AddVertexIndices, flipVCoordinates, position/normal/texcoord fields over the used range; ComputeNormalsFromScratch when no normals [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181144af0",
+   "name": "CDmObjSerializer::ReadDeltaOBJ",
+   "kind": "f",
+   "note": "delta-file read (sibling '<base>_*.obj' files) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181143600",
+   "name": "CDmObjSerializer::BuildDeltaState",
+   "kind": "f",
+   "note": "ReadOBJ path for param_6 != 0 (delta against base mesh) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181140320",
+   "name": "CDmSmdSerializer::ReadSMDFile",
+   "kind": "f",
+   "note": "reads the file into a text buffer, calls ReadSMD 0x18113ee90 [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113ee90",
+   "name": "CDmSmdSerializer::ReadSMD",
+   "kind": "f",
+   "note": "preamble/nodes/skeleton/triangles state machine; CaptureJointsToBaseState + ConvertToAxisSystem(0) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x1811408f0",
+   "name": "CDmSmdSerializer::SetUpAxis",
+   "kind": "f",
+   "note": "sets the model axis system when a model exists (no-op from the loader) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113cf20",
+   "name": "CDmSmdSerializer::ParseUpAxisComment",
+   "kind": "f",
+   "note": "'//' comment test; '// UPAXIS = Y|Z' -> 1/2 [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113bf50",
+   "name": "CDmSmdSerializer::CreateMesh",
+   "kind": "f",
+   "note": "DmeDag '<base>'|'mesh', DmeMesh '<dag>Shape', bind state, position/normal/texcoord + 3 joint weights [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113c200",
+   "name": "CDmSmdSerializer::AddTriangle",
+   "kind": "f",
+   "note": "exact-value sharing of positions (with weights)/normals/uvs, one vertex index per corner, -1 [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113cbb0",
+   "name": "CDmSmdSerializer::FindOrCreateFaceSet",
+   "kind": "f",
+   "note": "face set by strcmp of material mtlName, else new DmeFaceSet+DmeMaterial named FileBase(mat) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113d150",
+   "name": "CDmSmdSerializer::ParseVertexWeights",
+   "kind": "f",
+   "note": "strtok ' \\t\\n'; pairs from token 10; qsort 0x181140e90; top 3 normalised; fallback bone weight 1 [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181140e90",
+   "name": "CDmSmdSerializer::CompareWeights",
+   "kind": "f",
+   "note": "qsort comparator: negative joint last, then descending weight [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113e480",
+   "name": "CDmSmdSerializer::CreateJoints",
+   "kind": "f",
+   "note": "collect nodes (insertion order), stable_sort (root by id / parent id), CreateJoint, AddJoint [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113ddf0",
+   "name": "CDmSmdSerializer::CreateJoint",
+   "kind": "f",
+   "note": "DmeJoint under model (__rootJoint) or parent joint; own-parent / unknown parent -> NULL [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113ea10",
+   "name": "CDmSmdSerializer::SetJointTransform",
+   "kind": "f",
+   "note": "position + AngleQuaternion(QAngle(ry,rz,rx) in degrees) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181140bc0",
+   "name": "CDmSmdSerializer::IsValidTriangle",
+   "kind": "f",
+   "note": "3 vertices and no two identical (pos, normal, uv, weights) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113cdb0",
+   "name": "CDmSmdSerializer::JointIndexForNodeId",
+   "kind": "f",
+   "note": "node index from the RB tree, -1 if unknown [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113d5b0",
+   "name": "CDmSmdSerializer::InsertNode",
+   "kind": "f",
+   "note": "RB tree insert of a node entry keyed by id [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181141820",
+   "name": "CDmeModel::AddJoint",
+   "kind": "f",
+   "note": "appends a dag to jointList once [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181151700",
+   "name": "CDmeDag::AddChild",
+   "kind": "f",
+   "note": "appends to children [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x1811418f0",
+   "name": "CDmeModel::CaptureJointsToBaseState",
+   "kind": "f",
+   "note": "DmeTransformList '<name>' in baseStates, one DmeTransform per joint from the joint matrix [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181143540",
+   "name": "CDmeModel::SetAxisSystem",
+   "kind": "f",
+   "note": "predefined axis system into model.axisSystem [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181153530",
+   "name": "CDmeAxisSystem::InitPredefined",
+   "kind": "f",
+   "note": "predefined table DAT_1821f23e0 (6 x {up,fwd,cs}); validates and sets [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181153490",
+   "name": "CDmeAxisSystem::Init",
+   "kind": "f",
+   "note": "sets upAxis/forwardParity/coordSys [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18114c140",
+   "name": "CDmeMesh::FindOrCreateBaseState",
+   "kind": "f",
+   "note": "base state by name, else new DmeVertexData appended to baseStates [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18114d0d0",
+   "name": "CDmeMesh::SetCurrentBaseState",
+   "kind": "f",
+   "note": "currentState = base state by name [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18114c430",
+   "name": "CDmeMesh::GetBindBaseState",
+   "kind": "f",
+   "note": "bindState, else baseStates['bind'] [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181148c20",
+   "name": "CDmeMesh::AddFaceSet",
+   "kind": "f",
+   "note": "appends to faceSets [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18114a700",
+   "name": "CDmeMesh::ComputeNormalsFromScratch",
+   "kind": "f",
+   "note": "normal$0 with position indices; per-position mean of unit triangle normals [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x1811493c0",
+   "name": "CDmeMesh::CollectTriangles",
+   "kind": "f",
+   "note": "triangles of every face with more than 2 corners [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18114bae0",
+   "name": "CDmeMesh::TriangulateFace",
+   "kind": "f",
+   "note": "3 corners as is, else Newell plane + TriangulatePolygon, mapped to face entries [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18114b490",
+   "name": "CDmeMesh::ComputeNormals",
+   "kind": "f",
+   "note": "sum unit cross products per normal index, divide by count, VectorNormalize; unused -> (0,1,0) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18114f700",
+   "name": "CDmeVertexData::CreateField",
+   "kind": "f",
+   "note": "'<name>' + '<name>Indices' (sized to vertex count), name appended to vertexFormat [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18114f9a0",
+   "name": "CDmeVertexData::CreateStandardField",
+   "kind": "f",
+   "note": "standard field table position$0..blendindices$0 [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18114f9c0",
+   "name": "CDmeVertexData::CreateJointWeightsAndIndices",
+   "kind": "f",
+   "note": "jointCount + blendweights$0 (float[]) + blendindices$0 (int[]) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18114f120",
+   "name": "CDmeVertexData::AddVertexIndices",
+   "kind": "f",
+   "note": "grows vertex count and every Indices array; returns first index [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18114f070",
+   "name": "CDmeVertexData::AddVertexData",
+   "kind": "f",
+   "note": "grows a field's data array [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181150560",
+   "name": "CDmeVertexData::SetVertexData",
+   "kind": "f",
+   "note": "copies a block into a field [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181150650",
+   "name": "CDmeVertexData::SetVertexIndices",
+   "kind": "f",
+   "note": "writes indices of a field [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x1811510d0",
+   "name": "CDmeFaceSet::AddIndices",
+   "kind": "f",
+   "note": "grows faces; returns first index [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181151170",
+   "name": "CDmeFaceSet::SetIndices",
+   "kind": "f",
+   "note": "writes face entries [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181151180",
+   "name": "CDmeFaceSet::SetMaterial",
+   "kind": "f",
+   "note": "material element [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181151110",
+   "name": "CDmeFaceSet::GetNextPolygonVertexCount",
+   "kind": "f",
+   "note": "corner count of the face at an index [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x1811513a0",
+   "name": "CDmeMaterial::SetMaterial",
+   "kind": "f",
+   "note": "mtlName [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181151380",
+   "name": "CDmeMaterial::GetMaterialName",
+   "kind": "f",
+   "note": "mtlName [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181153d20",
+   "name": "CDmeTransform::SetTransform",
+   "kind": "f",
+   "note": "MatrixDecompose; position/orientation; 'scale' or 'vscale' attribute [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x1811539d0",
+   "name": "CDmeTransform::GetTransform",
+   "kind": "f",
+   "note": "QuaternionMatrix (with scale/vscale when present) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181217f10",
+   "name": "CDmeTransformList::SetTransform",
+   "kind": "f",
+   "note": "transforms[i].SetTransform(matrix) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18115f3b0",
+   "name": "CDmeMakefile::AddSource",
+   "kind": "f",
+   "note": "DmeSource named relative to CONTENTROOT/GAMEROOT, appended to sources [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18115fcd0",
+   "name": "CDmeExportTags::Init",
+   "kind": "f",
+   "note": "app, appVersion, date %04d/%02d/%02d, time %02d:%02d:%02d am/pm, user, machine [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18115fa70",
+   "name": "CDmeExportTags::OnConstruction",
+   "kind": "f",
+   "note": "date, time, user, machine, app, appVersion [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x181152c20",
+   "name": "CDmeDag::OnConstruction",
+   "kind": "f",
+   "note": "transform, shape, visible, children, disableOverride [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180bfb320",
+   "name": "ComputePolygonPlane",
+   "kind": "f",
+   "note": "Newell normal / (|n|+FLT_EPSILON), plane distance [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180d25020",
+   "name": "TriangulatePolygon",
+   "kind": "f",
+   "note": "quad diagonal choice, else ear clipping by EarScore [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180d25fa0",
+   "name": "EarScore",
+   "kind": "f",
+   "note": "1/max(minArea,1) + 2*(1-maxCos); -1 when not an ear [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180d21700",
+   "name": "QuadDiagonalScore",
+   "kind": "f",
+   "note": "{diag^2, 0/2/3} for one quad split [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180d22c20",
+   "name": "PointInTriangle",
+   "kind": "f",
+   "note": "edge half-planes > -1e-7, or within 1e-14 of an edge line [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180bf6190",
+   "name": "DistSqrToLine",
+   "kind": "f",
+   "note": "squared distance to the line, unclamped t [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180bf5f00",
+   "name": "ClosestPointOnSegment",
+   "kind": "f",
+   "note": "clamped closest point [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180bf6790",
+   "name": "DistToSegment",
+   "kind": "f",
+   "note": "distance to a segment [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x18009f970",
+   "name": "VectorNormalize",
+   "kind": "f",
+   "note": "float, len in [1e-17,1e17] else double path 0x180bfcdf0 [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180bfcdf0",
+   "name": "VectorNormalizeDouble",
+   "kind": "f",
+   "note": "double precision fallback [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180c01a00",
+   "name": "AngleQuaternion",
+   "kind": "f",
+   "note": "QAngle (degrees) to quaternion [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180c01f50",
+   "name": "MatrixQuaternion",
+   "kind": "f",
+   "note": "3x4 matrix to quaternion (trace / X / Y / Z major) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180c033a0",
+   "name": "QuaternionMatrix",
+   "kind": "f",
+   "note": "quaternion + position to 3x4 matrix [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180c03450",
+   "name": "QuaternionMult",
+   "kind": "f",
+   "note": "p * q (SSE) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180bfcfa0",
+   "name": "VectorRotate",
+   "kind": "f",
+   "note": "3x3 part times vector (SSE) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180bfa750",
+   "name": "MatrixDecompose",
+   "kind": "f",
+   "note": "scale 0x180bfb080 + MatrixQuaternion + translation [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x180bfb080",
+   "name": "MatrixGetScaleAndNormalize",
+   "kind": "f",
+   "note": "column lengths, normalised basis [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x1815b2650",
+   "name": "qsort",
+   "kind": "f",
+   "note": "UCRT qsort (median of three, shortsort <= 8) [import-obj-smd pass, build 20261112]"
+  },
+  {
+   "addr": "0x1811498a0",
+   "name": "CDmeMesh::ComputeAllCorrectedPositionsFromActualPositions",
+   "kind": "f",
+   "note": "per uncorrected delta (dependency order): position/normal scattered into a bind-sized buffer minus dependency deltas, compacted at 1/4096, corrected=true [obj-smd open items pass, build 20261112]"
+  },
+  {
+   "addr": "0x18114b150",
+   "name": "CDmeMesh::ComputeDependentDeltaStateList",
+   "kind": "f",
+   "note": "deps = earlier lower-dimension deltas whose control lists are subsets [obj-smd open items pass, build 20261112]"
+  },
+  {
+   "addr": "0x18114a5d0",
+   "name": "CDmeMesh::BuildDeltaComputationList",
+   "kind": "f",
+   "note": "entry {deltaIndex, 1+count(_)} per delta state, qsort by dimensionality (0x1805bd220) [obj-smd open items pass, build 20261112]"
+  },
+  {
+   "addr": "0x181148c60",
+   "name": "CDmeMesh::BuildDeltaControlIndexLists",
+   "kind": "f",
+   "note": "dim-1 deltas name the controls; others split at _ and looked up with V_stricmp_fast; lists qsorted ascending [obj-smd open items pass, build 20261112]"
+  },
+  {
+   "addr": "0x18114be10",
+   "name": "CDmeMesh::FindBaseState",
+   "kind": "f",
+   "note": "stricmp over baseStates [obj-smd open items pass, build 20261112]"
+  },
+  {
+   "addr": "0x1805bc190",
+   "name": "CDataModel::CreateElement",
+   "kind": "f",
+   "note": "vf 0x98 (CUtlSymbolLarge type): tail-jumps to vf 0x90 with the type string [obj-smd open items pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113b5b0",
+   "name": "std::_Buffered_inplace_merge_unchecked_impl<SmdNode*>",
+   "kind": "f",
+   "note": "buffer-left if count1<=count2 && count1<=cap, else buffer-right if count2<=cap, else 0x18113b2c0 [obj-smd open items pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113b920",
+   "name": "std::_Buffered_merge_sort_unchecked<SmdNode*>",
+   "kind": "f",
+   "note": "32-element insertion chunks, chunked merges to/from the temp buffer [obj-smd open items pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113be40",
+   "name": "std::_Stable_sort_unchecked<SmdNode*>",
+   "kind": "f",
+   "note": "recursion used when the temp buffer is smaller than a half (allocation failure only) [obj-smd open items pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113b2c0",
+   "name": "std::_Buffered_inplace_merge_divide_and_conquer<SmdNode*>",
+   "kind": "f",
+   "note": "called by 0x18113b5b0 when count2 > capacity (not reachable with the optimistic buffer); identified by call site, not disassembled [obj-smd open items pass, build 20261112]"
+  },
+  {
+   "addr": "0x18113bd50",
+   "name": "std::_Insertion_sort_unchecked<SmdNode*>",
+   "kind": "f",
+   "note": "last chunk of 0x18113b920 [obj-smd open items pass, build 20261112]"
+  },
+  {
+   "addr": "0x181140920",
+   "name": "CDmSmdSerializer::CreateJoints::NodeLess",
+   "kind": "f",
+   "note": "parent<0 ? a.id<b.id : a.parent<b.parent (setl, signed) [obj-smd open items pass, build 20261112]"
+  },
+  {
+   "addr": "0x1805bd220",
+   "name": "DeltaComputation_t::SortFunc",
+   "kind": "f",
+   "note": "a.dimensionality - b.dimensionality [obj-smd open items pass, build 20261112]"
+  },
+  {
+   "addr": "0x1806fbd70",
+   "name": "IntCompareAscending",
+   "kind": "f",
+   "note": "*a - *b (qsort comparator) [obj-smd open items pass, build 20261112]"
+  }
+ ]
+}

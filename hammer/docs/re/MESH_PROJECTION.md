@@ -203,8 +203,9 @@ value differs: set, a run, the panel refresh. Then "Direction:" (80 px label, co
   - The final state is the same: the port's aux run re-projects the records held at record time with the
     restored settings and records nothing, giving the recorded meshes. Hammer's meshes element overwrites
     whatever its forced activation did.
-  - Not changed: the nodes-then-aux order is shared by the 21 tool ports in `stores/editor/document-slice.ts`
-    doRedo, and reversing it there needs every one of them re-checked [O]. A forced activation
+  - The nodes-then-aux order of `stores/editor/document-slice.ts` doRedo is every tool's. Of all the tools' aux runs only two
+    write nodes of the map: Mirror's (its temporary copies, which no record holds) and this one (a prefab replace writes the
+    nodes of other maps). Both leave the recorded result in either order. A forced activation
   (undo / redo bringing the tool back) takes the records the tool held when the record was made, so a redo re-projects
   from the gathered meshes, not from their projected state. Runs inside undo / redo record nothing (Hammer's
   MarkElement does not record while undoing).

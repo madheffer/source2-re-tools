@@ -4,10 +4,10 @@ of web/src/features/assets/material-plane.test.ts (docs/re/ASSETBROWSER.md 4.1).
     python plane_emu.py <out.json>
 
 - 0x1806d1590 (CreateTesselatedPlane) with the arguments 0x1806d32a7..0x1806d333c gives it: 20 segments, the offset
-  (0, 0, 1), the plane's mins and size, the UV corners, no blend weights of its own, the identity rotation. The render
+  (0, 0, 1), the plane's mins and size, the UV corners, no blend weights of its own ("layers": with them), the identity rotation. The render
   device, its context and the buffers are one stub object whose locks hand out plain memory; the vertices (0x60 bytes)
   and 16-bit indices are read back from it.
-- 0x1806da5a0 (the framing) for the plane's box in modes 2 and 3, FOV 30, a square picture.
+- 0x1806da5a0 (the framing) for the plane's box in modes 2 and 3, FOV 30, square and other pictures.
 tier0's V_tanf / V_atanf are the C runtime's (tier0 forwards them); every other import is refused.
 """
 import ctypes
@@ -96,34 +96,38 @@ def call(fn, regs, stack, xmm3=None):
 pair = lambda x, y: struct.unpack("<Q", F(x, y))[0]
 
 
-def plane(mins, maxs, uv):
+def plane(mins, maxs, uv, layer=None):
     a = lambda i: ARGS + 0x100 * i
     u.mem_write(a(0), F(0, 0, 1))
     u.mem_write(a(1), F(uv[0], uv[1], 0, uv[2], uv[3], 0))
-    u.mem_write(a(6), F(0, 0, 0, 0))
+    u.mem_write(a(6), F(*(layer or (0, 0, 0, 0))))
     u.mem_write(a(7), F(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0))
     size = [struct.unpack("<f", F(maxs[k] - mins[k]))[0] for k in (0, 1)]
-    call(0x1806d1590, (20, a(0), pair(*mins), pair(*size)), (a(1), a(2), a(3), a(4), a(5), 0, a(6), a(7)))
+    call(0x1806d1590, (20, a(0), pair(*mins), pair(*size)), (a(1), a(2), a(3), a(4), a(5), int(layer is not None), a(6), a(7)))
     nv, ni = (struct.unpack("<I", u.mem_read(a(k), 4))[0] for k in (4, 5))
     v = [struct.unpack("<13fI10f", u.mem_read(VERTS + 0x60 * i, 0x60)) for i in range(nv)]
     return {"mins": mins, "maxs": maxs, "uv": uv, "verts": v, "indices": list(struct.unpack("<%dH" % ni, u.mem_read(INDICES, 2 * ni)))}
 
 
-def frame(mins, maxs, mode):
+def frame(mins, maxs, mode, size=(256, 256)):
     a = lambda i: ARGS + 0x1000 + 0x100 * i
     u.mem_write(a(0), F(mins[0], mins[1], -1))
     u.mem_write(a(1), F(maxs[0], maxs[1], 1))
-    w = struct.unpack("<I", F(256))[0]
+    w, h = struct.unpack("<2I", F(*size))
     for k in (2, 3, 4, 5):
         u.mem_write(a(k), F(5, 0, 0))
-    call(0x1806da5a0, (a(0), a(1), mode, 0), (w, w, a(2), a(3), a(4), a(5)), 30.0)
-    return {"mins": mins, "maxs": maxs, "mode": mode, "pos": struct.unpack("<3f", u.mem_read(a(2), 12)),
+    call(0x1806da5a0, (a(0), a(1), mode, 0), (w, h, a(2), a(3), a(4), a(5)), 30.0)
+    return {"mins": mins, "maxs": maxs, "mode": mode, "size": size, "pos": struct.unpack("<3f", u.mem_read(a(2), 12)),
             "angles": struct.unpack("<3f", u.mem_read(a(3), 12))}
 
 
 if __name__ == "__main__":
     boxes = [((0, 0), (32, 32)), ((0, 0), (32, 16)), ((0, 0), (8, 32)), ((-50, -12.5), (50, 12.5))]
+    # the picture of hammer 0x18028fac0 has the texture's own size
+    wide = [((0, 0), (32, 16), (1024, 512)), ((0, 0), (8, 32), (256, 1024)), ((0, 0), (32, 32), (1440, 1440)), ((0, 0), (32, 24), (1023, 767)), ((-50, -12.5), (50, 12.5), (512, 512))]
     out = {"planes": [plane((0, 0), (32, 32), (0, 0, 1, 1)), plane((-50, -12.5), (50, 12.5), (0.25, 0.5, 2, 1.5))],
-           "frames": [frame(lo, hi, m) for lo, hi in boxes for m in (2, 3)]}
+           "frames": [frame(lo, hi, m) for lo, hi in boxes for m in (2, 3)]
+           + [frame(lo, hi, m, s) for lo, hi, s in wide for m in (2, 3)],
+           "layers": [plane((0, 0), (32, 16), (0, 0, 1, 1), l) for l in ((1, 0, 0, 0), (0, 0, 1, 0))]}
     json.dump(out, open(sys.argv[1], "w"))
     print(out["planes"][0]["verts"][:2], out["planes"][0]["indices"][:12], *out["frames"], sep="\n")

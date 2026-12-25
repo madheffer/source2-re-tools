@@ -41,11 +41,36 @@ order is still [I].
    planes (bridge, edge arc, entity tool). All six now use `features/viewport/view-segment.ts`. Cost: one ray, same
    as before.
 
-Read but not fixed (each needs more porting than a quick fix):
+Read but not fixed then:
 - The no-shared-edge fallback of WrapFaceTextureParameters, 0x1808daa00. It finds the most parallel edge pair (|cos|
   ≥ 0.95) with the nearest closest points (0x180bf6800), and needs 0x1800bf220, 0x1808d8de0 and 0x180bf5cd0 ported
-  float-exact.
+  float-exact. Ported since: `lib/mesh/wrap-planes.ts`.
 - [D 2026-12-11, I_CLOSED_G20_STANDINS.md] The point helper pick quad (0x18141eb70): +0x44 is the 2D scale, and
   k·+0x78 = the viewport width in both projections, so the port's pixel test already matches. (was [O])
 - The clipper's 1% bounds slack (0x180d23980). It is a function-static set by the first polygon the process ever
   tests, so it depends on the session's history.
+
+## Independent check, 2026-12-24
+
+A second reader decompiled the functions named here (hammer.dll 20261112) and compared them with today's port code.
+Only addresses that were read are listed. "Not checked" rows were not looked at, or not far enough for a verdict.
+
+- 5: holds (0x180123590 returns app +0x230).
+- Port bug 1: holds (0x1800cf2d0, 0x180107080). 2: holds (0x180b279e0). 3: holds (0x18016b390, 0x181420e60); the tier0 value
+  65536 was not read again.
+- Not checked: 1, 2, 3, 4, 6, and the "read but not fixed" notes.
+
+## Independent check, 2026-12-24 (second reader)
+
+Only addresses decompiled or disassembled for this check are listed (hammer.dll 20261112 unless noted).
+
+- 1: holds (0x1805c32a0). 2: holds (0x180642500). 4: holds (0x18140eba0, 0x18141ca40). 5: holds (0x180123590).
+- 6: holds for the walk over the parents (0x18130c5f0); the widgets themselves were not read.
+- Not checked: 3.
+
+## Independent check, 2026-12-24 (third pass, the rest)
+
+- 3: holds: CToolEdgeCut's vtable 0x181e35c10 has 0x18200a9b8, read-only data and no code, in slot 59, as its other two vtables have
+  behind theirs.
+
+The clipper's 1% slack is ported (`polygon-contains.ts`): see I_CLOSED_G44_OLD_ROWS.md.

@@ -43,7 +43,7 @@ save       0x1805e51c0 (to file) / 0x1805e50b0 (to buffer)
   value as float32-shortest. JS: `Math.fround(v)`, then shortest digits d with `Math.fround(parseFloat(d)) === v` (try
   toPrecision(1..9)), expand to positional, append `.0` if no '.'.
   **Correction (port check):** toPrecision rounds a tie up, the files round it to even as C printf does (2^-12 is
-  written 0.00024414062, toPrecision gives …063). The port (`formatFloat32`, web/src/lib/kv3/kv3-write.ts) rounds the
+  written 0.00024414062, toPrecision gives …063). The port (`doubleKv3`, web/src/lib/kv3/kv3-text-write.ts) rounds the
   exact binary value ties-to-even; with it 1,737 of the 1,738 modeldoc41 files re-save byte for byte (the outlier,
   dkr_remix boomer.vmdl, differs before any float). Dotted keys are written bare (1,269 in the files); the one file
   that quotes them (workshop breakable_glass_01.vmdl) also has a non-shortest float (79.223099) and was not written
@@ -156,6 +156,10 @@ StartLoop→AnimStartLoop, Offset→AnimOffset, IKRig→BaseIKRig, PhysicsBoneMa
   a name already used in the descriptor's namespace (+0x48) is made unique (0x1805e1060 + rename 0x1805f8980) when
   neither node is flagged by 0x1805f5b90, otherwise "Cannot add node with duplicate name: %s (Namespace '%s')". Recurses
   into children that pass child->vf35 (+0x118).
+  [D 2026-12-24] On load a second singleton of a class is not registered, but it stays in the tree and is saved with its
+  children (0x1805f6420), as in the port. The unique name on load is ported (`loaded-names.ts`); names compare without
+  case (0x1805e0b70, 0x18005a9e0). An unknown or abstract `_class` makes Valve's whole load fail (0x1805db020,
+  0x1805e24a0); the port opens the file and keeps the node.
 - Singletons (descriptor+0x134 == 1; 44 classes: RootNode, PrimarySelectionSet, and every *List / ScratchArea /
   Skeleton / Softbody / IKData ...): 0x1805ddf80 creates each missing one (0x1805de370) after load and for a new doc.
 - `document_sub_type` is written on save but **never read** (only one use of its hash 0x6a0a89f8, in save);
@@ -209,11 +213,16 @@ StartLoop→AnimStartLoop, Offset→AnimOffset, IKRig→BaseIKRig, PhysicsBoneMa
      Each child: `_class` then the child's slot 52.
   5. every slot-7 attribute in list order: t = attr->vf13; if t->vf2 (not flag 4): if t->vf3 (flag 8) and
      attr->vf33 IsDefault (+0x108; bool 0x180199110, string 0x180198140) → skip; else if !t->vf4 → t->vf0 write.
-     IsDefault: attr byte +0x178 (bool) / +0x180 (string) set → treated as default (never written) [D 2026-12-23: the
-     attribute constructors store 0 (e.g. 0x18019bac0); I: no direct store sets it, a block copy was not excluded];
+     IsDefault: attr byte +0x178 (bool) / +0x180 (string) set → treated as default (never written) [D 2026-12-24: never set.
+     All 766 attribute constructors store 0 (e.g. 0x18019bac0), no other store at these offsets is on an attribute, and the
+     attributes' vtables are written by the constructors alone, so none is made by a copy];
      custom fn → its answer; else compare current value with the dynamic default fn's value or the static default,
      then the metadata default variant (vf11) / vf10 / vf14 helpers.
   6. class extras (overrides call the base first, so their keys come **after all attributes**).
+     Flag-4 attributes whose member a class key holds: IKChain (load 0x180610be0, save 0x180611230), AnimConstraintDotToMorph (0x180948be0,
+     0x1809640b0), PoseSpaceMorph (0x180961f20, 0x1809642b6), PoseSpaceBone (0x180961bd0, 0x180949180), IKJointConstraint_Hinge (0x180682710,
+     0x180682970: radians in the file, degrees in the row; an old file's degrees are converted). `private-attrs.ts` fills the rows from those
+     keys and writes an edit to them; an attribute key of a flag-4 attribute is never written.
 - Value encoding (transfer slot0): bool → KV3 bool (type 2 sub 0xd); float → double holding (double)float (type 5 sub 0x18);
   strings → string (flag 0x1a); vectors → float arrays. [D 2026-12-23] All 800 CConcreteToolAttrSaveLoadHelper<T>
   instances enumerated by RTTI (slot 0 save, slot 1 load); the list per T, the conversions of the loads and the port are
@@ -271,6 +280,8 @@ StartLoop→AnimStartLoop, Offset→AnimOffset, IKRig→BaseIKRig, PhysicsBoneMa
   vf68 (+0x220) flags 3), parent IUndoable (slot8 0x1805f8c80), index in parent (slot10 0x1805f8c30)}; types 1/2 store
   parent+index only / the undoable only (add / remove). Restore = IUndoable slot1 0x1805f8b40 → CopyFrom(copy, 3).
   Then the doc is notified 0x1805e2910(doc, node, 8) (ModelDocEvent_NodesModified_t).
+  [D 2026-12-24] The selection set is such an undoable too: a selection made without a step of its own is recorded in the
+  newest step (0x180bdaf30), and undoing a step that holds no selection leaves the selection alone (0x180bdbe50).
 - Undo step = 0xc0-byte entry: label char[0x80] at +0x24 (V_strncpy), id from a global counter (DAT_1816f5904),
   merge key string at +0xa8 + KV3 data at +0xb0: begin with the same non-empty key as the last step merges into it
   (continuous edits / drags). Menu text "&Undo: %s" / "&Redo: %s" (0x18012a690), "Disable Undo/Redo".
@@ -329,7 +340,8 @@ StartLoop→AnimStartLoop, Offset→AnimOffset, IKRig→BaseIKRig, PhysicsBoneMa
   OpenSelectedPrefabs, wizard_flattenallprefabs. `.vmdl_prefab` is the same modeldoc41 KV3 format. [I] details of the
   instancing (which attributes the instance may override) not read.
 - `.vmodel_template` appears only in file-dialog filters ("Model Doc Files (*.vmdl *.vmdl_prefab *.vmodel_template)",
-  0x1802001e0) and AssetBrowse(vmodel_template); `modeldoc_prefab_asset` string at 0x1802001e0. [I] no template loader read.
+  0x1802001e0) and AssetBrowse(vmodel_template); `modeldoc_prefab_asset` string at 0x1802001e0. [I] no template loader found: nothing else in this DLL names
+  the extension. How a `.vmodel_template` opens was not tried.
 - ChildDocumentList / ChildDocument: plain singleton list + node with only base attrs. [D 2026-12-23]
   Vtables 0x18111e0d8 / 0x181059f90 against the base's 0x181055ac0: the list has only its type slots; ChildDocument also
   adds the widget "ChildDocumentViewer" (0x1807694d0), frees and copies the embedded document at +0xb8 (0x180768e40,
@@ -351,4 +363,7 @@ StartLoop→AnimStartLoop, Offset→AnimOffset, IKRig→BaseIKRig, PhysicsBoneMa
   ModelDocEvent_DocumentCompiled_t. Dependent assets: 0x180226d40 ("Compiling dependent assets", "Compiling Asset: %s").
   Commands: SaveAndCompileIfNeeded, SaveAndForceCompile, SanityCheckCompileState, "Debug Compile Steps..." (CQModelDocEditorCompileDebugger).
 - For the browser: the backend needs the saved .vmdl text and its path; compile mode 2 is "compile" (force flag for
-  "Save And Force-Compile") [I: meaning of the mode values not read].
+  "Save And Force-Compile") [I: the mode goes to CResourceAsset::RecompileAsset
+  (assetsystem 0x1800cf210) and, as the first dword of the options, to the resource compiler's vf 0x58 (0x1801897c0), which keeps it
+  at context +0x60. There 0 and 1 also unpack a .vmap's VPK first (0x180161b00). The other readers of +0x60 were not traced. The
+  same 2 is sent for both commands, so "force" is only whether ModelDoc asks at all; the server passes -f.]

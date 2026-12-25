@@ -26,3 +26,23 @@ Branch `i-items-g23`. hammer.dll 20261112 (Ghidra / ReVa) unless marked.
 | `features/map-check/map-check-references.ts:12` per-class reference lists | read again (CMapMeshBase vf167 0x1808f0270, CMapGameDataNode vf167 0x18082b360: G21 item 5 holds); the model helper's lists need the compiled model's materials and remap, and the resource-name normalizer 0x18139ed20 is unfinished. |
 | `features/toolscene-lighting/light-rigs.ts:54` rig sun direction | read 2026-12-18 (pet 20261124): 0x1803fc880 places each m_Suns entry with 0x1803fcf30: direction = m_vDirection (+0x0c) when non-zero, else target (+0x18) − position, normalised (1e-17..1e17, else 0x1800aa110); 0x1803fc1f0 builds the node rotation from it (0x1800a97f0 → 0x1800aa510) and parents it to the camera node for m_bParentToCamera. 0x18040fe90 / 0x18040f7f0 hand scenesystem vf 0x130 (0x1800cff50, "DirectionalLight") a type-2 description whose +0xa4 direction is zero; which pass turns the node's rotation into the record's direction (sign included) is not found yet: the per-view gather 0x18019fe30 is next. |
 | `features/fog/fog-entities.ts:35` CExternalMap list order | 0x180a26020 picks the first CExternalMap whose +0x10 == 1 or that 0x180a9d1f0 accepts (+0x16b0 set and one child vf 8 true): that is the 3D skybox map test, which the port does not load yet. |
+
+## Independent check, 2026-12-24
+
+Second check of every row by another agent (branch `recheck-g22`), reading the decompile again (hammer.dll 20261112).
+
+| # | verdict | read / not read |
+| --- | --- | --- |
+| 1 | holds as ported today | 0x180826d40 with its disassembly. HELPERS_LIGHTS.md §2.8 is right; the "white sphere for every node" above is out of date. Not read: 0x1808656c0, 0x18085d3a0, 0x180869780 |
+| 2, 3 | not checked | `scene-light-desc.test.ts` passes against the stored vectors; nothing was decompiled and `light_desc_emu.py` was not run again |
+| 2b | holds | 0x180c01a00 disassembled (constant 0x1818116c0 = 0.00872664619f, all products and sums) |
+| 4 | **not closed**, small hole | 0x18085eb20, 0x1809db3d0, 0x1809ddb50, 0x180a31d60 |
+| 5 | holds | 0x18017ac30, 0x180820bf0, 0x180820c00 |
+| 6 | holds | 0x180b9c8e0, the start of 0x180cc99d0 |
+| 7 | holds for what was read | the start of 0x180cdad50. Not read: 0x180d08150, 0x1808b77d0 |
+| 8 | holds as corrected 2026-12-23 | 0x18130c5f0 (parents to the end, then +0xc0). Not read: 0x1801d8690, 0x1801cd120, 0x18130be80 |
+| 9 | holds | 0x1808fbc40, 0x1808ff430: every value the template header names. Not read: the setters 0x1808f4b60, 0x1809b1460, 0x180904a50, 0x180903000 |
+
+**Row 4.** 0x18085eb20 counts a child only when it is shown (+0x370), is no instance target (0x180864c00 < 1) and its vf
+0x2e0 is true. The port skips only hidden children, so a selected physics pin or locator widens the default path. Fixed
+since on `with-g27`: `deformer-create.ts` asks `addsToParent` (test `deformer-bounds.test.ts`).

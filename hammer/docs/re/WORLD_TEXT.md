@@ -23,7 +23,7 @@ Vtable 0x181c72cb0, factory 0x180bae770. Keys, parsed by 0x180bf1700:
 
 | key | default | read as |
 | --- | --- | --- |
-| `message` | "" | `\\`, `\n`, `\r`, `\t` unescaped, `\` + other = other; at most 511 bytes of UTF-8 |
+| `message` | "" | `\\`, `\n`, `\r`, `\t` unescaped, `\` + other = other, a last `\` is dropped; at most 511 bytes of UTF-8, and the half of a character the cut leaves is one "?" (tier0 V_UTF8ToUChar32 0x180030dc0, as for U+FDD0..FDEF and U+nFFFE / nFFFF) |
 | `enabled` | 1 | false: the object is hidden |
 | `fullbright` | 0 | material (below) |
 | `color` | 0 0 0 255 | split at spaces (0x1819bdcd0): 4 numbers rgba, 3 rgb with alpha 255, else the default 0x1822a9f68 |
@@ -49,7 +49,8 @@ Vtable 0x181c72cb0, factory 0x180bae770. Keys, parsed by 0x180bf1700:
 - Drawing (0x180bad350). A glyph pixel (px, py) is at (px·s + offX, H·s + offY − py·s, 0), normal (0, 0, −1), tangent
   (1, 0, 0, 1). The transform is the object's, then moved by depth_render_offset along its Z (matrix column 2). With
   reorient_mode 1 the object is first turned about the world's Z through its origin by
-  atan2(camera − origin) − atan2(its Z), both in the XY plane.
+  atan2(camera − origin) − atan2(its Z), both in the XY plane. A 2D view's camera stands half its depth range (56755.84) behind
+  the plane through the world origin (hammer 0x180171540): `viewport/gizmo-plane.ts` `hammerEye`.
 - The background is drawn right before the glyphs: nine quads, the middle and a ring, round the extent of the glyph
   quads. Corner i is at extent corner C[i] plus border · B[i] (tables 0x181c72f50, 0x181c72e30), uv = background_world_to_uv · (x, y).
 - The quads' triangles are (0, 1, 2) (0, 2, 3): the scene system's index buffer 6, "manyquads" (scenesystem 0x1800c07e0), from
@@ -97,13 +98,13 @@ Vtable 0x181c72cb0, factory 0x180bae770. Keys, parsed by 0x180bf1700:
   drawn when three.js reached the sky, whose hook had set the depth range to 1..1 by then. What was in it lay behind everything.
   The texts showed it first, since theirs is the last material. A tail mesh before the sky now ends the run.
 
+- **An opaque text with a background** [D 2026-12-24]: the layer "Static Opaque Forward" (client 0x1811de9fe) has flags 0x100, no bit 0,
+  so FUN_1800ed4c0 runs the batch sort 0x18010c950, whose compare 0x1801112a0 takes the address of the object's class first. The text's
+  class lies in client.dll, a mesh's in another DLL: the texts draw before or after all meshes, as the DLLs were loaded that day. The port
+  draws them after. The sky follows and covers the background where nothing lies behind it (no depth written). No CS2 FGD key
+  sets a background.
 - Cost: docs/PERFORMANCE.md "World texts".
 
 ## 5. Open
 
-- [I] The place of an opaque text with a background among the opaque objects behind it: the engine's order was not read. The port draws
-  both after the world and the sky. No CS2 FGD key sets a background.
-- [I] The half of a character that the 511-byte cut splits is dropped.
-- [I] A turning text in a 2D view faces that view's camera position; what Hammer gives a 2D view as its origin along the view
-  axis was not compared.
 - Not compared side by side with a running Hammer.

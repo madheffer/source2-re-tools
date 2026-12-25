@@ -155,3 +155,22 @@ Checked again on 2026-12-23 by a second reader (every function re-read). "Second
 - `web/src/features/modeldoc/node-widgets/weight-show-values.ts`: closed later, I_CLOSED_G24.md item 20.
 - `web/src/features/modeldoc/preview/compiled-cloth-fe.ts`: the writer of FE +0x440 was not found.
 - `web/src/features/modeldoc/hooks/picker-go-to.ts` newEditor: 0x18012b3f0, 0x1800dc260, 0x1800dbf30, 0x1800dd7e0. Ported later, see item 3.
+
+## Independent check, second part (2026-12-24, branch `bugcheck-modeldoc2`)
+
+Read again in the binary, all hold: 4 (0x18013c6f0, 0x18013ca70, 0x1801bb590, 0x1801b9f30, 0x1801b9a60, 0x180a5b5d0, 0x180952e60), 6's writers of
++0xba4 (0x180222fac, 0x1802558fc, 0x18025598e, 0x180255b44, 0x180255f01, no others) and the detail layers (vphysics2 0x180297f70, 0x180296f70).
+@OverrideClass holds: gameinfo.gi names models_gamedata.fgd, and neither it nor its two includes has one.
+Not read again: 0x180a5baf0, 0x180a5d000 and the layer file's own content.
+
+## Recheck, 2026-12-24 (branch `recheck-g24`)
+
+Second reader, every function read again in the decompile against the port. Browser not run.
+
+- 1: **holds** (0x18018b8d0, 0x18018d2d0).
+- 2: **holds** (0x180b8b8d0, 0x1800f0a30, 0x1800f1a20, 0x1800f1b00, 0x1800ee760).
+- 3: **holds** (0x180251210, 0x18022af70, 0x18012b3f0, 0x1801f0100, 0x180251ba0, 0x1800b4150).
+- 4, the rest: **holds** (0x180a5baf0, 0x180a5d000).
+- 5: **wrong in one point, fixed** in b3beaf5e: a step's label is copied into 0x80 bytes (0x180bdb450, `_V_strncpy`), so 127 bytes of it
+  remain; the port showed all of it. The rest holds (0x1805e2a30, 0x180bdb400, 0x180bdb080, 0x180bdb270, 0x180bdaad0, 0x180bdbe50).
+- 7: **holds** (0x1802974e0, 0x180278c60, 0x180275ff0, 0x1802756b0, 0x180299b50, 0x1802971c0).

@@ -60,8 +60,8 @@ the Qt addresses are the installed game's Qt 5.15.2 DLLs (game/bin/win64). File:
   of two the shortest float32 text is not the correctly rounded one of its length (0x0f800000, 0x6b000000, 0x6c800000).
 - Second check (2026-12-23): 5,686 of 5,687 random documents equal the DLL's text (tables, flags, blobs, all scalar kinds).
   Fixed in `vmdl-document.ts`: numbers inside a `subclass:` table were written as `{ value dbl }` tables; inf / nan / TRUE
-  words were read as strings, any other bare word now fails the load as in tier0. [I: integers past 2^53 lose digits (the odd
-  one out above) and integer-like keys ("12") move to the front, both limits of the plain-object KV3 values; the shared reader
+  words were read as strings, any other bare word now fails the load as in tier0. Integers past 2^53 keep their digits since
+  kv3-exact.ts. [I: integer-like keys ("12") move to the front, a limit of the plain-object KV3 values; the shared reader
   lib/kv3/kv3-parse.ts reads "\r" as a CR, tier0 as "r".]
 - Changed: new `kv3-text.ts`; `vmdl-document.ts` saves with it and rounds only float members to float32 (`KV3_MEMBERS`);
   `import-filter.ts` copyText uses it too (string arrays one to a line, no newline after the last brace).
@@ -154,7 +154,9 @@ the Qt addresses are the installed game's Qt 5.15.2 DLLs (game/bin/win64). File:
 ### N4. node-widgets/pick-names.ts:22 and props/pick-lists.ts:31, the "Skeleton" tree
 - Read: FUN_1805e0f20 → FUN_1805e0f40, FUN_180602ef0, FUN_18020e380, FUN_1805f0930, FUN_1802519c0.
 - It is the Skeleton singleton of the input skeleton document (session+0x6d0). Comments only.
-- Left [I]: its bones from imported source files.
+- Left [I]: its bones from imported source files. Read whole (2026-12-24): 0x1805e0f20, 0x1805e0f40, 0x180602ef0, 0x18020e380,
+  0x1805f0930, 0x1802519c0, 0x180278c60. The bones of the document come first (source "document"), then for each entry of the input
+  model's list (+0x448 count, +0x450) the skeleton of the imported file (+0x28), with the file's unqualified name as source.
 
 ### N5. clip-preview-model.ts:19, the clip filter
 - Read: FUN_1800fbc70 (the first DefaultAnimGraph2Reference ends the search, an empty file name included),
@@ -171,7 +173,9 @@ the Qt addresses are the installed game's Qt 5.15.2 DLLs (game/bin/win64). File:
 ### N7. docs/re/MODELDOC_DOCUMENT.md:210, the IsDefault byte
 - Read: 0x180199110, 0x180198140, the attribute constructors (0x18019bac0 stores 0). A scan of the byte stores at +0x178 /
   +0x180 found none that sets it on an attribute; the source register of 0x18013998e was not resolved.
-- Left [I]: a block copy was not excluded.
+- Closed (2026-12-24): the byte is never set. All 766 attribute constructors store 0; every other nonzero store at +0x178 / +0x180 /
+  +0x188 / +0x190 / +0x198 is on another class (node setters, widgets, scene objects); 0x18013998e and 0x180139a9e clear a member of a
+  widget; the attributes' vtables are written by their constructors alone, so no copy makes one. The port never treats one as set.
 
 ## Read, not closed
 
@@ -183,3 +187,36 @@ the Qt addresses are the installed game's Qt 5.15.2 DLLs (game/bin/win64). File:
 - MODELDOC_DOCUMENT.md:276 (.vmodel_template): two filter strings and one attribute editor string; the reader was not read.
 - cloth-chain table bundle (Settings FUN_180aad320, Replace FUN_180ab3c10, presets FUN_180aae7e0): not ported.
 - node-widgets/detail-layers.ts:5: looked at only. components/MdTreeRow.tsx:9 was closed later: I_CLOSED_G24.md item 21.
+
+## Independent check, second part (2026-12-24, branch `bugcheck-modeldoc2`)
+
+Read again in the binary, all hold: 3's sort (0x180615460), 4 (tier0 0x1800d7b10 whole, 0x1800d79d0, 0x180225020, 0x180225330), 5 (0x180ab48e0),
+6 (0x180ed14a0, 0x180aeee20, 0x180ae3040), 7 (tier0 run: "79.2231"), N1 (0x1804affe0, 0x1804a7030), N2 (0x1805d9560, 0x1805d7160), N3 (0x1802348e0,
+0x180275ff0, 0x180278c60), N5 (0x1800fbc70), N6 (0x180201c20, 0x180201ce0) and IKChain 36 to 37 (tier0 0x1800f9ee0 with its table).
+Read in part: N4 (only through its caller 0x180278c60) and N7 (0x180199110: the byte answers "default"; its writer not searched again).
+ChildDocument's own functions (0x1807694d0, 0x180768e40, 0x180768fb0) hold: viewer name, free, copy of the child document. The two vtables were
+not compared again.
+
+## Third part (2026-12-24, branch `modeldoc-rest`)
+
+- **The Qt selection rule of the cloth chain table holds.** Read in the Qt5Widgets.dll CS2 ships (FileVersion 5.15.2.0), not in the source: the
+  addresses are in the headers of `lib/qt/item-selection.ts` and `item-keys.ts`.
+- **Integers of the game data past 2^53, fixed.** 0x180aef460 keeps 64 bits (int64 below 2^63, else uint64), 0x1800ede90 reads and 0x180aea190
+  compares them. `intOf` went through a number: 9007199254740993 typed into an integer row became ...992, 9223372036854775807 became
+  an unsigned 2^63, and two such values compared equal. `props/fgd-kv3.ts`, `props/fgd-value.ts`, test `fgd-value.test.ts`.
+- **The selection's undo interface, right as ported.** vf 0x38 of the PrimarySelectionSet's (vtable +0x40: 0x181054d10) and of the SelectionSet's
+  (0x1810549a8) is 0x1800514c0, always true, so 0x180bdaf30 records the set like any node. Track Selection 0x180152090 has one caller, the slot
+  of the "Track Selection" button's toggled(true) (0x18004b97d); it goes through 0x180144530 and 0x1805e9ce0 with no BeginUndo and joins the
+  newest step (`joinSelection`). The browser runs it at the toggle alone as well.
+
+## Recheck, 2026-12-24 (branch `recheck-g24`)
+
+Second reader, every function read again in the decompile against the port. Browser not run.
+
+- 1: **holds** (0x180a63970, 0x180a63ed0, 0x180a64060, 0x1801622c0, 0x1800dc920).
+- 2: **wrong in one point, fixed** in b3beaf5e: neither ToggleFlyout 0x180a77aa0 nor the Hide handler 0x180a77f20 clears the "(Name Filter)"
+  text; it goes with the cell, when the node changes. The port cleared it at every opening. No test (component code). The rest holds
+  (0x180a77160, 0x180a77020, 0x180a770a0, 0x180a77180, 0x180a77c70, 0x180162440, 0x180a76420, 0x180a77060).
+- 8: **holds** (0x1805e4db0, 0x1805e24a0, 0x1805db230). The scan of the other DLLs was not repeated.
+- 9: **holds** (0x1807bfe20, 0x1807c08c0, 0x1805f5ba0).
+- N4: 0x1805e0f20 and 0x1805e0f40 hold (a look-up of the singleton by type id); its [I] stays.

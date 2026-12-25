@@ -1,0 +1,508 @@
+{
+ "functions": [
+  {
+   "addr": "0x180a61b90",
+   "name": "CMapSavedCamera::Factory",
+   "kind": "f",
+   "note": "alloc 0x4c0, vtable 0x1817af698, defaults fov 75 near 8 far 512 zoom 1 show_editor_objects 1; 20261112 0x180a61ba0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180a638d0",
+   "name": "CMapSavedCamera::RegisterEmbeddedProperties",
+   "kind": "f",
+   "note": "vf29: cameraName, view type, fov, zoom 2d, use for thumbnail, show_editor_objects, hotkey, jump order, visible across prefabs; 20261112 0x180a638e0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180a62050",
+   "name": "CMapSavedCamera::Render",
+   "kind": "f",
+   "note": "vf2 (+0xd0): camera.vmdl, alpha fades within 16..32 units of the view camera; 20261112 0x180a62060 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180a62010",
+   "name": "CMapSavedCamera::GetDisplayName",
+   "kind": "f",
+   "note": "vf187: cameraName or \"Saved Camera\"; 20261112 0x180a62020 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180a66b20",
+   "name": "CMapSavedCamera::SetUseForThumbnail",
+   "kind": "f",
+   "note": "on: clears +0x4ac on every other camera of the world; 20261112 0x180a66b30 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180a669c0",
+   "name": "CMapSavedCamera::SetHotkey",
+   "kind": "f",
+   "note": "clamp 0..9; shared slot: jump order = max + 1; 20261112 0x180a669d0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180a668e0",
+   "name": "CMapSavedCamera::SetCameraName",
+   "kind": "f",
+   "note": "20261112 0x180a668f0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180a66360",
+   "name": "CMapSavedCamera::BuildHotkeyEnum",
+   "kind": "f",
+   "note": "\"No hotkey\", \"Camera 1\"..\"Camera 9\"; 20261112 0x180a66370 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180a66e60",
+   "name": "CSavedCameraFrustumHelper::GetViewTransform",
+   "kind": "f",
+   "note": "IViewAttachTarget vf4: origin +0xa0, angles +0xac, fov; 20261112 0x180a66e70 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180a63790",
+   "name": "CMapSavedCamera::Create",
+   "kind": "f",
+   "note": "new camera for CreateSavedCamera; 20261112 0x180a637a0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180a655d0",
+   "name": "SavedCameras_CollectSorted",
+   "kind": "f",
+   "note": "world cameras + visible-across-prefabs ones, sorted by 0x18023ecb0; 20261112 0x180a655e0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180a667f0",
+   "name": "CMapSavedCamera::GetWorldTransform",
+   "kind": "f",
+   "note": "node world transform x instance path; 20261112 0x180a66800 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18023ecb0",
+   "name": "SavedCameras_Compare",
+   "kind": "f",
+   "note": "hotkey (0 as 10), jump order, name stricmp, index; 20261112 0x18023ecb0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18014ac60",
+   "name": "CHammerEditorSession::Cmd_CreateSavedCamera",
+   "kind": "f",
+   "note": "Ctrl+Alt+K, undo \"Create Saved Camera\"; 20261112 0x18014ac60 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18014ad70",
+   "name": "CHammerEditorSession::Cmd_JumpToSavedCamera",
+   "kind": "f",
+   "note": "JumpToSavedCamera1..9, Shift+F1..F9; 20261112 0x18014ad70 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18014b2c0",
+   "name": "CHammerEditorSession::Cmd_CycleAllSavedCameras",
+   "kind": "f",
+   "note": "Shift+F12; 20261112 0x18014b2c0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18017a7b0",
+   "name": "CMapView::SetSavedCameraFromView",
+   "kind": "f",
+   "note": "view type/zoom/origin/angles into the camera; 20261112 0x18017a7b0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180182910",
+   "name": "CMapViewMgr::ApplySavedCamera",
+   "kind": "f",
+   "note": "switch view type, then 3D origin/angles or 2D centre/zoom; 20261112 0x180182910 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180182790",
+   "name": "CMapViewMgr::ViewForSavedCamera",
+   "kind": "f",
+   "note": "active view, else first visible of the camera type; 20261112 0x180182790 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180182a40",
+   "name": "CMapViewMgr::GoToSavedCameraIn",
+   "kind": "f",
+   "note": "nearest, next when d^2 <= 1; 20261112 0x180182a40 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180171540",
+   "name": "CMapView::Center2DOn",
+   "kind": "f",
+   "note": "p - f*(dot(p,f) + 8192); 20261112 0x180171540 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180170f00",
+   "name": "CMapView::Unproject2D",
+   "kind": "f",
+   "note": "20261112 0x180170f00 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a5370",
+   "name": "CBindableCamera::Cmd_StepMoveSpeed",
+   "kind": "f",
+   "note": "x1.2 max 10 / x0.8 min 0.001; 20261112 0x1814a5380 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a6f20",
+   "name": "CBindableCamera::Cmd_ResetMoveSpeed",
+   "kind": "f",
+   "note": "press: multiplier 1; 20261112 0x1814a6f30 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a75d0",
+   "name": "CBindableCamera::ShowMoveSpeedHud",
+   "kind": "f",
+   "note": "\"Movement Speed: %0.*fx   [%s] to reset\"; 20261112 0x1814a75e0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a61b0",
+   "name": "CBindableCamera::Cmd_ZoomCamera",
+   "kind": "f",
+   "note": "3D dolly, 2D step/10+1, ZoomAll; 20261112 0x1814a61c0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a5890",
+   "name": "CBindableCamera::CmdDrag_MouseControlCamera3D",
+   "kind": "f",
+   "note": "strafe modifiers 0/1, lock height; 20261112 0x1814a58a0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a5050",
+   "name": "CBindableCamera::MouseLook",
+   "kind": "f",
+   "note": "RotationScale*0.4, Reverse Y; 20261112 0x1814a5060 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a5600",
+   "name": "CBindableCamera::Cmd_ToggleFly",
+   "kind": "f",
+   "note": "MouseControlCamera3D_Toggle, starts hash 0xad4656; 20261112 0x1814a5610 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a4780",
+   "name": "CBindableCamera::Cmd_ToggleLockCameraHeight",
+   "kind": "f",
+   "note": "\"Lock Height [Toggle: %s]\"; 20261112 0x1814a4790 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a5460",
+   "name": "CBindableCamera::Cmd_CameraLookAtSelection",
+   "kind": "f",
+   "note": "20261112 0x1814a5470 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a5cf0",
+   "name": "CBindableCamera::SnapToSelection",
+   "kind": "f",
+   "note": "used by CycleAndFrameViews; 20261112 0x1814a5d00 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a5b10",
+   "name": "CBindableCamera::RefreshSceneSettings",
+   "kind": "f",
+   "note": "ForwardSpeedMax, TimeToMaxSpeed, zoom step, 200, 16384; 20261112 0x1814a5b20 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a7120",
+   "name": "CBindableCamera::SetTargetPoint",
+   "kind": "f",
+   "note": "+0xd50 = +0xd54 = min(dist, 1e5), zoom 1; 20261112 0x1814a7130 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a70e0",
+   "name": "CBindableCamera::SetOriginAngles",
+   "kind": "f",
+   "note": "pitch, yaw; roll dropped; 20261112 0x1814a70f0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a6f80",
+   "name": "CBindableCamera::SetZoom2D",
+   "kind": "f",
+   "note": "clamp [min(w,h)/16384, +0xd90]; 20261112 0x1814a6f90 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18013f0b0",
+   "name": "CHammerEditorSession::Cmd_Center2DViews",
+   "kind": "f",
+   "note": "Ctrl+E; 20261112 0x18013f0b0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1801472f0",
+   "name": "CHammerEditorSession::Center2DViewsOnSelection",
+   "kind": "f",
+   "note": "20261112 0x1801472f0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18013f310",
+   "name": "CHammerEditorSession::Cmd_GotoCoords",
+   "kind": "f",
+   "note": "20261112 0x18013f310 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18013f150",
+   "name": "CHammerEditorSession::GotoCoordsInitialText",
+   "kind": "f",
+   "note": "\"setpos %g %g %g; setang %g %g %g\"; 20261112 0x18013f150 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1801ca840",
+   "name": "CQHammerGotoCoordsDialog::CQHammerGotoCoordsDialog",
+   "kind": "f",
+   "note": "20261112 0x1801ca840 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180182520",
+   "name": "CMapViewMgr::Frame3DViewsOn",
+   "kind": "f",
+   "note": "p - forward*dist, LookAt p; 20261112 0x180182520 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18013fd90",
+   "name": "CHammerEditorSession::Cmd_CycleViews",
+   "kind": "f",
+   "note": "args 0 / 1 (CycleAndFrameViews); 20261112 0x18013fd90 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x181317520",
+   "name": "CQHammerSplitterFrame::PaneShowsAlone",
+   "kind": "f",
+   "note": "20261112 0x181317530 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x181317390",
+   "name": "CQHammerSplitterFrame::PaneIndex",
+   "kind": "f",
+   "note": "20261112 0x1813173a0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18014c150",
+   "name": "CHammerEditorSession::Cmd_AlignCameraToSelection",
+   "kind": "f",
+   "note": "fov / FOV / VerticalFOV keys; 20261112 0x18014c150 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18014c3e0",
+   "name": "CHammerEditorSession::Cmd_AlignSelectionToCamera",
+   "kind": "f",
+   "note": "undo \"Align Selection To Camera\"; 20261112 0x18014c3e0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180172e60",
+   "name": "CMapView::Cmd_SnapCameraToTargetUnderMouse",
+   "kind": "f",
+   "note": "Shift+Alt+A; 20261112 0x180172e60 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180179d10",
+   "name": "CMapView::Cmd_DetachViewFromObject",
+   "kind": "f",
+   "note": "Ctrl+Backspace; 20261112 0x180179d10 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18013e680",
+   "name": "CHammerEditorSession::Cmd_DetachObjectFromView",
+   "kind": "f",
+   "note": "20261112 0x18013e680 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18013e580",
+   "name": "CHammerEditorSession::Cmd_AttachObjectToView",
+   "kind": "f",
+   "note": "20261112 0x18013e580 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18013e700",
+   "name": "CHammerEditorSession::Cmd_AttachViewToObject",
+   "kind": "f",
+   "note": "20261112 0x18013e700 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180172490",
+   "name": "CMapView::AttachViewToObject",
+   "kind": "f",
+   "note": "3D only, IViewAttachTarget; 20261112 0x180172490 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1801720f0",
+   "name": "CMapView::AttachObjectToView",
+   "kind": "f",
+   "note": "view_attach_offset, HUD line; 20261112 0x1801720f0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18023f040",
+   "name": "CQSavedCameraPanel::CQSavedCameraPanel",
+   "kind": "f",
+   "note": "5 columns, add button; 20261112 0x18023f040 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18023fb30",
+   "name": "CQSavedCameraPanel::Refresh",
+   "kind": "f",
+   "note": "20261112 0x18023fb30 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180240660",
+   "name": "CQSavedCameraPanel::OnItemChanged",
+   "kind": "f",
+   "note": "\"Rename Saved Camera\"; 20261112 0x180240660 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1802409e0",
+   "name": "CQSavedCameraPanel::CreateButtons",
+   "kind": "f",
+   "note": "look + delete; 20261112 0x1802409e0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180240fc0",
+   "name": "CQSavedCameraPanel::CreateHotkeyCombo",
+   "kind": "f",
+   "note": "20261112 0x180240fc0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1802413d0",
+   "name": "CQSavedCameraPanel::ShowContextMenu",
+   "kind": "f",
+   "note": "20261112 0x1802413d0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180241fe0",
+   "name": "CQSavedCameraPanel::HotkeyText",
+   "kind": "f",
+   "note": "binding of JumpToSavedCamera%d; 20261112 0x180241fe0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1802428a0",
+   "name": "CQSavedCameraPanel::OnMoveCameraToView",
+   "kind": "f",
+   "note": "\"Move Saved Camera To View\"; 20261112 0x1802428a0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180242af0",
+   "name": "CQSavedCameraPanel::OnHotkeyActivated",
+   "kind": "f",
+   "note": "\"Set Saved Camera Hotkey\"; 20261112 0x180242af0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180242c30",
+   "name": "CQSavedCameraPanel::OnDelete",
+   "kind": "f",
+   "note": "\"Delete Saved Camera\"; 20261112 0x180242c30 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1802426e0",
+   "name": "CQSavedCameraPanel::OnToggleThumbnail",
+   "kind": "f",
+   "note": "\"Set Thumbnail Camera\"; 20261112 0x1802426e0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1802427b0",
+   "name": "CQSavedCameraPanel::OnLockView",
+   "kind": "f",
+   "note": "20261112 0x1802427b0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180242a00",
+   "name": "CQSavedCameraPanel::OnMoveViewToCamera",
+   "kind": "f",
+   "note": "20261112 0x180242a00 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1802408e0",
+   "name": "CQSavedCameraPanel::OnItemDoubleClicked",
+   "kind": "f",
+   "note": "20261112 0x1802408e0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180241c10",
+   "name": "CQSavedCameraPanel::OnSelectionChanged",
+   "kind": "f",
+   "note": "\"Modify Selection\"; 20261112 0x180241c10 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1802420f0",
+   "name": "CQSavedCameraPanel::SetFocused",
+   "kind": "f",
+   "note": "viewMgr+0x168 counter, redraw; 20261112 0x1802420f0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18023ea80",
+   "name": "CQSavedCameraPanel::TextIcon",
+   "kind": "f",
+   "note": "16px bold text icon; 20261112 0x18023ea80 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a7d60",
+   "name": "CToolHud::Show",
+   "kind": "f",
+   "note": "vf0(icon, text, pos, life, key) -> handle: pos 2 stack / 1 bottom centre / else centre; life 4 at once and kept, 3 kept, 0/1/2 = 0.5/1/3 s, fade in 0.3 s, out 0.1 s; 20261112 0x1814a7d70 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a7cc0",
+   "name": "CToolHud::Remove",
+   "kind": "f",
+   "note": "vf2(handle): line gone at once; 20261112 0x1814a7cd0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a8650",
+   "name": "CToolHud::AllocLine",
+   "kind": "f",
+   "note": "find-or-add a 0x80 line; a non-zero key replaces the line holding it; 20261112 0x1814a8660 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a8dc0",
+   "name": "CToolHud::LayoutStack",
+   "kind": "f",
+   "note": "stack slot k at x 0.05, bottom 1 - 0.08k - 0.05, moved over 0.2 s; 20261112 0x1814a8dd0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a8840",
+   "name": "CToolHud::Draw",
+   "kind": "f",
+   "note": "IProceduralLayerRenderer vf0: lerped pos/size/alpha, fade-out, box sizes x min(w,h), text height/480; 20261112 0x1814a8850 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a7820",
+   "name": "CToolHud::CToolHud",
+   "kind": "f",
+   "note": "ctor, CMapView +0x1948; 20261112 0x1814a7830 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a53c0",
+   "name": "CBindableCamera::RefreshPanSensitivity",
+   "kind": "f",
+   "note": "+0x14/+0x18: FUN_1814a4960 when scene vf 0x38 (CMapView: return 0), else scene vf 0x40 PanSpeed; clamp 8; 20261112 0x1814a53d0 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a4950",
+   "name": "CBindableCamera::CursorDepthSensitivity",
+   "kind": "f",
+   "note": "world units per pixel at the depth under the cursor (trace, else the z = 0 plane); 20261112 0x1814a4960 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180182440",
+   "name": "CMapViewMgr::FirstUsable3DView",
+   "kind": "f",
+   "note": "first visible 3D view with render mode != 9, else a visible mode-9 one, else the first 3D view; 20261112 same (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x18016b360",
+   "name": "CMapView::IsActiveView",
+   "kind": "f",
+   "note": "vf3 (vtable +0x18): view+0x80 != 0 (SetActiveView 0x180182270); 20261112 same (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x180172960",
+   "name": "CMapView::OnCameraMoved",
+   "kind": "f",
+   "note": "IBindableCameraScene vf2: +0x98 attached object follows the camera (view_attach_offset), tool vf 0x180; 20261112 same (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1814a7050",
+   "name": "CBindableCamera::SetMaxScale2D",
+   "kind": "f",
+   "note": "+0xd90 (CMapView ctor: 256.0); 20261112 0x1814a7060 (SAVED_CAMERAS.md)"
+  },
+  {
+   "addr": "0x1801799a0",
+   "name": "CMapView::SetScale2DOnAll2DViews",
+   "kind": "f",
+   "note": "IBindableCameraScene vf3: FUN_1814a6f90 on every 2D view (ZoomAllCameras); 20261112 same (SAVED_CAMERAS.md)"
+  }
+ ]
+}

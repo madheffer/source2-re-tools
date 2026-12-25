@@ -341,7 +341,7 @@ element load 0x180987350 / save 0x1809876a0, destructor sequence in RemoveConnec
 
   - Origin-2 copies come from `EntityIO_CollectRelayedPulseIO` 0x1809287f0. It reads
     `pulse_inparams` / `pulse_outparams` and `relay_origin_entity`, with description
-    `"%s (from '%s')"` [D 2026-12-11, Ghidra build 0x180928800: for each relayed input/output of the origin's class the copy gets plugType 4 (+0x24), the source's name, origin 2, the description = the source's description + " (from '<origin entity name>')" (name from the origin node's vf 0x7e0), metadata `relay_origin_entity` = that name, and the source's `pulse_inparams` / `pulse_outparams` copied: the description is the plug's own +0x30, which the I/O UI shows as for any FGD input/output. Its only caller is CMapWorld::vf265 0x180926a6b: for a world with a name (vf 0x7e0) it walks the world's entities (0x180988820) and, for each that passes 0x18083b0a0, copies its class's relayed I/O (class +0x550) and then its own plug list (+0x570 / +0x578), so a prefab map's relay entities become the prefab's inputs and outputs. The entity test 0x18083b0a0: classname `point_pulse` and key `prefab_relay_interface` true. Sources per such entity: its GD class (+0x550), each component (+0x570 / +0x578; skipped when 0x180837220 and 0x18083eb10 are both true, else its class from 0x180839220), and its pulse graph (+0x1788). The +0x570 entries are the entity's asset-gamedata references (the same list the procedural I/O index walks); one is skipped when its byte +0xd8 (0x180837220) is set and 0x18083eb10 is true (no map doc from vf159 GetMapDoc(0), or 0x180879650(doc) false: doc +0x67c bit 0 set and bit 6 clear); otherwise its class comes from g_pToolFramework2 vf 0x2f0 on the reference's name (0x180839390). [O] port: prefab relay I/O needs asset-gamedata I/O and the pulse-graph class (+0x1788, .vpulse in/out params) first, and the port has neither; still to read: who calls vf265 and how the outer CMapPrefab lists the result].
+    `"%s (from '%s')"` [D 2026-12-11, Ghidra build 0x180928800: for each relayed input/output of the origin's class the copy gets plugType 4 for an input and 5 for an output (+0x24), the source's name, origin 2, the description = the source's description + " (from '<origin entity name>')" (name from the origin node's vf 0x7e0), metadata `relay_origin_entity` = that name, and the source's `pulse_inparams` / `pulse_outparams` copied: the description is the plug's own +0x30, which the I/O UI shows as for any FGD input/output. Its only caller is CMapWorld::vf265 0x180926a6b: for a world with a name (vf 0x7e0) it walks the world's entities (0x180988820) and, for each that passes 0x18083b0a0, copies its class's relayed I/O (class +0x550) and then its own plug list (+0x570 / +0x578), so a prefab map's relay entities become the prefab's inputs and outputs. The entity test 0x18083b0a0: classname `point_pulse` and key `prefab_relay_interface` true. Sources per such entity: its GD class (+0x550), each component (+0x570 / +0x578; skipped when 0x180837220 and 0x18083eb10 are both true, else its class from 0x180839220), and its pulse graph (+0x1788). The +0x570 entries are the entity's asset-gamedata references (the same list the procedural I/O index walks); one is skipped when its byte +0xd8 (0x180837220) is set and 0x18083eb10 is true (no map doc from vf159 GetMapDoc(0), or 0x180879650(doc) false: doc +0x67c bit 0 set and bit 6 clear); otherwise its class comes from g_pToolFramework2 vf 0x2f0 on the reference's name (0x180839390). Port: nothing to list in CS2: no FGD it ships (core's and csgo's, 14 files) has a `point_pulse` class, so the walk finds no source (`instances/prefab-properties.ts`, `map-check/map-check-outputs.ts`). A game with that class would also need asset-gamedata I/O and the pulse graph's in / out params (+0x1788)].
   - `CMapEntityIONode::AddPlug` (0x180986570, D), arguments (name|null, desc, plugType):
     - an existing name (case-blind) returns the existing record;
     - a null name becomes `V_MakeUniqueName("relayPlug")` (0x1814bb160). The base name is used if
@@ -621,7 +621,7 @@ Value 2 maps like int; which source type produces it was not seen.
 | CMapPath | 0x180819240 | interpolationType, closedLoop, particleSnapshotSpacing |
 | CMapPathNode | 0x1808250a0 | inTangent, outTangent, inTangentType, outTangentType (Weighted/Unweighted) |
 | CMapCable | +0x180a0e6d0 | (path attrs) tintColor, lightingOriginName, numSides, tessellationSpacing, radius, textureOrientation |
-| CMapMeshBase | 0x1808f4b50 | disableShadows, bakelighting, cubeMapName, emissiveLightingEnabled, steamaudioGeometryMode |
+| CMapMeshBase | 0x1808f4b50 | disableShadows, bakelighting, cubeMapName, emissiveLightingEnabled, steamaudioGeometryMode … (all of them: ENTITY_UI.md §3.4, `lib/vmap/mesh-props.ts`) |
 | CMapMesh | +0x1809b1450 | name, rendercolor, renderAmt, physicsType, physicsCollisionProperty, physicsSimplificationOverride |
 | CMapStaticOverlay | +0x180904a40 | renderOrder, disabledInLowQuality, lightingOriginName, useBaseNormals, projectionFar, MaterialAdjustmentParamsStruct, projectOnBackFaces, backFacingAngle, projectionMode, Projection Targets |
 | CMapTileMesh | +0x1809fee80 | tintColor, Not a Vis Contributor, Tile height scale |
@@ -632,6 +632,11 @@ Value 2 maps like int; which source type produces it was not seen.
 | CMapGroup | 0x1809ec690 | name, deformationMode |
 | CMapDeformer / Lattice / Simple | 0x1809dccc0 / 0x180a2c010 / 0x180a30220 | size; flipFaces, numSegments, numDivisionsY/Z, interpolationMode; bendAxis, bendAngle, bendPoint, bendRadius |
 | CImagePlaneNode | 0x1809ef930 | Image, Opacity |
+
+`customVisGroup` (Custom Vis Group, group Visibility, no `allow_linking`, no suppressor; get 0x1808642b0, set 0x18086a920)
+is edited by HammerCustomVisGroupPicker (CQAttributeEditor_CustomVisGroup, main vtable 0x181e04f50; bind vf51 0x1801a72f0,
+read vf52 0x1801a74f0, write vf53 0x1801a75d0): an editable combo box of the document's auto vis groups under "Custom
+Groups/" that hold a node, themselves or in a group below, by strcmp (0x1801a6f90). Port: `entities/custom-vis-group.ts`.
 
 ### 5.3 Property domains
 
@@ -785,7 +790,7 @@ for mode < 2 and closes for modes 0 and 3.
     4. links with 0x180227c70.
   - `map_variable_link_break`: undo `Disconnect variable from to key '%s'` (sic). Each node is
     marked, then unlinked (0x180a8ad60).
-  - `show_map_variables`: opens the map variables tab: 0x1801593b9 does what Cmd_ShowMapVariablesPopup 0x1801277a0 does (window+0x5f8: setCurrentWidget(+0x98), show, raise) [D 2026-12-23].
+  - `show_map_variables`: opens the Map Properties window at its Map Variables tab: 0x1801593b9 does what Cmd_ShowMapVariablesPopup 0x1801277a0 does (window+0x5f8: setCurrentWidget(+0x98), show, raise) [D 2026-12-23].
   - `map_variable_select_node`: undo `Select locator for '%s'`, selects the locator nodes
     (0x1808a3050).
   - `remove_key`: on nodes that are `CMapGameDataNode` (vf 0x770 IsA) and have the key
@@ -1143,7 +1148,7 @@ widget `CQAssetSelectionWidget`; D):
   optional converter) into the line edit, and that text is what gets stored. IAsset vf0 (assetsystem 20261124 0x180057ad0 →
   0x180093a90) joins the string-table parts packed in the asset id with '/', then adds '.' and the extension: a path with
   its extension. It is counted from the mod's folder (`materials/dev/x.vmat`): of the id's five fields (bits 61-63
-  a root, its names content and game taken from a two-entry table [I], not needed here, 52-60 mod, 33-51 folder, 10-32 file, 0-9 extension) the first two are always "none" in an asset's own id
+  an index into the asset system's string table (+0xd38, read by 0x180093a90), 52-60 mod, 33-51 folder, 10-32 file, 0-9 extension) the first two are always "none" in an asset's own id
   (+0x18, stored by 0x1800502d0), because 0x18008e480 makes that id as the found file's id | 0xfff0000000000000. The same in the
   shipped index: all 142,403 ids of csgo's and 1,630 of core's readonly_tools_asset_info.bin have both fields at "none"
   [D, F 2026-12-23].
@@ -1485,8 +1490,9 @@ variable name) [D 2026-12-23]: 0x180a8bca0 (called by CQAttributeEditor_LinkedPr
 attribute's name as the key when the attribute sits in the node's own list (node +0xe8), else the path name
 0x18140e130 finds for it from the node ("Ids_"); 0x180a8bbe0 looks the key up case-blind (0x180a8a340) and answers
 only a name the owning world's variable set holds (0x180a8ef40).
-[I] that a smart prop parameter's attribute takes the first way, so its key is the descriptor name: which list the
-attribute is made in was not read.
+A smart prop parameter's attribute takes the first way, so its key is the descriptor name [D 2026-12-24]: the node's attribute interface
+(+0xe8, slot 0 0x1808562f0) puts vf29's and vf247's attributes into one list under the same object reference, whose +0x20 is node +0xe8
+(built so at 0x180a8bca0 too), and CMapSmartProp's vf247 0x1809bdc20 adds the parameters (+0x7e8, 0xa0 bytes each).
 - Map variables: `CMapVariableSet : IUndoable` with DmElement storage `CMapVariableSetStorage`,
   `CMapVariableChoiceStorage`, `CMapVariableChoiceGroupStorage` (S: variableNames, variableValues,
   variableTypes, variableSubTypes, variableTypeNames, variableTypeParameters, variableGroupNames,
@@ -1505,13 +1511,23 @@ attribute is made in was not read.
   angles; a `create_entity` metadata block spawns a companion (class_name, subclass_name,
   target_field_name, entity_name, offset, is_parent; 0x1803280b0); optional random yaw
   RandomInt(-180,180) when the UI checkbox is set; select the new node.
-- `EntityGallery` → `CMapDoc::CreateEntityGallery` (0x180889390, D): confirmation dialog; every
+- `EntityGallery` → `CMapDoc::CreateEntityGallery` (0x1808893a0, D): confirmation dialog (flags 0x402, warning, Yes / No); every
   FGD class except type 1 (base) and 5 (solid) and `worldspawn` (so includes structs/vdata types),
   placed on the z=0 plane at x,y from -1024 in steps of 128, wrapping x after 1024.
 
 ## 8. Entity steps of the vmap upgrade chain
 
-The chain is `g_VmapUpdateSteps` 0x1821b73f0 (current version 40, see DOCUMENT.md §4).
+The chain is `g_VmapUpdateSteps` 0x1821b73f0 (current version 40, see DOCUMENT.md §4). The addresses in this section are
+build 20261124's; the visitors and helpers lie 0x10 higher in 20261112 (the light visitor is 0x18064a100 there, and
+0x18064a0f0 falls into v36→v37).
+
+**Port (2026-12-24)**: `lib/vmap/upgrade-file.ts`, run by `loadVmap`, has every step from version 34 on
+(`upgrade-entity-steps.ts`, `upgrade-legacy-lights.ts`); the file is then saved as version 40. CS2's own maps are 35, 37
+and 40. Older files are read as they are and keep their version (only v22→v23, `upgrade-variable-types.ts`, runs on them).
+
+A key's text is a symbol of tier0's string table, which has none for "" (GetDmElementTypeSymbolMap's object, vf2, called
+natively): an empty key reads as a missing one in every step and gives the default. A typed SetValue does nothing on an
+attribute of another type (string 0x1805cf380, float 0x1805ce9d0, vector 0x1805ced90, QAngle 0x1805cf900; 20261112).
 
 Helpers (D):
 - `DmxUpdate_SetKeyString(elem, key, value, bCreate)` 0x18062ccf0
@@ -1522,7 +1538,7 @@ Helpers (D):
 - `DmxUpdate_GetKeyFloat(elem, key, default)` 0x1806424f0 [D] (2026-12-11, 20261112 0x180642500; was [I]): the key
   symbol (datamodel vf 0x1a8), FindAttribute; a missing attribute reads a static null string, else the attribute's
   value string (0x180156c00); a non-null string → `V_StringToFloat32(str, default)` (the default on a parse failure),
-  else the default. No port counterpart: the browser loads only current (v40) maps, so no update step runs
+  else the default. Port: `lib/vmap/upgrade-keys.ts` keyFloat
 
 | step | fn | what it does | ev |
 |---|---|---|---|
@@ -1645,7 +1661,9 @@ V_sincosf are tier0 wrappers that jump straight to the statically linked CRT rou
       roll = atan2(left.z, left.y·fwd.x − left.x·fwd.y);
     - else: yaw = atan2(−left.x, left.y), pitch = atan2(−fwd.z, xy), roll = 0;
     - each angle is ×57.295776;
-  - **float** DmAttribute **`range`** in entity_properties = floorf(dot(Z − o, fwd) + 0.5);
+  - **float** DmAttribute **`range`** in entity_properties = floorf(dot(Z − o, fwd) + 0.5). SetValue_float changes no string
+    attribute, so a light that has `range` as text (every light Hammer saved) **keeps its old range**; only a light without
+    the key gets the attribute;
   - `size_params = "%f %f %f"` of (|X|, |Y|, (|ZY|/|Y| − 1)/range). The third is computed in
     float and converted to double.
 - **Closed form** (equal up to float rounding):
@@ -1819,7 +1837,7 @@ Open (genuinely unresolved, and why):
 - **1 unit = 1 inch.** hammer.dll's own attribute help says so ("In game units, i.e. inches", ModelDoc
   animation compression), and the FBX importer lists `FBX_UNIT_INCHES` / "Inches".
 - **Player hull 32 x 32 x 72.** `CSweptPlayerHullHelper` (FGD helper `sweptplayerhull`, factory
-  `0x1802c07e0`) draws the hull from `0x1802c09c0`: min = origin - (16, 16, 0), max = origin + (16, 16, 72)
+  `0x1802c07e0`) bounds the hull in `0x1802c09c0` (it draws cylinders: HELPERS_LIGHTS.md §2.5): min = origin - (16, 16, 0), max = origin + (16, 16, 72)
   (constants `0x181e51d84` = 16.0, `0x181e51dd4` = 72.0). So a standing player is 72 units tall.
 - **info_player_start** is drawn by the `editormodel("models/editor/playerstart.vmdl", "fixedbounds")`
   helper (factory `0x1807e46d0`): the crash-test-dummy editor model, with its bounds fixed to the model's
@@ -2095,7 +2113,7 @@ Session part (0x180141450):
    its last one** (vf 0x858 == 0, 0x180866bc0(target, 0) false after 0x18098fea0 cleared the reference), with the same
    flags, before the emptied parent, after giving the clipboard's instances of it a copy (0x1809f2560) [D 2026-12-23].
    Delete / Cut 0x1808a0570 asks 0x180866bc0 per node when its turn comes. Port `edit/remove-node.ts`,
-   `edit/clipboard-targets.ts`; a paste copies such a target back (0x18088ad30 → 0x18087ec60).
+   `edit/foreign-targets.ts`; a paste copies such a target back (0x18088ad30 → 0x18087ec60).
 6. Select the entity, replacing the selection (`CSelection::SelectNode(entity, op 1, notify)`).
 7. Fire `EventMeshesTiedToEntity_t {nodes, entity, bCreatedNew}` to the document listeners (S for
    the name, D for the payload). Return true.
@@ -2110,14 +2128,16 @@ lists **only SolidClass** classes (§9.6).
 
 ### 9.4 Move to World / "Untie" (D)
 
-`CMapDoc_MoveToWorld` 0x180887480 (nothing happens for an empty selection):
+`CMapDoc_MoveToWorld` 0x180887490 (nothing happens for an empty selection; one without an entity still takes the undo
+record and ends empty):
 1. Undo group **`Untie from entity`**, record the state of the selected nodes.
-2. For **every selected `CMapEntity`** (any class; the command does not check type 5):
+2. For **every selected `CMapEntity`** (any class; the command does not check type 5), one by one in selection order:
    - collect its children that are map nodes (element IsA check against the CMapNode type symbol
      0x1824ca300);
-   - re-parent each to the **entity's parent** (`parent->AddChild(child)`) and add it to the
+   - re-parent each to the **entity's parent** (`parent->AddChild(child)`, as its last child) and add it to the
      selection (`SelectNode(child, op 2 add, no notify)`);
-   - delete the entity (`CMapDoc_RemoveNode(entity, 3)`), even when it had no children.
+   - delete the entity (`CMapDoc_RemoveNode(entity, 3)` 0x18088efb0), even when it had no children; flag 2 takes a
+     parent left empty with it, recursively (§9.3).
 3. Finally `SelectNode(null, op 1 replace, notify)` (0x1808a2f10, from 0x1808874be's tail). The set's vf7
    0x1809378a0 calls 0x1801e0540 with flags 2: op 1 clears the set (vf 0xb8) and continues as op 2, and the
    add 0x1801e15e0 (flags bit 0 clear) asks vf89 0x1809369b0 about each item, which returns false for a
@@ -2151,7 +2171,9 @@ bound to commands through `CQBindableCommandAction`:
 |---|---|---|---|
 | +0x180 | `Tie Selected Meshes to Entity` | 0xbbf4bca1 (TieToEntity) | no game-data node is selected **and** a CMapMesh is selected |
 | +0x188 | `Tie Static Objects to Entity` | 0xbbf4bca1 | the first button is hidden **and** every selected node is a mesh, smart prop or `static_prop` entity |
+| +0x190 | `Randomize Choices` | (RandomizeChoices) | summary +6: a selected smart prop, a CMapPrefab whose map has choice groups (0x18099a0a0) or a game-data node with a `randomizable` key (0x18083a7e0, FGD metadata 0x1806b27f0); **disabled** (not hidden) while Update To Current Version shows |
 | +0x198 | `Untie From entity` | 0x3c06d9d4 (MoveToWorld) | a solid (type 5) entity is selected |
+| +0x1a0 | `Update To Current Version` | (UpdateToCurrentVersion) | summary +7: a selected node's vf 0x5c8 is true: only CMapSmartProp has one (0x1809bd830: evaluated with another definition version, definition file not missing). Command 0x180141050, port `features/smart-props/update-version.ts` |
 
 `SummarizeSelectionForClassBar` 0x1801dce30 computes a class-type mask over the selected game-data
 nodes (type 5 → 4; the point-like types → 1, 2 or 0x28 through a jump table) plus those bools. The
@@ -2320,7 +2342,7 @@ context's view +0x68 == −1) vf2 calls 0x1807d20c0 instead (a shaded box FUN_18
     +0xac) in (255,255,0);
   - **Show Entity Names** (settings +0x94, key `ShowEntityNames`, default on; toggled by
     `ToggleEntityNames` 0x18013fef0 → 0x1808920e0, which flips it and invalidates every entity's
-    render): the text `"<targetname> <classname>"` (classname alone when there is no name; one space
+    render): the text `"<targetname> <classname>"` (always one space, also with an empty name: vf 0x7e0 0x180829430 gives "" there; so one space
     between) in the node display colour (node vf197: the FGD class colour), drawn by 0x18141c800 at
     the origin with offset (0, 12) and scale 1.0, render mode 0xc.
 - **Parent/child lines** (`CMapGameDataNode::vf2` 0x180828380): FGD class metadata
@@ -2612,7 +2634,7 @@ Opened by `ShowEntityReport` (`CHammerApp::Cmd_ShowEntityReport` 0x180126ad0; Ma
     `Param:` `(Any Param)`.
   - `Animation Events`: `Event Type:` `(Any Type)`, `Value:` `(Any Value)`.
   - `Asset` (min size 200×240): an asset-type filter titled `Asset Filter` over `vmat`, `vmdl`,
-    `vpcf`, `vmap` (S; the widget class was not identified).
+    `vpcf`, `vmap` (`CQEmbeddedAssetPicker`, §16.2 item 6) [D].
 - The property editor's " Search with Entity Report " entry and `AssetCommandEntityReport` (asset
   browser command, RTTI) open it pre-filled (S).
 - Not read: the match rules behind each filter, the row building, and what SelectAndGotoEntity
@@ -2654,21 +2676,27 @@ semantics; FGD metadata inheritance for `auto_apply_material`.
    matches when the key filter matches the key name **or the FGD variable's long name**, and the
    value filter matches its value. The first pass over keyvalues sets the row's Key / Value; if no
    keyvalue matched, the node's ToolAttrs (properties such as origin, the `CMapNode` attribute
-   table via 0x18140dab0) are tried the same way. No match → the node is excluded.
+   table via 0x18140dab0) are tried the same way. [D 2026-12-24, ported:
+   `node-attrs.ts`; every attribute by its name path, structs joined by `/`, the last match fills the row, see I_CLOSED_G28_REST.md.] No match → the node is excluded.
 4. **Entity I/O** (applied when any of Output / Target / Input / Param is non-empty): walk the
    node's outputs (0x180987a60); a connection matches when all four filters match its output name,
    target name, input name and parameter. The row's Output/Target/Input/Param columns take the last
    matching connection: the loop over 0x180987a70's list has no break and every match overwrites the
    four strings (row +0x30..+0x48) [D] (test `entity-report.test.ts`). No match → excluded.
-5. **Animation Events** (either field non-empty): `EntityReport_MatchAnimEvent` 0x18010cbf0 looks
-   through the node's model helper's model (0x1807e89e0) for an animation event whose type matches
-   and whose `name` value matches; fills Anim Event / Event Value [D calls, I detail].
+5. **Animation Events** (either field non-empty) [D 2026-12-24]: `EntityReport_MatchAnimEvent` 0x18010cbf0, §16.5. Ported:
+   `matchAnimEvent`, the events from thumbsrv's `/modelevents` (`ModelEvents.cs`). Where a sequence's events come from
+   (animationsystem.dll 20261124, vf 0xb0 count, vf 0xb8 item of 0x40 bytes): `CAnimResourceSequence` copies the animation's
+   `m_eventArray` (0x180082550); an S1 or multi sequence takes those of the first animation it plays (vf 0xc8), or of all
+   of them with the sequence key `blend_anim_events` (0x18007db51, init 0x18007dbf0); a `CBindPoseSequence` has none. Each
+   copy (0x18007d870) keeps `m_EventData` (+0x18), or builds it from the text `m_sOptions` when it is null: KV3 when the text
+   starts with `{`, else by the reader registered for the event type (0x1804af320; `lib/vmdl/anim-event-data.ts`). Base
+   CS2: 102 events in 35 of 14,007 models, none with such a text.
 6. **Asset** [D 2026-12-23]: when an asset is chosen, its vf 0x30(1) name, or when that is empty its vf 0x30(0) name with
    the extension replaced by the asset type's, made a resource name (0x18139f930), must be among the references of the node, of any
    class: 0x180865530 fills the same `CMapResourceRegistrationTable` as the map check's "Missing reference"
    (docs/re/MAP_CHECK.md §4), lookup 0x18099edc0 by the name's 128-bit id. Port: `EntityReportDialog.tsx` over
-   `map-check-references.ts` `nodeReferences` (with what that list still lacks). [O] The widget is the asset browser's vf 0x80
-   (`Asset Filter`; vmat, vmdl, vpcf, vmap); the port has a path field.
+   `map-check-references.ts` `nodeReferences` (with what that list still lacks). The widget is the asset browser's vf 0x80 (embedded picker,
+   assetbrowser.dll 0x18006e4c0, ASSETBROWSER.md §2.2; `Asset Filter`; vmat, vmdl, vpcf, vmap; Remove shown): `EmbeddedAssetPicker.tsx`.
 
 ### 16.3 `CFilterString` semantics (tier0.dll 20261124, D)
 
@@ -2691,15 +2719,17 @@ index**; all other fields use op 0. `DoesMatchString` (tier0 0x18009c150):
 ### 16.4 Columns and actions (D)
 
 - Row fields → columns: Class ← class name; Name ← `targetname` (left empty when the value is the
-  literal `(null)`); Key/Value ← matched key; Output/Target/Input/Param ← matched connection;
+  literal `(null)`); Key/Value ← matched key (its FGD display name when only that matched); Output/Target/Input/Param ← matched connection;
   Anim Event/Event Value ← matched event; **Source File** ← the values of keys whose FGD variable
-  has metadata **`report`** (the `*` mark of §1.2), concatenated; **Map Name** ← the map name, or
+  has metadata **`report`** (the `*` mark of §1.2), appended with nothing between them, newest attribute first; **Map Name** ← the map name, or
   for nodes inside a prefab `<prefab file>#<node id path>` (0x180999f40, 0x1800ae000).
 - After each fill: columns 2–3 (Key, Value) are shown only while the key or value text is
   non-empty; 4–7 (Output … Param) only while an I/O field is non-empty; 8–9 only while an
   animation field is non-empty (0x18010c190).
-- A summary line is rebuilt (0x18010b590): e.g. `N visible objects of class "x" where key "k"
-  contains "v" with output "o" …` (strings `visible `, `entities `, `brush entities `,
+- A summary line is rebuilt (0x18010b590, port `summary`) [D 2026-12-24]: `N visible objects of class "x" where key "k"
+  contains "v" with output "o" …`, every part followed by a space; a key name alone is shown with the value's operator, a
+  value alone as `where any key value `, the asset last, and `where event value is ` never shows: it is added to a copy that
+  is dropped, only the quoted value follows (strings `visible `, `entities `, `brush entities `,
   `point entities `, `objects `, `where key `, `where a key name `, `with output `,
   `where target is `, `using input `, `with param `, `with animation event `,
   `where event value is `, `referencing asset: `).

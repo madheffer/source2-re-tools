@@ -52,7 +52,7 @@ browser derives those from the nodes. Messages go through 0x18089c2d0 (level 4 w
    [D 2026-12-10] Nothing checks for null: set vf 0x50 is CObjectSelectionSet 0x180936b90 (a search of +0x20,
    false for null), then target+0xa0 is read, an access violation. GetSelectionRoot (CMapNode::vf94 0x180851060)
    is null only for a node without +0x371 or for a group with no capturing ancestor (mode 1 / 2: groups capture
-   only in mode 0). The hit cannot be either: the world walk (0x18086ca80, flags 0) tests only +0x371 nodes, and a
+   only in mode 0). The hit cannot be either: the world walk (0x18086ca90, flags 0) tests only +0x371 nodes, and a
    node's IHitTestable (CMapNode +0xd8 vf0 0x180855410, CMapGroup / CMapWorldLayer the same) reports only its own
    scene objects (+0x220) and its helpers' (+0x180 / +0x188). A group has no helpers, and its renderable's vf0 is
    CMapNode's 0x180853800 (vtable +0xd0 0x18178ecf8), which only sizes the per-instance-path contexts

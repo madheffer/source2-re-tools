@@ -1,0 +1,412 @@
+{
+ "functions": [
+  {
+   "addr": "0x181e31e90",
+   "name": "CToolAssetSpray::vftable",
+   "kind": "l",
+   "note": "20261112: tool 14 vtable (20261112)"
+  },
+  {
+   "addr": "0x1802cc2c0",
+   "name": "CToolAssetSpray::OnMouseMove",
+   "kind": "f",
+   "note": "20261112: vf1: unless ScaleBrush, handler(view, 0) [D]"
+  },
+  {
+   "addr": "0x1802cbd50",
+   "name": "CToolAssetSpray::CreateToolPropertiesPanel",
+   "kind": "f",
+   "note": "20261112: vf14: QVBoxLayout + CQAssetSprayUI at +0x128 [D]"
+  },
+  {
+   "addr": "0x1802cbbf0",
+   "name": "CToolAssetSpray::Activate",
+   "kind": "f",
+   "note": "20261112: vf21: doc listeners, brush Refresh [D]"
+  },
+  {
+   "addr": "0x1802cbff0",
+   "name": "CToolAssetSpray::Render",
+   "kind": "f",
+   "note": "20261112: IToolRenderCallbacks slot 2: pass 5, mode 0xb, line + 2 discs, green/red [D]"
+  },
+  {
+   "addr": "0x1802cbf60",
+   "name": "CToolAssetSpray::OnNodeAdded",
+   "kind": "f",
+   "note": "20261112: procedural CMapEntity added -> brush Refresh [D]"
+  },
+  {
+   "addr": "0x1802cab76",
+   "name": "CToolAssetSpray::RegisterBindings",
+   "kind": "f",
+   "note": "20261112: Spray / Erase / ScaleBrush / ReprojectAll [D]"
+  },
+  {
+   "addr": "0x1802cc2f0",
+   "name": "CToolAssetSpray::Spray_Press",
+   "kind": "f",
+   "note": "20261112: undo 'Spray Tool Stroke', BeginStroke, handler(view,1) [D]"
+  },
+  {
+   "addr": "0x1802cc3e0",
+   "name": "CToolAssetSpray::Spray_DragMove",
+   "kind": "f",
+   "note": "20261112: handler(view,1) [D]"
+  },
+  {
+   "addr": "0x1802cc410",
+   "name": "CToolAssetSpray::Erase_Press",
+   "kind": "f",
+   "note": "20261112: undo 'Spray Tool Erase', +0x131=1, handler(view,0) [D]"
+  },
+  {
+   "addr": "0x1802cc500",
+   "name": "CToolAssetSpray::Erase_DragMove",
+   "kind": "f",
+   "note": "20261112: handler(view,0) [D]"
+  },
+  {
+   "addr": "0x1802cc530",
+   "name": "CToolAssetSpray::ScaleBrush_Press",
+   "kind": "f",
+   "note": "20261112: start x +0x150, scaling +0x14c, radius +0x158 [D]"
+  },
+  {
+   "addr": "0x1802cc6a0",
+   "name": "CToolAssetSpray::ScaleBrush_DragMove",
+   "kind": "f",
+   "note": "20261112: dead zone 29 px, r = start - d*0.5 via radius slider [D]"
+  },
+  {
+   "addr": "0x1802cc5f0",
+   "name": "CToolAssetSpray::Stroke_End",
+   "kind": "f",
+   "note": "20261112: clears +0x14c/+0x131, redraw [D]"
+  },
+  {
+   "addr": "0x1802cc7d0",
+   "name": "CToolAssetSpray::Cmd_ReprojectAll",
+   "kind": "f",
+   "note": "20261112: undo 'Reproject All', brush Reproject [D]"
+  },
+  {
+   "addr": "0x1802cc880",
+   "name": "CToolAssetSpray::UpdateBrush",
+   "kind": "f",
+   "note": "20261112: HitTest r1 flags 0x80/0xc0, first non-procedural hit; Erase or Spray [D]"
+  },
+  {
+   "addr": "0x180af7740",
+   "name": "CSprayedDataBrush::CSprayedDataBrush",
+   "kind": "f",
+   "note": "20261112: defaults 4/4/64/128/1.0/cd 1/radial 1 [D]"
+  },
+  {
+   "addr": "0x18092d810",
+   "name": "CMapWorld::GetSprayedDataBrush",
+   "kind": "f",
+   "note": "20261112: lazy new 0x80 at world+0x2e18 [D]"
+  },
+  {
+   "addr": "0x180af7ec0",
+   "name": "CSprayedDataPreset::AddElement",
+   "kind": "f",
+   "note": "20261112: element defaults [D]"
+  },
+  {
+   "addr": "0x180af7cc0",
+   "name": "CSprayedDataPreset::AddElementGet",
+   "kind": "f",
+   "note": "20261112: AddElement and return it [D]"
+  },
+  {
+   "addr": "0x180af8070",
+   "name": "CSprayedDataBrush::ClearSettings",
+   "kind": "f",
+   "note": "20261112: Clear Brush Settings [D]"
+  },
+  {
+   "addr": "0x180af8140",
+   "name": "CSprayedDataPreset::CopyFrom",
+   "kind": "f",
+   "note": "20261112: preset copy [D]"
+  },
+  {
+   "addr": "0x180af9430",
+   "name": "CSprayedDataBrush::BeginStroke",
+   "kind": "f",
+   "note": "20261112: stroke++, last points = -FLT_MAX [D]"
+  },
+  {
+   "addr": "0x180af8ac0",
+   "name": "CSprayedDataBrush::CheckSpacing",
+   "kind": "f",
+   "note": "20261112: per element |last-pos|^2 > (mul*spacing)^2 [D]"
+  },
+  {
+   "addr": "0x180af94a0",
+   "name": "CSprayedDataBrush::Spray",
+   "kind": "f",
+   "note": "20261112: N, density, ball/disc sample, chord trace, place [D]"
+  },
+  {
+   "addr": "0x180af88a0",
+   "name": "CSprayedDataBrush::ComputeAngles",
+   "kind": "f",
+   "note": "20261112: rand PYR, master dir blend, VectorAngles+90, concat [D]"
+  },
+  {
+   "addr": "0x180af82f0",
+   "name": "CSprayedDataBrush::CreateEntity",
+   "kind": "f",
+   "note": "20261112: prop_static, hitNormal, isProceduralEntity, model or error.vmdl [D]"
+  },
+  {
+   "addr": "0x180af8670",
+   "name": "CSprayedDataBrush::Erase",
+   "kind": "f",
+   "note": "20261112: lock, 0x180af8450, unlock+Refresh [D]"
+  },
+  {
+   "addr": "0x180af8450",
+   "name": "CSprayedDataBrush::EraseInner",
+   "kind": "f",
+   "note": "20261112: records reverse, RandomFloat(0,0.99) < amount [D]"
+  },
+  {
+   "addr": "0x180afab60",
+   "name": "CSprayedDataBrush::Refresh",
+   "kind": "f",
+   "note": "20261112: drop dead records, re-read, add procedural prop_statics [D]"
+  },
+  {
+   "addr": "0x180af7b70",
+   "name": "CSprayedDataBrush::AddRecord",
+   "kind": "f",
+   "note": "20261112: group find-or-append 0x180af8730 [D]"
+  },
+  {
+   "addr": "0x180afa880",
+   "name": "CSprayedDataBrush::Reproject",
+   "kind": "f",
+   "note": "20261112: lock, 0x180afa2b0, unlock+Refresh [D]"
+  },
+  {
+   "addr": "0x180afa2b0",
+   "name": "CSprayedDataBrush::ReprojectInner",
+   "kind": "f",
+   "note": "20261112: +-1024 along normal, nearest hit, delete or move [D]"
+  },
+  {
+   "addr": "0x180afa900",
+   "name": "CSprayedDataBrush::SelectSprayed",
+   "kind": "f",
+   "note": "20261112: select mode 1 then 2 [D]"
+  },
+  {
+   "addr": "0x180afaa30",
+   "name": "CSprayedDataBrush::SavePreset",
+   "kind": "f",
+   "note": "20261112: KV3 text/generic schema write 0x180af74d0 [D]"
+  },
+  {
+   "addr": "0x180afafc0",
+   "name": "CSprayedDataBrush::LoadPreset",
+   "kind": "f",
+   "note": "20261112: LoadKV3Object 0x180af72f0, copy [D]"
+  },
+  {
+   "addr": "0x180afa1d0",
+   "name": "CSprayedDataPreset::RemoveElement",
+   "kind": "f",
+   "note": "20261112: resource id + settings memcmp [D]"
+  },
+  {
+   "addr": "0x180bfbc60",
+   "name": "RandomInUnitDisc",
+   "kind": "f",
+   "note": "20261112: sqrt(u), u*2pi, V_sincosf [D]"
+  },
+  {
+   "addr": "0x180bfbd10",
+   "name": "RandomInUnitBall",
+   "kind": "f",
+   "note": "20261112: u^(1/3), SSE fast sin/cos [D]"
+  },
+  {
+   "addr": "0x180bfd030",
+   "name": "VectorPerpendicularBasis",
+   "kind": "f",
+   "note": "20261112: u=(-ny,nx,0), v=n x u; vertical (0,1,0),(-nz,0,0) [D]"
+  },
+  {
+   "addr": "0x180bfdfe0",
+   "name": "IntersectRayWithSphere",
+   "kind": "f",
+   "note": "20261112: t0/t1 chord [D]"
+  },
+  {
+   "addr": "0x18026b820",
+   "name": "CQAssetSprayUI::CQAssetSprayUI",
+   "kind": "f",
+   "note": "20261112: QGroupBox 'Asset Sprayer' [D]"
+  },
+  {
+   "addr": "0x18026b960",
+   "name": "CQAssetSprayUI::Rebuild",
+   "kind": "f",
+   "note": "20261112: UpdateFromBrush, list, preview [D]"
+  },
+  {
+   "addr": "0x180266fd0",
+   "name": "CQAssetSprayCommonUI::CQAssetSprayCommonUI",
+   "kind": "f",
+   "note": "20261112: buttons, Spray/Erase groups [D]"
+  },
+  {
+   "addr": "0x180267e30",
+   "name": "CQAssetSprayCommonUI::UpdateFromBrush",
+   "kind": "f",
+   "note": "20261112: [D]"
+  },
+  {
+   "addr": "0x180080a80",
+   "name": "CQAssetSprayCommonUI::qt_static_metacall",
+   "kind": "f",
+   "note": "20261112: slots 0-11 [D]"
+  },
+  {
+   "addr": "0x18026adb0",
+   "name": "CQSprayedAssetsListUI::Rebuild",
+   "kind": "f",
+   "note": "20261112: scroll area, elements, placeholder [D]"
+  },
+  {
+   "addr": "0x180268980",
+   "name": "CQSprayedAssetElementUI::CQSprayedAssetElementUI",
+   "kind": "f",
+   "note": "20261112: [D]"
+  },
+  {
+   "addr": "0x180080fc0",
+   "name": "CQSprayedAssetElementUI::qt_static_metacall",
+   "kind": "f",
+   "note": "20261112: slots 0-19 [D]"
+  },
+  {
+   "addr": "0x18026aae0",
+   "name": "CQSprayedAssetElementUI::OnAssetChosen",
+   "kind": "f",
+   "note": "20261112: type, name or purge [D]"
+  },
+  {
+   "addr": "0x18026abf0",
+   "name": "CQSprayedAssetElementUI::OnContextMenu",
+   "kind": "f",
+   "note": "20261112: Remove, Enable/Disable [D]"
+  },
+  {
+   "addr": "0x180268700",
+   "name": "CQSprayedAssetPreviewWidget::dropEvent",
+   "kind": "f",
+   "note": "20261112: first vmdl/vmat of text/plain [D]"
+  },
+  {
+   "addr": "0x18026b250",
+   "name": "CQSprayedAssetPreviewUI::CQSprayedAssetPreviewUI",
+   "kind": "f",
+   "note": "20261112: 'preview', own brush [D]"
+  },
+  {
+   "addr": "0x18026b5d0",
+   "name": "CQSprayedAssetPreviewUI::Update",
+   "kind": "f",
+   "note": "20261112: Spray(0,(0,0,1),preview) + frame [D]"
+  },
+  {
+   "addr": "0x18089b3a0",
+   "name": "CMapEntity::AddProceduralAttributes",
+   "kind": "f",
+   "note": "20261112: hitNormal +0x1830, isProceduralEntity +0x1848 [D]"
+  },
+  {
+   "addr": "0x18026a820",
+   "name": "CQSprayedAssetElementUI::OnBrowse",
+   "kind": "f",
+   "note": "20261112: slot 0: picker types vmdl, title \"Models\", DAT_182737c08 vf 0xa0(cb, this, config, \"Hammer Browser\", 0) [D]"
+  },
+  {
+   "addr": "0x180bab910",
+   "name": "SprayedDataElement_WriteAssetName",
+   "kind": "f",
+   "note": "20261112: m_assetName KV3 writer: name string, subtype 0x1a STRING [D]"
+  },
+  {
+   "addr": "0x180baae40",
+   "name": "SprayedDataElement_ReadAssetName",
+   "kind": "f",
+   "note": "20261112: m_assetName reader -> 0x1813ee3a0: string only, resource id/type 0 [D]"
+  },
+  {
+   "addr": "0x180af77a0",
+   "name": "CSprayedDataPreset::CSprayedDataPreset",
+   "kind": "f",
+   "note": "20261112: default ctor: the default instance for missing KV3 fields [D]"
+  },
+  {
+   "addr": "0x180af77e0",
+   "name": "CSprayedDataElement::CSprayedDataElement",
+   "kind": "f",
+   "note": "20261112: default ctor [D]"
+  },
+  {
+   "addr": "0x180af78a0",
+   "name": "CSprayedDataElementSettings::CSprayedDataElementSettings",
+   "kind": "f",
+   "note": "20261112: default ctor [D]"
+  },
+  {
+   "addr": "0x18144e320",
+   "name": "CQToolSceneWidget::FrameBounds",
+   "kind": "f",
+   "note": "20261112: (target, mins, maxs, mode): fit 0x181463290, far = max(2x, 10000), near = far*1e-4 [D]"
+  },
+  {
+   "addr": "0x181463290",
+   "name": "ToolCamera_FitBounds",
+   "kind": "f",
+   "note": "20261112: mode 0: h = half diagonal, d = h/sin(fov/2), view (-1,-1,-1)/sqrt3; mode 4 by angles [D]"
+  },
+  {
+   "addr": "0x181420d00",
+   "name": "ToolSceneCamera::ToolSceneCamera",
+   "kind": "f",
+   "note": "20261112: camera struct ctor: +0x68 fov 90 (widget +0x9a0) [D]"
+  },
+  {
+   "addr": "0x181417710",
+   "name": "ToolRender_DrawDisc",
+   "kind": "f",
+   "note": "20261112: (ctx, centre, normal, rIn, rOut, n, colour): ring, triangles CCW from +normal [D]"
+  },
+  {
+   "addr": "0x180bf5770",
+   "name": "VectorPerpendicularFrame",
+   "kind": "f",
+   "note": "20261112: a=(1,0,0) or (0,1,0) if |n.x|>0.999; b=n x a; a=b x n; normalized [D]"
+  },
+  {
+   "addr": "0x18142a350",
+   "name": "HitTest_TraceRenderMesh",
+   "kind": "f",
+   "note": "20261112: traces a render mesh (0x18142a6d0, cull mode arg), records class = IHitTestable vf6 out (default 0) [D]"
+  },
+  {
+   "addr": "0x18142a6d0",
+   "name": "RenderMesh_TraceRays",
+   "kind": "f",
+   "note": "20261112: (ctx, mesh, ?, cullMode 0/1/2, out, n) [D]"
+  }
+ ]
+}

@@ -209,7 +209,7 @@ outline pass rings it in the tool's outline colour (vf38) with the selection ste
 It calls 0x1808fa040 with flags 3:
 - **fill:** render mode (3 & 8 | 0xe0) >> 3 = 0x1c, colour (0x28, 0xdc, 0xff), alpha (int)(DAT_1824c956c 0.18 × 0.75
   × 255) = 34;
-- **edges:** layer 7, mode 5, colour 0xffffdc28 (the same RGB, opaque).
+- **edges:** layer 7, mode 5, width 2, colour 0xffffdc28 (the same RGB, opaque).
 
 Port: `components/LocatorFace.tsx`.
 

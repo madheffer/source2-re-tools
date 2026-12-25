@@ -270,3 +270,24 @@ CMapMesh and childless when placed, so a component set ends empty: what `clearCu
 - `features/paths/path-nodes.ts:28` (selected node look): FUN_180826d40 draws the sphere 0xffffffff always; the
   selected look comes from render mode 0xb / FUN_180869780, not read through. Left.
 - `features/decals/components/DecalBox.tsx:6`, `features/menus/menu-state.ts:75`: not started.
+
+## Independent check, 2026-12-24
+
+Branch recheck-g21. Every row was read again by a second person against hammer.dll 20261112; the addresses are the ones that
+person read in this check. "Not read" names what the row cites and this check did not open.
+
+| row | verdict | read |
+| --- | --- | --- |
+| 1 new document | holds | 0x18088d120, 0x18088d260, 0x1809936b0, 0x180097700, 0x18086eb20, 0x18086ec60, 0x180888220, 0x1801332a0 |
+| 2 g_flConfigMaxCoord | holds | 0x18035f630; tier0's data 0x18039c40c, 0x1803378b0, 0x18039c408 (16384.0). Its writers were not looked for again |
+| 3 collision hover cast | not closed on this branch; ported on the g27 / g28 branches (`physics-hover-world.ts`), not checked there | 0x18035f630 |
+| 4 quick hide items | fixed (f66085e6): "Selection set from quick hide" makes its sets in the order the types were first hidden | 0x18088e180, 0x1808a37c0, 0x1801df660, 0x1809345e0, 0x180865260, 0x1808786a0, 0x18088e540, 0x18013ecf0, 0x18089dc60 |
+| 5 fullscreen layout | holds | 0x180123410, 0x1801d6800, 0x1801d6670, 0x18148ecc0, 0x18148e180 (first part) |
+| 6 polyMake | fixed (7da0743d): the ring's sines are tier0's floats; n = 0 holds; n < 0 stays not closed | 0x180939dd0, 0x1809ed3b0, 0x180ba91c0. Not read: 0x1809b4bd0, 0x1808cb1f0 |
+| 7, 7b deformer creation | the maths holds; fixed (62878560): the children stand in selection order | 0x1809dd200, 0x180933950, 0x18086d920, 0x180850ec0, 0x180924ce0, 0x1808f3140, 0x1808bfb10, 0x18085eb20 (first part), 0x18089fd20, 0x18084f650, 0x180a32760 (first part). Not read: 0x18086d600, 0x1809ddb50 |
+| Backup locator Finish | holds | 0x1803371a0, 0x1808a3060, 0x180923280, 0x180922ee0. Not read: 0x180919e80, 0x180911f60 |
+
+§5: a dock opened while fullscreen is on is closed again by Hammer's restoreState (0x180123410): fixed in ef289e02. A dock *closed*
+meanwhile, which restoreState opens again, stays closed in the browser.
+
+Row 3 is answered in PHYSICS_TOOL.md §4.1; row 6 for n < 0 stays not closed: see I_CLOSED_G44_OLD_ROWS.md.

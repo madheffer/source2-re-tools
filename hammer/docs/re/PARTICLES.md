@@ -307,30 +307,178 @@ It shows "Delay(%.2f)" (`m_flDelay`) and "Endcap" (`m_bEndCap`).
 
 ### 4.3 Preview (CQParticlePreview 0x180055890)
 
-Toolbar actions:
-- Restart Sim (control_first_sm);
-- play/pause (control_play_sm / control_pause_sm);
-- Stop Sim (control_stop_sm);
-- Stop Sim With Endcap (pet/stop_with_endcap);
-- Restart Across All Tools (pet/restart_global);
-- AutoRestart, with "Auto-Restart Time:" and "Forced-Restart Time:";
-- Forced-Restart Play Endcap;
-- Reset Camera (pet/reset_cam);
-- Move Camera To Origin;
-- Set Detail Level (pet/detail_level_{low,medium,high,ultra}, ParticleDetailLevel_t, label
-  "Detail Level : %s");
-- Toggle Profiler ("Profile");
-- Toggle Debug Visualizer ("Visualize").
+Toolbar, in order **[D 2026-12-25]** (`PetPreviewToolbar.tsx`), 16 px icons:
 
-Overlay messages:
-- "Must Save to Build Asset Resource to Preview!"
-- "System will not end on stop!"
-- "(Cannot preview - no valid asset / resource name.)"
-- the system-information text "Current System: Active/Max/Allocated: …".
+| button | what it does |
+| --- | --- |
+| play / pause (checkable) | stops the scene's clock (scene widget +0xb8): neither the effect nor its restarts run |
+| Restart Sim (control_first_sm) | RestartPreview 0x180024360: a **new** effect (node vf 0x80 0x1803dacd0), its points set again, the most seen again |
+| Restart Across All Tools (pet/restart_global) | RestartGlobal 0x1800243e0 → particles 0x1800b1f30: every collection of the definition, also as a child in another effect, stops with a kill and starts again in place (0x18003ff10). `restart-definition.ts` |
+| Stop Sim, Stop Sim With Endcap | 0x180024470, 0x1800244a0: plain actions, never shown as pressed. They turn the auto restart off (+0xe0 = 0, 0x1803db660) though its button stays down |
+| AutoRestart (checkable, on) | 0x1800168d0 case 5: turned on it starts a new effect; writes +0xe0 |
+| Reset Camera, Move Camera To Origin | the camera |
+| Visualize, Profile (checkable, with text) | the debug visualizer and the profiler (§4.3b). A click turns them over; only a click changes the button's own look, so a window closed or opened from the menu leaves it as it was |
+| "Detail Level : %s" | a menu at the cursor, Low / Medium / High / Ultra (0x180057b60); writes r_particle_max_detail_level (0x180057dc0), 3 at the start. Running effects' PARTICLE_DETAIL_LEVEL inputs follow at once; the children an effect has are chosen when it is made, and the choice restarts nothing |
+| Auto-Restart Time, Forced-Restart Time | 40 px edits, QDoubleValidator 0 to 600 with 3 decimals, "0.00" |
+| Forced-Restart Play Endcap (on) | node +0x160 |
+
+The effect's own restart, each frame of the tool scene (0x1803db6b0, `pet-auto-restart.ts`):
+
+- forced: past the time (> 0, strictly past, the effect's own clock) it is stopped once, with the endcap or with a kill, and a new one starts when it
+  is finished. AutoRestart does not matter;
+- else, with +0xe0 set, a finished effect starts anew once the auto time has passed since a frame first saw it finished; at 0 at once.
+
++0xe0 is set again by the preview's update 0x180058690: a Controls dock change, another active session, a save under a new name. With Loop
+off and a frame in "Frame" it leaves +0xe0 clear.
+
+**The preview model's sequence starts the effect** (0x180059880, every frame, paused or not; `pet-sequence-start.ts`): with Loop off (session +0x214), a
+finished effect puts the sequence back to cycle 0 (0x1803c3f40). With a frame in "Frame" (+0x1d8, not 0) the preview then waits (+0x56d) until
+the sequence's frame (its last frame's number times the cycle, 0x1803c02b0) has reached it, starts a new effect and clears +0xe0.
+
+**The preview model's settings** are the session's (ctor 0x18002d0c0), like all of the Controls dock's: every open file has its own
+(`pet-dock-settings.ts`). `pet-model-choice.ts`:
+
+- sequence (+0x1d0): the list has the model's sequences without delta (vf 0x70) and hidden ones (vf 0x78), sorted without case (0x1803ef1f0,
+  0x1800716c0); it is enabled with two or more. Any change in the dock starts the sequence again at cycle 0 (0x180058690 → 0x18005ba50);
+- Play sets the playback speed +0x208 to 1 or 0 (it scales the node's time, 0x1803bc890); Loop off is the controller's mode 2: the cycle stops at 0 and 1
+  whatever the sequence says, Loop on wraps every sequence (animationsystem 0x18006e8c0). The widget's slider and frame number are made hidden
+  (0x1803ed170 calls setVisible(false) on +0x60) and nothing shows them;
+- the "Body Part:" list is made again by a full refresh (0x180061c20: another model, configuration or previewed session) and is back on its first part;
+- skin (+0x1e8, `%d: "%s"`): the material group by name; body parts (+0x1f0): name and value, 0 for a part not in the list (0x1800bc9a0). Every part
+  is applied, so without a choice each part shows its first one, over the model's default mask;
+- another model (0x180030000) keeps the sequence and the skin it has by name, else takes its default sequence and first skin; body parts it lacks
+  leave the list;
+- "Item:" is always empty in CS2, so no loadout comes in: 0x1800305d0 and 0x180062490 ask ToolService_001 vf 0x1c8 (engine2 0x1801f9e50), that
+  asks Source2Server001 vf 0x178, and server.dll 0x180dd0970 returns null. "Display Set" is a bit nothing reads then. The model's scale (ToolService
+  vf 0x180, engine2 0x1801fa130 → client.dll 0x180b68fb0) is the constant 1.
+
+**The configuration row** [D 2026-12-25] (`pet-config.ts`, `pet-config-state.ts`): the session keeps the name of the control point configuration in
+use (+0x170; names compare without case, 0x18011e490).
+- A file opens (0x18002e240) with its first configuration applied. One without any gets a new one, "preview", then "game", then "Config N": no undo
+  step, the document stays unmodified, and a later save writes it. A document that lost the one in use (undo, reload: 0x180034280) goes to its first.
+- A new configuration (0x18002f130) has a driver for each point the system reads and does not write itself; one with an initial value sits there
+  (world origin, "self"), the others keep the constructor's values (0x180125050). Its preview state is the constructor's (0x18011e600).
+- Apply (0x180032bc0): the whole preview state (ground, model and its choices, rates, gravity, wind, the draw flags), then for each listed point
+  with a driver the attachment, and position and angles unless it is locked. The model's follow-ups run as for a new model.
+- Commit (0x1800178a1) writes the listed points and the state into the one in use (0x1800325b0), drivers of other points stay; Reset (0x180017913)
+  applies it again. Copy (0x180031fb0) puts KV3 text (generic) with a member "ControlPointConfiguration" on the clipboard, every member written;
+  Paste (0x180032260) applies such text to the session only, and beeps for text that is none.
+- Remove needs two or more; the other buttons only a session that is not locked (0x1800615e0). Renaming to a name in use picks that one.
+- Hammer tries "Config N" with one N for ever when it is taken; the port counts on.
+- An attachment's name is kept only by the types point and point_follow (`pet-cp-attach-edit.ts`: 0x18002af90, 0x18002b4a0).
+
+**Hit boxes and attachments on the model** [D 2026-12-25] (`pet-model-helpers.ts`, `PetModelHelpers.tsx`, `PetAttachmentNames.tsx`): the model's node keeps
+three helpers (0x1803db870), switched by 0x180058690 and moved with its bones each tick (0x1803dd4b0). The "Set:" combo lists the sets of the first mesh
+(0x180062150).
+- Hit Boxes "Draw" (CToolSceneHitBoxes 0x1804063c0): the set's boxes of every mesh (0x1804066e0), a sphere or capsule as the box between its two
+  corners. White at alpha 0x40: faces with `materials/tools/show_hitboxes.vmat` (over everything, alpha × 0.9 = 57; tools_solid.vfx takes the vertex
+  colour as linear), then each face's edges with debug_wireframe.vmat (opaque, in the scene's depth, sRGB colour). Each face is shaded 0.65 + 0.35 ×
+  dot(normal, (1, 2, 3) as a unit) (0x18042f550).
+- "Draw Axes" (0x1803fa080): red, green and blue lines of length 2 in the attachment's matrix, scale included.
+- "Draw Names" (0x1803f9990): a white scene text 10 pixels right of the attachment, in the debug font (14).
+
+**Lock Preview System** [D 2026-12-25]. The application keeps the active session (+0x50) and the previewed one (+0x220). With the lock off the previewed
+one follows (0x180026500 → 0x1800241d0); on (+0x218, slot 0x1800175f9), it stays while other files are activated, until it closes (0x180021360: the
+preview is empty then). Turned off, the preview goes to the active session. The preview, its settings, the configuration row and the control points (with
+their conversion) belong to the previewed session; functions, properties, variables and undo to the active one. While it is locked the whole
+configuration row is disabled (0x1800615e0). The field shows the previewed file's resource name, "-" while it has none (0x180063a90), and keeps its text
+when the last session closes. A change of the previewed session carries the locked points over and, when the selected one is locked, the
+selection and its edit mode (`pet-cp-manager.ts` previewCps).
+
+**Open Clip** [D 2026-12-25] (0x1803edd10): a file dialog for `*.vnmclip` in the content folders; Cancel does nothing. The clip's path becomes the
+sequence name with "is a clip" set, and the combo shows it. Another model, configuration or session fills the combo again and
+leaves it on its first item (0x180061f10, 0x1803ef1f0), so a clip a configuration brings plays under that name. The combo can be typed in (CQSmartComboBox 0x180331ec0,
+`smart-combo-commit.ts`), and the item it stood on before a clip only shows again: the clip plays on. Details: I_CLOSED_G32_PET_RECHECK.md.
+
+- The model plays it through the NM skeleton it shares with the clip (0x18007c3b0, 0x1804ac9e0 over m_vecNmSkeletonRefs). With no such skeleton the model is
+  not posed at all: it stands still. Each bone takes the clip bone of its name, else its bind pose; an additive clip adds to the bind pose (0x180491d70).
+- The playback speed counts twice for a clip: the node's (0x1803bc890) and the controller's (+0x244, vf 0x140 from 0x180058690). At 0.5 it runs at a quarter.
+- Time runs on without wrapping (0x18006f3f0); the cycle is its fraction with Loop, else held in 0..1 (0x18038eee0). Between two frames: straight for
+  places and scales, the approximate slerp for turns (0x18039a890), bones of m_modelSpaceSamplingChain in the model's space (0x180399090).
+- Root motion (0x18007bc70) carries the bones without a parent; so does a sequence's extracted motion here (movement mode 2).
+  Its frame comes from the root motion's own m_nNumFrames (+0x188), which the server sends as `rootFrames`.
+- Port: `pet-open-clip.ts`, `pet-clip-choice.ts`, `pet-clip-pose.ts`, `lib/vmdl/clip-frames.ts`; thumbsrv `/modelanim?path=&clip=` (`ModelClip.cs`);
+  `/api/content?list=vnmclip`. [browser] The dialog is the choices window over the addon's and csgo's content files; the pose from before
+  plays until the clip's frames are here, and goes on when the clip cannot be read.
+- Checked: the decoder 0x180398e90 written again against ValveResourceFormat's ReadFrame, which the server uses, on 72 of the game's 2,841 clips
+  (5,823 frames, 441,332 bones): places and scales equal, turns within 2.4e-7. Then the function itself in unicorn on 71 others (6,333 frames): turns within
+  1.8e-7. The server decodes with `ModelClipPose.cs` since, a port of the function.
+
+**Named points** [D 2026-12-25]. A control point's id is {int point, int kind, name}. A string in the file (particles 0x18038ad70, pet 0x1800f7950)
+gives {−1, the name's hash without case, name}, an empty one or another type {−1, 0}; the writer 0x1800f7ab0 puts the string back. A point
+with a name is no place: it is a named value of the engine (PARTICLE_SIM.md "Named values").
+
+- Reports (particles 0x1800a9b90, 0x18038cb70): each enabled function's inputs that read a named value report it with the input's type, whatever the class
+  reports itself and whether or not m_bEnableNamedValues is set; m_NamedValueLocals are not asked. A name twice in one function: the first input's type
+  (0x180381400). Over functions and children: the last one's (0x18038bc80), with the first spelling.
+- The dock lists them after the numbered points, by name without case (0x180038030), with CQNamedValueEditor (0x18003d970, refresh 0x18003e1e0): a slider
+  from 0 to 2000 for a float, three lines for a vector and a transform's place (scale 1, no rotation), nothing for a model or an entity.
+  No lock button and no attachment.
+- Every time the usage table is made (0x180033a20) each listed point takes its type from the table and the type's default as its value, edited or not.
+  The frame (0x1800240c0) makes it for every open session whose table has another serial (0x1800f86f0), and every reload of any .vpcf raises the serial
+  (particles 0x1800bbee0, 0x1800aad90): an edit in one file resets the named values of all open ones (`pet-cp-manager.ts` followTable).
+- The preview's collection gets every value when it starts (0x18002a3f0; also of names no longer listed), an edited one at once (0x180059790), through
+  SetNamedValue. That writes one store, once: after an edit the running effect reads the new and the previous value in turn, frame by frame, until it starts
+  again.
+- The gizmo (0x1800581a0, 0x18005ac70, 0x18005a630) only moves: a vector or a transform. For any other type it stands at the origin and writes nothing.
+- Configurations: Commit (0x1800325b0) writes a driver with the name as m_iControlPoint and the entry's attachment, place and angles, which an apply
+  (0x180032bc0) puts back into the entry. The value is in neither. A new configuration (0x18002f130) has the constructor's driver.
+- Bindings: with named values enabled and a domain (0x18011eac0) a combo offers "None" and the domain's MParticleNamedValueDeclaration entries
+  (0x1800869d0). The tool makes the entries itself when it starts (0x180117a20): one domain for each "particle_domain_internal_name" of a Pulse hook in
+  the modules' "pulse_bindings" (0x180135b70). No module or exe that writes such bindings (pulse_system, client, server) holds that key, so CS2 declares none.
+- None of the game's .vpcf names a point by a string. Port: `cp-key.ts`, `pet-named-points.ts`, `NamedValueEditor.tsx`, `cp-usage-system.ts` functionNamed.
+
+**An edit** (session +0x2b9) compiles the definition in memory and reloads the resource (0x1800240c0 → 0x1800347a0; assetsystem 0x1800d0170 … 0x18009b040, at its next
+update, children included, not after a failed compile): the preview makes a new effect
+(0x1800236d0). So a stopped effect runs again; its auto restart stays off.
+
+**A session without an asset** (never saved, +0x230 null) previews nothing (0x180058430).
+
+Messages: three lines of the tool scene's HUD, added when the preview is made, shown or hidden each frame (0x180059880, `pet-hud.ts`):
+
+- the GPU's icon (pet/gpu_particles_on) for an effect whose definition runs on the GPU, gpu_particles_on_unsupported when the load filter dropped a
+  function because the GPU cannot run it (def +0x3bc);
+- "System will not end on stop!" when nothing of the tree ends it: no system without both initial particles and emitters, no operator
+  that kills (particles vf 0x390 0x18003fd00, `particle-sim/ends-on-stop.ts` lists the classes);
+- "Must Save to Build Asset Resource to Preview!" in the middle, for a session without an asset.
+
+Text of the scene: "(Cannot preview - no valid asset / resource name.)" in red at (30, 30), for a session without an asset (0x18005bf50), and the
+system information "Current System: Active/Max/Allocated: …".
 
 Gizmo commands: GizmoTranslate (T), GizmoRotate (R), HideGizmo (Esc).
 
 The preview is the main window's central widget, so it has no dock title.
+
+### 4.3b Debug visualizer and profiler [D]
+
+One of each for the editor, not one per file. The windows are made once and hidden (0x1800831e0), so their place, size, columns, "Include Child Times" and the closed rows stay.
+The attribute names and the bold profiler row are the active file's (0x18007ee40, 0x18007d310), also with the preview locked. "Visualize Attribute" does not
+change what is enabled until an attribute is picked, the window shows again or another file becomes active (0x180019e80, 0x18007eb00). View > Show Debug Visualizer / Show Profiler only turn them on (0x18001a710 cases 2, 4); closing a
+window turns it off (0x18007ea90, 0x18007c980).
+
+**Particle Visualizer** (window 0x18007de30, what is enabled 0x18007eb00; drawing 0x18001eb80 → 0x18001f0c0 per system). Port:
+`pet-visualizer.ts` (settings), `pet-attribute-names.ts` (list 0x18007ee40, a definition's own names 0x18011e020), `pet-visualizer-draw.ts`,
+`pet-visualizer-scene.ts`, `pet-visualizer-overlay.ts`, `components/PetVisualizer.tsx`, `components/PetVisualizerWindow.tsx`.
+
+| checkbox | draws |
+| --- | --- |
+| Visualize Attribute (on) | by kind (0x18001edd0): integers as text; position a point; previous position a line white to black; vectors a line times "Vector Length" (5); colours a point of the colour; Radius three rings; Roll, Yaw, Pitch a dial of 15 pixels; other floats a point coloured by the map |
+| Show Values | the value as text, angles in degrees modulo 360 (0x18001ee70) |
+| Show Particle Indices, Show Speed | the index; the way since the last frame over its length |
+| Show Control Points | root only: the listed points the effect uses, "CP#n" and axes of 16 units (0x18001e270) |
+| Show System Bounds, Track Largest System Bounds | the box and its two corners; the largest of all systems since the box was checked (0x18001ea20) |
+| Include Child Systems (on) | children too, in paler colours |
+| Show Function Visualizations | Constrain Distance only (particles 0x1800e8740): the least distance filled, the most as wire. The centre offset is added unturned |
+
+Float Min / Max: Hammer writes **both** fields into the bottom of the range (0x18001e948, 0x18001e965), so Max replaces Min and the top stays 25 (1 for
+Alpha and Alpha Alternate). Kept. With equal ends Hammer reads outside its table; the port shows the first colour. The colour maps and the label
+font (Arial 20 bold, drop shadow) come from `tools/re/pet_visualizer_data.py`.
+
+**Particle Profiler** (window 0x18007bee0, refresh 0x18007d310 every 0.2 s, cells 0x18007cca0, history 0x18007d850, colours 0x180359740; collection
+0x180059880 → 0x18001b510; header `pet-profiler-columns.ts`). Port: `particle-sim/sim-profile.ts` (a collection's record, vf 0x3d8 / 0x3e0 / 0x3e8), `pet-profiler.ts`,
+`pet-profile-colors.ts`, `components/PetProfilerWindow.tsx`. A value is the simulation time plus "Simulated Trace Cost (US)" (15) for each trace. Kept
+from Hammer: a system's own (Max) leaves the trace cost out, the Total row's (Max) with "Include Child Times" is never written and shows 0, and
+Pnt 1 to 4 are always empty (particles.dll has no writer). [browser: the times are of this simulation, not of particles.dll, in steps of 100 microseconds, the page's clock.]
 
 ### 4.4 Controls dock (CQParticlePreviewControls 0x18005e2a0)
 
@@ -359,7 +507,7 @@ A QVBoxLayout, top to bottom:
    - "Convert Control Point #%d to Variable…".
 3. QGroupBox **"Preview"**:
    - QGroupBox "Preview System": a read-only, disabled QLineEdit and a checkable lock tool button
-     (`common/lock_sm.png` off / `unlock_sm.png` on, unchecked; OnLockPreviewSystemToggled);
+     (`common/lock_sm.png` on / `unlock_sm.png` off, unchecked; OnLockPreviewSystemToggled, §4.3);
    - an asset picker (DAT_180939778 vf 0x80: types "Models", label "Pet Preview Model");
    - "Item:" combo (min width 100, 40 visible) and "Display Set" checkbox (checked);
    - "Skin:" combo, "Body Part:" combo and a 64 px QLineEdit (int 0–1000).
@@ -375,7 +523,11 @@ A QVBoxLayout, top to bottom:
 9. "Attachments", then the "Draw Axes" and "Draw Names" checkboxes.
 10. A stretch.
 
-The convars are pet_preview_gravity, pet_preview_wind and pet_preview_underwater.
+The convars are pet_preview_gravity, pet_preview_wind and pet_preview_underwater. The effect reads them (0x1803eb4c0, 0x1803ebf60, 0x1803ebcd0),
+not the session's gravity and wind. Return or leaving a gravity or wind field writes its convar, also with an unchanged value, and the session's
+value when it differs (0x180017797, 0x180017866). A dock refresh fills the fields with their signals blocked (0x180063386, 0x180063431): another
+session or a configuration changes what the fields show, and the effect falls as before until a field is confirmed. Water is the convar alone
+(0x180064670): no session, configuration or preview update has it (`pet-store.ts` `world`, `WorldVector.tsx`).
 
 ### 4.4b Undo dock (0x180359a80)
 
@@ -600,8 +752,9 @@ Closed 2026-12-19 (branch claude/pet-closeout-b642ef):
 - Draw Control Point Axes: FUN_180059880 → FUN_18005c0a0, one CToolSceneAxis per listed point the simulation uses and of
   usage 0 / 2 / 4 / 9, length 12 (SetLength 0x1803df8e0), at the simulation's point and frame (`cp-axes.ts`,
   `PetCpAxes.tsx`; PET_LIGHTING.md §9).
-- The camera drag's cursor-depth trace: the scene's triangle tree holds the shown axis nodes' boxes (vf 0x50 =
-  0x1803df5a0); no helpers, no custom-trace class and no CToolSceneModel without a preview model (`axesTrace`).
+- The camera drag's cursor-depth trace (`pet-camera-trace.ts`): the scene's triangle tree (0x1803f6dc0; every rendered frame marks it changed,
+  0x1803f5290) holds the boxes of the shown axis nodes, control points' and attachments' (vf 0x50 0x1803df5a0), and the drawn hit boxes
+  (0x180407010); then the preview model's triangles (0x1803de6c0, mask 0x10000).
 - The fly keys W / A / S / D (Think / PollMove, ModelDoc 0x180b975c0 / 0x180b97860 copies) and Z
   (MouseControlCamera3D_Toggle 0x180b963f0) (`pet-camera-think.ts`, `use-pet-camera-input.ts`).
 - The CP gizmo's snapping: none. The preview ctor builds the gizmo helper FUN_1803e8370 with a null snapper (args 4–5
@@ -610,24 +763,17 @@ Closed 2026-12-19 (branch claude/pet-closeout-b642ef):
   takes numbered points only (+4 word 0, FUN_18008ec20); an applied fixup pushes no undo record (FUN_18008d790 copies
   the converted KV3 into the node, FUN_18039f160).
 
-Open [I] / [O] items (hand-over: the shared notes folder's `pet-closeout-handover.md`):
-- Named control points: a CP id is {int cp, int kind (+4), ptr name (+8)}. The KV3 loader 0x18038ad70 turns a string
-  into {−1, hash(name, seed 0x31415926), name}. Named reports come from FUN_1800a9b90: each function's inputs
-  (function +0x1c8 / +0x1d0) run vf 0x10, which fills a name → type map, then FUN_18038cb70(list, id, type, flags 1).
-  PET's refresh FUN_180033a20 lists kind ≠ 0 entries through FUN_1800f90d0 (type) and FUN_180029fc0 (named value in
-  the CP manager, a typed KV3 default). The browser's reports are numbered points only (`CpReport.kind`). The CP
-  attach settings put the preview model on the point and move it (`pet-cp-attach.ts`, `pet-attach-place.ts`, PARTICLE_SIM.md 11.18).
+Two items that stood here as open, both answered and ported (looked through again 2026-12-25):
 - The SequencePicker popup: ShowPickerPopup (metacall 0x180012070 case 1) finds the renderer's sheet (FUN_18002dee0,
   document list 6) and opens CQSequencePickerPopup (FUN_18042d6e0, a CQSequencePickerToolScene inside; FUN_18042dbc0
   fills it) under the widget; SequencePicked(QString) sets the text and commits (slot 0). The cells are ported
   (fifth pass, below); the picker camera is orthographic, one unit per pixel, near 5, far 20000 ([D 2026-12-23] 0x18042d8bc, 0x1803febb0; `SequencePickerScene.tsx`). The text conversion: the editor's
   text goes out as a CUtlString (vf 0x1a0 0x18003a910) through propertyeditor FUN_1800cdf00 to the domain's vf 0x48
-  (CPetKV3PropertyDomain 0x180434470), which hands it to the attribute's type handler (vf 0 of what the accessor from
-  FUN_180434370 returns); that handler is not yet identified. KeyValues3::GetInt (0x18039a7d0) reads a string value
-  with V_StringToInt32(…, 0x200), a candidate, not a proven path.
-- `ParticleAssetPreview`'s grid and the thumbnail renderer's framing / capture time: the asset browser's particle
-  preview and thumbnails are assetpreview.dll's (CToolSceneParticleSystem, CAssetThumbnailCache; 48 MB, not in the
-  Ghidra project).
+  (CPetKV3PropertyDomain 0x180434470), which hands it to the attribute's value interface (0x180434370 the CKV3FGDToolAttr, its vf 0x48
+  0x18043df10, vf 0 0x18043da70) and that to the integer reader 0x1803a2150 (`fgd-int-text.ts`): a sequence with a name of its own sends
+  the name and stores 0. Port: `SequencePickerPopup.tsx`, `SequencePickerEditor.tsx`, `sequence-picker.ts`.
+- `ParticleAssetPreview`'s grid and the thumbnail renderer's framing / capture time: read in assetpreview.dll, PARTICLE_SIM.md §11.8 (the grid
+  0x180021430 / 0x1806d8800 / 0x1806d8770; the moment 0x180025500, the bounds 0x1806c6bf0, the frame 0x1806da5a0).
 
 Closed 2026-12-19 (second pass):
 - Vector elements register their inputs (`cp-usage-inputs.ts`): texture groups (FUN_1802c4fe0, +0x2ec0, 8 inputs
@@ -674,8 +820,8 @@ Closed 2026-12-19 (fifth pass, branch claude/pet-closeout-b642ef):
   starting-value table (vf 0x310 = particles 0x1800363d0, `particle-sim/constant-table.ts`), the sheet as the texture
   override (vf 0x318). thumbsrv's sheet JSON gains noColor / noAlpha.
 - Ground plane: generic.vfx's forward program in PET's view (`PetCs2Part.tsx`, `Cs2View.linear`); preview model: the
-  picker → SetModel FUN_180030000's head → LOD 0 default draws (`PetPreviewModel.tsx`) in the pose of its default sequence
-  (`pet-preview-pose.ts`); its items, skins, the pickers of a sequence and traces are [O] (`pet-preview-parts.ts`). Both [W: thumbsrv].
+  picker → SetModel FUN_180030000's head → its LOD 0 draws with the chosen skin and body parts (`PetPreviewModel.tsx`) in the pose of its sequence
+  (`pet-preview-pose.ts`); what is left of its settings is in §4.3 (`pet-preview-parts.ts`). Both [W: thumbsrv].
 - The view texts' font: descriptor font 0 → MaterialUtils_001 (not the font manager) vf 0x58(1) = 0x180064150, the
   outlined debug font: debug_font_name "Courier New", debug_font_size 14, weight 400, flags 0x200 (0x180063d20).
 - Dock camera: allocation-free per tick (`asset-frame.ts`; PERFORMANCE.md "Particle Editor preview").

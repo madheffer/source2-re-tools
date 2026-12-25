@@ -95,7 +95,9 @@ def shape(make):
     k, vt, mask = make(c, at, w); u64(OBJ, vt)
     call(0x1800a0e60, OBJ, B, w["first"], w["n"], (mask, SEED))
     last = w["first"] + w["n"]
-    k.update(w, outs=[0, 2, 21], res=[c.read_attr(at[a], 3, last)[w["first"]:] for a in (0, 2, 21)],
+    # live_init_emu.py sends the vectors into field 3, all of which is recorded then: the blocks write over the first one
+    outs = [0, 2, 21] + [3] * (3 in (k.get("out"), k.get("vel")))
+    k.update(w, outs=outs, res=[c.read_attr(at[a], 1 if a == 3 else 3, last)[0 if a == 3 else w["first"]:] for a in outs],
              drawn=struct.unpack("<i", u.mem_read(B + 0x910, 4))[0] - w["counter"])
     return k
 

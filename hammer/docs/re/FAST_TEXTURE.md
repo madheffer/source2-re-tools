@@ -288,9 +288,18 @@ Pan 0x18133f3e0, wheel 0x18133fe00, mouse zoom 0x18133f4f0, frame 0x18133f800, r
   0x18091f690) passes, the same flags 0x22 + the overlay setting (+0xe8), but the fill colour 0 (alpha 0), so with the
   overlay on no fill is seen while this tool is active: the fill (0x1808fa040, render mode 0x1c = selection_overlay.vmat)
   outputs the vertex colour as it is, and its blend by alpha is what shows the usual fill at 46/255.
-- [O] The preview: Hammer renders the material (tools-vis mode from the Display / Layer combos, at the colour texture's
-  size fitted into 1024², DAT_182737c00 vf 0x98). The browser draws the material's colour texture (`/thumb`, 512 px)
-  into the same rect with the same aspect d; the Layer combo is kept (the value is stored) but changes nothing yet,
-  and the Display combo has one entry (Standard) so, as in Hammer with one entry, it is not built.
+- **The preview** [D 2026-12-25] (0x18028fac0 → AssetPreviewSystem DAT_182737c00 vf 0x98 = assetpreview 20261124 0x180025f20, the
+  material thumbnail's renderer; port `models/material-preview-render.ts`, drawn in a worker):
+  - Size: the material's representative texture (IMaterial2 vf 0xa8; 1024 x 1024 without one), scaled down, never up, to fit
+    g_pRenderDevice vf 0x518 (rendersystemdx11 0x180032150: the largest width and the largest height of all displays; a page
+    knows the display it is on), truncated. +0xd0 / +0xd4 are the shares of the longer side.
+  - View attributes: DisableDisplacementMapping (0xc3abfb2d) = 1, which the port's programs have no tessellation for; 0xcfa6d9df = 1:
+    0x18001b80c skips the material's PreviewModel, so it is always the plane; the **Layer combo** as a one-hot vec4 0x155f48a5:
+    0x18001b570 hands it to the plane object (0x1806d04a0, +0xf4 set, +0xf8 the vec4), whose mesh 0x1806d1590 then writes it as
+    VertexPaintBlendParams of every vertex (0x1806d19ef) instead of the five bands (tools/re/assetpreview/plane_emu.py "layers").
+    So Layer n shows layer n over the whole tile and All Layers the bands.
+  - The camera is the thumbnail's (0x1806da5a0 mode 2, FOV 30 across), given the picture's own width and height.
+  - A material the renderer has no program for shows its colour texture (`/thumb`) [browser].
+  - The Display combo has one entry (Standard), so, as in Hammer with one entry, it is not built.
 - Chart triangles: each face through the meshutils triangulator (0x180d25020) against its Newell normal, the port's
   `triangulatePolygon` (lib/mesh/polygon-contains.ts) [D, §5].

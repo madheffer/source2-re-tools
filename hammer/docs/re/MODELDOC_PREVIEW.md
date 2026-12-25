@@ -40,8 +40,9 @@ was tried).
   not persisted), then on the preview object: 0x1801f0100(prev,0,0,1,1) (clears the compiled-preview selection set,
   not a rebuild; corrected in gap pass 2), and if the preview was
   simulating physics (+0x4a8) stops it (0x1801ea7a0(prev,0), clears +0x4a8, fires PhysicsSimulationState event);
-  fires ModelDocEvent_DocumentPreviewToggled_t. [I] What exactly the "source content" draw is (document meshes
-  before compile) was not traced past 0x1801f0100.
+  fires ModelDocEvent_DocumentPreviewToggled_t. "Source content" is the scene without the
+  compiled model: 0x1801ebc40(preview, 0), called at 0x18024caf1, makes the model's mesh group mask 0 while session +0xde8 is set
+  (0x1801ebf33; port `modelVisible`), and the document's own helpers stay. The helpers' states are made again (0x180233400).
 
 ### 1.2 View-controls strip (inside the scene widget), 0x180110040 → per button 0x180110fe0 [D]
 Horizontal layout, spacing 0. Each button: 32×32 flat QPushButton, icons
@@ -87,7 +88,7 @@ Checkable buttons (icon / active icon in tools/images/modeldoc_editor unless not
   ToggleForceUpdatesDuringManipulation.
 
 ### 1.4 Preview toolbar (CQModelDocEditorPreviewToolbar, 0x1800fd190) [S]
-"LOD:" combo "Preview LOD" (items "Auto LOD", "LOD %d", 0x1800fd69b) → OnSelectLOD; "Econ Preview" button
+"LOD:" combo "Preview LOD" (items "Auto LOD", "LOD %d", 0x1800fd69b) → OnSelectLOD, "MatGrp:" (0x180b91420): both work since I_CLOSED_G39_PLAYBACK_RECHECK.md; "Econ Preview" button
 (`econitem_preview.png`) with menu "Include Item Particles", "Enable Item Cloth", "No Set", bundle sets
 (0x1800fd9dd / 0x1800fdb66).
 
@@ -202,6 +203,21 @@ checkbox per rig, current checked, hint "[%s] / [%s] to cycle modes" (L+Up / L+D
 - Tools vis modes: M+Up/Down/Home (0x18023b510 / 0x18023b3d0), popup "Visualization Mode" (0x1801152d0),
   settings `toolsVisMode` (+0x58) — same ToolsVis system as Hammer (docs/re/TOOLS_VIS.md).
 
+**What the rig lights** [D 2026-12-25] (PET_LIGHTING.md §9c has the scene system's side, the same for both tools):
+- The model: 0x180b44bb0 hands its maker 0x180b2d940 the constant 0x180621d50 = FLT_MAX x 3, so it has no lighting origin. It
+  reads the rig map's light probe volume (D_BAKED_LIGHTING_FROM_PROBE 1) and the binned cubemap (D_SPECULAR_CUBE_MAP_STATIC 0), on top of
+  the map's suns and the rig's own.
+- The ground plane 0x180b37640 is a CVertexListSceneObject as PET's: generic.vfx's lit program without the volume.
+- The rig is turned off (0x180b58b60, called by 0x180103fe0) while the object at session +0xc00 supplies a scene: not ported, the browser
+  has no such scene.
+- `toolsVisMode`: the entry's attributes go to the view through the shared tool scene widget code, as PET's do
+  (PET_LIGHTING.md §9b); every material of the model and the ground takes that mode's program, and the post step follows it.
+- Browser: `preview/md-lighting.ts` (each window its own rig lighting and engine buffers), `hooks/use-rig-materials.ts` (the materials in
+  the window's view; linear, into the preview's own post), `ModelDocModel.tsx`, `ModelDocGround.tsx`. Until 2026-12-25 the model was
+  drawn with the map viewport's materials: the open map's lights, not the rig's, tone-mapped twice.
+- The sun's cascaded shadows: the model and the ground plane cast and take them (PET_LIGHTING.md §9d). `drawShadows` (+0x31) does not stop them: it only
+  reaches the reflection views and the rig's own lights, which cast in no shipped rig. The preview here shows no particles, so it has none of theirs.
+
 ### 3.2 Ground and axis (Ground Settings popup 0x180116990, refresh 0x180117b20) [D]
 Settings group `GroundPlane`, defaults from 0x1802440b0:
 
@@ -298,8 +314,71 @@ pass belongs to the preview; pass type 4 → helper vf 0x90, else vf 0x88.
   PhysicsPreviewRenderMesh, PrimitiveList, SkeletonFileReference, Slice, Sphere, StickerMarkup, TextureGenerator,
   UVMapCylinder, UnitQueryCapsule, WeightList. Transform-carrying ones derive from
   CBaseModelDocHelperWithTransform (IToolManipulatorTarget → gizmo); shapes from CBaseModelDocHelperShape.
-  [I] Per-helper shapes/colours beyond Attachment and the axis origin are not recovered (one vf 0x88 each; each
+  The ported ones and the ones that are not: MODELDOC_PREVIEW_TOOLS.md §14 and §14.23 (one vf 0x88 each; each
   CModelDocHelper_X has a 23/25-slot main vtable in inv_modeldoc_editor.json RTTI; render = its slot +0x88).
+
+## 4c. The UV Map View and the Stream Visualizer (2026-12-24, modeldoc_editor.dll 20261124) [D]
+
+Both read the document's **source meshes** (the DMX / FBX / OBJ / SMD files after import filter, scale, rigid skin and mesh
+ops), never the compiled model. So body groups, hidden pieces and LODs play no part. The mesh a node's
+MeshFileReference helper holds, per class: `mesh-source/md-node-mesh.ts`; its streams: `md-dme-streams.ts`, `md-mesh-streams.ts`,
+`md-meshopt-tangents.ts`. Neither view has been seen in a browser yet.
+
+**UV Map View** (view mode 9; settings session +0xee8 .. +0xf14). Renderable draw 0x180263440.
+- Meshes 0x18023a000: every RenderMeshFile's mesh with faces; when one of them is selected or above the selection, only those.
+- Layout 0x1802620e0 / 0x1802612b0, per mesh: the channel's stream (corner set first; else the first type-10 stream), the faces of
+  the chosen material (0x180260e50: the entry's name through the DefaultMaterialGroup 0x18023a690 / 0x180791600), each
+  triangulated (0x180572460), so a quad's diagonal is a line too. An edge met twice with the same vertices and UVs is interior,
+  else border; −0 is 0. Reversed: 0 < (v2 − v0)(u1 − u0) − (u2 − u0)(v1 − v0). z: lines 0, reversed faces 1, texture 2.
+- Order: texture, grid, reversed faces, interior lines, border lines. Grid 0x180262bf0: checker cells of 0..1 (gridSubdivisions a
+  side, none for 1) 0x0affffff, 32 x 32 tiles from (−16, −15) 0x03ffffff, axis lines at v = 1 and u = 0 0x32ffffff.
+  Alpha 0x180262350: lines = opacity, reversed = opacity / 3.
+- Texture 0x180262480: only with one chosen material. The material's lit picture on its preview plane, made by assetpreview.dll
+  0x1800262f0 at the representative texture's size (≤ 4096): over 0..1, tiled over the 32 x 32 tiles, or on the faces only.
+  A material previewed on a model, or a sky, has none. Port: `features/models/material-plane-*.ts`, in a worker.
+- Mode 9 draws no scene object: 0x180103fe0 clears the attribute 0xfc61280c, read by 0x180b4fd00.
+- Combos 0x1801231a0, 0x180123540; the two texture settings exclude each other 0x180124040, 0x1801242d0. A kept filter that leaves
+  the list becomes "all", a single material is always chosen (0x180235610).
+- Snapshot 0x180124b80 / 0x180263030: black, antialiased; each segment moved into the tile its middle lies in, unless an end leaves it.
+- Valve's own exports often have v in −1..0: such a layout sits one tile above the 0..1 square.
+- Port: `source-views/uv-*.ts`, `components/ModelDocUvView.tsx`, `hooks/use-uv-*.ts`.
+
+**Stream Visualizer** (settings session +0xeb8, not saved; `source-views/stream-settings.ts`).
+- Provider 0x1802324c0: the selected node's helper with a mesh, else the one above the selection; two of a kind: none. The popup
+  lists its streams (0x180b7bd40: corner streams by kind, then vertex streams, the position one included) and bones 0x180b7bcd0.
+- Drawn 0x180b7da80 by **every** mesh-file helper whose state has a bit of 0x217 (0x18008b4e0), not by the provider only; not a
+  ClothProxyMeshFile, nor a physics file while Hide Source Mesh is on, nor in the UV view.
+- Colours 0x180b7a7e0 take the low byte of trunc(v · 255), unclamped; Component: grey; a colour stream has no components: black.
+  Relative Vector 0x180b7ca70: lines 0xff808080 → 0xffffffff of v · scale. Bone weight 0x180b7a540: R = ~b, G = b, black for 0.
+- Triangles 0x180b7c5b0 (opaque, back faces culled), or points 0x180b7bec0 (circle, 4 px, no depth test). Texts 0x180b7d450,
+  0x180b7d850; "*** No stream '%s' to visualize on mesh." at (200, 200).
+- Popup 0x18011f840 / 0x1801205e0, rules 0x1801215f0, change 0x180121410 (stores the mode and both names, the bone combo's
+  placeholder text included). Port: `source-views/stream-*.ts`, `components/ModelDocStreams.tsx`, `StreamTexts.tsx`.
+
+**Particle snapshots** (CModelDocHelper_MeshStreams, vtable 0x181378d10; built by 0x18069d290 for VSNAPFile and VSNAP).
+- Update 0x18008dc30: a VSNAPFile's file after its modifiers, extracted by 0x1806a33a0 → 0x1808668a0 with the bones of the compiled
+  preview's model. No text for a file that fails to load or has no positions: "Unknown Snapshot Extraction Error". `disabled` is not read.
+- Extraction: corner streams become vertex streams 0x1805717d0; streams by name 0x180866790 (Maya's names too); keep and skin
+  0x180867bd0; local_space_bone 0x180563850; degrees to radians 0x1808662d0; sort 0x180868420; bone names sorted 0x180868f80.
+  `angle_streams_are_radians` and `cull_unskinned_verts` are read by none of these functions.
+- Draw 0x18008c810 (any state but 0, not in the UV view): the error in red at (80, 80), or the stream list at (160, 50) and
+  0x18008ca50: circles of size 3, normals 5 units long, rope 2 px, row numbers, range preview_start_index .. preview_end_index (not
+  included). With the Stream Visualizer on they draw only where 0x180b7da80 answers 1. No pick, bounds or lasso.
+- VSNAPEmpty (0x1808f3210) and VSNAPParticle (0x18069d650) make a snapshot in the compile only; a particle shows its locator.
+- Port: `mesh-source/md-vsnap-*.ts`, `source-views/snapshot-draw.ts`, `hooks/use-snapshot-draws.ts`,
+  `components/ModelDocSnapshots.tsx`. Checked against the dll: `tools/re/meshutils/snapshot_extract_emu.py`.
+
+**Not closed**
+- Snapshots: a changed source file is read again only
+  after an edit of the node; the emptied VSNAP node's own mesh is not in a .vmdl's text.
+- The values UV Map Planar, UV Map Planar Custom and Assign Vertex Pivot Data write: the stream they name is left out.
+- A mesh op whose result is not ported, and GroomMeshFile: the node has no mesh, so it is missing from both views.
+- The Mesh, RenderPrimitive and VSNAP (not VSNAPFile) helpers' meshes: the Stream Visualizer lists "No Streams" for them.
+- 0x18008b4e0 draws the source mesh itself (0x180b78ea0) without the visualizer and after relative vectors, and its normals /
+  tangents / bent normals: not drawn here.
+- md-meshopt-tangents.ts is checked by its properties, not against vectors taken from the dll.
+- The backdrop is drawn in 256-pixel parts: a program that reads screen positions (ui, decals) may differ at their edges.
+- 0x18023a000 walks the helper list (+0xb68); here the document order stands for it.
 
 ## 5. Manipulation [D]
 - Mode session +0xba8: **0 Selection, 1 Translate, 2 Rotate, 3 Scale** (0x180232680, bound values from
@@ -343,13 +422,15 @@ pass belongs to the preview; pass type 4 → helper vf 0x90, else vf 0x88.
 - Timeline dock (CQModelDocEditorTimeline 0x18010c0f0, QMultiTimeline): zoom_in/zoom_out buttons; Left/Right
   scrub one frame, Home/End; MultiTimeline LMouse drag, RMouse pan / context menu, Ctrl+wheel zoom, Shift
   multi-select, Ctrl toggle, header LMouse scrub; "Animation: %1"/"(None)"; add AnimEvent / LocalHierarchy /
-  IKLock.
+  IKLock. Items, drags, keys and the pose player behind it [D 2026-12-25]: I_CLOSED_G38_MODELDOC_PLAYBACK.md,
+  read again in I_CLOSED_G39_PLAYBACK_RECHECK.md.
 - [D 2026-12-16] Rows (0x18010b230 → FUN_18010eda0(child, list, 2) → FUN_18010edc0, row text 0x18010b930): the
   AnimMarkupBase nodes below each target in pre-order; an item only when vf 0x290 ≠ 0 (12 classes, the rest
   0x180032100); text = the parent's name under a Folder (vf 0x188: only CModelDocFolder), else the type name (vf
   0x100 +8) [":" + game_class / event_class], + " (disabled)" when the node or an ancestor is disabled (FUN_1805f5ba0);
   one row per exact text (FUN_180a5fe00), colour FUN_180b98e20 (MurmurHash2 seed 0x3501a674) or grey (100,100,100).
-  Port: `timeline-model.ts` timelineRows / stringColor. [I] item frames (vf 0x290 outputs) and the item widget.
+  Port: `timeline-model.ts` timelineRows / stringColor; item frames (vf 0x290) and the widget 0x180a5e0c0:
+  `timeline/`.
 - Clip browser ("Clip Preview", "Filter on Skeleton"), Morph Explorer ("Enable Manual Slider Control",
   Random / Zero / One, "Show Advanced Options", morph rules, 0x180136990).
 
@@ -363,11 +444,12 @@ the real game with map `modeldoc_editor_preview_model` (0x180257bf8) — no brow
 ## Open gaps
 (Closed in the preview-drawing pass, see "Preview drawing pass" below: helper shapes and colours, Smooth camera,
 CameraLookAtSelection, the bounds with no model, the model-bounds colours.)
-- Bone/skeleton line drawing (the CToolSceneSkeleton code) not decompiled.
+- Bone / skeleton lines: ModelDoc's preview makes no CToolSceneSkeleton (MODELDOC_PREVIEW_TOOLS.md §8.6); bones are drawn by the
+  Bone helper (§14.3 there).
 - Ground plane draw: closed in gap pass 2 (CToolRenderableGroundPlane 0x180b37640 / grid 0x180b37130 / treadmill
   0x180b37f40; port preview/md-ground.ts). The treadmill velocity [D 2026-12-23]: 0 at the start of
-  each think 0x180228410, then the anim tick 0x1802277f0's root motion; the browser preview plays no animation, so 0.
-- What "Source Content View" draws exactly (classes with info +0x99; 0x1801f0100 only clears the preview selection).
+  each think 0x180228410, then the anim tick 0x1802277f0's root motion (`preview/preview-player.ts` `ground`).
+- "Source Content View": closed, §1.1.
 - FocusCameraOnCursor tail; CameraLookAtSelection 0x180b95fa0; Smooth camera 0x180b4b5e0; selection pick ranking.
 - The model instance's bounds with no compiled model (0x1801f0b00 → vf 0x18 0x180b431e0 → 0x180b300b0: the scene
   object's +0x18 / +0x24, writer for a null model not found).
@@ -413,7 +495,8 @@ Ported 1:1 in web/src/features/modeldoc (address next to each piece in the code)
   writes both.
 - **Background**: AssetPreviewSystem `background_color` (default 60, 60, 60, 0; vf 0xd8 / 0xe0) → SetClearColor
   0x180b542f0 each paint; "Pick Global Background Color" keeps the alpha; Show Skybox (+0x32 → widget +0x296a) is the
-  render attribute 0x987b4595 (off in the inset).
+  render attribute 0x987b4595 (off in the inset). SetClearColor stores bytes / 255, not decoded, so a background of 60 shows as about 132
+  after the tonemap (`toolscene-post/clear-color.ts`) [D 2026-12-24].
 - **Attachment camera inset**: pick 0x1801043f0 (selection: an Attachment's first camera child (0x180105650 flags 2),
   or a selected camera and its Attachment parent; else combo mode 1's handle), 0x180b4a010 (fov +0xb8, aspect
   max(w,1)/max(h,1), preview_scale +0xc4, background_color +0xc8), paint 0x180b493c0 (w = W·scale, h = w/aspect, at the
@@ -432,11 +515,11 @@ Ported 1:1 in web/src/features/modeldoc (address next to each piece in the code)
   (no browser simulation); ToggleClothDisplay is the +0x9b flag (ported earlier).
 
 Still open (exact reasons):
-- [I] Skeleton draw: the CToolSceneSkeleton draw was not decompiled in this pass. [D 2026-12-16] The Skeleton popup's
+- Skeleton draw: closed. The preview holds no CToolSceneSkeleton node (MODELDOC_PREVIEW_TOOLS.md §8.6). [D 2026-12-16] The Skeleton popup's
   "IK Display" section has no widgets: build 0x18011bc90 ends with an HLine frame (height 20) and the label; the
   layout is a local; the popup vtable 0x181394180 has only the build (+0x48) and refresh 0x18011ccf0 (+0x50).
-- [I] Stream Visualizer / UV Map combos, their draws and Copy UV Snapshot: need per-vertex streams and UVs of the
-  compiled meshes, which `/modelparts` does not serve yet (the combo text and draw rules are in the RE notes above).
+- [D 2026-12-24] Stream Visualizer / UV Map combos, their draws and Copy UV Snapshot: §4c. They read the source meshes, not
+  the compiled ones (the earlier note here was wrong).
 - [D 2026-12-23] Auto exposure's luminance: the pipeline's histogram pass over the finished scene colour
   (BUILD_TONEMAP_MISC.md §2.6; gameinfo maps "Tools" to "CSGO"), `tonemap/luminance-histogram.ts`.
 - [D] Pan trace 0x180b95160: the scene trace 0x180b4ae10 with mask 0x10000 (MODELDOC_PREVIEW_TOOLS.md §8.2), ported in

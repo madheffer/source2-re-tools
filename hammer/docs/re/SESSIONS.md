@@ -3,10 +3,10 @@
 Reversed from hammer.dll **20261112** (Ghidra "hammer" project, ReVa :8081); the 20261124 address follows in
 brackets where it differs (functions in 0x1814xxxxx sit 0x10 lower in 20261124, those in 0x1801xxxxx at the same
 address; checked against the 20261124 binding descriptors in `docs/data/bindings.json`). [D] = decompiled,
-[I] = a browser choice the binary does not settle, [E] = an extension, [O] = open. Names:
+[browser] = the browser has it another way, [E] = an extension, [O] = open. Names:
 `tools/re/names/manual_sessions.json` (Activate / Deactivate / OnActiveEditorSessionChanged / DestroyEditorSession are
 in `manual_app.json`). Port: `web/src/features/session-switch/`, `web/src/features/sessions/sessions.ts`,
-`web/src/stores/editor/session-gate.ts`. Open [O]: none. Open [I]: §8.
+`web/src/stores/editor/session-gate.ts`. Open: none. Browser choices: §8.
 
 ## 1. Objects [D]
 
@@ -59,10 +59,9 @@ ActivateNext / ActivatePrevious (HammerApp, no default keys) walk the history: n
   (`session-switch.ts`, `session-frame.ts`) parks the frame (layout, views, active view, selection and manipulation
   mode, the tool, each view's camera) by session key; the work plane, prefab edit, nav and spray stores were
   already keyed by session. `undoToggle` now starts **true** (it used to start false) and each activation applies
-  it (`underUndoFlag`). Deactivate's vf23: the outgoing session goes back to its selection tool and its own tool is
-  activated again on Activate [I: not Hammer's behaviour, §3.1].
+  it (`underUndoFlag`). Deactivate's vf23 and Activate's vf21 run alone, and every tool's store is kept per map (§3.1).
 
-### 3.1 The tools' slots [D 2026-12-23]; not ported [I]
+### 3.1 The tools' slots [D 2026-12-23]; ported 2026-12-24
 
 A tool has four slots: vf21 (0xa8) Activate, vf22 (0xb0) before it, vf23 (0xb8) end, vf24 (0xc0) after it. A tool change
 runs all four; a **session switch runs vf23 of the outgoing session's tool and vf47 + vf21 of the incoming one's, never
@@ -102,10 +101,12 @@ session. The manipulators are cleared too (0x18090b150, 0x18090b3d0). Base (CBas
 | Locator 0x181e370d8 | 0x180335760 | | 0x180335910 | |
 | Dota Tile 0x181e34f18 | 0x1802f28f0 | | 0x1802f2cc0 | |
 
-Entity, Polygon and Nav Place Walkable have none of the four. The port differs: `leave()` / `enter()` change the tool,
-so the tools' leave and enter code (vf23 + vf24, then vf22 + vf21) runs, a mesh tool's work is applied or dropped at the
-switch and its records are added, and the state is gone on the way back. What a port needs: vf21 and vf23 of each tool as
-separate functions, the tool stores kept per session, and the `activeTool` subscribers quiet during a switch.
+Entity, Polygon and Nav Place Walkable have none of the four. The port (`features/session-switch/session-tools.ts`): a switch
+parks every tool store under its map's key and puts the incoming map's back; Clipper, Mirror, Fast Texture and Static Overlay
+run their vf23 and vf21 apart, and the tool changes by a quiet write (`quietToolWrite`), so no undo record and no commit.
+The tools without vf22 / vf24 use the store's tool change, which runs exactly vf23 and vf21.
+
+Bridge, Bevel, Face Bevel, Thicken and Mesh Projection do so too since g27-all was merged (`session-mesh-tools.test.ts`).
 
 ## 4. The cycle widget: NextSession / PreviousSession [D]
 
@@ -135,10 +136,10 @@ KeepActive `Ctrl` (modifier, slots 0x40 and 0x1c0 → 0x18148c4c0 [0x18148c4b0])
 - Port: `session-cycle.ts` (store, step, timer, close), `components/SessionCycleWidget.tsx` (ui kit look: Box frame,
   bold centred title, buttons with HIcon document.png, bottom label; `data-bind-target="SessionCycleWidget"` so the
   focus chain has the widget first; blur = WindowDeactivate), `session-switch-commands.ts`. The session's "path" is
-  its file name in the browser [I]. Ctrl+Tab reaches the page only in fullscreen with Keyboard Lock
-  (FullscreenButton) [I, browser].
+  its file name in the browser [browser]. Ctrl+Tab reaches the page only in fullscreen with Keyboard Lock
+  (FullscreenButton) [browser].
 
-## 5. Several maps, one set of views: the session layer (port) [I]
+## 5. Several maps, one set of views: the session layer (port) [browser]
 
 Hammer gives each session its own window and render views. The browser has one set of view canvases (they are never
 remounted, docs/PERFORMANCE.md "View modes and layouts"), so every view draws **one scene per open map**
@@ -152,6 +153,8 @@ remounted, docs/PERFORMANCE.md "View modes and layouts"), so every view draws **
   while hidden: no selector runs and nothing re-renders. `useHammer` is wrapped (`gatedHook`), and
   `useNodeSelector` / `sharedSelector` read the gate (shared values per gate). Tool stores read by `Scene.tsx` go
   through `useGated`. Outside the session scenes (panels, menus) `LIVE_GATE` is the plain store.
+- Engine textures made from a map's entities (the probe atlas, the environment map cubes) are kept per open map
+  (`materials/session-textures.ts`), freed when it closes; a view binds those of the map it shows.
 - The R3F store the session's components see (`fiber-scope.ts`) skips their frame callbacks while hidden (no
   particle simulation, no second SelectionOutlinePass render, no label moves) and gives them their own DOM layer
   (`events.connected`, hidden with the session) for drei `Html` labels and EntityNames' canvas. The static-overlay
@@ -183,19 +186,17 @@ one stays open. Port: `file-commands.ts` (`closeSession`, `fileClose`), `session
 `docs/data/ui_layout.json` "Window": Tabbed Mode, Cascade, Tile, Close All, one checkable action per subwindow
 (`&%1 %2`: 1-based index and the window title, the current one checked, → ActivateSubWindow → §2), Windows....
 The window title is FUN_18149a810(session, &s, 1): `V_UnqualifiedFileName` + `" [ READ ONLY ]"` + version-control
-tags + `" *"` while modified (+ `" --> <prefab>.vmap"` while a prefab is edited in place). Port:
+tags + `" *"` while modified (vf11: its map or a prefab map it references, `prefab-modified.ts`) (+ `" --> <prefab>.vmap"` while a prefab is edited in place). Port:
 `components/WindowMenuSessions.tsx`, `session-title.ts`, menu-state (Close All enabled with sessions; the browser's
-MDI area is always tabbed, so Tabbed Mode stays checked and Cascade / Tile / Windows... are disabled [I]).
+MDI area is always tabbed, so Tabbed Mode stays checked and Cascade / Tile / Windows... are disabled [browser]).
 
-## 8. Open [I] (browser choices)
+## 8. Browser choices
 
 1. One set of views shows every session (§5); Hammer has one window per session. A slot whose view type differs
    between two sessions remounts its canvas on the switch (the `<Canvas key={type}>` rule); new sessions get the
    default frame, so this happens only after the user changed a slot's type in one session.
-2. Deactivate's vf23 is "back to the selection tool", which also runs the tool's vf24 and, on the way back, vf22 (§3.1:
-   every tool's slots are read, the port is not done).
-3. The cycle widget's bottom label and the Window menu show the file name, not a full path (§4).
-4. Tabbed Mode / Cascade / Tile / Windows... disabled (§7).
+2. The cycle widget's bottom label and the Window menu show the file name, not a full path (§4).
+3. Tabbed Mode / Cascade / Tile / Windows... disabled (§7).
 
 ## 9. Cost (cache_zoo + train_zoo + smartprop_zoo, headless Edge, own dev server)
 

@@ -68,7 +68,10 @@ outside the session's undo, as the prefab history is in Hammer); a prefab map th
   BakeTransform builds ("BakeTransform", 0, 1) and calls 0x180cdcaa0(op, 1) = `mov [rcx+0xd0], edx`, so op+0xd0 = 1
   (TOOLBAR.md App. E: the list already names BakeTransform 0x1809a2280). ApplyTransform flags every face 4; the op's
   end in mode 0 keeps the UVs (vf259 mode 0: op+0xd0 == 1) and refits the face parameters to them. Port: `bakeMesh`
-  runs `operation(applyTransformF(identity), 1)` inside `onNode` (display space is world space, so new⁻¹·old = I).
+  runs new⁻¹·old (0x180bfa9b0, 0x180bf88a0) and SetScales' second ApplyTransform over the mesh-space vertices inside `onNode`.
+  (It took new⁻¹·old for the identity, which left out the origin: Freeze Transform moved a mesh by its own origin.)
+  0x180bfa9b0 inverts uniform scales only, so Freeze Rotation (own scales +0xb8) takes each axis by s²/s.x² when a file gives a
+  mesh uneven ones.
 - Lattice vf143 0x180a28e90 → 0x180a2e4d0(this, origin, angles): 0x180a2d410 lists the direct
   CMapLatticeControlPointLocator children, their origins (+0xa0..+0xa8) are copied, CMapTransform::SetOriginAndAngles
   0x180a1f9e0 moves the lattice (descendants follow), then each control point gets its copied origin back through
@@ -198,7 +201,7 @@ set's pivot), `component-nudge-commands.ts`. The release handler 0x1800b5860 is 
 
 ## 3.1 Entity names (2D) [D]
 CMapEntity tool-render vf2 0x1808956e0, orthographic only: byte 0x1824c9504 set → text targetname (vf 0x7e0) + " " +
-class name, or whichever exists; render mode 0xc; 0x18141c810(ctx, text, origin, offset (0, 12), colour vf 0x628,
+class name (the space stands also when one of them is empty, and counts in the centring; lights are CMapEntity too); render mode 0xc; 0x18141c810(ctx, text, origin, offset (0, 12), colour vf 0x628,
 scale 1.0) → a scene text object at the origin (context matrix), the context font, unbounded. Port:
 `view-toggles/components/EntityNames.tsx` (mounted in Scene.tsx for 2D views). The offset is screen px, y down [D]:
 0x18141c810 copies it into the scene object's text descriptor (+0xd8: offset, 0, align 3 / 3, font, colour, scale 1.0);

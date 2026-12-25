@@ -123,3 +123,22 @@ is two attribute writes.
   I_CLOSED_G21_FOG_HELPERS.md §2b]
 - Light frustum number keys: vf15 parses `_fov`, near, far, aspect through V_StringToFloat32 (unparsable → 0).
 - Map check references: mesh materials are kind 1 (Warning) in Hammer, 2 (Error) in the port.
+
+## Independent check, 2026-12-24
+
+Branch recheck-g21. Every row was read again by a second person against hammer.dll 20261112; the addresses are the ones that
+person read in this check. "Not read" names what the row cites and this check did not open.
+
+| # | verdict | where the detail is |
+| --- | --- | --- |
+| 1, 2, 3, 6 | holds | I_CLOSED_G21_FOG_HELPERS.md |
+| 4 | fixed (e5e491ee): the draw test had attenuation0 and attenuation2 exchanged | same |
+| 5 | the clamp holds; fixed next to it (3fdd3653): typed FStops did not change the scale | same |
+| 7, 8, 9, 10, 17 | holds | I_CLOSED_G21_VIEWS_PINS.md |
+| 11 | fixed (cd19e703): undo / redo of Activate and an open prefab post the event too | same |
+| 12 | the offset holds; lights got no name (fixed since: `EntityNames.tsx` takes every CMapEntity) | same |
+| 13, 14, 15, 16 | holds | I_CLOSED_G21_MISC.md |
+| 18, 19, 20 | holds | I_CLOSED_G21_BACKUPS.md |
+
+Found on the way and fixed: a mesh reparented below a light kept the class material of its old entity (766707bb,
+`hierarchy-edit.ts` `withParent`; CMapMesh vf82 0x1809a2120 acts for every CMapGameDataNode parent).

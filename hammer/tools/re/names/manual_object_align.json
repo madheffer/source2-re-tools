@@ -1,0 +1,154 @@
+{
+ "functions": [
+  {
+   "addr": "0x1803a3030",
+   "name": "CToolSelection::Cmd_SnapToObject",
+   "kind": "f",
+   "note": "SnapToObjectPosition (B, bound arg 1) / SnapToObject (Alt+B, 0): <2 selected -> 'Selection must contain at least two objects.' (4); ref = last of set vf 0x70 list; undo 'Snap Objects'; others vf 0x88(origin) or vf 0x350(origin, angles); 'Snapped %i objects to the last selected object.' (5) [D]"
+  },
+  {
+   "addr": "0x1803a3d60",
+   "name": "CToolSelection::Cmd_AlignObjects",
+   "kind": "f",
+   "note": "AlignObjects (Alt+T, AlignObjectsMode_t 0) / AlignObjectsRotation (Alt+R, 1) / AlignOriginToObject (Alt+O, 2): active view, selection checks, mode 2 vf 0x450 filter, 0x1803a32e0 hit, vf 0x2f0(mode==2?2:1) target, selected target -> nothing; undo 'Align Objects'; vf 0x350 / vf 0x90 / vf 0x460 [D]"
+  },
+  {
+   "addr": "0x1803a32e0",
+   "name": "CToolSelection_NodeUnderCursor",
+   "kind": "f",
+   "note": "view vf 0x50 cursor -> view vf 0x68 HitTest(pos, results, flags 0, radius 1, 0); first record whose IHitTestable vf 8 is true; returns testable - 0xd8 (the CMapNode) [D]"
+  },
+  {
+   "addr": "0x180bfe1a0",
+   "name": "IntersectRayWithBox",
+   "kind": "f",
+   "note": "mathlib IntersectRayWithBox(start, delta, mins, maxs, tol, BoxTraceInfo_t*{t1 +0, t2 +4, hitside +8, startsolid +0xc}) [D]"
+  },
+  {
+   "addr": "0x180102540",
+   "name": "CEditBoxHelper::HasEditableBounds",
+   "kind": "f",
+   "note": "vf39: mode (+0xa8) == 0 && auto_center (+0xb0) == 0 [D]"
+  },
+  {
+   "addr": "0x180102560",
+   "name": "CEditBoxHelper::AutoUpdateOriginFromPivot",
+   "kind": "f",
+   "note": "vf40: jmp vf39 [D]"
+  },
+  {
+   "addr": "0x180102570",
+   "name": "CEditBoxHelper::UpdateOriginFromPivot",
+   "kind": "f",
+   "note": "vf41(p): d = frame^-1 p; IntersectRayWithBox(0, d, min, max, 0) startsolid hit -> d *= t2; entity vf 0x88(frame d); box_min/box_max -= d via 0x18086b9b0 [D]"
+  },
+  {
+   "addr": "0x180896190",
+   "name": "CMapEntity::HasEditableBounds",
+   "kind": "f",
+   "note": "vf138: children (+0x1f8) > 0, else CMapNode::HasEditableBounds [D]"
+  },
+  {
+   "addr": "0x180896210",
+   "name": "CMapEntity::SetPivotPosition",
+   "kind": "f",
+   "note": "vf140(p): !vf 0x450 -> nothing; children: CMapNode::SetOrigin(p), one child -> child vf 0x460(p); none: CMapNode::UpdateOriginFromHelpers(p) [D]"
+  },
+  {
+   "addr": "0x18098b960",
+   "name": "CMapInstance::SetPivotPosition",
+   "kind": "f",
+   "note": "vf140(p): target +0x550; d = p - origin, d1 = VectorRotate(d, vf 0xa8); target children TransformNode by -VectorRotate(d, (vf0xa0 . target vf0xa8)^-1); every referrer (0x1808614f0) by VectorRotate(d1, its vf 0xa0) [D]"
+  },
+  {
+   "addr": "0x1809ebd50",
+   "name": "CMapGroup::SetPivotPosition",
+   "kind": "f",
+   "note": "vf140: jmp CMapNode::SetOrigin (children keep their place) [D]"
+  },
+  {
+   "addr": "0x18085d0d0",
+   "name": "CMapNode_TransformChildrenByFrameChange",
+   "kind": "f",
+   "note": "(node, oldOrigin, oldAngles, newOrigin, newAngles): equal -> nothing; M = B . A^-1 (0x180b1d690); each child (+0x1f8) with no instance referrers: TransformNode(M, 0x41), in a texture-lock scope unless already in one (+0x3c8) [D]"
+  },
+  {
+   "addr": "0x180b1d690",
+   "name": "FrameChangeMatrix",
+   "kind": "f",
+   "note": "(o0, a0, o1, a1, out): out = Make(a1, o1) . inverse(Make(a0, o0)) [D]"
+  },
+  {
+   "addr": "0x1809eb190",
+   "name": "CMapPoint::SetOrigin",
+   "kind": "f",
+   "note": "stores +0xa0 [D]"
+  },
+  {
+   "addr": "0x1809eb1b0",
+   "name": "CMapPoint::SetAngles",
+   "kind": "f",
+   "note": "stores +0xac; |x| < 0.001 -> 0, yaw < 0 -> += 360 until >= 0 [D]"
+  },
+  {
+   "addr": "0x18098bd60",
+   "name": "CMapInstance::SetOrigin",
+   "kind": "f",
+   "note": "vf17: unchanged -> nothing; CMapNode::SetOrigin; active (+0x55f) -> target vf 0x88; refresh target and descendants (vf 0x2c0) [D]"
+  },
+  {
+   "addr": "0x18098be60",
+   "name": "CMapInstance::SetAngles",
+   "kind": "f",
+   "note": "vf18: as vf17 with SetAngles / target vf 0x90 [D]"
+  },
+  {
+   "addr": "0x1808959b0",
+   "name": "CMapGroup::SetOrigin",
+   "kind": "f",
+   "note": "vf17 (CMapGroup / CMapEntity family): CMapNode::SetOrigin then 0x18085d0d0(old, new) [D]"
+  },
+  {
+   "addr": "0x180895a90",
+   "name": "CMapGroup::SetOriginAndAngles",
+   "kind": "f",
+   "note": "vf106 (group / entity family): CMapNode::SetOriginAndAngles then 0x18085d0d0 [D]"
+  },
+  {
+   "addr": "0x180a21280",
+   "name": "CMapTransform::SetTransform",
+   "kind": "f",
+   "note": "vf 0x88 / 0x90 / 0x350 (0x180a1f970 / 990 / 9d0) jump here with the stored part filled in; returns when origin, angles and scales all equal the stored ones; CMapPoint stores per changed bit; vf 0x7e0 true -> origin/angle pass: delta {pivot old origin, T = new - old, Q = q_new * q_old^-1, scale 1} through 0x180a1ffa0; scale pass (vf 0x498 mode) when the scales changed; helpers notified (0x180a21080) [D]"
+  },
+  {
+   "addr": "0x180a1ffa0",
+   "name": "CMapTransform_RederiveDescendants",
+   "kind": "f",
+   "note": "pre-order walk of every descendant (0x180864a20 iterator, flags 0); vf 0x7e8(this, node): 1 -> 0x180a201c0 with the delta, 2 -> with the delta's scale folded out, 0 -> skipped (20261112 0x180a1ffb0) [D]"
+  },
+  {
+   "addr": "0x180a201c0",
+   "name": "CMapTransform_RederiveNode",
+   "kind": "f",
+   "note": "node CTransform = pivot * delta * pivot^-1 * node (ConcatTransforms / TransformInvert), node scale per its vf 0x498 mode when the delta scales; QuaternionAngles; CMapPoint stores 0x1809eb190 / vf18 / scales; changed bits recorded for the helper notify (20261112 0x180a201d0) [D]"
+  },
+  {
+   "addr": "0x1809dda80",
+   "name": "CMapDeformer_IsDeformationShown",
+   "kind": "f",
+   "note": "movzx eax, byte [rcx+0x4b1]; 1 from the ctor (word +0x4b0 = 0x0100); cleared only while +0x4b0 (edit state, +0x498 interface vf5 sets / vf6 clears) [D]"
+  },
+  {
+   "addr": "0x1809ddaa0",
+   "name": "CMapDeformer_SetDeformationShown",
+   "kind": "f",
+   "note": "ToggleDeformation's setter (0x1803a1e40): refused when +0x4b0 == 0 and the value is false, or equal; stores +0x4b1, vf 0x7f8, refreshes [D]"
+  },
+  {
+   "addr": "0x180850bb0",
+   "name": "CMapNode::EndTransformScope",
+   "kind": "f",
+   "note": "scope interface vf1 (node+0xe0): children's vf1, then node+0x3c8 (scope mode) = 0, vf 0x80(3) [D]"
+  }
+ ]
+}

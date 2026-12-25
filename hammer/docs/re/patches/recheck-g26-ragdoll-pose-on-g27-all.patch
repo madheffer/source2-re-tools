@@ -1,0 +1,44 @@
+diff --git a/web/src/features/physics/physics-ragdoll.test.ts b/web/src/features/physics/physics-ragdoll.test.ts
+--- a/web/src/features/physics/physics-ragdoll.test.ts
++++ b/web/src/features/physics/physics-ragdoll.test.ts
+@@ -34,6 +34,7 @@
+ const { nodePhys, canSimulate, staticTriangles } = await import('./physics-shapes.ts')
+ const { physCtx } = await import('./physics-bodies.ts')
+ const { hoverAt } = await import('./physics-hover.ts')
++const { simulatedPose } = await import('./physics-ragdoll.ts')
+ const { commit, running, startSimulation, stopSimulation } = await import('./physics-sim.ts')
+ 
+ const cls = (name: string, meta = {}) => ({ name, helpers: [{ name: 'model', args: [] }], vars: [], bases: [], meta })
+@@ -111,3 +112,11 @@
+   assert.deepEqual([h.hit!.body, h.hit!.name], [1, 'b'])
+   near(h.hit!.anchor, [0, 4, 0], 1e-3)
+ })
++
++test('the pose object names the bodies in bone order, and no body without a bone (0x180ab6470)', () => {
++  const bone = (name: string, parent: number) => ({ name, parent, pos: [0, 0, 0], rot: [0, 0, 0, 1], scale: 1 })
++  const id = { p: [0, 0, 0, 1], q: [0, 0, 0, 1] }
++  const r = { bones: [bone('a', -1), bone('b', 0)], names: ['b', '', 'a'], binds: [id, id, id], joints: [] } as never
++  const p = simulatedPose(r, 1, id as never, [id, id, id] as never, [0, 1, 2], null)!
++  assert.deepEqual(p.names, ['a', 'b'])
++})
+diff --git a/web/src/features/physics/physics-ragdoll.ts b/web/src/features/physics/physics-ragdoll.ts
+--- a/web/src/features/physics/physics-ragdoll.ts
++++ b/web/src/features/physics/physics-ragdoll.ts
+@@ -6,7 +6,8 @@
+ //    transform node⁻¹ · body i with the position / scale;
+ //  - FUN_180ab6470: those transforms are set into the model's pose with the node's old pose object on top (0x1810b7600,
+ //    0x1810b68b0; in bone order, 0x1810b8bc0: what hangs below a bone follows it), a new pose object takes the bodies'
+-//    bones, then every bone the old object named at its new place, and 0x18086a820 the bodies' names again.
++//    bones, then every bone the old object named at its new place; a body no bone is named after stays out (0x180ab6470's
++//    only other way, 0x18086a820 with every name, is for an object without a model).
+ import type { MapNode } from '../../types/document.ts'
+ import type { V3 } from '../../lib/mesh/polymesh.ts'
+ import { makeBonePose, type BonePose } from '../../lib/vmap/bone-pose.ts'
+@@ -90,7 +91,6 @@
+     })
+     for (const name of old?.names ?? []) { const b = boneAt(r.bones, name); if (b >= 0) add(name, now[b]) }
+   }
+-  for (const i of parts) add(r.names[i], xf[i])
+   return makeBonePose(out)
+ }
+ 

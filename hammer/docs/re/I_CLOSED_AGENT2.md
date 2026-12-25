@@ -63,3 +63,46 @@ One line per closed item: doc, item, addresses, port change, test.
   vtable 0x1817598c8 0x180808110 / 0x180808c80, vtable 0x181759e08 0x18080ab80 / 0x18080b5f0 (≈2100 decompiled
   lines together: frustum with shear / bevel, colours 0x20ffffc0, 0x184000ff, 0x180040ff, arcs FUN_180804420). Too
   large for the rest of this pass; addresses recorded for the next one.
+
+## Independent check, 2026-12-24
+
+A second reader decompiled the functions named here (hammer.dll 20261112) and compared them with today's port code.
+Only addresses that were read are listed. "Not checked" rows were not looked at, or not far enough for a verdict.
+
+- 1: holds (0x18092b9e0, 0x180989fb0); its hash and buckets were not read again.
+- 4: **fixed** in part (0x1800dc170, 0x1800e0570, 0x18013f150): the camera command printed 1e-5 as 0.00001 and 999999.5
+  as 1000000; it uses printf-g.ts now. Commit 4d10a804. 0x18092d680 itself was not read. 0x1800e0570 also adds
+  two things CS2 never has, read later: `dota_remove_map_override <name>` when 0x1800df340 finds a CMapDotaTileGrid
+  (0x1800e3e10) with an override map, and the parsed `PostMapLoadCommands` of the gameinfo's Hammer block (settings +0x978,
+  0x18097cb70), a key no gameinfo of the install sets (core, csgo, csgo_lv; there is no scripts/hammerinfo.txt).
+- 10: holds (0x1808336e0, 0x1806a67c0).
+- 11: holds (0x180b29f80, 0x180865200, 0x180865210).
+- Not checked: 2, 3, 5, 6, 7, 8, 9.
+
+## Independent check, 2026-12-24 (second reader)
+
+Only addresses decompiled or disassembled for this check are listed (hammer.dll 20261112 unless noted).
+
+- Not checked: 2, 3, 5, 6, 7, 8, 9.
+
+## Independent check, 2026-12-24 (third pass, the rest)
+
+This replaces the "Not checked" lines above.
+
+- 2: holds (tier0_20261112 0x180167560 whole, its byte table 0x18016793c; toolscenenodes_20261124 0x180309540, called from
+  0x1802217b0).
+- 3: holds (0x180079ba0 case 4, 0x1801ec110, 0x18144d450, 0x18144abf0, 0x1801e7ff0's +0x198 = 1). Cmd_2D_Top_etc not read again.
+- 5: the box, the red "Aborted" and the missing end line hold (0x1800de870, 0x1800dc260, 0x1800dcb40). **Fixed** beside it, from all
+  eight SetStatus calls (0x1800dccb0, 0x1800dda10, 0x1800de930, 0x1800e1eb0): failures are red and "Compile skipped." is a green
+  status, where the port kept grey and wrote it into the log; Build writes "Start build:", both dates are ISO
+  (QDateTime::toString 1), and a good build keeps the last "Building …" (0x1800df460). Test in build-console-commands.test.ts.
+  Open: the log is not cleared, because BuildMapDialog.tsx (changed on convert-export) runs the map check before build(); hand the
+  check to build(), which clears the log, writes the start line and then awaits it.
+- 6: holds (0x180846f80 and 0x180848e30 write no +0x103; 0x18084bc40, 0x180124740, 0x180847a20; the direct references to
+  0x1824c9573 are five, not opened one by one).
+- 7: holds. ShaderDump run again: csgo_tools_wireframe has SlopeScaleDepthBias -0.5, DepthBiasClamp -0.0005 and no DepthBias;
+  solidcolor and simple_water have none of them. rendersystemdx11_20261124 0x18003d027..0x18003d047 sets +8 from UseReverseDepth,
+  and game/csgo/gameinfo.gi names neither key. 0x1803fceb4 (the clear) not read again.
+- 8: holds (engine2_20261124 0x180197fd0, 0x180197550; gameinfo.gi lines 36 and 37 are both "-dx11"). The rest of 0x180197fd0, with
+  the Vulkan test, was read only by its calls and strings.
+- 9: holds (0x181325640 and 0x1813251d0 whole in disassembly: the mapped value, 'g', 3).

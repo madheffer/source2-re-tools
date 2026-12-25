@@ -241,7 +241,7 @@ What each mode selects:
 - **Point entities in Meshes mode** stay selectable: nothing restricts the root to meshes in
   click-select. Eligibility only removes nodes whose root is null.
 - **Prefab / instance contents:** the world hit test skips any node that has referrers, i.e.
-  instance targets (`0x18086ca80`, `FUN_180864c00(node,0) > 0`). Instance contents are hit through
+  instance targets (`0x18086ca90`, `FUN_180864c00(node,0) > 0`). Instance contents are hit through
   the instance node itself, which becomes its own root. [D for the skip; I that the instance node's
   hit-testable stands in for the contents]
 
@@ -424,7 +424,7 @@ What the flag bits mean:
 |---|---|
 | 8 | skip the active tool's hit-testables |
 | 0x20 | per mesh, stop at the **first ray that hits it**. The rays are ordered center, then (0,+k), (+k,0), (0,−k), (−k,0) for k = 1..radius−1 |
-| 0x40 | only meshes and instances are tested (world walk 0x18086ca80) |
+| 0x40 | only meshes and instances are tested (world walk 0x18086ca90) |
 | 0x80 | include nodes whose +0x371 is clear |
 | 1 / 2 | the face cull mode passed to the tracer (0x1808e8c20): flags&1 → 0 = no culling; flags&2 → 1 = front faces culled; neither → 2 = back faces culled [D] (2026-12-11; was [I]): 0x1808e9520 maps the flags, 0x181386600 picks the leaf (0 → 0x181391560, 1 → 0x18138a210, 2 → 0x18138dc20). Every leaf drops \|n·d\| ≤ 1e-10 (0x182207060); mode 1 keeps n·d > 0 (0x18138a71f `cmpltps 0, n·d`), mode 2 keeps n·d < 0 (0x18138e12f); both skip the side test for a triangle whose flags (+0x2e) have bit 2, the face material's renderbackfaces (pm+0x34d8, filled by 0x1808eaac0 from 0x1808dbb20). Port: hit-test.ts `faceSideOk` + `meshTwoSided` (test hit-test.test.ts) |
 
@@ -447,6 +447,14 @@ The per-tool rules (all distances are screen pixels; "proj" = view vf7 WorldToSc
 | **Face** (vf62 0x18037f200 / vf63) | 1, one ray | the face is the pick result. Hover passes keepDeformed = 1; the click passes 0 |
 | **Edge** (`PickMeshEdge` 0x1800b6e50, called with tool+0x488 = **8**) | 8 | (1) `PickMeshFace(radius 8, filter)` gives the face, hit point H and distance d0. (2) Over that face's edges, take the closest point on the 3D segment to H, and measure `|proj(closest) − proj(H)|`. The edge with the smallest value **< 8** wins (0x1800b6aa0). (3) If a face was found but no edge: re-hit with all rays (0x1800b66b0, flags = filter only, so the tool's testables run too). For each face hit closer than d0 (strictly), run the same edge test with **< 9**. (4) When filter = 2 (front only), a further pass hits **back faces only** (flags 2, radius 8). Their **open (boundary) edges** are candidates (< 9) when nearer than the best so far. So the silhouette edges of single-sided planes stay pickable. |
 | **Vertex** (`CToolPolyVertexSelection::PickVertex` 0x180392210) | 8 | (1) `PickMeshVertex` (0x1800b78c0): face pick as for edges, then the face's vertices. The one with the smallest `|proj(v) − proj(H)|` **< 9** wins (0x1800b7660). If none, fall back as for edges (HitTest flags 0, radius 8, faces nearer than d0). (2) Then among the **currently selected vertices** (all meshes, no occlusion), the one with the smallest squared screen distance to the **cursor** that is ≤ (d + 1)² wins, if any. d is the cursor-to-picked-vertex distance, or 8 when nothing was picked. Ties go to the later one. **Selected vertices take priority**, even when occluded. |
+
+Without a mesh filter only the **first result** counts (0x1800b6340 lines 54 to 68): the tools pass onlyMeshes 0, so a model, an
+icon, a helper line, an overlay or an instance in front of the meshes means no face, and no vertex; an edge then only from step 4.
+Flag 0x20 holds for every hit-testable (0x18142a350, 0x180baf0a8), not only meshes.
+
+Port [D, 2026-12-24]: `viewport/component-pick.ts` (the three picks) over `component-view.ts` (one gathering of the objects near the
+rays per cursor position, `hit-test.ts` `gatherPick`). Until then the port took the nearest vertex or edge on screen over every mesh
+of the map, through walls, with one ray for faces. It works near the cursor now, not over the map.
 
 ### 3.4 Hover [D]
 
@@ -477,7 +485,7 @@ The depth buffer [D, run in unicorn against the port: `tools/re/lasso/lasso_emu.
   0x180c33e40) is 0: the camera's constructor 0x180c31b70 clears it (0x180c31ba5) and nothing else stores there.
 - **End 0x181425700:** bbox + 2 px clamped to the view, w · h floats set to 0; the camera copied with that sub-window
   and rebuilt (0x180c33e40), so clip z runs over [0, w]. Depth = 1 − z/w: nearer is larger, 0 is the far plane. A 2D
-  camera has near = NearPlane, far 16384 and its origin 8192 behind the plane through the world origin.
+  camera has near = NearPlane, far 56755.84 (DAT_1824d7460 = (MaxCoord + MaxCoord) * 1.7320508, stored by 0x180054150 and 0x18097d610; until 2026-12-25 read as 16384 here) and its origin half of that behind the plane through the world origin.
 - **Triangles:** a mesh's faces in handle order without flag bits 0–2 and with a shown slot (0x180ccf5b0), as
   0x180cc7fa0 gives them: no level at the first half-edge's corner → triangulated (0x180d25020) from loop[1] round;
   else each corner's displaced cells (A, B, C), (A, C, D). A model: all meshes, every LOD and mesh group (objects: `lasso-geometry.ts` too, since 2026-12-24). Under an
@@ -573,10 +581,10 @@ distance, +0x18 hit point, +0x24 normal. They are ordered by:
 3. distance, ascending.
 
 Before sorting:
-- hits nearer than `cameraNear / |rayDir|` are removed, unless their class is −5000 (0x18142a160);
+- hits nearer than `cameraNear / |rayDir|` are removed, unless their class is −5000 (0x18142a170);
 - with flag 0x800, hits whose vf3 is true are removed (0x18142a270).
 
-### 4.2 The world walk (0x18092f910 → 0x18086ca80)
+### 4.2 The world walk (0x18092f920 → 0x18086ca90)
 
 - It recurses over children.
 - It skips instance targets (referrers > 0).
@@ -672,19 +680,40 @@ Colours are uint32 with byte 0 = R, byte 1 = G, byte 2 = B; `0x180847520` forces
 - **Edges** (0x18036ba10, 0x18036b230): selected edges use Selection and the hovered edge
   SelectionAdd or SelectionRemove, both through 0x1800b91c0. With **ShowSelectedEdgesAngles**
   (settings+0x25f) and exactly one mesh with two selected edges, the angle is drawn. With
-  **EdgeSelectionPreviewEdgeLength** (settings+0x25c), the hovered edge's length is drawn. No line
-  width is set in hammer.dll's edge path.
+  **EdgeSelectionPreviewEdgeLength** (settings+0x25c), the hovered edge's length is drawn.
+  [D 2026-12-24] Tool pass, 0x180918640: render mode 4 (no depth test), width **3.0** (0x18141ff20 with 0x40400000),
+  the edge's polyline 0x180cc1d20 (at most 34 points), then a marker 0x181415920 of size 2 (no border) at its first and
+  last point, all in the current colour. Screen pass, only for an open edge (exactly one half has a face), 0x1800b8640:
+  ticks into the face along that half, tail to head. Per polyline segment: the world ends cut to the view's frustum
+  (0x1814213b0, six planes, perspective views only), projected, cut to the view (0x181421250); tick direction = the
+  screen direction from the segment's middle to the middle + n × d (n the normal at its first point from
+  0x180cc1d20: the sum of the edge's faces' normals, or the patches' border normals 0x180cfc3b0 on a subdivided face).
+  L = the summed screen length: nothing below 1; trunc(L / `hammer_open_edge_hash_spacing` 6) ticks at least 4, the
+  first and last on the ends, each `hammer_open_edge_hash_length` 6 px, 1 px wide, device pixels.
+  Port: `edge-marks.ts`, `open-edge-hash.ts`, `components/EdgeMarks.tsx`.
 - **Faces** (0x180380370):
   - selected faces are drawn by face set 0x18091f680 in pass 5, with SelectionOverlay at alpha 0.18
     (flags `0x22 + b`, `|8` when SelectBackfacing);
   - the hovered face uses mesh 0x1808fa030 with SelectionAdd (or SelectionRemove) at alpha
     **64/255 = 0.251** (`0x3e808081`);
+  - [D 2026-12-24] 0x1808fa040 (flags): bit 0 the fill, render mode 0x1c (0x1d, both sides, with bit 3 = SelectBackfacing);
+    bit 1 the outline, width **2**, render mode 4 over everything with bit 5 (the face and Mirror tools), else mode 5
+    (depth tested with the tools' bias: a locator's face). Both are copied out of the mesh's render data (0x1808f94c0 →
+    0x180b9a9f0 → 0x180b958f0: the faces' own index ranges), under the node's active deformer: the fill is the face's
+    render triangles or displaced surface, the outline its part of the "Polymesh wireframe". The hovered face's fill
+    does not follow DrawSelectionOverlay. Port: `face-geometry.ts`, `components/FaceMarks.tsx`, `components/NodeFaces.tsx`;
   - the screen pass draws a square at tool+0x4c0 / +0x4c4 when tool+0x4d0 is set (vf2's `this` is tool+0x10): white
     p ± 4 (0x1814111b0), black outline p ± 5 (0x181411630). [D 2026-12-23] It marks the corner ReflectPie found under
     the cursor (0x18038a930 sets the flag at 0x18038ac4c, paints the views and clears it at 0x18038b123;
     MISC_COMMANDS.md §8.5). Port: `mesh/components/ReflectMarker.tsx`.
 - **Lasso / box outline** (`CLasso::Draw` 0x1814269f0): drawn in the screen pass (ctx+0x40 == 4) as
-  a closed polyline. The render mode is 9 for a box and 3 otherwise.
+  a closed polyline of more than one point, never filled. A box: render mode 9 (line pattern 1: 16 px on, 16 off, from
+  each segment's first point), 1 px; free-hand: mode 3, width 2. [D 2026-12-24] The colour is the operation's for the
+  mesh tools (0x1800b2420, tool+0x148) and by the two modifiers for the object tool (0x1800cd7d0: both or none
+  Selection, 1 SelectionAdd, 2 SelectionRemove). Port: `components/RegionOverlay.tsx`.
+- **The operation** (tool+0x148, 0x1800b2120): add 2, remove 3, both 4, none 1, set when either modifier command goes down
+  or up (0x18037f330), which also refreshes the views. Port: `hover-look.ts` recolours the shared hover materials in
+  place, so a modifier key renders no component.
 
 ### 6.1 Edge measurements (edge tool, CToolPolyEdgeSelection::vf2 0x18036b230) [D] (build 20261112)
 
@@ -1114,7 +1143,7 @@ alignment through the node frame, stored mesh-local; MESH.md §6); the old fallb
 
 Cursor to plane, all gizmos [D] (2026-12-23): the drags meet their plane through 0x1806b8e80, which never fails: a cursor above the
 plane's horizon gives the point 0.95 of the far distance along its ray, so a drag goes on. A 2D view's camera stands
-8192 behind the origin's plane (0x180171540, far 16384), which is the eye the edge-on tests use. The trackball's miss of its
+28377.92 behind the origin's plane (0x180171540, far 56755.84), which is the eye the edge-on tests use. The trackball's miss of its
 sphere uses the plane through the pivot facing the camera. Port: `gizmo-plane.ts`. The box gizmo snaps to a vertex under
 the cursor first, then to the grid, which needs Grid Snapping (0x1808af070, snap flag 2), and starts at the handle's own pixel.
 
@@ -1345,7 +1374,7 @@ quick-hide sets, one per set type** (type = set vf 0x250, compared by its first 
   (0x1803b10ba). The sets are document state, not map elements, so they are not saved.
 - Edge mode: ToolEdgeSelection binds H to SetNormalsHard (0x18036f1b0, arg 1), which wins over the session's
   QuickHideSelection while the view has focus. ToolSelection binds Alt+H to HideElement (0x1803a5dc0, arg 5:
-  filters the selection by node vf 0x598 & 5) (effect: hides the picked smart prop element). 2026-12-05 [D], re-read 2026-12-23: 0x1803a5dc0 is
+  filters the selection by node vf 0x598 & 16, the table's value for 5) (effect: hides the picked smart prop element). 2026-12-05 [D], re-read 2026-12-23: 0x1803a5dc0 is
   CToolSelection's configuration command family (HideElement, Next/PreviousVariation, Randomize/Reevaluate/
   ResetConfiguration); the arg maps through the table 0x181763ab0 ({0,1},{1,2},{2,4},{3,8},{4,8},{5,16}) to a
   mask, so arg 5 keeps nodes whose vf 0x598 has bit 16, then calls vf 0x5a0(arg) on each under one "Change
@@ -1399,7 +1428,8 @@ and the pane shows the root of EventActiveMapRootElementChanged_t (0x180249890: 
 rebuilt), posted by Activate 0x1808786a0 → 0x18086f370. So while a prefab is open its own map's sets and its own world's
 CVisibilityMgr are the ones shown, changed and saved. Port: `instances/prefab-sets.ts` (entering swaps them into the store).
 A closed prefab's copies follow those sets too: IsNodeVisible 0x180891cd0 asks the manager of the node's own world
-(0x18092da70, 0x180b76080), so what the prefab's map hides is not drawn. Port: `shownPrefabNodes`, `prefabSource`.
+(0x18092da70, 0x180b76080), so what the prefab's map hides is not drawn. Port: `shownPrefabNodes`, `prefabSource`;
+the nav gather, Map Check and the smart props of prefab worlds take it through `ownWorldFlag` (prefab-worlds.ts).
 
 Port: `web/src/features/selection-sets/`, file format `web/src/lib/vmap/selection-sets.ts` and
 `face-flags.ts`. The set manager is the document's +0x250 (its first field is the map root; 0x180a2xxxx).

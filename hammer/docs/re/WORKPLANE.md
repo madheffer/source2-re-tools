@@ -162,7 +162,10 @@ mesh's display-space vertices).
 
 ## 6. Lock [D]
 Only reader: EventActiveInstanceChanged_t handler 0x180138a20 (TOOLBAR A §3.5). Port: `instance-lock.ts`
-`onActiveInstanceChanged(instance | null, previous?)`, called by `instances/active-instance.ts` on activate (new instance) and deactivate (the instance below, or null, with the closed one as `previous`). The instance bar's **" Local Workplane"** button [D] (0x1801cbbd0: icon
+The event follows the edit scope stack's CMapInstance list, so also an open prefab (CMapPrefab derives from it, 0x1821dff98)
+and an undo / redo of Activate (0x180932950 → 0x180931ee0): `instances/active-instance-event.ts` (2026-12-24).
+Handler port:
+`onActiveInstanceChanged(instance | null, previous?)`, called by it on activate (new instance) and deactivate (the instance below, or null, with the closed one as `previous`). The instance bar's **" Local Workplane"** button [D] (0x1801cbbd0: icon
 workplane_instance_reset.png, text beside the icon; clicked → 0x1801cc3a0): the active instance's world
 matrix as the plane, `SetWorkPlane(doc, FromMatrix(instance), 0, instance, 0)`, whatever the lock. Port:
 `instance-lock.ts localWorkplane`, `instances/components/InstancePathBar.tsx` (INSTANCES_OVERLAYS.md §2.2).

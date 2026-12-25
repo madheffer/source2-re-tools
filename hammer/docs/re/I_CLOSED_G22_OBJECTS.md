@@ -229,3 +229,41 @@ searched; that is the prefab data model's gap, not this port's.
 - **EntityReportDialog asset filter**: needs the asset-type filter widget and the models' material registrations
   (CModelHelper, blocked as map-check references). **quick-hide R**: needs per-prefab selection-set lists (the
   browser keeps one list per session). Not started.
+
+## Independent check, 2026-12-24
+
+Second check of every row by another agent (branch `recheck-g22`), reading the decompile again (hammer.dll 20261112).
+
+| item | verdict | read / not read |
+| --- | --- | --- |
+| Nav link quad | holds | 0x180bcdeb0 |
+| Cordon entity test | holds | 0x180895370, 0x180c38fe0, 0x180bf4fa0, 0x180bfcfe0. `g27-all` fixes a hole for CSweptPlayerHullHelper (0x1802c1330, not read) |
+| Nav mesh transform | holds | 0x180b2a010, 0x180b30de0, 0x180b9a690, 0x180b2c180 (vertices stored without a transform) |
+| Overlay drop selection | holds | 0x1801793f0, 0x18017faa0, 0x18086e390 |
+| Overlay panel shading rows | **fixed** (73173e0a) | 0x1802a8890, 0x1802a8ba0, 0x1802a8f60, 0x1802a7930, 0x1802a7c40, 0x1802a8000, 0x1802aae20, 0x1803b5240, key lines of 0x1803b1340 and 0x1802abc00, 0x18086dd10, 0x18086e390, 0x18152b0b0, 0x18152b060 |
+| Overlay model targets | holds | 0x180855520, 0x1807e91a0, 0x181434000 (most), 0x180820bf0, 0x180820c00 |
+| Overlay target box tests | holds | 0x180908ac0, 0x1808d1940, 0x180bfe8d0 whole, compared line by line. Not read: 0x180bfcdf0. No emulator run was made |
+| Drop marker | holds | 0x18022c1e0. The Qt 5.15 part from knowledge, not from its source or binary |
+| Edit > Replace | **not closed**, two bugs | 0x180124770, 0x180243a30, 0x1802445b0, 0x180244710 (most), 0x180243170, 0x180243640, 0x180242f70, 0x180864f00, 0x18089fca0, 0x180860300 (most), 0x1808a0120, 0x1809a15b0, 0x1809a11e0, 0x180147140, tier0 0x180008e50 |
+
+**Shading rows.** An edit in Localize mode (0x1802a8f60) records the target overlay first, as its own undo step
+"MaterialAdjustParams Changed" (0x1802a8000), before "Copy Adjustment Params". The port made only the second. For
+OVERLAYS_NAV_DETAIL.md §6 "Shading rows" (changed on `g28-rest`, so not edited here): "In Localize an edit first records
+the target, 'MaterialAdjustParams Changed' (0x1802a8f60, 0x1802a8000); an unchanged record is kept, so Undo has both."
+
+**Edit > Replace**, both fixed since on `with-g27` (`entity-replace.ts` findAt, `find-replace.ts` replaceOne):
+
+- A (damages content): an empty "Find what" with "Case sensitive" off matches nothing in Hammer: V_stristr_fast(text, "")
+  returns null (tier0 0x180008e50 compares each letter with the terminator). The port's `includes('')` matches every
+  string, so Replace All puts the replacement in front of every value, name, target and parameter. In
+  `features/edit/entity-replace.ts` (fold = `lower`, `asciiFold` on `g27-all`): `textMatches` must end with
+  `return o.caseSensitive ? v.includes(o.find) : o.find !== '' && fold(v).includes(fold(o.find))`, and `replaceText` must
+  use `const i = o.caseSensitive ? v.indexOf(o.find) : o.find === '' ? -1 : fold(v).indexOf(fold(o.find))`. Test: with
+  `find: ''` and `caseSensitive: false`, `textMatches('abc', …)` is false and `replaceText` gives null. With Case
+  sensitive on, strstr matches "" in Hammer too (0x181593968 is strstr; its body was not read).
+- B: Replace All after Find Next opens no record; MarkElement joins the last undo group, or opens one without a name when
+  the history is empty. The port's `editNodes(null, …)` cannot be undone with an empty history. In `find-replace.ts`
+  `replaceOne`: `const desc = recorded ? 'Replace Text' : S().undo.length ? null : ''`, and for the world
+  `if (desc !== null) S().editWorld(desc, next)`.
+
+The rows under "Tried, not closed" were not checked.

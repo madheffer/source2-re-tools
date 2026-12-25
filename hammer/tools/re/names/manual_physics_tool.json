@@ -1,0 +1,292 @@
+{
+ "functions": [
+  {
+   "addr": "0x18035fe10",
+   "name": "CToolPhysics::GetInputFlags",
+   "kind": "f",
+   "note": "vf4: 0 grabbing, 0x10 pin placement, 10 hover node selected, else 12 [D] (20261112; 20261124 0x18035fe10; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18035db10",
+   "name": "CToolPhysics::AttachToDoc",
+   "kind": "f",
+   "note": "vf9: keeps doc +0xf0, subscribes doc change callback 0x180360eb0 [D] (20261112; 20261124 0x18035db10; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18035ddc0",
+   "name": "CToolPhysics::DetachFromDoc",
+   "kind": "f",
+   "note": "vf10: unsubscribes the doc change callback [D] (20261112; 20261124 0x18035ddc0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18035e1e0",
+   "name": "CToolPhysics::Activate",
+   "kind": "f",
+   "note": "vf21: doc simulation, overlay (128,255,128,64) mode 1, pins flagged, selection filtered by CanSimulate [D] (20261112; 20261124 0x18035e1e0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18035e5b0",
+   "name": "CToolPhysics::EndCurrentOperation",
+   "kind": "f",
+   "note": "vf23: stop, overlay back, pins out of the selection (3) and parents in (2) [D] (20261112; 20261124 0x18035e5b0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180360080",
+   "name": "CToolPhysics::FrameUpdate",
+   "kind": "f",
+   "note": "vf29: grabbing -> held body angular velocity x0.98 [D] (20261112; 20261124 0x180360080; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18035fea0",
+   "name": "CToolPhysics::IsBusy",
+   "kind": "f",
+   "note": "vf39: doc simulation active list not empty [D] (20261112; 20261124 0x18035fea0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18035e860",
+   "name": "CToolPhysics::OnMouseMove",
+   "kind": "f",
+   "note": "vf44: hover (16 view hits, nodraw skipped), physics raycast, grab target [D] (20261112; 20261124 0x18035e860; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18035fb30",
+   "name": "CToolPhysics::GetCursor",
+   "kind": "f",
+   "note": "vf51: ClosedHand grabbing, Cross pin, OpenHand selected hover [D] (20261112; 20261124 0x18035fb30; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18035fee0",
+   "name": "CToolPhysics::CanSimulateNode",
+   "kind": "f",
+   "note": "vf60: CanSimulate(node) == 1 [D] (20261112; 20261124 0x18035fee0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18035ff00",
+   "name": "CToolPhysics::CanSimulate",
+   "kind": "f",
+   "note": "0 none, 1 ok, 2 no physics, 3 static, 4 multi-body [D] (20261112; 20261124 0x18035ff00; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18035e0f0",
+   "name": "CToolPhysics::SetPinsOverlay",
+   "kind": "f",
+   "note": "flags every pin into the overlay prefab layer [D] (20261112; 20261124 0x18035e0f0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18035f2b0",
+   "name": "CToolPhysics::RaycastHoverNode",
+   "kind": "f",
+   "note": "physics raycast against the hover node object (diag + centre distance) [D] (20261112; 20261124 0x18035f2b0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18035f630",
+   "name": "CToolPhysics::RaycastCollisionModels",
+   "kind": "f",
+   "note": "with Show Collision Models: to the first view hit, else max coord / 2 [D] (20261112; 20261124 0x18035f630; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180360170",
+   "name": "CToolPhysics::StartSimulation",
+   "kind": "f",
+   "note": "Simulate Objects record, Mark start asleep, gravity, motion on [D] (20261112; 20261124 0x180360170; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x1803605f0",
+   "name": "CToolPhysics::RefreshPinGizmoSet",
+   "kind": "f",
+   "note": "pin gizmo set from the selection [D] (20261112; 20261124 0x1803605f0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x1803608a0",
+   "name": "CToolPhysics::CollectSelectedPins",
+   "kind": "f",
+   "note": "the selection pins (Deactivate / dtor) [D] (20261112; 20261124 0x1803608a0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180361010",
+   "name": "CToolPhysics::Cmd_Select",
+   "kind": "f",
+   "note": "Select: hover node in the modifier mode [D] (20261112; 20261124 0x180361010; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x1803610f0",
+   "name": "CToolPhysics::CmdPress_Grab",
+   "kind": "f",
+   "note": "kinematic body + type 6 joint 15 Hz / 1.0, max force m*100*|g|, gravity off [D] (20261112; 20261124 0x1803610f0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x1803613b0",
+   "name": "CToolPhysics::CmdRelease_Grab",
+   "kind": "f",
+   "note": "joint and kinematic body removed, gravity back [D] (20261112; 20261124 0x1803613b0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x1803616b0",
+   "name": "CToolPhysics::CmdCb_Grab",
+   "kind": "f",
+   "note": "Grab callback [D] (20261112; 20261124 0x1803616b0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180361770",
+   "name": "CToolPhysics::Cmd_ToggleSimulation",
+   "kind": "f",
+   "note": "start / stop; \"Must select one or more objects to simulate.\" [D] (20261112; 20261124 0x180361770; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180361840",
+   "name": "CToolPhysics::Cmd_SnapshotSimulation",
+   "kind": "f",
+   "note": "\"Snapshot simulation\" record; \"Simulation state saved for undo.\" [D] (20261112; 20261124 0x180361840; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180361990",
+   "name": "CToolPhysics::Cmd_ClearSelection",
+   "kind": "f",
+   "note": "clear (set vf 0xb8) or back to the selection tool [D] (20261112; 20261124 0x180361990; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180361b00",
+   "name": "CToolPhysics::ApplyInitialPose",
+   "kind": "f",
+   "note": "bind pose / pose animation frame [D] (20261112; 20261124 0x180361b00; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180361c40",
+   "name": "CToolPhysics::Cmd_ResetToBindPose",
+   "kind": "f",
+   "note": "stop, \"Reset to bind pose\" record, ApplyInitialPose [D] (20261112; 20261124 0x180361c40; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180361d00",
+   "name": "CToolPhysics::CreatePin",
+   "kind": "f",
+   "note": "\"Create Pin\": CMapPhysicsPin child of the hover node at the body anchor [D] (20261112; 20261124 0x180361d00; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180361f40",
+   "name": "CToolPhysics::Cmd_PlacePin",
+   "kind": "f",
+   "note": "PlacePin -> CreatePin [D] (20261112; 20261124 0x180361f40; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180361fc0",
+   "name": "CToolPhysics::Cmd_BeginPinPlacement",
+   "kind": "f",
+   "note": "grabbing: CreatePin now; else mode 2 [D] (20261112; 20261124 0x180361fc0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180362090",
+   "name": "CToolPhysics::CmdPress_ToggleSnapping",
+   "kind": "f",
+   "note": "shared snapping toggle [D] (20261112; 20261124 0x180362090; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180362130",
+   "name": "CToolPhysics::Cmd_SetGizmoMode",
+   "kind": "f",
+   "note": "pins: pin gizmo mode +0x3b4; else the selection tool [D] (20261112; 20261124 0x180362130; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x1803621f0",
+   "name": "CToolPhysics::RebuildPinGizmo",
+   "kind": "f",
+   "note": "pin gizmo from +0x410 [D] (20261112; 20261124 0x1803621f0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180881f00",
+   "name": "CMapDoc::AcquirePhysicsSimulation",
+   "kind": "f",
+   "note": "the doc simulation for the tool [D] (20261112; 20261124 0x180881ef0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180891b10",
+   "name": "COverlayRenderable::SetPrefabColor",
+   "kind": "f",
+   "note": "+0x78 [D] (20261112; 20261124 0x180891b00; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180891ba0",
+   "name": "COverlayRenderable::SetMode",
+   "kind": "f",
+   "note": "+0x70 (1 = tints regardless of DrawSelectionOverlay) [D] (20261112; 20261124 0x180891b90; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180891f80",
+   "name": "CMapDoc::StopPhysicsSimulation",
+   "kind": "f",
+   "note": "motion off, nodes stay [D] (20261112; 20261124 0x180891f70; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18087bb70",
+   "name": "CMapDoc::EnablePhysicsMotion",
+   "kind": "f",
+   "note": "motion on for the selected nodes physics objects [D] (20261112; 20261124 0x18087bb60; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18089b7c0",
+   "name": "CMapEntity::MarkStartAsleep",
+   "kind": "f",
+   "note": "phys_start_asleep \"1\" where the class has the key [D] (20261112; 20261124 0x18089b7b0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18086bc60",
+   "name": "CMapNode::SetHoverHighlight",
+   "kind": "f",
+   "note": "(node, !selected) [D] (20261112; 20261124 0x18086bc50; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180ab1c30",
+   "name": "CPhysicsDocObject::EnableMotion",
+   "kind": "f",
+   "note": "[D] (20261112; 20261124 0x180ab1c20; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180ab4ae0",
+   "name": "CPhysicsDocWorld::WriteBackTransforms",
+   "kind": "f",
+   "note": "active objects -> node transforms each frame [D] (20261112; 20261124 0x180ab4ad0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180ab7580",
+   "name": "CPhysicsDocObject::CreatePart",
+   "kind": "f",
+   "note": "one body per physics part [D] (20261112; 20261124 0x180ab7570; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180ab95e0",
+   "name": "CPhysicsDocWorld::CreatePinJoints",
+   "kind": "f",
+   "note": "kinematic body + type 6 joint per pin [D] (20261112; 20261124 0x180ab95d0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180b3cd40",
+   "name": "CPhysicsDocObject::Raycast",
+   "kind": "f",
+   "note": "[D] (20261112; 20261124 0x180b3cd30; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180b3d0c0",
+   "name": "CPhysicsDocWorld::Step",
+   "kind": "f",
+   "note": "acc += dt clamped 1/30, floor(acc*60) steps of 1/60 [D] (20261112; 20261124 0x180b3d0b0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180b3d1f0",
+   "name": "CPhysicsDocWorld::NodePhysics",
+   "kind": "f",
+   "note": "model parts / mesh physics type / trigger meshes none [D] (20261112; 20261124 0x180b3d1e0; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x180b38a60",
+   "name": "CMapPhysicsPin::BuildAttributes",
+   "kind": "f",
+   "note": "vf10: targetBodyName, targetOffset, constrainRotation, rigidConstraint [D] (20261112; 20261124 0x180b38a50; PHYSICS_TOOL.md)"
+  },
+  {
+   "addr": "0x18143af30",
+   "name": "CModel::AllowsMultiBodySimulation",
+   "kind": "f",
+   "note": "model +0x40 bit 4 [D] (20261112; 20261124 0x18143af20; PHYSICS_TOOL.md)"
+  }
+ ]
+}

@@ -101,7 +101,8 @@ What this means for the port:
 - When the target moves and pins are off, the owner stays where it is and its offset is re-based.
 - When the owner moves (and its target is not moving), the offset is re-based. With pins on and a two-way
   pin, the target is moved instead and the offset holds.
-- When owner and target move together (both in the gesture), neither step acts and the offset holds.
+- When owner and target move together (both in the gesture), neither step acts during the drag. When the
+  gesture's scope ends, EndScope 0x180934600 runs the pins once more and the owner takes its new offset (pin-scope-end.ts).
 
 ## 4. Commands (context ToolSelection) [D]
 

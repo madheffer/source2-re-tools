@@ -13,7 +13,7 @@ held, serial = {}, [0]
 def make_light(uc):
     d, m, at = uc.reg_read(UC_X86_REG_R8), uc.reg_read(UC_X86_REG_R9), struct.unpack("<Q", uc.mem_read(uc.reg_read(UC_X86_REG_RSP) + 0x28, 8))[0]
     # the handle: a scene object with its attribute block in place, so its attributes are only written to scratch
-    held[at] = dict(desc=get(d, 59), kind=uc.mem_read(d + 0xec, 1)[0], transform=get(m, 12)); u64(at, OBJECT)
+    held[at] = dict(desc=get(d, 75), kind=uc.mem_read(d + 0xec, 1)[0], transform=get(m, 12)); u64(at, OBJECT)
     uc.reg_write(UC_X86_REG_RAX, OBJECT)
 
 

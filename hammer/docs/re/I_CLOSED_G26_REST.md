@@ -71,7 +71,7 @@ Read again by a second agent, with callers and branches. hammer.dll 20261112 unl
 | 3 | holds for the main window, fixed for the map view | 0x180178f90, 0x18017a680, 0x1801d6b40, 0x18130c820, 0x1813106c0, 0x180137827 | the map view's chain is hovered manipulator, tool, Camera, MapView; every matching modifier command begins |
 | 4 | holds | 0x18028b71a (Drag), 0x18028bb5a ... 0x18028bd00 (nudges), 0x18028c0c3, 0x18028c14b, 0x1800b0d80, 0x18028e9c0, 0x18028ea20 | nothing |
 | 5 | holds | 0x1803302b0 (the last argument is 0), 0x1808fa040, 0x18141e850 → 0x181440cb0 (selection_overlay.vmat), 0x180b9b590 | nothing. The blend state was not read out of the shader: the fill at alpha 46/255 being see-through shows it blends by alpha |
-| 6 | **moved to narrowed** | the pixel and vertex programs of csgo_environment and csgo_environment_blend | the weights hold. Added: the first layer's colour adjustment (g_mTextureColorAdjust1, g_mTextureAdjust1); the mask is filtered instead of nearest; a mask that does not load makes no picture instead of a wrong one |
+| 6 | **moved to narrowed** | the pixel and vertex programs of csgo_environment and csgo_environment_blend | the weights hold. Added: the first layer's colour adjustment (g_mTextureColorAdjust1, g_mTextureAdjust1); the mask is filtered instead of nearest; a mask that does not load makes no picture instead of a wrong one; see I_CLOSED_G28_VIEW.md |
 
 Row 6 is narrowed because a thumbnail is still approximate: a blend material shows its first layer alone; csgo_liquid, refract,
 water, decalmodulate, weapon_sticker, textile_layer and solidcolor were not read and tint everywhere; the light is a fitted
@@ -114,7 +114,7 @@ closed.
   `assets/material-plane.ts` (equal to the dll's code in unicorn, `material-plane.test.ts`), `models/material-thumbnail-render.ts`.
   Left (ASSETBROWSER.md §4.1): sky and cable tiles, the shaders the translator or WebGL2 does not take (customweapon,
   composite_inputs, customglove, customglove_preview, most weapons, ui) keep the fitted look; translucent tiles blend the encoded
-  colour; no picture was compared, and Hammer's own caches disagree with each other (171 / 177 / 212 for reflectivity_30).
+  colour; no picture was compared, and Hammer's own caches disagree with each other (171 / 177 / 212 for reflectivity_30: the last two are from older builds, ASSETBROWSER.md §4.1).
 - **PAINT.md:742, RED2 against the IMaterial2 getters: closed here, narrowed by the second check below.** The compiler's loop is read (resourcecompiler.dll 0x18010cad0,
   called at 0x180110fe9 from CompileResourceInternal): the chosen feature combo's attributes, evaluated. The getters evaluate
   the shipped programs' attributes (materialsystem2 0x18000e690), so the two are equal only while the .vmat was compiled
@@ -136,3 +136,105 @@ closed.
   node, is the user's decision.
 - **Row 6: narrowed, as the row says.** The plane's 441 vertices with every stream were compared with the dll's; its one stream the port
   lacks has no reader (ASSETBROWSER.md §4.1). A preview model that fails to load no longer leaves its material on the GPU.
+
+## Recheck (2026-12-24, branch recheck-g26)
+
+Every address below was read again in this check. hammer.dll 20261112, the other modules 20261124.
+
+| row | verdict | what decides it |
+|---|---|---|
+| INSTANCES_OVERLAYS.md:236 | holds | 0x180123800 has six callers and no pointer to it: 0x1801207b0, 0x180120db0, 0x180121070, 0x180121150, 0x180121220, 0x1801212b0. All pass 0xffff (append). 0x180123990 takes a free slot or a new one; the link order does not depend on the slot. The walk in 0x1800f6510 starts at the head +0x3490 (0x1800f69ca, 0x1800f776a). Its whole body was not read |
+| ENTITIES.md:1144 | holds | 0x18008e480 ORs 0xfff0000000000000 into the id it stores; in 0x180093a90 a top field of 7 and a next field of 0x1ff mean "none", so neither adds to the path. 0x1800502d0 stores the id at +0x18. 0x180057ad0 was not read. The two root names stay unnamed |
+| SHADERS.md:494 | holds | assetpreview 0x1806c4afd passes 3.4028235e38; scenesystem 0x1800fc550 then takes Plat_FloatTime into +0x1364. 0x1800e9750 takes the scene's time unless the view's +0x8a8 is not -1. Client 0x1803ba840 answers -1 for a world that is not in its table. That the preview's world is not in the table: see "Recheck, round two" |
+| DISPLACEMENT_TERRAIN.md:986 | holds, note only | 0x1809eb2a0, 0x180bfa9b0, 0x180bfde00, 0x1803b87f0 to the falloff: 1 - min(1, d / R), times 0.1, capped at 1; erase writes 0; only layers with one float per sample |
+| DISPLACEMENT_TERRAIN.md:1116 | holds, note only | 0x180ade8d0 (first part), 0x180ae18a0, 0x180adfad0, 0x180adc990, 0x180adf5c0 (first part): inputs first, rounds of ready records in list order. 0x180adbc30 and 0x180addc90 were seen as calls only |
+| PAINT.md:742 | stayed narrowed; **closed in round two** | 0x18000fa30 evaluates the attributes of all seven program stages through 0x18000e690; 0x18000cb40 and 0x18000fd00 only in part. What is left is the row's own last sentence: a shader an addon compiled itself |
+| BUILD_TONEMAP_MISC.md:534 | **closed** | see below. No code change |
+| ENTITIES.md:1479 | **closed** | see below. No code change |
+| `prefab-commands.ts` [I], Replace in other loaded maps | read; **open in the port** | see below |
+
+**BUILD_TONEMAP_MISC.md:534.** The question was put wrongly: missing bounds do not hide a pick batch, a flag does. DrawSolidBox
+0x181418eb0 passes `mode == 0x1f` to 0x18141cf60, which puts it in the batch key at +0x3c. 0x18143f990 copies the key into the batch, where
+it is the byte +0x114 that skips the bounds (0x18143c9a0), and sets bit 0x1000000000000000 of the scene object's flags (+0x80) from the same
+byte. scenesystem 0x1800d88d0 copies the flags to the cull entry. 0x1800f4ce0 ORs that bit into every render view's excluded flags (0x1800f5496 to
+0x1800f54ef), and the walker drops the entry at 0x1800f079a, before the bounds test. Had only the bounds been missing, that would not be certain:
+bit 0x20 sends an entry past the bounds test (0x1800f07d9 to 0x1800f0fd7) and SetBounds 0x1800d5410 clears it. Who sets bit 0x20 was
+not found, and the answer does not need it.
+For BUILD_TONEMAP_MISC.md (another branch's file): replace "so a pick batch never gets bounds [I: ...]" by "so a pick batch never gets bounds;
+it is hidden by object flag 0x1000000000000000, set from the same byte by 0x18143f990 and excluded from every render view (WORKPLANE.md) [D]",
+and in §"mode 0x1f draws nothing visible" change I to D.
+
+**ENTITIES.md:1479.** A parameter's binding key is its **name**. The property domain asks the node's own list, vf0 of the interface at node +0xe8
+(0x1808562f0), which appends the static attributes (vf 0xe8) and then the dynamic ones (vf 0x7b8 = slot 247). For CMapSmartProp slot 247 is
+0x1809bdc20, which appends every parameter of +0x7e0 / +0x7e8. CToolAttrPropertyDomain vf4 0x1814a1670 pairs each attribute with the context
+it asked, so its list pointer (+0x20) is node +0xe8. 0x180a8bca0 compares exactly that pointer and takes the attribute's vf1 as the key: for
+CMapSmartPropParameter 0x180167910, the string at +0x28. Only attributes of an embedded list get a path name (0x18140e130).
+The unmerged map variables (`claude/g25-with-g24`, `map-variables/node-attrs.ts` paramAttr) already look a parameter up by its name.
+For ENTITIES.md: replace the [I] sentence by this. The section's "vf247 0x1809bdc10, vf248 0x1809bdda0" are 0x1809bdc20 and 0x1809bddb0 in 20261112.
+
+**Replace Instance With Prefab in other loaded maps.** Read 0x180142b30, 0x18098f1f0, 0x180890580, 0x180861500, 0x180857eb0,
+0x18088efb0, 0x18099bff0 and the start of 0x18099c070.
+- The list is every CMapInstance (prefabs included) whose `target` attribute is the element. 0x180861500 passes "any world" (0, 0), so prefabs
+  inside other loaded maps are in it.
+- For each: a new CMapPrefab under the old one's parent, in the parent's world, at its origin and angles, then RemoveNode(old, 1). A parent that
+  is null gives the active scope's node. All of it is one undo step, "Replace instance with prefab", and all new prefabs are selected.
+- So Hammer changes the other maps in memory. They are modified afterwards, and the session's save writes them (INSTANCES_OVERLAYS.md,
+  "A session's save and its modified state").
+- Port design: for every map of `loadedPrefabMaps()` replace the CMapPrefab nodes whose `prefabKey(targetMapPath)` is the old one, ids from
+  that map's own maximum, and write it with `setPrefabNodes`, which marks it modified.
+- Why it is not ported: the step must be undone together with the document's. The document's undo record holds only the document's nodes, so an undo
+  would leave the other maps changed and a later save would write them to disk. It needs an undo record that carries prefab maps. A second
+  open question, a prefab replaced by the map it stands in, is answered in round two.
+  `prefab-commands.ts` belongs to other branches, so nothing was edited. Ported since on g27-all (40b2245f, `prefab-replace.ts`); not checked here.
+
+Not read in this check: rows 1 to 5, PAINT.md:612, OVERLAYS_NAV_DETAIL.md:710 (each has a second verdict above), and the rows without one:
+the stale notes, INSTANCES_OVERLAYS.md:183 and the three PHYSICS_TOOL.md rows under "Not closed".
+BUILD_TONEMAP_MISC.md:400 is row 4 of I_CLOSED_G26_HAM.md, checked there.
+
+## Recheck, round two (2026-12-24, branch recheck-g26)
+
+Addresses read by the same agent; hammer.dll 20261112, other modules 20261124.
+
+| row | verdict | what decides it | port |
+|---|---|---|---|
+| INSTANCES_OVERLAYS.md:183 | **closed**, the port was wrong | below | e55aae47 |
+| PAINT.md:742 | **closed** | below | 3663f3d1, and one server line for another branch |
+| SHADERS.md:494 | **closed** | below | none needed |
+| PHYSICS_TOOL.md hover cast | **closed on g27-all** | 0x18035e860, 0x18035f630, 0x18035f2b0; vphysics2 0x180064f80 → 0x1801f42f0, sorted by 0x1801e7370 | compared: `physics-hover.ts`, `physics-hover-world.ts` of g27-all do the same |
+| PHYSICS_TOOL.md multi-part model | **closed on g27-all**, one fix | 0x180ab32d0, 0x180ab6470, 0x18086a820, 0x18086a7c0, 0x1810b6360, 0x1810b8950; calls and scale of 0x180ab7580 only | `patches/recheck-g26-ragdoll-pose-on-g27-all.patch` |
+| PHYSICS_TOOL.md pose combo | **closed on g27-all** | 0x180362d00, 0x1803628e0, 0x1807fd240 (first part), 0x1802a0c50, 0x1802a08b0, 0x1802a0460, 0x180363510, 0x180361b00 | compared: `initial-pose.ts`, `InitialPose.tsx`, `bone-pose-edit.ts` of g27-all do the same. The sampling behind 0x1810bc0c0 was not read |
+| the stale notes | hold | 0x1815dcab0 (start only), 0x1803529f0, 0x180b38a60, 0x180b38bd0, 0x1801955a0, 0x180195d30; 0x8e4d84a0 is the hash of `VertexPaintUIAlphaBlendFactor` (computed) | none |
+| a prefab of the map it stands in | **settled**, the port was wrong | below | `instances/prefab-cycle.ts` |
+
+**INSTANCES_OVERLAYS.md:183.** CMapDoc_PasteNodes 0x18088ad30 leaves out a root whose target (0x18098f1f0) is reached by 0x1808667c0. A prefab in
+the clipboard has no target: clone 0x18085ff20 → 0x18085f930 → vf123; CMapPrefab's 0x180991fa0 goes on to 0x180984590, not to CMapInstance's
+0x18098a6f0, which alone copies the target; the constructor 0x180990560 leaves +0x558 at -1. So a prefab paste is never refused, and each
+prefab has its own copy of its map (0x18097fc00, 0x18097e0e0). The port refused a prefab of the open prefab's map or of the session's own map
+with "Cannot paste an instance inside of itself.". For INSTANCES_OVERLAYS.md §2.1 (other branches' file): replace "Prefabs: ... share it" by
+"Prefabs: never refused; the clipboard's copy has no target (0x180991fa0)".
+
+**A prefab of the map it stands in.** Hammer does not refuse the path. SetTargetMapPath 0x18099bff0 / 0x18099c070 refuses only the path it has. LoadTargetMap
+0x18099a200 asks 0x180997390 whether the path is the document's own file (+0x6a0) or the targetMapPath of a prefab around it, and then opens
+maps/error.vmap. CS2 ships none, so nothing is drawn. The port drew such a prefab several levels deep and its box grew through 64 nestings.
+`instances/prefab-cycle.ts` is on this branch; its use is the patch, which needs this branch and g27-all. One difference: an error map
+that holds itself is not loaded without end.
+
+**PAINT.md:742.** 0x18000cb40 copies the vmat_c's parameters and attributes and the shader's name. 0x18000fd00 / 0x18000fe60 build each mode (0x180012ce0),
+follow the shader's own fallback one level (+0x358), and take error.vfx when that fails; 0x18000e690 writes the attributes. Where the
+programs come from: 0x1800bdb60 looks for `shaders/vfx/<name>.ini` along GAME. Without one, `<name>_pc_50_*.vcs` is looked up along GAME (0x1800a7880,
+0x1800bd6c0), so an addon's own programs are found. An .ini in a VPK names that VPK. A loose .ini names only the first folder of its path, where the
+programs are not, which gives error.vfx. So a shader compiled by an addon has the values its compiler wrote into the vmat_c. The port takes them when
+/matinfo says `addonShader`. No addon here has a .vcs, so no real one was tried.
+thumbsrv answers it since 2026-12-25 (`AddonShader.cs`): the addon's `shaders/vfx/<name>.ini`, else, for a name without an .ini in csgo's or
+core's shaders_pc_dir.vpk (all 237 of Valve's have one there), its `<name>_pc_50_features.vcs`.
+
+**SHADERS.md:494.** The client's table 0x1823b65a8 is filled in one place, 0x1803d2a20 (insert 0x180394a60): the key is a spawn group's world id, the value a world the
+client has scenesystem make at that moment (0x1800e7830). Removal 0x1803d1c40, clear 0x1803b5650, constructor 0x18006b710. A preview's world is
+made elsewhere, so it can not be in the table: -1, and the time is Plat_FloatTime. For SHADERS.md §7.11 (other branches' file): add this in place of "It was not observed".
+
+**Physics hover.** The first hit that is no mapbuilder.nodraw face decides (0x18035ed08 to 0x18035ed30): a node behind it is never hovered. With collision models shown
+the cast ends at the last view hit; hits come by fraction, then entries before exits, exits and fractions of 0 or less are dropped, and nodes that
+can not simulate are passed over. The code on this branch and on master hovers a prop through a wall; g27-all does not.
+
+**The simulated pose object.** 0x180ab6470 names the bodies in bone order, then the bones the old object named. A body no bone is named after is left out; 0x18086a820 with every
+name is only for an object without a model. g27-all wrote the name of such a body (also an empty one) into the map's `boneNames`.

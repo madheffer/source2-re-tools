@@ -8,6 +8,7 @@ inferred [I] and why, what is still open [O], and the searches that found nothin
 - Shaders: csgo_complex and csgo_vertexlitgeneric from thumbsrv `/shader` (SPIR-V → GLSL), CsgoForward mode
   (S_MODE_TOOLS_VIS 0).
 - Code: `web/src/features/models/` (thumb-view.ts, thumb-probe-volume.ts, model-thumbnail-render.ts),
+  `features/toolscene-lighting/` (probe-volume.ts, probe-light.ts: shared with the Particle Editor and ModelDoc, PET_LIGHTING.md §9c),
   `features/materials/cs2-material.ts` (`Cs2View`), `features/materials/cs2-textures.ts`, and
   `tools/thumbsrv/TextureData.cs` (`radianceSh`).
 
@@ -230,7 +231,7 @@ Program (csgo_complex, D_SPECULAR_CUBE_MAP_STATIC 0):
 | dynamic combos | D_BAKED_LIGHTING_FROM_PROBE 1, D_SPECULAR_CUBE_MAP_STATIC 0 | [D] scenesystem `0x180079ec0`, below |
 | probe and envmap records | §2.1, §4.1 | [D] |
 | sun / barns | toolscene-lighting's PET fill (pickSun, directional barn records) | PET_LIGHTING.md [D]: the same toolscenenodes map node |
-| cascade count | 0 | Hammer's thumbnail CSM pass is not ported [O] |
+| cascade count | 3, or 0 on the preview plane | the key light's cascades, §6.2 |
 | visibility textures | ZERO well-known (folded) | none is baked |
 
 The combos [D 2026-12-23], from the draw primitive's flags (+0x62):
@@ -243,12 +244,52 @@ The combos [D 2026-12-23], from the draw primitive's flags (+0x62):
   has the second. Otherwise the bit comes from the model helper, for a model with a lighting origin
   (assetpreview `0x1806a1380`, hammer `0x181430410`: the origin is not FLT_MAX). A thumbnail's model has none.
 
+### 6.1 The rig map's env_sky: hidden in the file [D 2026-12-25]
+
+`toolscene_thumbnail.vmap` holds an env_sky (node 50, `materials/editor/toolscene_nuke_environment.vmat`, brightnessscale .75, StartDisabled 0),
+and every cached picture has a flat background. The map itself says why: its `visbility` element (CVisibilityMgr) lists one node, 50, with
+`hiddenFlags` 1, the flag Hammer's quick hide sets (SELECTION.md). `toolscene_default.vmap`, whose sky PET does show, hides nothing.
+
+- toolscenenodes 20261124 reads `nodes` and `hiddenFlags` (0x1802ed1f0) into the manager's table (0x1802eef20). The document's visibility
+  test 0x18020b3e0 asks the world's manager for flags 0xb (0x1802eee80) unless Show All (doc +0xa5f) is on; 0x18020dc50 gives the answer to the node's
+  vf 0x608 (0x1801b5ea0: +0x370, then 0x1807c1350 takes the node's objects out of the scene).
+- So no sky is drawn, as the pictures show, and the port draws none.
+
+What was ruled out before that was found [D]:
+
+- The attribute `rendersky` (0x987b4595): assetpreview clears it at 0x1800259d0 only when the rig's `m_bRender3DSkybox` is off; its default is on
+  (0x1806ee949, also in the defaults the loader falls back on, 0x1806f615e), and no shipped rig sets it. Client's own default is 1 (0x1811dd842).
+- The Sky layer's other gate, attribute 0x72d3f5e0 = 0 (0x1811dedf8): nothing in assetpreview or pet sets it.
+- The helper: toolscenenodes' CSkyboxHelper makes the object (0x180245c60) while its enabled byte +0x9c is set, which its base constructor does
+  (0x1802eb8c0). The map is added to each thumbnail's scene with all its worlds (toolscenenodes 0x18005ef80).
+- The rig's own `m_Sky` (+0x80, 0x1806df7cd) only adds a sky when it is loaded. With a background map or such a sky the scene's +0x10d0 is 1;
+  that goes to `renderssao` (0x1806c1a87), which the CSGO pipeline does not read (UI.md), so it does not hold the sky back either.
+
+### 6.2 Shadows (2026-12-25)
+
+- **They are on** [D, assetpreview 20261124]. `0x1806c0bd0` hands the view builder `0x1806c1980` the scene's floats
+  `0xfc61280c` (default 1) and `0x660d3c06` (default 0), which nothing in the module writes. `drawshadows` (`0x958fd22c`) is
+  then 1, unless the scene attribute `0x1c79b032` is 0: only the 3D widget's Shadows switch writes that one (`0x1806d6c9d`,
+  `0x1806d884d`). A view's own shadow flag +0x5736 is 1 from its constructor (scenesystem `0x18011d2fb`: the dword 0x000100ff at +0x5734).
+- **The model casts into every light** [D]. `0x18069faf0` runs the switch of hammer's `0x18142eb00` (LIGHTS.md §9) on the
+  byte of the instance's vf 0x48 (`0x1806cb500`: node +0x104 == 0). The node's constructor sets +0x104 to 1 (`0x1806cad77`):
+  byte 0.
+- **The light** [D]: the map's key has castshadows 1, directlight 1, cascadecrossfade .1, cascadedistancefade .05 and no
+  cascade counts or distances: 3 cascades of 2048 with the light's own split (LIGHTS.md §8). The fill has castshadows 0.
+- **How far** [D]: no tool scene sets the view attribute `0x7b2a64e1` (Hammer's ShadowFarPlane), so the split ends at
+  scenesystem's default 1000 or at the camera's far plane.
+- **Picture** [C]: the cached tile of a railing (hotel_railing001) has a dark band on its panels right under the cap.
+- **Port**: `models/thumb-csm.ts`, drawn with each part's Depth program right before the picture (three more draws of the
+  model per tile; one 4096 x 4096 D16 texture for the worker, 32 MB, and 16 MB for the colour WebGL wants beside it). The
+  preview plane is flat and alone, so no shadow on it can show: it draws with 0 cascades [browser].
+- PET's and ModelDoc's previews draw the cascades as well: PET_LIGHTING.md §9d.
+
 ## 7. Searches that found nothing
 
 - The record writers were looked for in scenesystem only; the probe record and `_m7` are made in client.dll (§2.1, §4.1),
   which also holds the SH constants (0.282095, ±0.325735).
 - Rec.709 luma at scenesystem `0x18008ce05` is a light object's colour normalisation, not the envmap record.
-- 0.299 / 0.587 luma appears in many render functions and was not followed.
+- 0.299 / 0.587 luma appears in many render functions; the records take the Rec.709 weights (§4.1), so none of them is theirs.
 
 ## 8. Browser engineering found on the way
 
@@ -261,7 +302,7 @@ The combos [D 2026-12-23], from the draw primitive's flags (+0x62):
   - Cause: the shadow atlas (a DepthTexture the viewport's CSM pass renders) and the light cookie render target
     are never initialised in the thumbnail worker. three bound its empty texture (no compare mode) to the
     `sampler2DShadow`, which WebGL rejects at draw time.
-  - Fix: the thumbnail view binds its own 1 × 1 compare depth texture and 1 × 1 × 1 cookie set (`Cs2View.textures`).
+  - Fix: the thumbnail view binds a compare depth texture (§6.2) and a 1 × 1 × 1 cookie set of its own (`Cs2View.textures`).
 - `cs2Material(path, tint, view, own?: Cs2View)` takes a view of its own:
   - its own EngineView images, dynamic combos and engine-texture slot overrides;
   - the recipe key carries `@name`;
@@ -279,6 +320,4 @@ Means of the non-grey pixels, against the base game's `tools_thumbnail_cache.sql
 Wind: a plant is drawn wind-bent, at the clock of the moment, as in Hammer's (SHADERS.md §7.11 "Model thumbnails").
 
 - [O] The coins' rims shade with more contrast than Hammer's.
-- [O] Thumbnail shadows.
-- [O] The three luma candidates in §7.
-- [O] The envmap GPU record writer.
+

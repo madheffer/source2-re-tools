@@ -179,3 +179,36 @@ address below is modeldoc_editor.dll 20261124 unless another dll is named. "Was"
   (`toolscene-lighting/light-rigs.ts:54`) is outside this package. Closed later: I_CLOSED_G24.md item 19 (0x1803fd490).
 - Not read, so not listed as answered: MODELDOC_PREVIEW.md's stream / UV popups and auto exposure, `TimelinePane.tsx:20`,
   `pet-scene-settings.ts:26`, `PreviewToolbar.tsx:20`, `ModelDocPrimHelpers.tsx:9`, `vertex-attach-*.ts`, `compiled-cloth*.ts`.
+
+## Independent check, second part (2026-12-24, branch `bugcheck-modeldoc2`)
+
+Read again in the binary, all hold: 1, 4 to 9 (the main functions of each) and of the confirmed rows the export settings (0x180bba900,
+0x1802440b0), the Asset menu (0x180b9d4c0), FocusCameraOnCursor (0x180102810), the pick ranking (0x180b547a0, 0x180b516c0, 0x180b456d0), the model
+hit's key 0 (0x180b356b0), 0x180b95fa0, the PET background (assetpreview 0x180024570) and the grid flag (0x1800214ae).
+Read in part: the ground draw (0x180b37640) and the tone mapping mode (pet 0x1803f6940, 0x180403170, 0x1804031d0; that nothing saves it was not
+searched again).
+Not read again: 0x18091ed90, pet 0x1803febb0 and 0x1803f5d80, the reader 0x180bb9e30, 0x180b40460, the grid past its flag.
+
+## Third part (2026-12-24, branch `modeldoc-rest`)
+
+Read whole, all hold: the ground draw (0x180b37640, 0x180b37130, 0x180b37f40), 0x18091ed90, pet 0x1803febb0 and 0x1803f5d80, 0x180bb9e30 with
+0x180bba900, 0x180b40460 (it passes the hit key 0).
+- **The grid past its flag.** assetpreview 0x180021be0 starts its flag at 1, 0x18001b230 clears it on a vmat (0x18001b42e), at 0x18001bb3c and for an
+  unknown type (0x18001bbc4); the vpcf branch leaves it. The object (0x1806dca10) and its draw (0x1806dbf82, 600 instructions) are the same code as
+  pet's 0x1804000f0 and 0x1803ff5f0, which `PetGrid.tsx` ports: spacing 20, half count 5, white.
+- **The tone mapping mode.** The only writers of pet's scene +0x10c8 / +0x10cc are the ctor 0x1803ef9a0 (0 and 1.0) and 0x1803f6940 / 0x1803f6950, reached
+  through 0x1803e4220 / 0x1803e4230 from the popup's two slots 0x180403170 / 0x1804031d0. The popup (0x180401810) reads and writes no setting. Nothing
+  saves it.
+
+## Recheck, 2026-12-24 (branch `recheck-g24`)
+
+Second reader, every function read again in the decompile against the port. Browser not run.
+
+- 2: **holds** for the shape test (0x1806963e0, 0x18071ddb0), the rebuild 0x180233c20, the walks 0x1805f42d0 and 0x1801b5f50, and 0x1801ba840.
+- 3: **wrong in three points, fixed** in b3beaf5e; the rest holds (0x180132500, 0x1800481c0, 0x180133170, 0x180133090, 0x1801ed6c0).
+  - The cycle belongs to the slot, not to the sequence: 0x1801eed80 writes all four layers and +0x534 of the active slot only. A new
+    sequence (0x1801eda00) goes on at the slot's own +0x534, where the port showed frame 0.
+  - A weight (0x1801ee230) gives the slot's layer the +0x534 of the *active* slot.
+  - A name the model does not have, "" too, is index -1, which 0x1809200d0 turns into the model's first sequence; names compare case-blind.
+  With it the "[I]" of `node-widgets/extract-motion.ts` on a playing capture is gone. No code fills this preview record yet, so nothing of
+  row 3 shows in the browser today.

@@ -15,7 +15,7 @@ Tags: [D] read in the decompile, [I] inferred, [F] measured on files.
 | Toggle Nav Always Visible | doc+0x10 +0xa5b, per document, starts 0 | CMapNavData's nav mesh while the nav tool is not active | **ported**: the flag semantics, the filter bit, drawing from the map's .nav (§2) |
 | Toggle Nav Markup | doc+0x10 +0xa5c, per document, starts **1** | `func_nav_markup` entities | **ported** (§2) |
 | Toggle grass / detail props | settings +0x41 ShowGrass, saved, default 1 | detail props and terrain grass tiles | state only. **CS2 content cannot produce any** (§3), so state-only is exact parity |
-| Toggle LPV sample grid | settings +0x43, not saved, default 0 | sample spheres of the *selected* baked light probe volume | **not ported**: it needs baked probe data, which exists for one base map only (§4) |
+| Toggle LPV sample grid | settings +0x43, not saved, default 0 | sample spheres of the *selected* baked light probe volume | **ported** 2026-12-25 (LIGHTS.md §15.4) |
 | (nav links) | — | CMapNavLink's link line, arrow, handle and area | **ported** (§2.5) |
 
 ## 1. CMapStaticOverlay
@@ -77,9 +77,17 @@ it [D 0x18097cb80, F gameinfo.gi].
        when the box is valid (max >= min per axis) each triangle passes FUN_180bfe8d0(centre, half, a, b, c,
        eps 0), a float separating-axis test (per-axis extents, the 9 edge-cross axes on normalised edges, the
        plane); an invalid box keeps every triangle. Port: `tri-box.ts`, from the disassembly;
+     - the faces vf191 starts from are 0x180ccb9e0(mesh, 0, mask)'s, in the face data's row order (+0x2ff0; the
+       overlay's own polygons, 0x180cc99d0, come in handle order): material index >= 0, the slot in the mask and not
+       hidden (+0x3450 entry +8 & 5 == 0), face flags & 7 == 0 [D 2026-12-24];
      - the flags word of vf191 also leaves out the slots of tools.toolsmaterial (0x10) and mapbuilder.nonsolid (0x20)
        materials: every projection mode's flags hold both. After the face test each *triangle* of the mesh (its
        triangulation, or its displaced grid with the patch normals) must overlap the box too (FUN_180bfe8d0);
+     - 0x180cc7fa0 gives a polygon beside a subdivided face no points on the shared edge, unlike the render build and
+       0x180d3b2d0: 0x180ca4080 counts them (0x180d03cd0), but only to size the buffers and the triangulator's room, and
+       the walk (to 0x180cc8897) takes one head vertex per half-edge [D 2026-12-24];
+     - no overlay is a target: CMapStaticOverlay's slot 191 is an empty function (0x180070df0); CMapMeshBase, CMapMesh and
+       CMapTileMesh hold 0x1808ee080 [D 2026-12-24];
      - a target under an active deformer is deformed first (0x180c219a0), its face filter skipped; node scales are in
        the matrix (vf 0xb0) for the positions and, unnormalised, the normals. Port: `overlay-triangles.ts`;
   4. per sub-instance (stride 0xf8): FUN_180d23ec0 = **ProjectPolygonsOntoTriangles**
@@ -163,8 +171,19 @@ FUN_180d1e1c0 keeps `dot(n, p) + w <= 0`. A distance whose square is below
 
 - `vf1` 0x1808fcde0 (IToolRenderCallbacks at +0xd0; not in the pick pass): for each instance,
   FUN_180b9e9c0 draws the projected mesh with its material. Tint = the node's tint (vf195 0x1809a1b70, the mesh's:
-  a parent entity's tint, else its own) × the instance colour, plus the render alpha (FUN_1809b3bf0). Its object flag
-  0x400000 puts it in the client pipeline's decal layer (0x1811d7300), sorted by Render Order. Blend: SHADERS.md §7.11.2.
+  a parent entity's tint, else its own) × the instance colour, plus the render alpha (FUN_1809b3bf0). It is
+  sorted by Render Order. Blend: SHADERS.md §7.11.2.
+- **Its layer [D 2026-12-24]** (an earlier note put it in the client's decal layer 0x1811d7300 because of object flag
+  0x400000: a misread, the 0x400001 there is written to the layer's own flags +0x48). How a layer chooses objects
+  (scenesystem_20261124 0x1800f3f11..0x1800f3f71): object flags (+0x80) must hold the layer's +0x480 and none of
+  +0x488; type flags (+0x78) must hold +0x490 and none of +0x498; the layer's match id +0x6dc must equal the object's
+  +0xc4 unless layer flag bit 26 is set. Then each draw's mesh flags against +0x4a0 / +0x4a4 / +0x4a8 (0x1800d2620).
+  The decal layer ("Decals (Static and Dynamic)") requires type flag 0x8000, whose writer was not found, and nothing in +0x480. Object flag 0x400000 is only what
+  the layers require when the view byte +0x1bd is set (otherwise they exclude 0x800000).
+  An overlay's match id [D 2026-12-24]: its draw context names no layer, so 0x18140fca0 gives ToolsRenderLayer 0, whose hash is 0
+  (table 0x182215eb0), and the scene object keeps 0 until the scene system's material update (0x1800d40f0) gives an object with an
+  `overlay` material the id "StaticOverlayLayer". The one layer with it is "Static World Overlays" (client 0x1811f27c0): after the
+  opaque world and before the water, where the port draws them (`materials/overlay-draw.ts`, I_CLOSED_G29_CODE.md).
 - **What a view shows [D 2026-12-23]** (was [I] "only in shaded views"): 0x18141e240, the test in `vf1` and `vf2`, is
   the view host's vf 0x20 0x18016b370 = render mode 0 (3d Wire, the 2D views' Wireframe shading), not a pick pass
   (I_CLOSED_G21_BACKUPS.md §2; the two bullets below called it "pick pass"). So `vf1` draws the projected surface in every
@@ -183,8 +202,11 @@ FUN_180d1e1c0 keeps `dot(n, p) + w <= 0`. A distance whose square is below
   - the projection box: skipped in a +0x2e15 world, with ShowGameObjectsOnly, or when settings +0x47
     (getter 0x180847ae0) is off. +0x47 is unsaved; the loader writes u16 0x100 at +0x46, so its default
     is 1, and no button changes it. The box is a cube of OverlayBoxSize about the origin, in the node
-    frame. Normal pass: layer 0x1f, then 0x1b in the node colour, and selected also 0x1c in the
-    selection colour. Pick pass: solid, (97,255,211) unselected;
+    frame. [Corrected 2026-12-24] First in mode 0x1f for the pick pass (inside 0x18140eba0 / 0x18141ca40). Then, in a view that
+    is not wireframe, a solid cube (0x181418eb0) in mode 0x1b with `materials/tools/static_overlay_helper.vmat` (0x1824d3698,
+    set by 0x1800536f0: generic.vfx, translucent and unlit, reads no vertex colour), and when selected the cube again in mode
+    0x1c in the selection overlay colour at SelectionOverlayAlpha. In a wireframe view the box lines (mode 3, 0x181412b60),
+    (97,255,211) or the selection colour. Port: `overlay-box-solids.ts`, `overlay-box-lines.ts`;
   - selected, in a view that is not orthographic (0x18141e220): FUN_180909290 draws each source polygon, the polygon moved
     projectionFar along -faceNormal, and the joining edges in 0xffd3ff61 = **(97,255,211)**, in
     layers 3 (x-ray) and 10.
@@ -287,8 +309,8 @@ FUN_180d1e1c0 keeps `dot(n, p) + w <= 0`. A distance whose square is below
     (base class PosableSkeleton with boneNames): without a deformer its triangles are skinned (FUN_181448760: B_i = matrix(pose) ·
     the mesh's inverse bind matrix, positions and normals the weighted sums, normals not normalised); with a deformer the rigid path runs
     and the pose does not count. The deformer branch of FUN_180c21270 is `deformers/lattice-vectors.ts`. Port: `model-triangles.ts`
-    (`controlled`, `ownSkin`), `model-animation/skinned-vertices.ts`. The target triangulation is the port's fan (as the display
-    draws), not FUN_180cc7fa0's.
+    (`controlled`, `ownSkin`), `model-animation/skinned-vertices.ts`. A mesh target's triangles are
+    FUN_180cc7fa0's (`lib/mesh/face-triangles.ts`, `overlay-triangles.ts`), not the display's.
   - **Box handle:** turned by the node's angles as read (`overlay.angles`), and pickable (a solid cube on
     the pick layer, as vf2's pick pass draws it).
 - **Seen in headless Edge:** cache_zoo's overlay wall, with an overlay selected and SnapCameraToSelection
@@ -300,8 +322,9 @@ FUN_180d1e1c0 keeps `dot(n, p) + w <= 0`. A distance whose square is below
   An overlay adds no triangles of its own [D]: CMapNode::vf227 0x180855520 asks the node's vf191 (slot 0x5f8),
   and CMapStaticOverlay's slot 0x5f8 (vtable 0x18176f3e0) is the shared `ret` 0x180070df0 (CMapMesh's is
   CMapMeshBase::vf191 0x1808ee080). Its helpers (+0x180) would add triangles only through helper vf62 (slot
-  0x1f0; CBaseHelper's is the same `ret`, CModelHelper::vf62 0x1807e91a0 adds model triangles); whether an
-  overlay can ever hold a CModelHelper was not traced [O]. The port never gathers overlays.
+  0x1f0; CBaseHelper's is the same `ret`, CModelHelper::vf62 0x1807e91a0 adds model triangles), and an
+  overlay never has a helper [D 2026-12-24]: a node's helpers come from AddHelpers (vf251 0x180856ee0), which entities call and, through
+  0x18085fe90, the classes with a vf250 of their own; CMapStaticOverlay's vf250 is the empty 0x180070df0. The port never gathers overlays.
 - A model entity counts only through its `model` key; a class whose FGD names the model is not a target.
 - A concave polygon uses a fan, where Hammer uses its own triangulation at +0x3d0. A subdivided source
   mesh is not subdivided first.
@@ -489,18 +512,19 @@ with `assets/global-browser.ts` (shared with Active Material). The title is `ent
 `lightingOriginName` and `disabledInLowQuality` round-trip as element attributes; `projectionTargets` is written back.
 
 Open:
-- [O] Use Normals From Base Polygons and the mesh rows (Mesh Name, Smoothing Angle, Lighting / Physics groups) are
-  missing from the CS2 screenshot. They are not explained yet. What is known:
+- [D 2026-12-24] Use Normals From Base Polygons and the mesh rows (Mesh Name, Smoothing Angle, Lighting / Physics groups) show,
+  as in the port, though one CS2 screenshot does not have them. A row is left out only by its attribute's slot 18 (0x18081b530): byte
+  +0x54, bit 0 of +0x80, the dev-only byte +0x1e8, or a callback at +0xd8, +0xe8, +0x1f8, +0x1f0. The constructor 0x1808ff110 writes
+  0 to the first two and to +0xd8 / +0xe8, no code writes any of them in the useBaseNormals attribute (0x1824d2000), and its memory is zero at start.
   - CMapStaticOverlay::vf29 0x1808fc180 adds CMapNode, CMapMeshBase (0x1808f4b60), CMapMesh (0x1809b1460) and then
     the overlay's own attrs (0x180904a50), in both builds. Color and Alpha come from the same CMapMesh table and are
     shown.
   - The useBaseNormals attr (`CAttr_m_UseBaseNormals`) has the same vtable code as disabledInLowQuality's. Neither
     AddToolAttrs nor the ctor 0x1808ff110 writes its hidden byte, dev-only byte or hidden callback.
-  - The next step is to dump each attr's static struct at runtime, or to find who writes +0x54 / +0x1e8 / +0xd8.
 - [D] Closed 2026-12-04: the choice-browse popup (OnBrowseChoices) is built and the magnifier is on every combo row
   (Combo magnifier above). Its three approximations (18 px rows, a plain-text description pane, a CSS resize
   corner) were replaced 2026-12-04 by the Qt row metrics, the CQHelpDisplayWidget text mode and QSizeGrip.
-- [I] Open Local Browser shows the docked Asset Browser; Open Containing Folder is disabled (no folder in a browser).
+- [browser] Open Local Browser shows the docked Asset Browser; Open Containing Folder is disabled (no folder in a browser).
 - [D 2026-12-11] The popup title's GetDisplayName overrides (vf187, slot 0x5d8 of each class's RTTI vtable) (was [I]:
   "overrides of classes the port does not have (CMapSmartProp, CMapProxy, CImagePlaneNode, CMapSavedCamera, the
   terrain elements, …) are not reversed; they fall back to the class name"): CMapSmartProp 0x1809bbb70
@@ -743,7 +767,10 @@ Evidence that CS2 has none:
 So the toggle has no visible effect on CS2 content, and the browser's state, prompt and saved key are
 exact parity.
 
-## 4. LPV sample grid: not portable
+## 4. LPV sample grid: ported (LIGHTS.md §15.4)
+
+(An earlier reading said "not portable", from a compiled map's atlas. Hammer never reads that: it reads the bake beside the
+.vmap, `<map>_bakeresourcecache.vpk`, and nine shipped maps have one with a light probe volume.)
 
 - Hammer side [D, TOOLBAR.md Appendix D §5]: `CBakeResourceHelper::vf2` 0x1807d4cc0 sends
   `show_lpv_sample_grid` and `is_selected_in_hammer` in a KV3 to the game's light probe volume entity.
@@ -768,21 +795,6 @@ exact parity.
   - Shading: albedo, roughness and metalness convars ("for LPV debug grid"), lit by the volume's
     **baked** probe data (the LPV atlas, ResourceCompiler/BakedLighting/LPVAtlas).
   - The sample count comes from the baked texture's dimensions (+0x108).
-
-Feasibility for base CS2 content [F]:
-- Exactly one shipped vmap has a compiled counterpart:
-  `content/csgo/maps/editor/toolscene_lighting_de_dust_day.vmap` <-> `game/csgo/maps/editor/toolscene_lighting_de_dust_day.vpk`.
-  That vpk holds `lightmaps/env_light_probe_volume_atlas.vtex_c` (plus `_dlshd`) and the compiled
-  entities. The zoo and template maps ship no compiled map, and the game maps (de_*) ship no vmap.
-- VRF reads the atlas texture (vtex_c) and the entity lump, so thumbsrv could serve them.
-
-Not ported, because:
-- (a) the spheres' shading samples the atlas the way CLightBinnerGPU and lpv_debug_grid.vmat do. That
-  needs the probe encoding in the atlas and the sphere shader, neither of which was reversed;
-- (b) the per-volume atlas placement and sample counts come from compiled keys the vmap does not have;
-- (c) it would serve a single base map.
-
-The toggle stays state and prompt only. (env_combined_light_probe_volume appears 13 times in the corpus.)
 
 ## 5. DMX round trip (found while testing overlays)
 
@@ -882,20 +894,34 @@ members back. **Shading rows [D 2026-12-16]** (was [I] "Roughness / Metalness wr
 structs"): Roughness shares the OnRoughnessBrightness* slots and writes RoughnessBrightness (+0x3c80, mode 4),
 Metalness shares OnRoughnessContrast* and writes RoughnessContrast (+0x3c84, mode 5); they are shown instead of
 Brightness / Contrast while Value Override is checked (OnOverrideChanged 0x1802aae20, which also rewrites both
-overrides and the two shown edits' values); slider 9 / 12, released 10 / 13 (both read the shown Metalness / Contrast
+overrides and the two shown edits' values; in Localize an edit first records the target, "MaterialAdjustParams Changed" (0x1802a8f60,
+0x1802a8000), and an unchanged record is kept, so Undo has both); slider 9 / 12, released 10 / 13 (both read the shown Metalness / Contrast
 edit: Hammer's own copy for the Brightness pair), edit 11 / 14; refresh FUN_1802abc00. Port and addresses:
 `overlay-shading.ts`, test `overlay-shading.test.ts`. Invert Aspect
 is +0x23e [D 2026-12-23]: its box connects to 0x180087c70 case 0x18 → 0x1803b0c60. **Height Blend** [D]: Subdivision
 (1..5) → 0x1803b4cb0 (0x1808e67f0, level v − 1; Localize: "Set Subdivision Level"), Height Blend Offset (0..99) →
-0x1803b5050 → 0x1803b4ef0, every corner's VertexPaintBlendParams = (v / 100, 0, 0, 0). 0x1803b32a0 enables them by two
-material attributes, `VertexPaintHeightBlend` (0x5ab80161) and 0xe57b56fb, whose name is not recovered. [O: the two
-widgets are not in the panel; only the reset value the material change applies is ported.]
+0x1803b5050 → 0x1803b4ef0, every corner's VertexPaintBlendParams = (v / 100, 0, 0, 0), samples of subdivided corners
+included (0x180cdc1d0); pressing the slider in Localize opens the record "MaterialAdjustParams Changed", its steps open none.
+
+**What the material enables** (0x1803b32a0) [D 2026-12-24, ported]: three bool attributes, a missing one false. A
+`OverlayHeightBlendEnabled` (0xe57b56fb) and B `VertexPaintHeightBlend` (0x5ab80161): Subdivision and Height Blend Offset
+need both. C 0xee009e98 (the one that also shows Material Adjustment Params, §1.8; its name is in none of the shipped
+modules): the Color, Shading and Normal sliders with their edits, and Value Override; Blend Override needs A, B and C.
+Tint, Invert Aspect and the Roughness / Metalness rows are never touched. Called when the panel is made (vf14 0x1803af0d0,
+the active material), on a new active material that is an overlay (0x1803b2d70), by Localize with the target's material
+(0x1803b1340) and for a reloaded material (vf1 0x1803af340; the browser has no such event). No shader of the game declares
+A or C, so with the game's materials all of these widgets are grey in Hammer, and now here. Port: `overlay-enable.ts`,
+`overlay-height.ts`, `hooks/use-panel-enabled.ts`, `components/HeightBlendGroup.tsx`; test `overlay-height.test.ts`.
 
 Localize's re-pose of the target runs from the pose Localize itself read back (0x1803b1340, above) [D 2026-12-23]; port
 `overlay-brush.ts`, `overlay-brush-node.ts`, tests `overlay-brush.test.ts`, `overlay-tool.test.ts`.
 
-Not ported: the brush preview as a projected overlay (the browser previews the quad itself), and the brush node's own
-adjustment params beside the panel's (0x1803b3bd0 resets the node's and leaves the sliders; the port has one set).
+The brush node has adjustment params of its own beside the panel's [D 2026-12-24]: 0x1803b3bd0 (activation, a new material, Reset,
+a hotspot step, Create without a target) writes +0x3c70 = 0.5, +0x3c74 = 0.5, +0x3c78 = 0, +0x3c7c = 1, +0x3c80 = 0.5, +0x3c84 = 0.5,
++0x3c88 = 1, +0x3c8c = 0.75, +0x3c90 = 1 on the node, no tint or alpha, and never calls the panel's refresh 0x1802abc00. A panel value
+(0x1803b5240) goes to the node in Create, to the selected overlays in Localize, nowhere in Delete. Port: `look` (panel) and
+`brushLook` (node) in `overlay-tool.ts`.
+Not ported: the brush preview as a projected overlay (the browser previews the quad itself).
 
 ### 6.1 Where the adjustment values go [D 2026-12-23]
 

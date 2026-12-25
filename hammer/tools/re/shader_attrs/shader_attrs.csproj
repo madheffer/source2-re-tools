@@ -9,5 +9,7 @@
     <Reference Include="K4os.Compression.LZ4"><HintPath>$(Vrf)K4os.Compression.LZ4.dll</HintPath></Reference>
     <Reference Include="ZstdSharp"><HintPath>$(Vrf)ZstdSharp.dll</HintPath></Reference>
     <Reference Include="System.IO.Hashing"><HintPath>$(Vrf)System.IO.Hashing.dll</HintPath></Reference>
+    <!-- ToVFX (the StaticCombo( S_X, F_X ) lines) loads it -->
+    <None Include="$(Vrf)runtimes/win-x64/native/spirv-cross.dll" Link="spirv-cross.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -66,3 +66,13 @@ cache_zoo re-run after perf-tz40.
 - ViewSegment ortho: the depth of the unprojected point is [O].
 - On master, lint fails on `model-thumbnail-render.ts:102` (rules-of-hooks). This was already there and is not from
   G20.
+
+## Independent check, 2026-12-24
+
+A second reader decompiled the functions named here (hammer.dll 20261112) and compared them with today's port code.
+Only addresses that were read are listed. "Not checked" rows were not looked at, or not far enough for a verdict.
+
+This file is the index of the G20 lists and has no rows of its own; the verdicts are in each list. The timings were not
+measured again (CS2 was running).
+
+The clipper's slack and ViewSegment's ortho depth above are answered: see I_CLOSED_G44_OLD_ROWS.md.

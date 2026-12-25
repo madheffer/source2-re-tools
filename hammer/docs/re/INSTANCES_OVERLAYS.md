@@ -36,6 +36,12 @@ Builds on TOOLBAR.md Appendix B §5 (COverlayRenderable, SetupRenderLayers) and 
   targets too.) Real data: train_zoo.vmap has 8 CMapInstance nodes sharing one CMapGroup target, parked
   at the origin with no rotation, as 0x18098f980(inst, 0) leaves it.
 
+- What a copy needs to be drawn [D 2026-12-25]: CMapInstance::vf227 tests the instance's own +0x370, then CMapNode::vf227
+  0x180855520 tests +0x370 of the target and of every node below it. So a node hidden inside a target (quick hide, a selection
+  set, the View bar's filters, a hidden parent) is in none of its copies, and a closed prefab's content follows the document's
+  filters. Port: `features/viewport/drawn-hidden.ts` (views, lights, the unlit test); until then only the outermost instance was
+  asked, and lights only knew quick hide and selection sets.
+
 **Port** (`web/src/lib/vmap/load.ts` [shared], `features/instances/instance-copies.ts`): the loader keeps
 the target's node id in `props.target` and the instance's `scales` in `props.scales` (DMX stays the
 source of truth; load → save is byte-identical, checked on cache_zoo). Nodes inside a target no open
@@ -406,7 +412,11 @@ the messages and undo texts; registered in `instance-commands.ts`. Collapse uses
   brings the prefab map's content into the session document under a hidden **edit root** (a CMapGroup child
   of the prefab, standing in for the prefab map's world), moved into world space by the prefab transform; the
   prefab gets `instanceActive` and `props.target` = the edit root, so the instance scope, gray-out and
-  new-node rules (§2-4) apply unchanged (`targetOf` accepts an open CMapPrefab). The session's undo / redo
+  new-node rules (§2-4) apply unchanged (`targetOf` accepts an open CMapPrefab). The root's own `hidden` flag only keeps
+  the browser from drawing the root: it is no hidden parent for the content (`viewport/view-filter.ts`, `selectable-nodes.ts`;
+  until 2026-12-24 everything in an open prefab counted as hidden). The `force_hidden` / `editorOnly` of the prefab map's
+  world element hide its content (0x180891cd0 climbs to that world): on the open prefab's root `props.worldHidden` / `editorOnly`,
+  for a closed one `map-variables/prefab-values.ts` `visibleContent`. The session's undo / redo
   are swapped for the prefab's own history while it is open and restored on Exit (Hammer's per-map
   CMapDocHistory). Exit sends the root's subtree back through the inverse transform (`invertAffine`, the
   general 3×3 inverse, scales included); nodes not edited go back as the original objects, so an unedited
@@ -417,8 +427,10 @@ the messages and undo texts; registered in `instance-commands.ts`. Collapse uses
   Save / Save As 0x1801363a0 → 0x180163990: the map, then its references (0x18097f510), through Hammer_SaveMapFiles,
   which skips what is not modified and fails when one file fails (then the session does not close). A session that
   closes with No lets go of its references, and their edits with them. File > Save Active Prefab is enabled while the
-  active instance is a prefab (0x1801ced40, vf33). Autosave does the same in Hammer; the port's autosave slot holds the
-  session's map only [open].
+  active instance is a prefab (0x1801ced40, vf33). The titles' " *" (0x18149a810, 0x18148f380) ask the
+  same vf11 (`prefab-modified.ts`). The autosave tick 0x181497950 (sessions whose doc +0x6a8 is set, vf16; cleared by vf 0x78
+  after) makes the same save with bAuto: each modified map of them goes into its own `<name>NNN.vmap_autosave` (0x180163b80 →
+  0x1814950c0) and stays modified; the port: one account slot per prefab map (`prefab-autosave.ts`).
   Saving goes through **PUT /api/content** (`web/server/src/api/routes/content.mjs`): off unless
   HAMMER_CONTENT_WRITE=1, signed in, `x-hammer-request`, same origin, DMX header checked; overwrites the file
   the search finds, `create=1` makes a missing one in the first search location (tests:
@@ -457,7 +469,8 @@ the messages and undo texts; registered in `instance-commands.ts`. Collapse uses
     to prefab", 0x18087e1b0), ReplaceInstanceWithPrefab 0x180142b30 (open dialog, undo "Replace instance with
     prefab", the prefab at the instance transform, selected; both through 0x180890580: every instance of the target is
     replaced, not only the picked one, all the prefabs are selected, and the target goes with the last instance [D
-    2026-12-23]. Convert clones the target group itself and moves nothing: a closed target sits at the origin (above), and
+    2026-12-23]. The referrers are listed over every loaded map (0x180861500), so prefabs of the file inside other loaded
+    prefab maps and open sessions give way too, in one undo record (`prefab-replace.ts`) [D 2026-12-24]. Convert clones the target group itself and moves nothing: a closed target sits at the origin (above), and
     the clone hooks vf77 / vf76, AddChild 0x180925f70 and 0x1808686b0 write no transform [D, G26 audit]. The hooks do run:
     a single path entity's clone gets a new name (`clone-fixups.ts`)), ImportPrefab 0x180141ff0 ("Import Prefab",
     "Map file(*.vmap)", undo "Import Prefab", 0x180880210: a new CMapPrefab added where new nodes go, default
@@ -476,7 +489,7 @@ the messages and undo texts; registered in `instance-commands.ts`. Collapse uses
     0x1808794c0 adds it). 0x1801423c0(&path, save): save = getSaveFileName("Create Prefab Map", start
     `<maps dir>\prefabs`, "Map File (*.vmap)"), re-asked with "A new location must be selected in order to
     save the file." when 0x18147f8e0 refuses the name; open = getOpenFileName("Open Prefab Map", same filter).
-  - **Browser form** [I]: `features/instances/prefab-files.ts` + `prefab-pick.ts` +
+  - **Browser form** [browser]: `features/instances/prefab-files.ts` + `prefab-pick.ts` +
     `components/prefab-file-dialog.tsx`. The browser user's files are the signed-in account's maps; an account
     map "door" is the content path `maps/door.vmap` (what Hammer writes for a map in the addon's maps folder,
     so a downloaded map plus its prefabs opens in Hammer). Reads and writes go to the account map of that

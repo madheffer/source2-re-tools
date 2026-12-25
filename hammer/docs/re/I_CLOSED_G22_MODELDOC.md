@@ -269,3 +269,35 @@ for n in (33, 80, 200):
         cases.append({'p': peaks, 'o': run(peaks)})
 print(json.dumps(cases))
 ```
+
+## Independent check, 2026-12-24
+
+Second check of every closed row by another agent (branch `recheck-g22`), reading the decompile again
+(modeldoc_editor_20261124.dll unless named otherwise).
+
+| # | verdict | read / not read |
+| --- | --- | --- |
+| 1 | holds | 0x1807d4570 whole, 0x1807c2150 (the insertion sort for up to 32, the loop's start). Not read: 0x1807c1a60, 0x1807c1d70, 0x1807c1f90; the vectors were not made again |
+| 2 | holds | 0x180152090, 0x1805e0b10, 0x1805e0b70, 0x1805dc220 (most) |
+| 3 | holds | 0x18079b8b0, 0x18079d5e0, 0x18079b700 (+0xd0). Not read: the factories, 0x18079dda0, the override's attributes |
+| 4 | holds | 0x1800bd400: its boxes are `QMessageBox::warning` with 0x400 |
+| 5 | holds | 0x1800bcf40, 0x1805e5520, 0x1805dc220. Not read: 0x1805db3e0, 0x1805dd590, 0x1805e51c0, 0x1805f6c10, 0x1805f5e20 |
+| 6 | holds | tier0 20261112 0x180163130 whole. Not read: the callers |
+| 7 | holds | the end of 0x18011bc90 (from "Bone End Radius" on). Not read: 0x18011ccf0 |
+| 8 | holds | 0x1800f1bb0; modeldoc_editor holds no `setToolTipsVisible` string. Not read: Qt, the other tool files |
+| 9 | holds for what was read | 0x1801b9f60 (value stored unclamped, parts event, pose parameter). Not read: the click slot in 0x180047f20 with the `!= 0` test |
+| 10 | holds | 0x18089b810. Not read: 0x18095e030, 0x180962780, the save and load of `m_slaves` |
+| 11 | holds | 0x180afe510, 0x180065020, 0x180afe2a0, 0x18093b6f0, 0x18093c2f0, 0x18093c7e0, 0x18093b3c0, 0x18093deb0, 0x18093bbe0, 0x18093b5c0, the table 0x1816de3b0 from the file. Not read: 0x1801a5e00, 0x180ae4f60 |
+| 12 | holds | propertyeditor 0x180011ee0 (both forms), tier0 0x180163130. Not read: 0x180012e90, 0x1813ee938's slot 32; the 19 group strings were not listed again |
+| 13 | holds | 0x180b37640 (the ortho branch), 0x180b1b3d0, 0x1805282b0, 0x180528020, 0x180529d10, the matrix 0x1816f20a8 from the file. Not read: 0x180b18890, 0x180b18fa0 |
+| 14 | holds for the calls | the end of 0x180054320 (three calls, radius len · 0.25, 3 sides, mode 0x1f). 0x180b10630 only to its ring loop; the pipeline table was not read |
+| 15 | holds | 0x1805e0540, 0x1805e0f40. Not read: 0x1805dc550, 0x1805de370 |
+| 16 | holds | 0x18010b230, 0x18010eda0, 0x18010edc0, 0x18010b930, 0x180b98e20. Not read: 0x180a5fe00, the vtables behind the list of classes with an item |
+
+The rows under "Tried, not closed" were not checked.
+
+## Recheck, 2026-12-24 (branch `recheck-g24`)
+
+Second reader, every function read again in the decompile against the port. Browser not run.
+
+- 9, its gap: the click slot in 0x180047f20 **holds** (`resetPoseParams`, `anim-controls-model.ts`).

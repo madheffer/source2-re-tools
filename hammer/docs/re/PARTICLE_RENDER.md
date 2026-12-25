@@ -252,8 +252,8 @@ file through 0x1803e2a60, so the hash is absent from pet.dll; what they draw: TO
 Lighting comes from the light rig (`toolscenelightrigs.vdata`, csgo copy; 0x1803fb8c0 / 0x1803fd740): the default
 "Dark" rig adds no light and loads `maps/editor/toolscene_default.vmap` — key light_environment (direction
 (−0.4945, −0.4107, −0.766), white, 1.6, sky ambient 211 226 248 × 0.96), fill (0.6933, 0.7171, −0.0712) × 0.55,
-env_sky `materials/editor/sky_default_grey.vmat` × 0.22, a baked light probe volume, post processing
-`toolsscene_default.vpost` (exposure 1, filmic tonemap). How those lights reach the vertex program's light sum
+env_sky `materials/editor/sky_default_grey.vmat` × 0.22, a baked light probe volume, and a
+post-processing volume no tool scene reads (PET_LIGHTING.md §6). How those lights reach the vertex program's light sum
 (the sun's colour + barn lights + the sky ambient) is `PET_LIGHTING.md`; the browser fills PET's own
 buffers from the map (`features/toolscene-lighting/`). The sprites blend in a linear HDR target and
 post_process's filmic curve maps it to the display (`PET_LIGHTING.md` §6, `features/toolscene-post/`).
@@ -276,11 +276,156 @@ level; ANGLE's D3D11 backend cannot map the former to vs_5_0, X4532).
   (end of 0x1802c31c0). The distance is the int16 at +6 of the vtex METADATA block (rendersystemdx11 0x18006aaba); the asset server gives it as
   `motionMaxDistance` (`TextureData.cs`). Layer 0's size is its own texture's (0x1802c4988), a texture override (+0x928) or not;
   a renderer without a layer writes no scale (0x1802c4938).
-- **Particle shadows** (F_PARTICLE_SHADOWS, 96 systems) are not drawn; g_tParticleShadow is white, what the client binds without a buffer
-  (0x1811f35a1). **[O]** The buffer: client 0x1811dd410 → 0x18120c160 "Particle Shadow Buffer" (CParticleShadowRenderer 0x1811cf110, draw
-  0x181216b40): up to four "ParticleSunShadow" cascades with D_SHADOW_MODE 0x277433d2, and 0x1811eac10 (deferred_particle_shadows.vmat) for the
-  world. Gates: attributes ParticleShadows 0xd43f17b0 and 0xbad93cb2, the convars r_shadows, r_particle_shadows, _cast_on_particles, _cast_on_world, and
-  the renderer's flag 0x4000 (0x1802c9e70).
+- **Particle shadows** (F_PARTICLE_SHADOWS, 96 systems): §5.2. Drawn in the lit map views; white elsewhere, what the client binds without a
+  buffer (0x1811f35a1).
+
+### 5.2 The particles' sun shadows [D] (2026-12-25, client 20261124)
+
+Code: `lib/lights/particle-shadow.ts` (matrices, sizes, blocks), `features/particle-shadows/` (passes), `features/materials/particle-shadow-view.ts`
+(the programs that read the buffer).
+
+- **Gates** (0x1811dd410 @0x1811de31c → 0x18120c160): the view attribute ParticleShadows 0xd43f17b0 (default: on, 0x1811de2ff) and not 0xbad93cb2
+  (default 0); a light of the view whose vf 0x70 gives a cascade record; r_shadows, r_particle_shadows (0x1825f0128) and one of
+  r_particle_shadows_cast_on_particles (0x1825f0138) / _cast_on_world (0x1825f0168), all 1 by default; the pipeline struct's +0x1be, 1 from its
+  constructor 0x1811d0086; view flag bit 1 off (+0x1c1, 0x18120aa80). So every view with a shadowed sun draws them.
+- **Who takes part**: sprite renderers with flag 0x4000 (particles 0x1802c9e70, +0x41b8; layer attribute 0x64c11abf). Trails and ropes never set it. A
+  renderer for the bloom only casts (the shadow layer has 0xbd6d9741) but is not collected; one for the water only does neither; an overlay does both.
+- **Shadow map** (CParticleShadowRenderer 0x1811cf110, texture 0x181208070, draw 0x181216b40): "particledepthtarget", 1536 square
+  (r_particle_shadow_map_texture_size 0x1825f0178), D16 (0x2e; 0x29 without gameinfo SceneSystem/ShadowTextureImageFormat_D16), cleared once to 1.
+  Up to 3 cascades of the sun's own count, always in the 2×2 layout, each at most 768 texels at (0, 0), (0.5, 0), (0, 0.5). Depth 0..1, LessEqual.
+  The light's place is pushed back by 1.42 × the diameter of the whole split range.
+- **The light's view** (scenesystem 0x1804a7a60): PerViewConstantBuffer_t 0x1a0 / 0x1b0 / 0x1c0 are the shadow frustum's own place, up and direction, so the
+  sprites face the light.
+- **Programs**: spritecard with S_MODE_GBUFFER 1. D_SHADOW_MODE 1 (0x277433d2) writes the depth: no colour, no culling, each pixel kept where alpha × density
+  passes textures/dev/blue_noise_256.vtex. D_SHADOW_MODE 0 collects: (shadow, 1, 0) · a, blended One / InvSrcAlpha, written to red and green, no depth.
+  It reads g_tRandom (attribute RandomReflection 0x91d3d457), a 16³ texture of random directions made at start-up (0x181204200).
+- **The buffer** (0x1811eac10, after the depth prepass, before ambient occlusion and the opaque layers): "ParticleShadowBuffer" RGBA8 at the view's size and
+  "ParticleShadowBufferScaled" at size >> 2 (r_particle_shadows_cast_on_particles_scale 1).
+  1. "ParticleShadowsCollectParticle": the scaled one, cleared to (1, 0, 1, 0), the renderers in their draw order.
+  2. "Upscale Particle Shadow": upsample.vfx, linear, clamped.
+  3. "ParticleShadowsCollectWorld": deferred_particle_shadows.vfx over the opaque depth, blue only.
+  4. "ParticleShadowDenoiseBlurX" / "Y": denoise_blur, S_BOX_KERNEL 2, g_flBlurZThresh 0.002, through "ParticleShadowTemp". The client runs the compute
+     program (r_particle_shadows_compute 0x1825f0158); the pixel program is the same sum.
+- **Who reads it**: sprites `g_tParticleShadow.x`; the world's lit programs `min(sun shadow, buffer.z)` (PerViewConstantBufferCsgo_t +88, or
+  g_tParticleShadowBuffer in csgo_water_fancy). csgo_static_overlay and csgo_unlitgeneric do not.
+- **[browser]**
+  - The opaque depth of step 3 is drawn from the map's kept Depth-mode draws (`drawPrepassDepth`), as this renderer has no prepass for all draws.
+    It takes what the prepass takes: draws with flag 1 of IS_OPAQUE objects without NO_Z_PREPASS, casting shadows or not (client 0x181205430,
+    0x1811d80a0; scenesystem 0x1800d2620, 0x1800d40f0). An object with csgo_weapon or csgo_character alpha-tested is not in the prepass, so in Hammer too
+    it takes the particle shadow of what lies behind it. Alpha-tested draws use the shadow views' Depth program, not the prepass's own
+    (D_ALPHA_TEST_PREPASS): the two may differ at the texels of the edge.
+  - The targets hold their rows from the top, as Valve's memory does; the programs' y is not turned.
+  - The random directions are not compressed (the client makes them DXT1).
+  - The programs that read the buffer are a view mode of their own, on while the map has such a renderer and the view a shadowed sun. A program with 16
+    samplers already gives the buffer up first (`sampler-plan.ts`): its surfaces take no particle shadow.
+- **What a shadow view builds** [D 2026-12-25]: its own sprites. Slot 37 (0x1802ceb40) writes the instances inside the draw, for the view it is given
+  (param_2[1], from 0x180042780); its cache is taken only for the same view and frame (0x1800371d0). So the camera bias and the sort go by that view's
+  origin (view +0x10) and the visibility inputs by its origin and forward (+0x194, 0x1802c2450): the light's, per cascade. The proxy's visible fraction is the
+  main view's: the shadow view copies its parent's query handle (+0x5148, scenesystem 0x1800eb360 @ line 184; 0x181216b40 passes -1, so no key is mixed in).
+  Port: `SpriteRenderer.shadowInstances`. [browser] Without a bias and inputs only the sort differs, which a depth map does not show, so the main
+  view's instances are drawn.
+- **Size cull** [D 2026-12-25]: r_size_cull_threshold_shadow (0x1825f0628, 7) is read at 0x181216d7f for each shadow view and given to its vf 0x1f8 (scenesystem
+  0x1801226f0: +0x5724 = 0.07, no fade). The object walker 0x1800f0460 has no exception for particles: the effect's one scene object (its root's
+  box) is left out of a cascade when its box's diagonal is 7 % of the cascade's width or less. Port: `boxKept`.
+- **Where they are missing**:
+  - The Particle Editor's preview draws them (`features/toolscene-shadows`, PET_LIGHTING.md §9d), on the ground, the preview model and the effect's own models, cables and
+    sprites. ModelDoc's preview shows no particles here. In Hammer both draw these shadows [D 2026-12-25]: both ask for the "Tools" pipeline, which gameinfo maps to "CSGO" (0x1811dd410), and
+    nothing sets ParticleShadows 0xd43f17b0 (its only use in the modules here is the client's read, default on). PET's key light casts shadows
+    (PET_LIGHTING.md §3); in ModelDoc it takes a preview map whose sun does. **Draw Shadows off does not
+    stop them**: pet 0x1803f2dc0 and its twin modeldoc_editor 0x180b50ab0 set drawshadows (0x958fd22c) to 0, but the one reader is the reflection view builder (scenesystem 0x1800ec0a5 and
+    0x1800ecbf0, one function), so the sun's cascades and the particle shadows stay.
+  - The asset browser's particle preview draws them like the Particle Editor's (`particle-sim/components/ParticleSimScene.tsx`).
+  - Thumbnails: `models/thumb-csm.ts` has the sun's cascades, but no particle shadow pass runs there.
+
+### 5.3 Moment-based passes and mixed resolution [D] (2026-12-25, client and particles 20261124)
+
+**Which views.** 0x18120aa80 fills the view's settings: +0x1cb = r_csgo_mboit (0x1825f0218, 1) and either (+0x1cc, attribute 0xaf8c0cb3, 1 when nothing
+sets it, and not +0x1c7) or +0x1ca. +0x1cc falls to 0 with 0x9fa9a71, 0x525283e5 or 0x7de7125; hammer sets only the last, for view type 5 (0x18017493b), and no
+other tool dll holds one of those attributes. So Hammer's 3D view, the Particle Editor, ModelDoc and the asset preview (all "Tools", which gameinfo
+maps to "CSGO") draw their translucent layers as **moment-based order-independent transparency (MBOIT)**, near mixed-resolution particles at half size.
+`bilateral_upsample`, the layer "Low Res Particles" (0x1811e8cf0) and D_MIXED_RESOLUTION_COLOR_SLICES belong to the branch taken only when
++0x1cb is 0 (0x1811e06fc..0x1811e0be2): never here. Orthographic views: below.
+
+**Which layer** (particles 0x1802be8d0, called at 0x1802c7534). With m_bUseMixedResolutionRendering (+0x23f2): the middle of the collection's bounds
+(+0x210..+0x224), its distance along the view direction. Beyond r_particle_mixed_resolution_viewstart (0x18065bc38, **500**) the slice is -1, else
+distance / (500 / slices) as an integer, 0..slices - 1. Slices: gameinfo "Particles/MixedResoluion/Slices" (its spelling), which csgo's has not: **8**.
+Layer attribute 0x2789d38a (0x1811e6690) 1, the full-size layer, draws only slice -1; 2, the half-size one, only the others. So **near** effects draw
+at half size and far ones at full size; the number of the slice is not used otherwise. Without the option: the full-size layer.
+
+**Targets** (0x1811f70b0; formats 0x181d279d8 by rendersystemdx11's 0x18042d470, whose first row is format -1): B0 R32F, B RG32F, B_EXTRA RGBA32F, OUTPUT RGBA16F, all
+cleared to 0, at the view's size and at half of it (r_csgo_mixed_resolution_particles_scale 2, integer division).
+
+| step | client | what |
+| --- | --- | --- |
+| depth | 0x1811ef150, 0x1811e8fb0 | the scene's depth to one sample (farthest), then the farthest of 2 x 2 for the half size |
+| pass 1, full then half | 0x1811df2d7.. | D_MBOIT_PASS1: absorbance -ln(1 - alpha), and its products with z..z^6, z = the log depth from near to far in -1..1; One / One |
+| Upscale (2), Downsample | 0x1811e6920, 0x1811e4e10 | the half moments added to the full ones (joint bilateral by depth), the sum copied back (bilinear) |
+| pass 2, full then half | | D_MBOIT_PASS2: colour times what the moments let through to that depth; One / One |
+| Upscale (2) | 0x1811e3a60 | the half output added to the full one, same filter |
+| final | 0x1811e5280 | rgb = C (1 - e^-B0) / (A + 1e-5), alpha 1 - e^-B0; One / InvSrcAlpha over the scene, no depth test |
+
+- So the composite comes **after all translucent draws**, not between sorted ones. Every renderer's own blend is gone: both combos store One / One.
+- PerViewConstantBufferCsgo_t (0x181202c70): 0x24c the scale (1 / 2), 0x250 r_csgo_mboit_overestimation 0.01, 0x254 r_csgo_mboit_bias 5e-6, 0x258 1 / scale, 0x25c and
+  0x260 ln of near and far.
+- Fog is in the spritecard programs of both passes; tone mapping and bloom follow in the post chain. Depth feathering reads the depth of the layer (half size there).
+- "GameOverlay Particles" draw after the composite; bloom-only and water-only renderers have layers of their own (§22).
+- spritecard allows neither combo with S_OPAQUE.
+
+**What goes into the passes** [D] (client 20261124; 2026-12-25). The full-size layers "Static / Dynamic - MBOIT Pass %d" (0x1811f35f0, 0x1811e80d0, built by 0x1811f2e40)
+want the object flag 2 (translucent), leave out 0x6000000000400 (0x400: "GameOverlay Particles"; the other two: player entities), and take the static flag
+0x1000000000 or its absence. They set D_OPAQUE_FADE 1. Nothing asks whether the material's program knows D_MBOIT_*, but the shader must have the layers' **mode** (below). The half-size layer (0x1811e6690) wants 0x1002, and only particles.dll 0x18001d26c sets 0x1000.
+
+| kind | where | how |
+|---|---|---|
+| csgo_glass, csgo_effects, csgo_complex, csgo_character, csgo_vertexlitgeneric, csgo_lightmappedgeneric (S_TRANSLUCENT), csgo_simple (opaque fade), csgo_unlitgeneric (S_BLEND_MODE 1, 4), generic, luminaire, spritecard (not S_OPAQUE) | in the passes | D_MBOIT_PASS1 / PASS2, One / One |
+| csgo_beachfoam, csgo_weapon, cables, grasstile, csgo_unlitgeneric Mod2x / Multiply / ModThenAdd (their rule clears the combos) | in the passes | the ordinary program with its own blend state: its red goes into the absorbance in pass 1, its colour into the colours in pass 2. The targets start at 0, so a multiplying material shows nothing |
+| csgo_refract, core's refract | in no layer | modes CsgoForward / Forward and Refractions, no ToolsVis: not drawn in a tool view. solidcolor, visualize_nav and simple_water have no ToolsVis either |
+| tools_generic, tools_textured_unlit, texture_generator_render_unlit, csgo_volume_viewer | "ToolsUtil Translucent" | mode ToolsUtil only: own program and blend over the picture, after the composite, the water, the decals on translucents and "GameOverlay Particles", before the bloom |
+| tools_grid, tools_wireframe, visualize_cloth | in the passes and in "ToolsUtil Translucent" | modes ToolsVis and ToolsUtil both (materials/tools/tools_navarea.vmat) |
+| C_OP_RenderModels, mixed resolution or not | full-size layer | 0x1802be8d0, the mixed gate, is called by the sprite type's draw only |
+| map overlays | before (0x1811f27c0) | opaque list |
+| projected decals | before (0x1811d94f0 -> 0x1811d7300), on the opaque depth; again after the composite on translucent **static** surfaces: "Decals Translucent Depth" 0x1811d1510 wants 0x1000000002, D_MBOIT_PASS2 with the moments (0x18121b0e0), r_csgo_render_decals_on_translucent 1 | |
+| water | its depth before (0x1811f5b40), its colour after, with the composite over it in its own program (0x1811f5d80) | drawing it first and the composite over it gives the same image |
+| helpers, gizmos, grid, tool draws | after the post chain (0x181444fc0, 0x181444970, 0x181444c20) | |
+| tool-material brushes (toolsclip, toolstrigger ...: generic.vfx) | in the passes, they are translucent objects of the world | D_MBOIT_PASS1 / PASS2 |
+
+**The mode** [D]. A layer names one mode. CMaterial2::GetMode (materialsystem2 0x18000b8d0) gives null for a mode the shader has not, SetRenderStateForMode (0x180037400) then returns false, and the
+draw is left out (scenesystem 0x180080d00). Client 0x181204b40 picks the mode of the forward and MBOIT layers: **ToolsVis** when the view flags have bit 1, whatever the vis mode. Hammer sets 0x12 on
+its views (0x180173d60, vf 0xc0; scenesystem 0x18011cda0), assetpreview and toolscenenodes set 2. The same bit (view settings +0x1c1) adds the ToolsUtil layers of 0x1811dd410. Port: `config/shader-layers.ts`.
+
+Static: scene object flag 0x1000000000 from the node's vf116 (hammer 20261124 0x18085f635, 0x1808f95f1): a mesh unless its parent is an entity whose class is no SolidClass
+(CMapMesh::vf116 20261112 0x1809a35d0), an entity whose class has has_static_mesh, a smart prop.
+
+**The path is on in Hammer, second route** [D]. 0x18120aa80 writes the view settings: +0x1cc = attribute 0xaf8c0cb3, 1 when absent, off with +0x1c9 (0x525283e5), +0x1c8 (0x9fa9a71) or
++0x1bd (0x7de7125, or convar 0x1825f0028); +0x1cb = r_csgo_mboit (0x1825f0218, default 1) under them. As an immediate 0xaf8c0cb3 is in client.dll only, among all DLLs of tools/re/binaries; 0x7de7125 in client,
+scenesystem 0x1800bad2f and hammer 0x18017493b, there for draw mode 5 only. The string r_csgo_mboit is in client.dll only. hammer 0x1801773f0, which writes the view attributes, sets none of them; the only shipped
+file that names the convar is `cfg/perftest.cfg`, run by hand.
+
+**2D views** [D]: SetupRenderLayers 0x180173d60 runs the same pipeline for them, so they have the passes. The log depth is the distance along the view direction, which an orthographic camera has too.
+
+**Overdraw** [D]: 0x181204b40 gives the layers the ToolsShadingComplexity mode (attribute 0x7014d059), the passes' too. Its programs have no D_MBOIT_*, so each surface adds 0.075 to the absorbance
+and its (0.075, 0.15, 0.3) to the colours.
+
+**Port** (`features/mboit`): `moment-pass.ts` keeps back a view's translucent draws and runs the steps at the end of its scene (`map-post/view-post.ts`,
+`toolscene-post/tool-scene-pipeline.ts`, `models/thumb-post.ts`) or before its first overlay draw, then the ToolsUtil draws; `mixed-layers.ts` the slice, `moment-looks.ts` spritecard's two programs, `surface-twins.ts` those of the CS2
+materials, `moment-quads.ts` the full-screen steps. `map-post/translucent-watch.ts` turns a map view's linear target on while it shows a translucent. `decals/translucent-faces.ts` splits a decal's surfaces. A browser without
+EXT_float_blend keeps the sorted draws, as does a material until its two programs have linked.
+
+Differences left, each to be known when a picture is compared:
+
+- [I: the depth is sample 0 or the driver's choice, not the farthest sample: WebGL has no read of a multisampled depth]. Edges of solids only.
+- [browser] A decal shows on every translucent pane in its box, weighed by what lies before each; Hammer's depth pass keeps the nearest pane alone.
+
+**C_OP_RenderProjected on translucents** [D]: 0x180b7f300 gives its decal to 0x180b1e660, which makes it with g_pMeshSystem vf 0x80, the call that makes an env_decal's; 0x1811d7300 builds both decal
+runs from one function and one list, so a particle's decal takes part in the second run too. Port: `particle-render/projected-glass.ts` (a second object on the static translucent surfaces of a map
+view); the first object leaves translucent surfaces out. In a tool scene no object is static (pet, modeldoc_editor and assetpreview have no immediate 0x1000000000; toolscenenodes sets it by a map node's
+vf116 only, 0x1801c65f7, 0x180293527), so its translucent surfaces take none.
+
+**The exposure meter** (browser only: Hammer measures the picture it has) runs the passes in its second draw when the view's post chain runs (`tonemap/view-meter.ts`).
+
+**The planes of a 2D view** [D]: near = NearPlane (10), far = 56755.84, the camera half of that behind the plane through the world origin (hammer 0x18016e650, 0x181422890, 0x180171540). The port's 2D
+camera is that one now (`workplane/view-orient.ts`, `viewport/components/ViewController.tsx`): the log depth, the direction to the eye and the clip range follow. It stood 20,000 units behind the work
+plane's origin before, with planes at 1 and 100,000: geometry more than 20,000 units nearer than that plane was cut off.
 
 ## 6. The sheet atlas (g_tParticleSheetTexture)
 
@@ -423,8 +568,8 @@ edges, m15 (mat4x3) = an extra box (zero passes). m0 for a point light [D]: 0x18
 **Browser**: `light-renderer.ts` hands each frame's lights to `toolscene-lighting/background-map.ts`
 (setParticleLights); `lighting-images.ts` writes them after the rig's directional barns (64 records in all, the
 browser's block; `map-lights/light-binning.ts`). The cookie, fog and bounce fields of this
-class change nothing there: no fog volume, no traced bounce. **[O]** shadows of m_bCastShadows in the tool scenes (2 systems). In a map view
-the lights light the particles only, not the map's meshes.
+class change nothing there: no fog volume, no traced bounce. The shadows of m_bCastShadows: PET_LIGHTING.md §9e. In a map view
+the lights are the map scene's, shadows included: LIGHTS.md §16.
 
 ## 10. Ropes (C_OP_RenderRopes)
 
@@ -537,7 +682,8 @@ m_bAttachment the point's place and axes from the attachment (0x18037ca30, 0x180
   made in the first update, after the particle's matrix was set (particles 0x1802e2b20: vf 0x88, then vf 0xa8; the wrapper's own creation
   0x1802e5aa0 runs no update), and again when its model, its type or one of the wrapper's +0x120, +0x128, +0x138 changes (0x18017afd0,
   byte +0x142). `model-object.ts` `bindWorld`; `bind-world.vectors.json` is 0x18003a2e0 run in unicorn.
-- An object that is not animated answers no bones (vf 0xb8, 0x18017ce00), so 0x1802e1080 leaves its points alone.
+- An object that is not animated answers no bones (vf 0xb8, 0x18017ce00), so 0x1802e1080 leaves its points alone. A child
+  system's point is answered by it: PARTICLE_SIM.md, "An unanimated particle model's boxes".
 - The hitbox set is 0x18004d7f0's: the
   first of that name in the meshes shown, no name the first of all, else "default".
 - Render bounds: the sequence's (0x1804afd00), turned (0x18049bfb0) and out to whole units (0x1800d5410), about the object's place.
@@ -557,7 +703,13 @@ the parameter's dynamic value (0x18009dd6e), not instead of it. Of the 32 shippe
 material that reads its own: `ui_annotation_stand_here` (`annotate_feet.vmat`, `g_vColorTint = $COLOR`); the `$ALPHA` of the
 others is read by none of their materials.
 
-**[O]** shadows of particle models (`features/map-lights`); the size cull (m_nSizeCullBloat → object +0x9a; no shipped system sets it); body
+**[D] The size cull does nothing in Hammer's views.** m_nSizeCullBloat goes into bits 2-3 of the object's byte +0x9a (0x1802dbb37) and picks 1, 1.5, 2 or 4
+(scenesystem 0x1805ee870), by which 0x1800f0748 multiplies the object's size on the screen before it compares it with the view's threshold (+0x5724, +0x572c).
+That threshold is 0 in every view of Hammer and its tool scenes (SMART_PROPS_HAMMER.md, "Size thresholds"; no call of the setters vf 0x1f8 / 0x200 with a
+float in toolscenenodes, pet, modeldoc_editor or modeldoc_utils is on a view). Only a sun cascade has one, so it counts for the shadows below. m_bAcceptsDecals
+off sets DOES_NOT_ACCEPT_DECALS (bit 33, 0x1802e0e49), m_bDisableShadows leaves CAST_SHADOWS_ENABLED (bit 38) out (0x1802e5c23).
+
+Their shadows: PET_LIGHTING.md §9d in a tool scene, LIGHTS.md §8 in a map view. **[O]** body
 groups set by animation events (scenesystem 0x18017c4b0: AE_CL_ENABLE_BODYGROUP, AE_CL_DISABLE_BODYGROUP, AE_BODYGROUP_SET_VALUE; none of the
 25 animated particle models has one); wireframe views show no particle models. [browser] animated models are never frustum-culled.
 
@@ -572,10 +724,10 @@ Draw 0x1802f10a0: every particle is a light of the scene, given to the query's v
   off or the light is a barn (0x1802f1a2f; `toolscene-lighting/tool-cookies.ts`).
 - A barn whose matrix has no inverse (a range or a near size past 1e6): 0x18036a0a0 returns 0 before it writes, 0x180378840 goes on with
   the caller's stack (0x1802f10a0's local +0x40). No light here.
-- The styles as in §9. The sphere's radius is read by no forward program.
+- The styles as in §9. The sphere's radius is its luminaire's (0x180379e60), which the ToolsVis programs draw (`tools-vis-lights.ts`, TOOLS_VIS.md "Lit views").
 
-m_bCastShadows, m_bFog and m_bDynamicBounce are set by none of the 5 shipped systems and draw nothing more here. In a map view the lights
-light the particles only. At most 64 lights fit the preview's cull words.
+m_bCastShadows, m_bFog and m_bDynamicBounce are set by none of the 5 shipped systems; the last two draw nothing more in a tool scene, the first gives shadows (PET_LIGHTING.md §9e). In a map view the lights
+are the map scene's (LIGHTS.md §16). At most 64 lights fit the preview's cull words.
 
 ## 14. Projected decals (C_OP_RenderProjected)
 
@@ -601,15 +753,35 @@ and models, PET's ground plane and preview model, nothing in a thumbnail. In PET
 directly. The geometry is cut again only when the box or a surface in it changes: a decal whose radius grows is cut every
 frame.
 
-**[O]** the project on world / characters / water flags (shown only for Dota's schema; the client keeps them at +0x58..+0x5a,
-their reader was not found); sheet animation (no CS2 decal material has a sheet); decals on particles' own models.
+The project on world / characters / water flags do nothing in CS2 **[D]**: 0x180b7f300 stores them with the setters 0x180b15d70,
+0x180b15d50 and 0x180b15d60 at the decal's +0x58..+0x5a (object 0x180ae3ef0, 0x88 bytes); the description 0x180b1e660 hands the scene
+system leaves them out, and no code of the class (0x180ad0000..0x180b90000, every byte access scanned) reads +0x59 or +0x5a. 24 of
+the 26 game records set m_bProjectWater to false; water takes no decal all the same, as it is not opaque.
+
+**[O]** sheet animation (no CS2 decal material has a sheet); decals on particles' own models.
 
 ## 15. Nothing in the picture, and what is not drawn
 
 - C_OP_RenderSound (0x1802f7970, stop 0x1802f7880): the query's vf 0x160, a bare `ret` in Hammer (0x180070df0). Listed as
   handled (`silent-renderer.ts`). PET's query (0x1803ed120 → 0x1805c4160) queues the sound event; 0x1805c3c90 starts it, gives it "position" and
   "control_point" each frame and stops it (vf 0x78) unless m_bSuppressStopSoundEvent; 0x1805c3b10 stops all. The renderer keeps 16 slots by particle
-  id (0x1802f7970). **[O]** No sound plays here: what an event plays is soundsystem.dll's operator stack, which is not read (4 systems).
+  id (0x1802f7970). **[O]** So Hammer's Particle Editor plays these sounds and this preview does not. What it would need:
+
+| system | event | stack |
+| --- | --- | --- |
+| ambient_fx/ambient_sparks_core | overpass.Inside.Sparks (one of 7 files) | csgo_mega |
+| explosions_fx/c4_timer_light_dropped | C4.LightFlash | csgo_mega |
+| explosions_fx/explosion_hegrenade_water_column | Water.HEGrenade.Splash (one of 3 files) | csgo_mega |
+| ui/hud/ui_mvp_winner_alt_c | Music.MVPAnthem.juelz_01 (one file) | csgo_music |
+
+  (all of the 2,622 shipped systems that have the class). From soundsystem.dll (the game folder's, 2026-12-17; disassembled, not in the Ghidra
+  project) pet.dll calls the interface SoundOpSystem001, table 0x1804ab408: start vf 0x68 0x1801d23a0 → 0x1801c1fc0 (finds the event, "Unable to find
+  soundevent" when there is none), parameters vf 0x110 0x1801d2ae0 → 0x1801c41e0 (into the stack's "public" operator), stop vf 0x78 0x1801d2430, stop
+  all vf 0x90 0x1801d2510 → 0x1801c30a0, each frame vf 0x310 0x1801db220 and vf 0x318 0x1801db1e0. What is heard is then decided by the stack
+  (soundstacks/soundstacks_csgo_mega.vsndstck: 198 operators of 57 kinds; soundstacks_csgo_music.vsndstck: 93 of 34): the file picked, volume and pitch
+  with their random part, the distance, time and fade curves, delay, blocking and instance limits, occlusion and reverb (Steam Audio), the mix
+  groups and the voice graph. None of these operators is read or ported, and a file at full volume without them would be another sound than
+  Hammer's, so nothing plays.
 
 The query is the host's (IParticleSystemQuery): Hammer's map view 0x181753638, Hammer's tool scenes 0x181a42b10, assetpreview.dll 0x180c20b00,
 PET 0x18069d540 (vtables, dlls of 20261124). In all four these renderers draw nothing. **[D]**
@@ -671,7 +843,7 @@ where the field is the threshold. The manager (0x18065b3b8, set up by 0x180010d8
   shipped system does so from about 130 overlapping particles.
 - Material: only a place and a packed frame (1 | x << 12 | y << 22, octahedral) are given; any other stream reads zeros.
   `dev/visualize_implicit.vmat`, the one shipped, puts out g_vColor (attribute TintColor), which the draw sets only for its
-  wireframe pass (convar 0x18065bc28): the surface is **flat black**, and casts no shadow (no Depth mode).
+  wireframe pass (r_particle_gpu_implicit_debug_wireframe, 0x18065bc80): the surface is **flat black**, and casts no shadow (no Depth mode).
 - One game system has the class, incendiary_groundfire_filler_napalm; no other system names it as a child. On its own it is
   empty: it emits per parent particle, and kills what finds no ground under it.
 
@@ -688,7 +860,8 @@ bit, stays. The sums run in WebAssembly with the same bits (docs/PERFORMANCE.md 
 The last bits are the GPU's own: D3D11 lets it round a mad's product or not and leaves the last bit of div and rsq and the order in dp3 open (here
 mad rounds once, div and rsq to nearest, x, y, z in turn). The order of vertices and triangles comes from atomic counters; past the buffers'
 end it decides which are lost. A cell left out at the limits (0x180012cf0) never writes the indices it counted: they keep what an
-earlier draw left in the shared buffer; 0 here. The visibility record's radius scale: §1.0. **[O]** the wireframe convar.
+earlier draw left in the shared buffer; 0 here. The visibility record's radius scale: §1.0. The wireframe and the bricks are debug
+convars, default 0 and for development only (flag 2; 0x180007624, 0x180007570), so Hammer never draws them **[D]**.
 
 ### 16.1 C_OP_RenderBlobs
 
@@ -723,7 +896,7 @@ Checked with `light_beam_emu.py`, seeds 1, 7, 8, 9 (531 to 3,001 lights): transf
 float noise (`lib/lights` builds them in double). Not reached: 0x1802f4a9c, runs of more than 256 points (0x1802f50ff), light styles
 (0x1802f5468), m_bDebugOrientation's lines (0x1802f57d1), the arc's fallback 0x180360c8c, allocator paths.
 
-As for the omni2 lights (§13): no shadows, fog or bounce, the styles as in §9, and in a map view the lights light the particles only. No
+As for the omni2 lights (§13): no fog or bounce, no shadows in a tool scene, the styles as in §9, and in a map view the lights are the map scene's (LIGHTS.md §16). No
 shipped system uses the class.
 
 ## 18. Material proxies (C_OP_RenderMaterialProxy)
@@ -776,8 +949,12 @@ at most eight draws of the first mesh.
 With no strength neither is updated and both stay as they were (vf 0x188 is empty). Checks: `as_models_emu.py`, `simple_models_emu.py`, 300 cases on each
 of four and five seeds, every bit equal.
 
-**[O]** motion blur (m_nAngularVelocityField, m_bDisableMotionBlur: the matrix of the frame before), the size cull (m_fSizeCullScale, m_nSizeCullBloat) and
-the shadow and decal flags, as in §12.
+**[D] No motion blur in Hammer's views.** The matrix of the frame before (m_nAngularVelocityField, m_bDisableMotionBlur) is read only where the view's flags have
+bit 11 (scenesystem 0x1800683f1, vf 0xc8 → +0x3c80), and hammer, client, toolscenenodes, pet, modeldoc_editor and modeldoc_utils never give a view that bit (vf
+0xc0 with an immediate that has it: none). m_fSizeCullScale is the instances' size for the size cull, which no view of Hammer has (§12). m_bDisableShadows leaves
+CAST_SHADOWS_ENABLED out (0x1802e7b60); m_bAcceptsDecals is read nowhere for this class.
+
+The models' shadows are as in §12.
 
 ## 20. The way across the screen (C_OP_RenderScreenVelocityRotate)
 
@@ -818,20 +995,9 @@ With two of the flags a sprite, trail or rope has to pass both tests; a model ha
 a renderer is mounted: one clear, one depth quad and one more render of those renderers. View attribute 0xe049fa53 (default 1; its name
 was not found) could switch it off; the tools do not write it.
 
-**[O] Map views** have no bloom at all, so bloom-only renderers draw there as ordinary ones; water-only ones are not drawn; the overlay's come
-last. What bloom there needs, per view:
+**Map views** run the same chain (client 0x1811ec180, attribute 0x7202b8dc = the Post Processing option off): bloom-only renderers are in the
+image as bloom alone, with the map's volume in effect or without one (then strengths 0, the fallback additive 1, blur weights 0.2, white
+tints), and nowhere with the option off. `features/map-post/view-post.ts` runs it, only while such a renderer or a volume shows
+(BUILD_TONEMAP_MISC.md §2.8); water-only renderers are not drawn, the overlay's come last.
 
-1. a scene colour target that keeps values above 1 (RGBA16F), with the opaque, sky, water and translucent draws and the region redraws
-   (`region-draw.ts`) going into it;
-2. exposure and post_process's curve as the last step, from the map's post-processing volume (without one 0x1811ec180's defaults: strengths 0, the
-   fallback additive 1, blur weights 0.2, white tints);
-3. the bright pass, the pyramid and the upsample of PET_LIGHTING.md §10 (`bloom-chain.ts` has them as passes over a target);
-4. the quarter depth and the effects target of `effects-pass.ts`;
-5. a rule for partial redraws: bloom spreads over the picture, so a changed rectangle grows by the pyramid's reach;
-6. for the water-only ones, the water's effects texture and the water shader's reading of it.
-
-**[O] Mixed resolution** (m_bUseMixedResolutionRendering, 160 systems; sprites, trails, ropes). With r_csgo_mixed_resolution_particles (default 1) Hammer draws them in the
-layer "Mixed Resolution Particles" (client 0x1811e8cf0, object flag 0x1000, attribute 0xcb062846) at the view divided by
-r_csgo_mixed_resolution_particles_scale, and lays them over the picture in "Translucent Forward" (0x1811e07de..0x1811e0be2,
-D_MIXED_RESOLUTION_COLOR_SLICES 0xd35b9280; particles' side 0x1802be8d0, eight slices). The port draws them at full resolution: a little sharper.
-How the slices take turns with the other sorted draws was not read.
+**Mixed resolution** (m_bUseMixedResolutionRendering, 160 systems): ported, §5.3.

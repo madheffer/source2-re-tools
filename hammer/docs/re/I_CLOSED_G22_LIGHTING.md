@@ -164,3 +164,21 @@ The items that were tried and not closed are listed below with the reason for ea
 - `node --test` on the changed tests: barn-record, scene-light, engine-textures, barn-shadows, tools-vis-modes,
   tools-vis mesh-streams / overdraw-material, materials/*, map-lights/* (71): all pass.
 - `npx tsc -p . --noEmit`: clean. `node scripts/check-layout.mjs`: ok.
+
+## Independent check, 2026-12-24
+
+Second check of the closed rows by another agent (branch `recheck-g22`), reading the decompile again.
+
+| # | verdict | read / not read |
+| --- | --- | --- |
+| 1 | holds | scenesystem 0x1800bff60 (value · 65535, format 40, flags 9), the call in 0x1800c07e0. Not read: the DX11 format table 0x18042d470, the shader's reader |
+| 2 | holds | 0x18019de90 (+0x1c4 = 0), the fog block of 0x18019fe30 (attribute 0x1776771 behind view +0xe53b). Not read: 0x1801af7b0, 0x1801a2640, the attribute writers |
+| 3 | holds | 0x1801b14b0 to the product. Not read: the writer of DAT_180922570 |
+| 4 | holds | 0x1801a1030. Not read: 0x18019ef41, the convar registrations |
+| 5 | holds | 0x1801585f0 (+0x65c = 0, +0x660 = 2.13, +0x664 = 0), 0x1801a5030 (no write to them seen). Not read: 0x1801a4ea0, 0x1801a5690 |
+| 6 | holds | materialsystem2 0x1800b0310 (token of m_pSourceString at +0xc8), 0x180007f20; hammer 0x18144abf0 (most). All eight hashes named above were computed again and match. Not repeated: the search of the dlls |
+| 7 | holds | client 0x1812053b8..0x1812053d5, hammer 0x1801773f0 (view +0xce), 0x180848e30 (default 1) |
+| 8 | holds | 0x1801a1030, 0x1801c2030 (+0x67 = DynamicShadowResolution). Not read: 0x1801d2a90 |
+| 9 | holds for what was read | 0x18019f300 (fade 1 when +0x1b0 & 0xa0, or +0x70 = FLT_MAX), 0x180231f60 (fademaxdist ≤ 0 gives FLT_MAX), 0x18019de90. Not read: 0x180233d70 and 0x1800cc420, which set the map sun's bit 0x20 |
+
+The rows under "Tried, not closed" were not checked.

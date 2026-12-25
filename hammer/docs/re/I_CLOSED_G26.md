@@ -26,6 +26,10 @@ Fixed on the way, without an [I] marker: Check for Problems looks names up in th
 (MAP_CHECK.md, "Where names are looked up"); Convert Instance To Prefab copies the target itself. Both were read
 again in the audit, and both were wrong in part (below).
 
+Closed later (2026-12-24, `I_CLOSED_G28_*.md` and the rechecks), not in the 86: ENGINE E16 (mesh bounds of a scaled mesh), HAM 6, 9, 12
+and 15. ENGINE E2 and E21 are settled too. Still open: E11 above 315 lights,
+E26 (17 of 57 font sizes, CJK font linking), E35, MDW 6 and 10, DOC 7, and three MDP rows.
+
 ## State of the checks
 
 - `npm test`, both tsc configs, the layout check and the production bundle pass on the branch.

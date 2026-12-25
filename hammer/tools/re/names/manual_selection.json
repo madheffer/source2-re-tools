@@ -815,6 +815,78 @@
    "name": "CToolPolyFaceSelection::Render",
    "kind": "f",
    "note": "[D] selected faces SelectionOverlay alpha SelectionOverlayAlpha_2; hover face SelectionAdd/Remove alpha 64/255"
+  },
+  {
+   "addr": "0x1803aa330",
+   "name": "CToolSelection::GetTranslateAlignMode",
+   "kind": "f",
+   "note": "[D] 0 plain / 1 angles from normal / 2 turn; needs manip mode 1 + translate record; drop or +0x3b6; CanSnapToGrid all; drop|Alt ->1 else 2"
+  },
+  {
+   "addr": "0x18039bb00",
+   "name": "CToolSelection::ApplyTranslateAlignToSurface",
+   "kind": "f",
+   "note": "[D] align=(drop?+0x3b7:+0x3b6)^(drop?+0x3b8:Alt); n=hit normal or work plane Z; mode1 SetAngles(DropAnglesFromNormal) + vf58; mode2 turn start->n about pivot, vf58(0x40)+vf60"
+  },
+  {
+   "addr": "0x18039b9c0",
+   "name": "CToolSelection::ApplyGizmoTransform",
+   "kind": "f",
+   "note": "[D] plain apply of the gizmo record to the selection set"
+  },
+  {
+   "addr": "0x180088da0",
+   "name": "CQToolTransformUI::OnCheckbox",
+   "kind": "f",
+   "note": "[D] slot dispatcher; case 0 SetShouldTranslateAlignToSurface: tool+0x3b6 + TranslateToolAlignToSurface, save, refresh"
+  },
+  {
+   "addr": "0x18022b510",
+   "name": "CQMapView::DragTimer",
+   "kind": "f",
+   "note": "[D] asset drag timer: keyboardModifiers bit 27 (Alt) -> tool+0x3b8, re-tick 0x180179330"
+  },
+  {
+   "addr": "0x180179330",
+   "name": "CMapView::RetickDropDrag",
+   "kind": "f",
+   "note": "[D] re-runs the drop drag move at the last cursor"
+  },
+  {
+   "addr": "0x180179660",
+   "name": "CMapView::DropDragRightPress",
+   "kind": "f",
+   "note": "[D] tool+0x478 += 90, re-tick; no reader of +0x478 found"
+  },
+  {
+   "addr": "0x1806b87f0",
+   "name": "CBaseGizmoHelper::ResetTransformRecord",
+   "kind": "f",
+   "note": "[D] record hit=0, start=normal=0; drag begin vf12, end, typed vf34"
+  },
+  {
+   "addr": "0x1806bf3e0",
+   "name": "CTranslateGizmoHelper::Drag",
+   "kind": "f",
+   "note": "[D] vf44: centre handle (0 or +0x268) -> vf52 surface drag, else vf53"
+  },
+  {
+   "addr": "0x1806bf6c0",
+   "name": "CTranslateGizmoHelper::SurfaceDrag",
+   "kind": "f",
+   "note": "[D] vf52: snapper vertex (returns early) else HitTest 0x8888 perspective -> +0x100 hit, +0x110 normal, snapped in hit plane, else drag plane"
+  },
+  {
+   "addr": "0x1806beec0",
+   "name": "CTranslateGizmoHelper::BeginDrag",
+   "kind": "f",
+   "note": "[D] vf43: centre handle in perspective: record start normal = frame Z or press trace normal"
+  },
+  {
+   "addr": "0x1803a9d80",
+   "name": "CToolSelection::SetupTranslateGizmo",
+   "kind": "f",
+   "note": "[D] reloads tool+0x3b6 from TranslateToolAlignToSurface"
   }
  ]
 }

@@ -56,9 +56,8 @@ Ported 1:1 as `stores/editor/object-set-op.ts` (`objectSetOp`) and used by `sele
 object selection (set 1, add 2, remove 3, toggle 4); test `object-set-op.test.ts`. `pick-candidates.test.ts`'s
 cycle with Shift now expects [1, 9, 2]: re-applying candidate 1 with op 2 moves it to index 0. Perf: O(set + list)
 per selection write, as before; an op that changes nothing returns the same array (no store change).
-Found and left open [O]: vf89 CanSelect 0x1809369b0 is not ported in `select` (ancestor in the set, a parentless
-non-world node, the editing scope via FUN_180881d60 / FUN_180885620 unless set +0x50 is 1); the browser's callers
-filter with selectableTest (+0x371). It decides which items enter the set, not their order.
+vf89 CanSelect 0x1809369b0 was left open here and is ported since (`stores/editor/can-select.ts`): ancestor in the set, a parentless
+non-world node, the editing scope via FUN_180881d60 / FUN_180885620 unless set +0x50 is 1). It decides which items enter the set, not their order.
 
 ## 2. Add New Key's Integer / Float types (NOT closed)
 
@@ -227,6 +226,26 @@ loaded dll on 623 float values (tools/re/printf_f_native.py): an exact tie round
 sign ("-0.00"), large values print every digit, inf / -inf / nan / -nan(ind). The port's `toFixed` printed the double
 (0.005 → "0.01"; the float is 0.00499999988 → "0.00") and "0.00" for -0.
 
+**Where the rounding is set** (2026-12-25, for %g and %f alike) [D]. Each module links its own CRT statically, and its entry point
+sets that CRT's print options before anything prints: `__scrt_initialize_default_local_stdio_options`, `*options |= 0x24`.
+
+| module | entry point → … → the setter | options word |
+| --- | --- | --- |
+| tier0 20261112 and 20261124 | 0x1802a269c → 0x1802a2574 → 0x1802a238c → 0x1802a23dc → 0x1802a2a94 | 0x1803ab290 (getter 0x1800070a0) |
+| hammer 20261112 | 0x181593010 → 0x181592ee8 → 0x181592d00 → 0x181592d50 → 0x181593810 | 0x1823c0780 (getter 0x180425680) |
+
+- propertyeditor (0x1800cfc04), smartprops (0x1800acdf8), modeldoc_editor (0x180bf6b5c), modeldoc_utils (0x18071cec4) and navsystem
+  (0x1800d6d24) have the same function on the same way from their entry points. No other code after a call of the getter writes
+  the word (65 calls in tier0, 11 in hammer.dll).
+- Hammer prints with tier0's: its "%g" texts go to CUtlString::Format, CBufferString::Format / AppendFormat(V), V_snprintf,
+  V_vsnprintf and CUtlBuffer::Printf (the .obj writer 0x180a1ea10), all imports; the KV3 text of 0x18099fef0 to
+  CBufferString::AppendFormat (0x1813ee630). Two message helpers (0x18078f550, 0x180c84e50) were not followed to their printer;
+  hammer.dll's own CRT has the same option.
+- Measured in the loaded dll of both builds (`tools/re/printf_options.py`): options 0x24, 123456.5 → "123456", 1234565 → "1.23456e+06",
+  -1249.125 → "-1249.12", %.2g of 0.125 → "0.12". With only the bit 0x20 cleared by hand: "123457", "1.23457e+06", "-1249.13", "0.13".
+- The emulator run behind export-hammer.vectors.json.gz executes both setters itself (`fbx_hammer_emu.py` calls 0x1802a2a94, at
+  tier0's base 0x1a0000000 there, and 0x181593810), not the entry points.
+
 **Record order** (vf47 0x180203b10 → 0x180204340): per selected entity (FUN_180206010 order) whose vf 0x7e0 is not
 empty, per candidate source (collector order), per connection (FUN_180987a70; FUN_1809a04f0 keeps kinds < 3 with a
 valid index) whose target V_CompareNameWithWildcards(target, name, 0) == 0. So `!self` / special / class-name targets
@@ -245,7 +264,8 @@ InitialSortOrderRole), on the same one flips. The port sorted by default on Dela
   text; "" is red "No matching entities" — the port returned the start state; wild comes from the count; darkCyan /
   cyan branches; colour 6 = `qc('Text')`, the theme's Text like every ported Qt role, utils/qt-palette.ts).
 - `io-rows.ts`: `inputRows` in Hammer's order and matching; `delayText` = `printfF(Math.fround(d), 2)`
-  (`lib/printf/printf-f.ts`, vectors `printf-f.vectors.json`); `onceText` -1 → "No" for both tables (the Outputs fill
+  (`lib/printf/printf-f.ts`, vectors `printf-f.vectors.json`; corrected 2026-12-24: tier0 loaded natively rounds exact ties to even,
+  0.125 → "0.12", the unicorn run without the CRT's start-up had them away from zero); `onceText` -1 → "No" for both tables (the Outputs fill
   0x18020f150 lines `FUN_1809a0460 == -1 ? "No" : "Yes"` too; the port's Outputs said "Yes" only for 1);
   `compareRows('once')` on that text; `inputCellTexts`, `sortInputRows`; `inputOnceText` removed.
 - `InputsPage.tsx`: Source styled by 0x1801bb520 with its tooltip, Output in Text, default sort section 0 descending.
@@ -529,3 +549,36 @@ are the browser's".
 **Changed.** Header and row columns in Hammer's visual order (vis | select | type | Selection Set | Num | Sel |
 Vis), widths 24 / 36 px, indentation 10. The selection model was already Extended. Still [I]: the drop marker's
 look (the tools style's PE_IndicatorItemViewItemDrop was not read).
+
+## Independent check, 2026-12-24
+
+Branch recheck-g21. Every row was read again by a second person against hammer.dll 20261112; the addresses are the ones that
+person read in this check. "Not read" names what the row cites and this check did not open.
+
+| row | verdict | read |
+| --- | --- | --- |
+| 1 Markup tab node | holds | 0x1801e0540, 0x1801e15e0, 0x1809378a0, 0x1809369b0, 0x180935150, 0x18089f410, 0x180217050, 0x1802170e0, 0x18086bc80, 0x180216f20, 0x180216fd0 |
+| 2 Integer / Float key types | holds for Add New Key (closed in G24) | 0x180140870, 0x180832160, 0x180831eb0, 0x18083e430 (first part). Not read: 0x18083d3c0, 0x180833fb0 |
+| 3, 3b, 3c Inputs tab | was not closed (the hidden test read only the node's own flag); closed 2026-12-24: `entity-io/io-shown.ts` reads +0x370 as 0x180894ca0 stores it, for the fill, the counts and the "as broken" search (0x180aa9660); the list is not filled again when something is hidden (vf 0x178 0x180203b10 runs on EntityIOListChanged_t, not on the visibility event 0x180881230) | 0x180203b10, 0x180204340, 0x180204760, 0x1801bb520, 0x180aa8f70, 0x180894ca0 |
+| 4 tier0 checkers | holds | 0x1806b05e0, 0x180bbbe40; all nine V_CheckStringTo* run natively on 12,070 strings each, no difference |
+| 5 Missing Reference | closed later; the class lists hold, the model helper part not checked | 0x180bbc170, 0x18099eef0, 0x1808f0270, 0x18082b360, 0x180992870, 0x1809bd320, 0x180a085d0, 0x18083c2a0. Not read: CModelHelper 0x1807e6fc0, 0x1810ab340, 0x1809e8060, 0x1809e80c0 |
+| 6 outliner label | holds | 0x180232030 |
+| 6b relabel listeners | holds for the listeners and the group, entity and path posters; the other posters not checked | 0x18022d0e0, 0x180231a20, 0x180231b60, 0x180231d30, 0x180232820, 0x180232890, 0x180231f00, 0x1809eba50, 0x1809ebac0, 0x1808967a0, 0x180898ff0, 0x180810a90, 0x180821d90, 0x18080fac0, 0x1808107d0, 0x180821d20, 0x1808275d0; first or last part of 0x18080e940, 0x180810070, 0x180827870. Not read: the other path writers, and the mesh, prefab, camera, proxy, layer and terrain posters |
+| Selection Sets tree | constructor, columns and widths hold; the drop marker (closed 2026-12-16 from Qt) not checked | 0x18024ae30 |
+
+Row 3: `+0x370` is the node's IsNodeVisible result (0x180894ca0: ancestors, quick hide, hidden sets, cordons, filters), not
+the node's own hidden flag. `io-rows.ts` `inputRowLook`, `io-style.ts` `countMatches` and `io-targets.ts` (`visibleOnly`) test
+`node.hidden` only, so a source hidden by quick hide, a selection set or a hidden parent is listed as a visible one. The
+change: `shownTest(st, instanceIndex(st.nodes).byId)`. The files belong to other branches, so it is not made here.
+
+## Recheck, 2026-12-24 (branch `recheck-g24`)
+
+Second reader, every function read again in the decompile against the port. Browser not run.
+
+- Outliner rows: **wrong, fixed** in ef289e02. A row is italic when the visibility state +0x370 is 0 (0x1802322b0, 0x180233070), a hidden parent
+  included, and "Include hidden objects" filters by the same state (0x18022ccc0). Ported after it: the "Show node ids" check box (0x18022f720,
+  0x18007c700 case 6, 0x180232030), the row icons with the hidden overlay (table 0x1822800e0, 0x180232f20, 0x18022eea0; `outliner-icon.ts`) and
+  the double click (case 1 → ActivateNode 0x180138b20). Not ported in this dock: the tree's drag and drop, F2 renaming (0x180230680) and the filter bar.
+- Entity Report: **wrong, fixed** in ef289e02: the list drops its selection when the node is gone (0x18010f130). No test (component code).
+
+Rows 5 (model helper, proxy slots) and 6b (the other posters) read again 2026-12-25: see I_CLOSED_G44_OLD_ROWS.md.

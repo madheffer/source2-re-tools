@@ -166,3 +166,28 @@ Counted code closures: items 1, 2, 3, 5, 6, 8, 9, 10, 11 (**9**). Ported further
   (need thumbsrv shader data), scene-render-modes tag colour (runtime data), subdivision-node shader normal,
   stock-solids n < 0 (uninitialised stack), lscm-solve / hotspot-unwrap-chart (out-of-bounds reads), smart-prop
   PostLoad (.vsmart evaluation), subdivision writer / patch-normals zero rows.
+
+## Independent check, 2026-12-24
+
+Second check of every row by another agent (branch `recheck-g22`), reading the decompile again (hammer.dll 20261112;
+materialsystem2_20261124). "Read" names what this check read itself; "not read" names what it did not.
+
+| # | verdict | read / not read |
+| --- | --- | --- |
+| 1 | holds | 0x180caf320, 0x1808e2db0, 0x1803817f0, part of 0x180cbd530. Not read: V_cosf's body, 0x180cd4840 |
+| 2 | holds | 0x180d316d0 with the disassembly 0x180d31811..0x180d318b8, 0x180d33b50. Not read: V_acosf's body (tier0 0x1802df314) |
+| 3 | holds | 0x180b38a60, 0x180b38bd0, 0x180b39e90 (to the third attribute), the start of 0x180851dd0. Not read: 0x1809eb730's body, 0x18085de40 |
+| 4 | holds | 0x18061a710 (walk, root flag, attribute flag bits 7 and 17, file id), 0x18061dd90, 0x1806112e0, 0x1806123c0, 0x1806132f0. Not read: 0x180612980, 0x18061b3d0, 0x18061ccd0, 0x18061b490 |
+| 5 | not checked | The code matches Qt 5.15's double-click rule as known; neither the Qt source nor Qt5Gui.dll was read |
+| 6 | holds | 0x1800e14f0, 0x1800dfff0, 0x1800e0570, 0x1800dc8d0, 0x1800e15a0, 0x1800dda10, 0x18097c380, 0x18097d0c7..0x18097d103. Not read: 0x1800df640, 0x180073fd0, 0x18092d680. `recheck-g20` has a fix in the same file (`printfG` for `fmtG`) |
+| 7 | holds | 0x180cae930, 0x180cb8da0 (most), 0x180cafdd0 |
+| 8 | holds | 0x18016e650, 0x180886bc0, 0x181422850, 0x181422b90, 0x180bfb7f0. `g27-all` changes the atan2 call |
+| 9, 10 | holds | 0x180c9e450 (most), 0x180cd0d00, 0x180c92190. Not read: the OnEdgeAdded listener. `g27-all` has the float blend and the refused-collapse fix |
+| 11 | holds | materialsystem2 0x180063d20, 0x180054c00, 0x1800603d0, 0x180003350 (default 14), 0x180003410; cour.ttf's 2048 / 1705 / 615. The default of `debug_font_name` is "Courier New" itself, not "" as written above; the font is the same. Not read: 0x180060830, 0x18006b850, 0x1814a8220 |
+
+Note to row 6: the post-load commands (BuildPostLoadCommands) end with gameinfo's Hammer key `PostMapLoadCommands`
+(HammerGameSettings +0x978, 0x18097c380). CS2's gameinfo has no such key, so nothing changes.
+
+The rows under "Read, not closed" were not checked.
+
+Row 5 and the texcoord:1 row are still without a second reading: see I_CLOSED_G44_OLD_ROWS.md.

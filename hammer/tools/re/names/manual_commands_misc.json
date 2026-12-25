@@ -1,0 +1,538 @@
+{
+  "functions": [
+    {
+      "addr": "0x180137fe0",
+      "name": "CHammerEditorSession::Cmd_SetManipulationMode",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x18013f040",
+      "name": "CHammerEditorSession::Cmd_ToggleShow2DGrid",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x18013f070",
+      "name": "CHammerEditorSession::Cmd_ToggleShow3DGrid",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x18013fef0",
+      "name": "CHammerEditorSession::Cmd_ToggleEntityNames",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1808920f0",
+      "name": "CMapDoc::ToggleEntityNames",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1801390e0",
+      "name": "CHammerEditorSession::Cmd_CycleSelectionModes",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x18089e420",
+      "name": "CSelection::CycleSelectionModes",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180141cf0",
+      "name": "CHammerEditorSession::Cmd_MirrorHorizontalVertical",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180139e70",
+      "name": "CHammerEditorSession::Cmd_ReparentSelection",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180890230",
+      "name": "CMapDoc::ReparentObjects",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180139f50",
+      "name": "CHammerEditorSession::Cmd_UnparentSelection",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x18013a0f0",
+      "name": "CHammerEditorSession::Cmd_UngroupSelection",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a1ee0",
+      "name": "CToolSelection::Cmd_ShrinkGizmo",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a1f30",
+      "name": "CToolSelection::Cmd_EnlargeGizmo",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1806b8e50",
+      "name": "CGizmoHelper::ShrinkAxisLength",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1806b7610",
+      "name": "CGizmoHelper::EnlargeAxisLength",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a2000",
+      "name": "CToolSelection::Cmd_NextPivotCycle",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a2120",
+      "name": "CToolSelection::Cmd_PrevPivotCycle",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1806b7a90",
+      "name": "CBaseGizmoHelper::BuildPivotList",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1806b83c0",
+      "name": "CBaseGizmoHelper::NextPivot",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1806b8710",
+      "name": "CBaseGizmoHelper::PrevPivot",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a2480",
+      "name": "CToolSelection::Cmd_SetPivotToSelectionCenter",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a29b0",
+      "name": "CToolSelection::Cmd_BakeTransform",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a2b50",
+      "name": "CToolSelection::Cmd_SetOrientationToWorld",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a2e80",
+      "name": "CToolSelection::Cmd_ClearRotationAndScale",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1809ebd10",
+      "name": "CMapGroup::BakeTransform",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180896350",
+      "name": "CMapEntity::BakeTransform",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1808962d0",
+      "name": "CMapEntity::CanBakeTransform",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1800ba430",
+      "name": "CPolySelectionSet::GetObjects",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a43f0",
+      "name": "CToolSelection::Cmd_MoveObjectDownByTrace",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a13b0",
+      "name": "CToolSelection::Cmd_MergeMeshesByEdge",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a6820",
+      "name": "CToolSelection::Cmd_MoveSelected",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a6740",
+      "name": "CToolSelection::Cmd_SelectAndMove2D",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180382960",
+      "name": "CToolFaceSelection::Cmd_WrapTexture",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180382ad0",
+      "name": "CToolFaceSelection::Cmd_WrapTextureToSelection",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180383620",
+      "name": "CToolFaceSelection::Cmd_RotateTexture90",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1800b4e30",
+      "name": "CToolPolySelection::Cmd_RemoveFromSelectionOldest",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180389480",
+      "name": "CToolFaceSelection::Cmd_MoveToFurthestFace",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1800b4f50",
+      "name": "CToolPolySelection::Cmd_MoveObjectDownByTrace",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1800b5350",
+      "name": "CToolPolySelection::Cmd_Nudge",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x18082ab80",
+      "name": "CMapGameDataNode::CanHaveChildren",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x18082abb0",
+      "name": "CMapGameDataNode::IsValidChild",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x18084f850",
+      "name": "CMapNode::IsValidChild",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x180842a00",
+      "name": "CMapGameDataNode::BuildChildLists",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x180832530",
+      "name": "CMapGameDataNode::AddValidChildClass",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x1808327f0",
+      "name": "CMapGameDataNode::AddValidChildType",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x1806a6dc0",
+      "name": "GDclass::DerivesFrom",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x1808e58e0",
+      "name": "CHammerPolyMesh::RotateFaceTextureParmeters",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x1809b7860",
+      "name": "CMapMesh::RotateFaceTextureParameters",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x180a6d300",
+      "name": "CMapDoc::WrapFaceTexture",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x1800bc450",
+      "name": "CSelectionSet::RemoveNewest",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x1800bc7a0",
+      "name": "CSelectionSet::RemoveOldest",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x180889e20",
+      "name": "CMapDoc::UngroupSelection",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x18087bbd0",
+      "name": "CMapDoc::GatherGroupsToUngroup",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x1808956e0",
+      "name": "CMapEntity::RenderTool2D",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x18141c810",
+      "name": "CToolsRenderContext::DrawText3D",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x1803a45a0",
+      "name": "CToolSelection::MoveObjectsDownByTrace",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x180a2e4d0",
+      "name": "CMapDeformerLattice::BakeTransformKeepControlPoints",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x180cdcaa0",
+      "name": "CPolygonMeshOperation::SetTextureMode",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x18143c6b0",
+      "name": "CTextListSceneObjectDescriptor::CreateObject",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x1800b5860",
+      "name": "CToolPolySelection::Cmd_NudgeRelease",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md; 20261112"
+    },
+    {
+      "addr": "0x180b1b950",
+      "name": "MergeOpenEdgesAndMeshes",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; 20261124 0x180b1b940"
+    },
+    {
+      "addr": "0x180b1b1f0",
+      "name": "GroupAndMergeMeshesByOpenEdges",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; 20261124 0x180b1b1e0"
+    },
+    {
+      "addr": "0x180b198e0",
+      "name": "CollectOpenEdgesOfMeshes",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; 20261124 0x180b198d0"
+    },
+    {
+      "addr": "0x180b1aab0",
+      "name": "MergeMeshGroup",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; 20261124 0x180b1aaa0"
+    },
+    {
+      "addr": "0x1809b5b60",
+      "name": "CMapMesh::MergeOpenEdges",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; 20261124 0x1809b5b50"
+    },
+    {
+      "addr": "0x1803a0150",
+      "name": "CToolSelection::GetBindFlags",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1800ce0f0",
+      "name": "CBaseSelectionTool::UpdateHoverSelection",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a68e0",
+      "name": "CToolSelection::CmdDrag_MoveSelected",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a6af0",
+      "name": "CToolSelection::CmdRelease_MoveSelected",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1803a0790",
+      "name": "CToolSelection::GetMoveSelectedStart",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180939810",
+      "name": "IntersectSegmentWithBoxFaces",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; 20261124 0x180939800"
+    },
+    {
+      "addr": "0x1803a0390",
+      "name": "NearestBoxCorner",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180107820",
+      "name": "CMapEntity::IsPointLikeClass",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x1806bf1d0",
+      "name": "CTranslateGizmoHelper::SetFreeDragPlane",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; 20261124 0x1806bf1c0"
+    },
+    {
+      "addr": "0x1806c04b0",
+      "name": "CTranslateGizmoHelper::BeginFreeDrag",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; 20261124 0x1806c04a0"
+    },
+    {
+      "addr": "0x180389010",
+      "name": "CToolPolyFaceSelection::Cmd_MoveToFurthestFace",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180388360",
+      "name": "CMoveToFurthestFaceOperation::Execute",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x181421e50",
+      "name": "GetFurthestDirection",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; 20261124 0x181421e40"
+    },
+    {
+      "addr": "0x1808c35b0",
+      "name": "FindFurthestPointAlongDirection",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; 20261124 0x1808c35a0"
+    },
+    {
+      "addr": "0x1808e0ff0",
+      "name": "FlattenVerticesOntoPlane",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; 20261124 0x1808e0fe0"
+    },
+    {
+      "addr": "0x1808e0b40",
+      "name": "FlattenIslandToFurthest",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; 20261124 0x1808e0b30"
+    },
+    {
+      "addr": "0x180237c30",
+      "name": "CQRadialWidget::CQRadialWidget",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180237d30",
+      "name": "CQRadialWidget::ShowAtCursor",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180237da0",
+      "name": "CQRadialWidget::AddItem",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180238150",
+      "name": "CQRadialWidget::event",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180238180",
+      "name": "CQRadialWidget::mouseMoveEvent",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180238360",
+      "name": "CQRadialWidget::keyPressEvent",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    },
+    {
+      "addr": "0x180238460",
+      "name": "CQRadialWidget::mousePressEvent",
+      "kind": "f",
+      "note": "docs/re/MISC_COMMANDS.md §8.2-8.4; same address in 20261112 and 20261124"
+    }
+  ]
+}

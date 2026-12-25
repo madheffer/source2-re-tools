@@ -35,8 +35,8 @@ D, the path's length in time: the duration with constant speed, else the curve's
 ## 3. Pose, preview
 
 - 0x1800e9900(time): fov = the FOV setting; with nodes the two nodes' values blended, a value of 0 or less being the setting,
-  or with relative_fov the blend added to the setting. [I] With one node and a duration nothing is sampled and Hammer stores
-  an uninitialised stack position; the port leaves the place as it was.
+  or with relative_fov the blend added to the setting. With one node and a duration nothing is sampled and Hammer stores
+  an uninitialised stack position (local_18, rsp+0x40, which 0x1800e4f50 does not write then); the port leaves the place as it was.
 - 0x1800e9740 sets the time (any value). 0x1800e9840 / 0x1800e9880: the share of D, 0..1.
 - 0x1800e96f0: switching the play on at or past the end starts from 0. 0x1800e8ca0 (from 0x180981ff0, every app frame, every
   open map): time += dt; at D the play stops.
@@ -65,5 +65,7 @@ no part in undo.
 ## 7. CCameraPathNodeHelper (0x1800e5cf0)
 
 A CFrustumHelper, drawn while the node is the only selected object (vf43 0x1800e5c30). vf15 0x1800e5ef0: relative_fov of the
-path (V_atoi) adds FOV to the setting; else FOV when above 0, else the setting. [I] Hammer reads relative_fov when the node's
-FOV key comes, not when the path's changes; the port follows the path at once.
+path (V_atoi) adds FOV to the setting; else FOV when above 0, else the setting. Hammer reads relative_fov when the node's
+FOV key comes (a new helper gets every key from AddHelpers 0x180856ee0; an edit hands over the changed key), not when the path's
+changes: the node's frustum keeps the old angle until its FOV is edited or it comes back through undo. Port
+`helpers/camera-path-node-fov.ts` [D 2026-12-24].

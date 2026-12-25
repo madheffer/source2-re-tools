@@ -112,7 +112,7 @@ listed.
 - FUN_180182910(mgr, view, cam, path) (also ActivateObject and the panel): target view type 1→Top 0, 2→Front 1,
   3→Side 2, 0→3D 3; a view of another type is switched (pane container Cmd_2D_Top_etc(pane, 0, t, −1), else
   SetViewType(view, t, −1)); FUN_180a66800 world origin / angles; 3D FUN_1814a70f0 (origin, pitch, yaw; roll
-  dropped); 2D FUN_180171540 centre + FUN_1814a6f90 zoom (clamped [min(w, h) / 16384, +0xd90]). No animation. [D]
+  dropped); 2D FUN_180171540 centre + FUN_1814a6f90 zoom (clamped [min(w, h) / 56755.84, +0xd90]). No animation. [D]
 - FUN_180182790 (panel's view): the vf 0x18 view, else the first visible view (+0xd8, non-zero size) of the camera's
   type, else of its 2D / 3D kind, else the first visible, else FUN_180182440. [D]
 - FUN_180182440: of the 3D views (+0x84 > 2), the first visible one (+0xd8, the tool camera's viewport non-zero)
@@ -122,7 +122,7 @@ listed.
   6, All Lighting) and stores the mode it uses there; a 2D type with −1 takes 0; type 5 → 6, type 4 → −1. The
   first visit of a 2D type sets scale 0.25 (FUN_181422890); later visits restore the per-type state
   (+0x16c0 + type · 0x28: origin, angles, scale, …). [D]
-- FUN_180171540(view, p): 2D only; p null → world bounds centre; origin = p − f · (dot(p, f) + 16384 · 0.5). [D]
+- FUN_180171540(view, p): 2D only; p null → world bounds centre; origin = p − f · (dot(p, f) + 56755.84 · 0.5). [D]
 - ToolSelection/ActivateObject 0x1803a6d50: the first hit's root; a CMapSavedCamera → FUN_180182910 on the view the
   double-click came from with an empty path. [D]
 
@@ -156,7 +156,8 @@ listed.
 - +0xd54 is written with +0xd50 by RefreshSceneSettings and the LookAt paths only: a dolly changes +0xd50 and leaves the
   wheel step as it was. Pitch is held to ±90 (0x181422730). [D] Port: `viewport/camera-drag.ts`.
 - MouseControlCamera3D_Toggle 0x1814a5610: +0x2a toggles (turning on only while g_pToolFramework2 vf 0x198 is
-  false or absent); on begins the command 0xad4656 (= MouseControlCamera3D) through the bind manager (0x18130db90),
+  true or the interface absent: 0x1814a5634 returns on false; it is the setting allow_fly_mode_2, default 0, "Allow camera
+  fly mode" in the Asset Browser); on begins the command 0xad4656 (= MouseControlCamera3D) through the bind manager (0x18130db90),
   off ends it (EndCommandsByHash); HUD Show(icon, "Fly [Toggle: %s]", 2, 3, 0) with
   common/bindable_camera_fly_toggle.png, removed on off. [D]
 - The speed line FUN_1814a75e0 runs from Think 0x1814a67e0 every 3D frame (and from the speed commands): while the
@@ -172,10 +173,10 @@ listed.
 - FUN_1814a7130(cam, p): +0xd50 = +0xd54 = min(|origin − p|, 1e5), zoom 1 (3D only). [D]
 - RefreshSceneSettings 0x1814a5b20: forward max = scene vf 0x50 (ForwardSpeedMax 2000), strafe / vertical 0.75 ×,
   accel = max / (TimeToMaxSpeed / 1000) (vf 0x58, 250); +0xd80 = vf 0x60 (ZoomSensitivityMouseWheel 2), +0xd84 96,
-  +0xd88 200 (→ +0xd50 / +0xd54), +0xd8c 16384 (vf 0x78). Think: dt ≤ 0.3, pitch / yaw ±180 · dt. [D]
+  +0xd88 200 (→ +0xd50 / +0xd54), +0xd8c 56755.84 (vf 0x78, 0x180179a80: DAT_1824d7460; 16384 without a scene). Think: dt ≤ 0.3, pitch / yaw ±180 · dt. [D]
 - The 2D scale: FUN_181422890(camera, scale) sets the ortho extents to the viewport (+0x3c / +0x40) / scale, and the
   viewport is the widget size × devicePixelRatioF (CQToolSceneWidget vf45 → 0x181422e20, SELECTION.md §8), so the
-  scale is device pixels per unit; FUN_1814a6f90 clamps it to [min(w, h) / 16384, +0xd90], +0xd90 = 256 from
+  scale is device pixels per unit; FUN_1814a6f90 clamps it to [min(w, h) / 56755.84, +0xd90], +0xd90 = 256 from
   FUN_1814a7060(camera, 256.0) in the CMapView ctor (no other writer). Port: three's ortho zoom is CSS pixels per
   unit, zoom = scale / devicePixelRatio (camera-place.ts `zoomOfScale`); the old ×2 convention is gone. [D]
 
@@ -368,10 +369,11 @@ are where the browser itself differs (no Qt widget, game client, tool framework 
   vf1 / vf2 = 0x1800c60c0 (return 0.0) and vf4 never reads the time, so it has no effect for saved cameras. Test `view-attach.test.ts`; cost (cache_zoo, own :5196, 26 runs): SetActiveView with
   a fov to reset own p95 0.6 / max 0.6 ms, to frame p95 50 / max 50.1 (idle frame 33.3); detach + SetActiveView to
   frame p95 34.5 / max 36.5; steady follow 0. (was stand-in: three's vertical fov 70 at mount, detach gave the
-  previous fov back.) The window's attach bar: §7.3a. Still out: the 0x100 flag path that zeroes
-  +0xdc (no caller with 0x100 in the call sites read).
-- The fly toggle's g_pToolFramework2 vf 0x198 gate (turning on refused while it is true) has no browser
-  counterpart: on always works. The mouse moves while flying reach the bind manager from a window listener under
+  previous fov back.) The window's attach bar: §7.3a. The 0x100 flag that zeroes +0xdc [D 2026-12-24]: the settings
+  events of 0x18012d0e0 pass it (3D grid, grid size, angle snap, view distance, selection / instance overlay, entity far
+  Z, force lights on, collision models, light overlap), port `viewport/view-settings-events.ts`.
+- The fly toggle's g_pToolFramework2 vf 0x198 gate (turning on refused while the setting allow_fly_mode_2 is off, its
+  default) has no browser counterpart: on always works. The mouse moves while flying reach the bind manager from a window listener under
   the pointer lock every camera capture takes (the browser's way to hide and warp the cursor).
 - CycleViews' "pane shows alone" (+0x50 of the frame) is the browser's single-pane layout.
 - HUD: the text's font size [D 2026-12-16]: one size in every view, the outline debug font of materialsystem2

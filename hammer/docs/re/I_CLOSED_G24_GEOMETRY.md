@@ -19,6 +19,8 @@ Lines are those at d986b258. Addresses are hammer.dll 20261112 unless a build is
 
 ## Confirmed, no code change
 
+Read again in the DLL on 2026-12-24 by an independent reader: every row holds (of APP.md 619 only 0x18016d3b0 was read again).
+
 | marker | answer |
 |---|---|
 | DISPLACEMENT_TERRAIN.md 295 | pass 5's default mode = the context ctor's +0x264, view host vf 0x10 (0x18140ea8a, 0x18140ea94) |
@@ -37,28 +39,37 @@ Lines are those at d986b258. Addresses are hammer.dll 20261112 unless a build is
 
 | marker | known | left |
 |---|---|---|
-| `helper-bounds.ts:153` | a helper before its model's load has the point box 0x1807eeb40 | which box the error model gives (resourcesystem.dll not read) |
-| OVERLAYS_NAV_DETAIL.md 826 | Invert Aspect is +0x23e (0x180087c70 case 0x18 → 0x1803b0c60); Height Blend's handlers 0x1803b4cb0, 0x1803b5050, 0x1803b4ef0 | the name of material attribute 0xe57b56fb, which enables the group (0x1803b32a0); the two widgets are not in the panel |
+| `helper-bounds.ts:153` | a helper before its model's load has the point box 0x1807eeb40; a model that cannot be loaded has the data of models/dev/error.vmdl (MAP_CHECK.md, meshsystem 0x18000125a), so its box | the port uses the point (0, 0, 0) for a missing model too; branch g27-tools-a (5aae5eaf) gives it the error model |
+| OVERLAYS_NAV_DETAIL.md 826 | Invert Aspect is +0x23e (0x180087c70 case 0x18 → 0x1803b0c60); Height Blend's handlers 0x1803b4cb0, 0x1803b5050, 0x1803b4ef0; attribute 0xe57b56fb is `OverlayHeightBlendEnabled` (found by its hash, 2026-12-24) | closed on g28-rest (I_CLOSED_G28_REST.md): the group is in the panel, greyed out by 0x1803b32a0 |
 
 ## Read, not closed
 
 | marker | why |
 |---|---|
-| `tonemap-params.ts:33` | helpers are remade at the end of the list (0x1808991e0, 0x180869060); the order after a load or an undo is not traced |
 | `session-switch.ts:24` | Hammer deactivates and re-activates the session's tool (0x180137890, 0x180137350); the port switches to the selection tool, so a real difference stays |
-| `load-session.ts:72` | the dispatcher's struct is known (0x180886800); its writers are not all told apart |
-| `quick-hide-sets.ts:11` | looked at only: Hammer makes sets at the open prefab's root, the port keeps one list per session |
 
-Not reached: MESH.md 3389, 3677, 2349, 3298; DISPLACEMENT_TERRAIN.md 883-884 (the terrain brush, not in CS2);
-OVERLAYS_NAV_DETAIL.md 282, 701; SKYBOX.md 247, 265; WORKPLANE.md 86; SAVED_CAMERAS.md 196; APP.md 131; the
+Closed since (checked 2026-12-24): `tonemap-params.ts:33` (`tonemap/volume-order.ts`), `load-session.ts:72` (I_CLOSED_G26_HAM.md row 8),
+`quick-hide-sets.ts:11` (`instances/prefab-sets.ts`).
+
+Not reached then (state on 2026-12-24: I_CLOSED_G28_REST.md "Confirmed"): MESH.md 3389, 3677, 2349, 3298; DISPLACEMENT_TERRAIN.md 883-884 (the terrain brush, not in CS2);
+OVERLAYS_NAV_DETAIL.md 282, 701; SKYBOX.md 247, 265; APP.md 131; the
 ASSETBROWSER.md and DOCUMENT.md rows.
 
 ## Open, found on the way
 
-- 0x1808eaac0(mesh, 2) (after load 0x1809a2aa0 and in AssignMaterialToFaces 0x1808bb5a0) adds or removes channel-1
-  attributes by material (0x1808dc410). The port keeps the file's streams.
+- (Closed) 0x1808eaac0(mesh, 2) adds or removes channel-1 attributes by material (0x1808dc410): `lib/mesh/material-refresh.ts`.
 - (Closed 2026-12-23) PerVertexLighting and its subdivision samples are kept when a mesh's topology is rebuilt.
-- `node-local-box.ts` `boundsPoints` and the cordon-visibility bounds still use undeformed vertices.
-- `deformed-geometry.ts` displays the undeformed displacement on the deformed cage.
-- `viewport/scene-sets.ts`: an entity with an empty `model` does not get Hammer's default ±8 box.
-- `viewport/comp-extrude.ts`: channel 1 uses channel 0's texture size.
+- `node-local-box.ts` `boundsPoints` uses undeformed vertices for a parent's local box (overlay gathering is right on g27-all). The
+  fix is a patch for the tree with g27-all in it: I_CLOSED_G28_REST.md "Not closed".
+- (Closed) `deformed-geometry.ts`: the displaced mesh goes through the lattice (`deformed-streams.ts`).
+- (Closed 2026-12-24) `viewport/scene-sets.ts`: an entity with an empty `model` gets the default ±8 box (0x1807e46e0 makes no
+  helper, 0x1808991e0 then adds the box): `emptyModelBox`, test `scene-items.test.ts`.
+- (No error) `viewport/comp-extrude.ts`: channel 1 uses channel 0's texture size, but the node's texture pass writes both sets again
+  with their own sizes; test `comp-extrude.test.ts`.
+
+## Recheck, 2026-12-24 (branch `recheck-g24`)
+
+Second reader, every function read again in the decompile against the port. Browser not run.
+
+- 1 to 9: **hold**. Row 6's 0x1815dcab0 and row 7's 0x180d33e90 were not read in full; row 5's Justify and Fit have no test on channel 1.
+- 10: **holds** (0x1803b1340 mode 2, 0x1803b3730, 0x1803b4590: order, constants, stretch, pose, no undo record).

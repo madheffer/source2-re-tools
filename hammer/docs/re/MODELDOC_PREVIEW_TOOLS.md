@@ -59,12 +59,13 @@ the widget picks are disabled buttons; the node side of the two geometric picks 
 - **Per-frame hover**, session frame FUN_180228410 (1749) [D, hover part]: after the physics / game-preview updates
   and every helper's vf 0x80 (per-frame, list session +0xb68 / +0xb70): tool = active tool; hits = {} ; cursor =
   QCursor::pos mapped to the 3D widget (session +0x110 → +0x1e0 → +0x90); inside the widget rect and not
-  FUN_180852b00(widget) ([O] 1 call: a busy / popup test) → **0x180b4ae10(widget, cursor, mask 0, max −1, hits)**;
+  FUN_180852b00(widget) (widget +0x102 = its camera controller's +0x12: a camera command has moved since its press, §14.23) → **0x180b4ae10(widget, cursor, mask 0, max −1, hits)**;
   then **tool vf 0x78(hits)** (always, also with no hits), hovered = tool vf 0x80; if hovered ≠ handle session +0xce8:
   store it, refresh the old and the new helper state (0x18022f980 sets bit 0x20 hovered for +0xce8). Then
   FUN_1805dfd00(doc, session +0xba4 ≠ 2) (doc updates allowed unless a gizmo drag runs without forced updates) and the
   error list rebuild when +0xba4 == 0.
-- **Cursor**: the scene widget asks the active tool's vf 0x88 [O: the widget-side setCursor call site not read].
+- **Cursor**: the scene widget asks the active tool's vf 0x88: the preview widget's per-frame function
+  0x180103c30 (call at 0x180103e07) calls QWidget::setCursor every frame with the result; null → a default QCursor.
 
 ## 2. Tool_Selection (CModelDocEditorTool_Selection) [D]
 
@@ -78,12 +79,12 @@ Source `tools/modeldoc_editor/modeldoc_editor_tool_selection.cpp`.
 SelectionEntry, 0x28 bytes: +0x108 type, +0x110 node handle, +0x118.., +0x128); **+0x130 hovered helper's node
 handle**; +0x140 hovered helper (its +0x30 byte = hover flag, +0x38 = sub), +0x148 its sub; **+0x150 state** (0 idle,
 1 gizmo drag, 2 physics grab, 3 box / lasso); **+0x160 CLasso** (hammer CLasso = `lib/lasso/lasso.ts`).
-+0xc8 is compared with 4 in Select and Box / Lasso begin ([O] its writer: inside the +0x90 listener block).
++0xc8 is compared with 4 in Select and Box / Lasso begin (= the manipulation mode; writer: the listener 0x180255180, then 0x180b0b640(set, mode)).
 
 ### 2.2 Slots
 | vf | addr | size | what |
 |---|---|---|---|
-| 0x00 | 0x180225160 | 58 | dtor (FUN_180253c40 [O]) |
+| 0x00 | 0x180225160 | 58 | dtor (FUN_180253c40: unsubscribes, removes the +0x90 helper listener from session +0xb80, frees the lasso, the manipulator set and the renderable) |
 | 0x20 | 0x180253fe0 | 64 | busy: active manipulator, or physics sim (session +0xca8) has a world (+0x70) |
 | 0x28 | 0x180220360 → 0x180253070 | 1465 | descriptor (2.3) |
 | 0x50 | 0x180253940 | 753 | Init (2.4) |
@@ -151,7 +152,7 @@ Arg: the hit list {n, entries 0x50}. Entry +0x38 = IHitTestable*, +0x28 / +0x30 
      FUN_18074e6e0) → return (no undo step). Undo step **"Select"** (FUN_1805e2a30); mode = add modifier ? 2 :
      remove ? 3 : 1; **FUN_1805e9cc0(set, record, mode)** (one entry). Return.
      Record with a compiled-preview item instead (record vf 0x60): FUN_1801f0100(preview, &item, 1, !remove, !add)
-     (2545, [O], the compiled preview outliner's selection; selection-change event
+     (2545, §14.17, `preview/compiled-selection.ts`; the compiled preview outliner's selection; selection-change event
      ModelDocEvent_PreviewPartSelectionChange).
   3. Nothing hovered: no active manipulator → **Deselect All** FUN_18022f8e0; else drop the active manipulator.
 - **DeselectAll** 0x1802557a0 (Esc, phase 5): no active manipulator and mode +0xba8 == 0 → FUN_18022f8e0. Else drop
@@ -182,7 +183,7 @@ Arg: the hit list {n, entries 0x50}. Entry +0x38 = IHitTestable*, +0x28 / +0x30 
   off → objects must be inside); flags = session +0xbb0 (ToggleSelectSubobjects) ? 0x7c : 1. Every document node of
   type "Node" (FUN_1805e0ce0 with the Node descriptor) in document order: skip unless its helper state
   (FUN_1800a2d80) ≠ 0; flags & 0x7c → every helper vf 0x50(flags, lasso, fullyInside, entries) (sub-objects:
-  ClothChain 0x18005ea00, Mesh 0x18008a740 [O]); flags & 1 → a helper with vf 0x40 (selectable) true and vf
+  ClothChain 0x18005ea00, Mesh 0x18008a740; §3.4); flags & 1 → a helper with vf 0x40 (selectable) true and vf
   0x48(lasso, fullyInside) true selects the node (one entry {0, node}); with fullyInside, one selectable helper
   outside the lasso drops the node. Undo **"Lasso select"**, FUN_1805e9ce0(set, entries, n, mode).
   vf 0x40 / 0x48 per helper class: §3.4.
@@ -190,7 +191,12 @@ Arg: the hit list {n, entries 0x50}. Entry +0x38 = IHitTestable*, +0x28 / +0x30 
   first); mode 5: if every entry is already in (FUN_1805e8390 ≥ 0) → no change, else as 1; mode 1: clear if non-empty
   (FUN_1805e9580), then add the entries not yet in (FUN_1805e6a80); 3 / 4: mark the present entries, remove them
   (FUN_1805e9790) keeping order; 2 / 4: add the absent ones. Entries live in +0xb8 count / +0xc0 array (0x28 each),
-  index hash +0xd0. Change notifications after the batch ([O] tail: the event it fires). Go To and Create Attachment
+  index hash +0xd0. Change notifications after the batch, FUN_1805e74e0 when +0x160 is 0 and
+  something was added (+0xf0) or removed (+0x128): ModelDocEvent_SelectionSetModified_t {set, added, removed}
+  (0x1805e5aa0) on doc +0x18 and the session bus, then, for a set with vf 0x290 true (the primary set),
+  ModelDocEvent_SelectionChanged_t (0x1805e5910). Last, the
+  changed nodes with their descendants, each once (0x1800fa3f0), go to 0x1800320f0, which is empty (`ret 0`), and both lists
+  are cleared. Go To and Create Attachment
   use FUN_1805ea3b0(set, node, 1) (one node, replace).
 
 ### 2.8 Cursor 0x180254da0 [D]
@@ -228,40 +234,43 @@ Model hits do not cast to a helper or a manipulator, so the tools skip them; the
 Raw entry 0x50: +0 t, +4 pos, +0x10 normal, +0x20 node, +0x28 sub data, +0x38 IHitTestable, +0x40 obj vf 0x20,
 +0x48 int sort key (render-tree hits: hit+0x10, or (float) obj vf 0x28() when the object answers vf 0x20). Sorted
 ascending by +0x48, then t. CBaseModelDocHelper's IHitTestable slots (vtable 0x181373cc0) are all empty / return 0, so
-every helper hit has key 0 [D: slot dump]; manipulators' key [O: CToolManipulatorBase IHitTestable vf 0x20 / 0x28,
-P2 reads it; Hammer's map gizmo order in docs/re/SELECTION.md §8 is the reference].
+every helper hit has key 0 [D: slot dump]; manipulators' vf 0x20 is 0x180032100 → 0, so
+their key is 0 too (§14.1).
 
-### 3.3 Which helpers have pick geometry (callers of FUN_180b0c250) [D: xref list; per-class shapes O]
+### 3.3 Which helpers have pick geometry (callers of FUN_180b0c250) [D: xref list; the shapes: §14]
 ModelDoc helper draws that begin a pick id (29): 0x180051860, 0x180051bf0, 0x180051ed0, 0x180052180, 0x1800523f0,
 0x1800533c0 (shape helpers of CBaseModelDocHelperWithTransform), 0x180054347 (Attachment: three white prisms
 FUN_180b10630(n = 3, radius len·0.25) along the axes, = hammer 0x1814146f0), 0x1800562a0 (Bone), 0x180057ed7 (Box),
 0x18005b5ee (Capsule), 0x18005f353 / 0x18005f710 / 0x18005f87b (ClothChain), 0x180060d59, 0x180068530,
 0x18006c2d0, 0x18006d540, 0x18006f09b, 0x180079049 (Cylinder), 0x18007a4b3, 0x18007d670, 0x18007ed07, 0x180089970
-(LocatorAxis), 0x18008b4e0 (Mesh), 0x180095ff0, 0x180099320, 0x18009b846, 0x18009c780 (Sphere), 0x1800a251a
-(WeightList). Gizmo-side (P3): 0x1804b4c20, 0x1804b5500, 0x1804b56c0, 0x180b05390, 0x180b054e0, 0x180b06540,
+(LocatorAxis), 0x18008b4e0 (MeshFileReference), 0x180095ff0, 0x180099320, 0x18009b846, 0x18009c780 (Sphere), 0x1800a251a
+(CToolManipulatorPoseParam, a manipulator). Gizmo-side (P3): 0x1804b4c20, 0x1804b5500, 0x1804b56c0, 0x180b05390, 0x180b054e0, 0x180b06540,
 0x180b07470, 0x180b087c0, 0x180b09730, 0x180b0a2a0, 0x180edd630, 0x180edf050, 0x180edf6d0, 0x180edf8c0, 0x180edfd20,
 0x180ee04b0. The mesh-op helpers (§7.3) begin none: they are never hit.
 Browser shape: each helper's pick triangles are built from the same resolved helper data md-helper-geometry.ts uses
-(the per-class pick parts are P2's reads; the class of each address above is from the vtable survey, the four
-unnamed ones (0x180060d59 … 0x18007ed07, 0x180095ff0 … 0x18009b846) are cloth / IK / physics joint classes [O]).
+(the per-class pick parts are P2's reads; the classes of the rest, from the RTTI vtables: 0x180060d59
+ClothChain, 0x180068530 ClothElement, 0x18006c2d0 ClothNodeDynamics, 0x18006d540 ClothNodeStatics, 0x18006f09b
+ClothParticle, 0x18007a4b3 Foot, 0x18007d670 IKChain, 0x18007ed07 IKChainJoint, 0x180099320 PhysicsPreview,
+0x18009b846 SkeletonFileReference; 0x180095ff0 is in no vtable: the joints' shared draw). Not drawn in the browser,
+so not pickable: ClothElement, ClothParticle, Foot, MeshFileReference, PhysicsPreview, SkeletonFileReference (§14.23).
 
 ### 3.4 Helper slots the tools call (CBaseModelDocHelper main vtable 0x181373bc8; IToolManipulatorTarget @+0x18)
 | slot | meaning | base | overrides |
 |---|---|---|---|
 | 0x30 | node | – | – |
 | 0x40 | selectable by lasso | 0x18004ff40 (0) | WithTransform 0x1800514c0 (1), LocatorAxis 0x180089050 |
-| 0x48 | inside lasso (lasso, fullyInside) | 0 | WithTransform 0x1800514d0 (origin point: CLasso::TestPoint FUN_180b1efd0 = hammer 0x181425f20), Attachment 0x180054910 (same, its origin), Box 0x1800588d0 (box from +0x15c mode: 0 dims → ±½dims, 1 mins / maxs keys; CLasso::TestOBB FUN_180b217d0(lasso, mins, maxs, xf, fullyInside, 0) = hammer 0x181428ae0), Capsule 0x18005bbe0, ClothChain 0x18005e5c0, ClothElement 0x1800694a0, ClothNode 0x18006b830, Cylinder 0x1800797e0, Line 0x180088f90, LocatorAxis 0x180089d30 (§14.5), Sphere 0x18009c970 [O: these five] |
-| 0x50 | sub-objects in lasso (flags, lasso, fullyInside, entries) | empty | ClothChain 0x18005ea00 [O], Mesh 0x18008a740 [D]: flags & 4: every vertex of node vf 0x1c8's mesh (position stream type 0xc) inside (TestPoint) → entry {type 2, node, vertex handle} |
-| 0x68 | fill a selection record from a hit | 0x180050090 {0, node, 0, 0} | [O: whether any class overrides; vtable survey shows none among the 30 classes] |
+| 0x48 | inside lasso (lasso, fullyInside) | 0 | WithTransform 0x1800514d0 (origin point: CLasso::TestPoint FUN_180b1efd0 = hammer 0x181425f20), Attachment 0x180054910 (same, its origin), Box 0x1800588d0 (box from +0x15c mode: 0 dims → ±½dims, 1 mins / maxs keys; CLasso::TestOBB FUN_180b217d0(lasso, mins, maxs, xf, fullyInside, 0) = hammer 0x181428ae0), Capsule 0x18005bbe0, ClothChain 0x18005e5c0, ClothElement 0x1800694a0, ClothNode 0x18006b830, Cylinder 0x1800797e0, Line 0x180088f90, LocatorAxis 0x180089d30 (§14.5), Sphere 0x18009c970 (all read; `preview-tools/helper-lasso.ts`). ClothElement (its built edges and triangles) and Line are read but not drawn in the browser |
+| 0x50 | sub-objects in lasso (flags, lasso, fullyInside, entries) | empty | ClothChain 0x18005ea00 (flags & 0x40: each joint row's sphere → {type 6, node, row}), Mesh 0x18008a740 [D]: flags & 4: every vertex of node vf 0x1c8's mesh (position stream type 0xc) inside (TestPoint) → entry {type 2, node, vertex handle} |
+| 0x68 | fill a selection record from a hit | 0x180050090 {0, node, 0, 0} | ClothChain 0x18005ed60 only: sub 0 → {0, node}, else {6, node, row = sub − 1} when the node is a ClothChain with that row |
 | 0x88 | draw (incl. pick geometry) | ret | every class |
-| 0xa8 | add context-menu items | – | [O] |
+| 0xa8 | add context-menu items | 0x1800320f0 (empty) | none (RTTI vtables) |
 Manipulator target (helper+0x18) slots: 0x0 GetManipulators(list) (creates CToolManipulatorGizmo, FUN_180b04130(mem,
 0, flags, 1, transformSource, extra): Attachment flags 6; LocatorAxis flags (origin key ? 2 : 0) | (angles key ? 4 : 0)),
 0x10 current 3x4 transform (WithTransform 0x180051450 copies +0xe0; Attachment 0x180054780), 0x18 BeginManipulation
 (Attachment 0x1800549e0 / base 0x1800502a0: FUN_180bdb400(doc's undo, ctx, 0) opens the document change, then caches
 the start transform), 0x20 EndManipulation, 0x28 context menu. Per-class addresses: §4.4.
 
-## 4. Manipulators (gizmo) [D outline; manipulator internals O]
+## 4. Manipulators (gizmo) [D; the manipulators' internals: §14.1, §14.13]
 
 ### 4.1 Manipulator set (Selection tool +0xd0)
 +0 render registry; +8 mode; +0xc space; +0x10 hovered; +0x18 active; +0x20 count, +0x28 array of manipulators.
@@ -300,7 +309,8 @@ view's cursor ≠ +0x9c → store, vf 0x78; target vf 0x10 ≠ +0xa4 (memcmp 0x3
 - Manipulation mode +0xba8 / space +0xbac: SetManipulationMode 0x180232680 (135) (mode → +0xba8, ManipulationMode
   changed event; mode ≠ 4 while physics is on ends the simulation), SetManipulationSpace 0x180232830 (89),
   ToggleManipulationSpace 0x1802327b0 (116), Shrink / EnlargeGizmo 0x180232710 / 0x180232760 → 0x1804b36e0 /
-  0x1804b1e00 (gizmo scale, the gizmo helper base library) [O: bodies beyond MODELDOC_WINDOW.md §5].
+  0x1804b1e00 (gizmo scale, the gizmo helper base library) (max(size·0.6, 10) and min(size·1.4, 400), then
+  0x1804b3400).
 - +0xba4 manipulating (1 normal, 2 = gizmo without forced updates: the document's update is deferred,
   FUN_1805dfd00(doc, +0xba4 ≠ 2)), +0xb50 update pending, +0xeb4 ToggleForceUpdatesDuringManipulation.
 - Settings Toolbar (MODELDOC_WINDOW.md §4.3, fill 0x180105f00, refresh 0x180106770) holds mode / space /
@@ -308,11 +318,11 @@ view's cursor ≠ +0x9c → store, vf 0x78; target vf 0x10 ≠ +0xa4 (memcmp 0x3
 
 ### 4.3 Undo
 A drag opens the document change in target vf 0x18 (FUN_180bdb400 on the doc's undo object, label from the
-manipulator [O]) and closes it in vf 0x20; the node attribute writes happen in the gizmo's per-tick target writes
-(vf 0x?? of IToolManipulatorTarget, [O]). The browser records one `commit` per drag (modeldoc-store.ts) with the drag's
+manipulator, §14.1) and closes it in vf 0x20; the node attribute writes happen in the gizmo's per-tick target writes
+(§14.1). The browser records one `commit` per drag (modeldoc-store.ts) with the drag's
 first tick sharing the document (docs/PERFORMANCE.md "ModelDoc docks", editNodes rule).
 
-### 4.4 IToolManipulatorTarget per helper class (vtable survey) [D addresses, bodies O unless noted]
+### 4.4 IToolManipulatorTarget per helper class (vtable survey) [D addresses; bodies: §14.1–§14.12]
 WithTransform base: 0x10 = 0x180051450 [D]. Attachment: 0x0 0x180054960 [D: flags 6], 0x10 0x180054780, 0x18
 0x1800549e0 [D]. Bone: 0x0 0x180056f00, 0x10 0x1800570c0, 0x18 0x180056f90. Box: 0x0 0x180057bf0, 0x18 0x1800585e0.
 Capsule: 0x0 0x18005b130, 0x18 0x18005bdd0. ClothChainHinge: 0x0 0x180065800. ClothNodeDynamics / Statics: 0x0, 0x8.
@@ -373,7 +383,7 @@ index, +0xe4 saved tool id; +0x4a8 + t·0x18 per-type extra-name CUtlVector<CUtl
    LAB_1802521e0 on ModelDocEvent_NodeRenamed_t (FUN_1800f9c30), _NodesModified_t (FUN_1800d59b0),
    _NodeAddedToDocument_t (FUN_1801fecc0), _NodeRemovedFromDocument_t (FUN_1800d5ad0), _NodesChildListChanged_t
    (FUN_1801fa6c0). LAB_1802521e0 = FUN_180fc6020(this+0x778, 1, 0x1e): mark all 30 pick-name tables dirty.
-3. **Writes the extra pick names** (closes pick-lists.ts "[I: extra-names list +0x4a8/+0x4b0 has no writer]"):
+3. **Writes the extra pick names** (the extra-names list +0x4a8/+0x4b0 of pick-lists.ts):
    type 7 PHYSICS_JOINT_PARENT (+0x550) += "!fixed"; type 17 MATERIAL_GROUP (+0x640) += "default";
    type 29 ANIMGRAPH2_IDENTIFIER (+0x760) += "default". Then all 30 dirty bits set.
    (FUN_180251d40 reads +0x4a8+t·0x18 / +0x4b0+t·0x18 [D partial, lines 45-46].)
@@ -388,7 +398,8 @@ Then if type == 0x1a: FUN_18022d220(session, +0x798, +0x7a4) = cursor ray; if it
 bones, hitboxes, physics shapes …, see MODELDOC_PREVIEW.md helpers); no mesh trace for name picks.
 
 FUN_18022d220 (202) [D]: cursor (QCursor::pos → mapFromGlobal on the 3D widget) outside widget rect → zeros, false;
-else FUN_180b46a00(widget, pt, origin, dir) (296, [O] toolscene screen→ray) and true.
+else FUN_180b46a00(widget, pt, origin, dir) (296, toolscene: ndc x = 2·px/w − 1, y = 1 − 2·py/h over the widget rect, then the camera's
+unprojection 0x180541db0) and true.
 
 #### 5.1.3 Bind commands FUN_18024e470 [D] (descriptor "Tool_Picker", class "CModelDocEditorTool_Picker",
 modeldoc_editor_tool_picker.cpp line 0x1e, hash 0xb37cc88b; builder FUN_180252560(name) / FUN_1802527f0(cmd, phase, fn))
@@ -425,8 +436,8 @@ Listener vtable (IModelDocPickListener, 2 slots): vf 0 OnPickCompleted(result*),
   (input manager's current tool) then vf 0x58; FUN_180233400(session) (helper state refresh for every helper +0xb68/+0xb70, [D partial]);
   fire ModelDocEvent_ActiveToolChanged_t FUN_18023f640 {old, new} on session+0xc0 / doc+8.
   Note [D]: the slot is written before old vf 0x60 runs, so an outside tool switch during a pick re-enters
-  FUN_1802322a0 from the picker's vf 0x60 (restores the saved tool, then the outer call activates its tool). Runtime
-  consequence not traced [I].
+  FUN_1802322a0 from the picker's vf 0x60 (restores the saved tool, then the outer call activates its tool). The
+  browser runs the same order (tool-stack.ts, §5.5), so it ends in the same state.
 
 #### 5.1.5 Lasso (type 0x1b) [D]
 - Begin FUN_18024f730: type == 0x1b and view(+0x110→+0x1e0→+0x90→+0x2920) exists; view vf 0x50 cursor pos, vf 0x48 rect;
@@ -439,8 +450,8 @@ Listener vtable (IModelDocPickListener, 2 slots): vf 0 OnPickCompleted(result*),
   Copies the lasso points (FUN_180b1ef50 per index) to a vec2 list; mode != 2 → **FUN_18024fb00(list, 2.0)** simplifies.
   Lasso data struct (serialised by FUN_18024e1c0): {int count; vec2* loop_points; …; +0x18 world_to_proj float[16];
   +0x58 view_position vec3; +0x64 view_angles vec3}. Default: count 0, matrix = DAT_181721880 (identity), pos/angles 0.
-  If count ≥ 3 and w > 0 and h > 0: view_position = FUN_180b1b410(cam) (21, [O]), matrix = cam+0x2d8..0x318, view_angles =
-  FUN_180b1b3d0(cam) (19, [O]); points to NDC: x' = 2x/w − 1, y' = 1 − 2y/h; return value true. Else the defaults, false.
+  If count ≥ 3 and w > 0 and h > 0: view_position = FUN_180b1b410(cam) (cam +0x50, the position), matrix = cam+0x2d8..0x318, view_angles =
+  FUN_180b1b3d0(cam) (cam +0x5c, the angles); points to NDC: x' = 2x/w − 1, y' = 1 − 2y/h; return value true. Else the defaults, false.
   KV3 written through the schema writer (FUN_180af0630 / FUN_180af1410 / FUN_180af16f0): keys "loop_points" (array, each
   element FUN_180aeedf0(…, 2 floats)), "world_to_proj" (16 floats, type 0xb), "view_position" (3), "view_angles" (3).
   Then completion exactly like FUN_180250fe0 (listener vf 0 with name "", restore tool, PickCompleted event).
@@ -485,12 +496,12 @@ BeginPick(type, this+0x30, **2**) then combo palette role 9 (Base) = Qt::yellow 
   non-empty → combo text = name; reset palette role 9 (FUN_180a46dc0); emit OnPickCompleted() (signal 1).
   vf 8 FUN_1800fb4d0 [D]: reset palette role 9 only.
 - GenericPicker / LassoPicker: OnPickCompleted → mapped(void*) → OnPickerChanged (FUN_18004be50 case 0) → node vf
-  0x178(widget+0x38) (already in GenericPicker.tsx / LassoPicker.tsx notes; [O] re-read). CQModelDocSkeletonMapWidget
-  also has OnPickerChanged(pVoidItem) [O].
-- OnGoTo (case 5) [D]: text → FUN_180251ba0(picker, type, text) (413, [O], ported per NodePicker.tsx); null →
+  0x178(widget+0x38) (already in GenericPicker.tsx / LassoPicker.tsx notes). CQModelDocSkeletonMapWidget
+  also has OnPickerChanged(pVoidItem).
+- OnGoTo (case 5) [D]: text → FUN_180251ba0(picker, type, text) (413, ported: props/pick-lists.ts `pickNode`); null →
   FUN_18022b3d0(session, 4, "Could not go to '%s'"); obj vf 0x50 (document node) → FUN_18022af70(session, node, 0);
-  else vf 0x60 (compiled item) → FUN_1801f0100(session+0xbd8, &item, 1, 1, 1) (2545, [O], compiled-preview selection).
-- FUN_18022af70 (506) [D]: focus arg && session+0x110 → FUN_18012b3f0 (357, [O]). Node of the current doc (+0x120 or
+  else vf 0x60 (compiled item) → FUN_1801f0100(session+0xbd8, &item, 1, 1, 1) (2545, `preview/compiled-selection.ts`).
+- FUN_18022af70 (506) [D]: focus arg && session+0x110 → FUN_18012b3f0 (357, `hooks/picker-go-to.ts`). Node of the current doc (+0x120 or
   +0x118) → undo "Go To Node: %s" (vf 0xd0 name) + FUN_1805ea3b0(primary set, node, 1). Node of the input-skeleton doc
   (session+0x6d0) that passes vf 0x118(FUN_18063bca0 class token) → undo "Go To Node: %s", FUN_1805e9580(primary set)
   (clear), skeleton selection (+0x698) = [node] via FUN_18020edd0. Else QApplication::beep (silent).
@@ -500,7 +511,7 @@ BeginPick(type, this+0x30, **2**) then combo palette role 9 (Base) = Qt::yellow 
   rows; static_metacall / qt_metacall; vtables 0x181382c60, listener @+0x150 vtable 0x181382e18). Slots: 0 SetValue(const char*
   pBoneName) (combo +0x158 vf 0x178), 1 BeginPick (needs +0x158 combo and +0x188 session else beep;
   BeginPick(picker, +0x190 type, this+0x150, 0); combo Base yellow), 2 OnSelectCurrent FUN_1800b4150(this, 0),
-  3 OnOpenNewEditor FUN_1800b4150(this, 1), 4 OnBrowse FUN_1800b4230 ([O] all three).
+  3 OnOpenNewEditor FUN_1800b4150(this, 1), 4 OnBrowse FUN_1800b4230 (all three: §14.16).
   Listener vf 0 FUN_1800b40d0 (110) [D]: only if result type == +0x190: combo text = name ("" if null), reset palette.
   vf 8 FUN_1800b4140: reset palette.
 - **FUN_1800fb520** = picker widget Box Lasso lambda (above, mode 2).
@@ -510,7 +521,7 @@ BeginPick(type, this+0x30, **2**) then combo palette role 9 (Base) = Qt::yellow 
   this+0x50, 0). Listener vf 0 FUN_18014b900 (200) [D]: type == 8 and row/col (seen at listener+0x68/+0x6c) ≥ 0 and
   (row+1 < rowCount, col+1 < colCount) → table item (row+1, col+1) setText(name or ""); then row/col = −1. vf 8 = nop
   (0x1800320f0: a cancel leaves row/col set). The item text change then goes through OnItemChanged (case 0xb) → FUN_18014acb0
-  (row, col) [O]. Other cases (undo labels): "Removing row %d", "Insert row before row %d", "Append row after row %d",
+  (row, col) (§14.18, I_CLOSED_G26_MDW.md). Other cases (undo labels): "Removing row %d", "Insert row before row %d", "Append row after row %d",
   "Removing col %d", "Insert col before col %d", "Append col after col %d", "Expand By One", "Change 2DBlend Row Pose
   Param: %s", "Change 2DBlend Col Pose Param: %s".
 
@@ -524,14 +535,15 @@ BeginPick(type, this+0x30, **2**) then combo palette role 9 (Base) = Qt::yellow 
   name test → FUN_180250fe0.
 - CQPreviewOutlinerTreeWidget mousePressEvent FUN_18013de30 (244) [D] (vtable 0x1813981f0, compiled preview outliner):
   session = (this+0x38)+0x68; picker +0xc0 != 0 → item+0x48 (compiled item) vf 0xb0(type) non-null → FUN_180250fe0; accepted.
-  No pick: QTreeView::mousePressEvent; click on empty space → FUN_18022f8e0(session) ("Deselect All", 149, [O]).
+  No pick: QTreeView::mousePressEvent; click on empty space → FUN_18022f8e0(session) ("Deselect All": undo step + clear FUN_1805e9580 when the set FUN_180059920 is not empty; then always empties the
+  compiled selection FUN_1801f0100 and the input skeleton's set).
 - **Outliner go-to states** (delegate paint FUN_1800f4940 [D lines 137-145, 212-222]): state = 0 unless picker && +0xc0 != 0;
   then node vf 0xb0(type) null or "" → 2 else 1. State 2 → italic + grey pens; state 1 → green, brighter when the item is
   tree+0x30. Already ported exactly as outliner-view.ts rowLook (only the controller is missing). The tree also re-reads on
   PickBegun / PickCancelled / PickCompleted: FUN_1800f24e0 (1468) [D] (mode 2 registration) subscribes LAB_1800f62c0 to all
-  three via FUN_1800f9d50 / FUN_1800f9e70 / FUN_1800f9f90 (unsubscribe 0x1800f9de0 / f00 / fa020); LAB_1800f62c0 body [O]
-  (probably a viewport repaint). FUN_180139b90 (compiled preview outliner) and FUN_1800f9400 / FUN_18013fb90 also
-  (un)subscribe to the three pick events [O].
+  three via FUN_1800f9d50 / FUN_1800f9e70 / FUN_1800f9f90 (unsubscribe 0x1800f9de0 / f00 / fa020); LAB_1800f62c0 →
+  0x180a5be00: tree +0x30 = the item under the cursor, viewport update, vf 0x2e8, signal 0 (hooks/use-pick.ts, use-tree-hover.ts). FUN_180139b90 (compiled preview outliner) and FUN_1800f9400 / FUN_18013fb90 also
+  (un)subscribe to the three pick events (listener lists only).
 
 #### 5.2.4 CModelDocWizard_SetArrayAttrFromPickType (vtable 0x1813f8890) — not a pick
 vf 8 FUN_18029c460 (1457) [D]: params KV3 "target_attribute" (string, empty → return 1) and "pick_type" (int, must be
@@ -542,31 +554,36 @@ anim's vf 0xd0 in list order; else FUN_180251d40(picker, type) (the pick-name ta
 removed or added: FUN_1805f6bf0(node, 4) and the result becomes 0. Returns 1 when nothing changed. No undo label of its
 own (the caller's).
 
-### 5.4 Functions outside this area seen (size, status)
-toolscene / toolframework (hammer static-lib twins, match.json): FUN_180b19ff0 66 (=hammer 0x181420460) [O], FUN_180b1a550 90 [O],
-FUN_180b1a040 625 (=0x1814204f0 ChangeNotify_MarkDirty) [O], CLasso: FUN_180b1e930 Cancel 57, FUN_180b20440 Begin 324,
-FUN_180b21f10 AddPoint 154, FUN_180b1ef80 active 9, FUN_180b1ef50 point 39, FUN_180b1f4d0 Draw 322 (ported lib/lasso) [O here],
-FUN_180b16e80 world text 550 (=0x18141c800) [O], FUN_180b147f0 screen text 323 [O], FUN_180b117b0 points 143 [O], FUN_180b11970 line 19 [O],
-FUN_180b46a00 screen→ray 296 [O], FUN_180b1b410 21 / FUN_180b1b3d0 19 camera pos / angles [O], FUN_180b3a540 266 / FUN_180b356b0 71
-scene trace [O], FUN_180b2fc30 143 bone matrices [O], FUN_180b34bb0 143 [O], FUN_180b393d0 112 [O], FUN_180b7e320 129 / FUN_180b7e1a0 /
-FUN_180b7e450 / FUN_180b7dca0 event bus [O], FUN_180a4b5c0 100 [D], FUN_180a46d50 100 / FUN_180a46dc0 101 palette [O].
+### 5.4 Functions outside this area seen (sizes)
+Called by the tools. Most are named with what they do next to the code or the section that uses them. [O: known only by how they are
+called, bodies not read: the KV3 / schema writers FUN_180af0630, FUN_180af1410 (outline in MODELDOC_DOCUMENT.md), FUN_180af16f0; the
+event bus FUN_180b7dca0, FUN_180b7e1a0, FUN_180b7e320, FUN_180b7e450; screen text FUN_180b147f0; FUN_18091d5a0; the handle and
+attribute lookups FUN_1805ebcb0, FUN_1805ebf90. Nothing in the port waits on them.] FUN_18016b960 returns +0x48; FUN_1805eb430
+compares a handle with a node's (+0x30 .. +0x38) and FUN_1805eb050 stores it.
+toolscene / toolframework (hammer static-lib twins, match.json): FUN_180b19ff0 66 (=hammer 0x181420460), FUN_180b1a550 90,
+FUN_180b1a040 625 (=0x1814204f0 ChangeNotify_MarkDirty), CLasso: FUN_180b1e930 Cancel 57, FUN_180b20440 Begin 324,
+FUN_180b21f10 AddPoint 154, FUN_180b1ef80 active 9, FUN_180b1ef50 point 39, FUN_180b1f4d0 Draw 322 (ported lib/lasso),
+FUN_180b16e80 world text 550 (=0x18141c800), FUN_180b147f0 screen text 323, FUN_180b117b0 points 143, FUN_180b11970 line 19,
+FUN_180b46a00 screen→ray 296, FUN_180b1b410 21 / FUN_180b1b3d0 19 camera pos / angles, FUN_180b3a540 266 / FUN_180b356b0 71
+scene trace, FUN_180b2fc30 143 bone matrices, FUN_180b34bb0 143, FUN_180b393d0 112, FUN_180b7e320 129 / FUN_180b7e1a0 /
+FUN_180b7e450 / FUN_180b7dca0 event bus, FUN_180a4b5c0 100 [D], FUN_180a46d50 100 / FUN_180a46dc0 101 palette.
 KV3 / schema: FUN_180aded50 146, FUN_180adee30 23, FUN_180af0630 227, FUN_180af1410 225, FUN_180af16f0 88, FUN_180aeedf0 45,
-FUN_180ae29e0, FUN_180aee540, FUN_1800911a0 149 [O]. Model (meshsystem/modellib): FUN_18091d8f0 43, FUN_18091d800 21, FUN_18091d5a0 15,
-FUN_18091d850 147, FUN_18091d100 35, FUN_18091b6c0 72, FUN_1801b2120 4, FUN_18016b960 4 [O]. Math: FUN_18052b040 471, FUN_18052cc10 527,
-FUN_18052e970, FUN_180526f40, FUN_180526cd0, FUN_18052ea30, FUN_18052c6d0 [O]. Document (modeldoc_utils): FUN_1805e2a30 176,
+FUN_180ae29e0, FUN_180aee540, FUN_1800911a0 149. Model (meshsystem/modellib): FUN_18091d8f0 43, FUN_18091d800 21, FUN_18091d5a0 15,
+FUN_18091d850 147, FUN_18091d100 35, FUN_18091b6c0 72, FUN_1801b2120 4, FUN_18016b960 4. Math: FUN_18052b040 471, FUN_18052cc10 527,
+FUN_18052e970, FUN_180526f40, FUN_180526cd0, FUN_18052ea30, FUN_18052c6d0. Document (modeldoc_utils): FUN_1805e2a30 176,
 FUN_1805e3ae0 64, FUN_1805e1440, FUN_1805ea3b0 33, FUN_1805e9580, FUN_1805e0f20 27, FUN_1805de1b0 435, FUN_1805ebcb0, FUN_1805f6bf0,
-FUN_1805eb430 33, FUN_1805eb050 16, FUN_1805ebf90 113, FUN_1805ec8d0 72 [O]. Session: FUN_18022b3d0 195 status [O], FUN_18022f980 184
-[D partial], FUN_180233400 1396 [D partial], FUN_18022f8e0 149 Deselect All [O], FUN_18012b3f0 357 [O], FUN_1801f0100 2545 [O],
-FUN_180251ba0 413 [O], FUN_180251d40 804 [D partial], FUN_1802519c0 200 [O], FUN_1800ee0f0 838 options dialog [O],
-FUN_1800a19d0 menu add [O], FUN_18014acb0 [O], FUN_1800b4150 / FUN_1800b4230 [O]. RTTI dynamic_cast FUN_180bf75c0 358.
+FUN_1805eb430 33, FUN_1805eb050 16, FUN_1805ebf90 113, FUN_1805ec8d0 72. Session: FUN_18022b3d0 195 status, FUN_18022f980 184
+[D partial], FUN_180233400 1396 [D partial], FUN_18022f8e0 149 Deselect All, FUN_18012b3f0 357, FUN_1801f0100 2545,
+FUN_180251ba0 413, FUN_180251d40 804 [D partial], FUN_1802519c0 200, FUN_1800ee0f0 838 options dialog,
+FUN_1800a19d0 menu add, FUN_18014acb0, FUN_1800b4150 / FUN_1800b4230. RTTI dynamic_cast FUN_180bf75c0 358.
 
 ### 5.5 Open items
 - Closed 2026-12-19 (§6.3a): +0xb4 = 4.0 from the inline constructor at 0x1802248dc; +0xac is read at 0x1802a0291. The
   0.05 rule is a facing factor clamp(−n·dir, 0, 1) of the skinned normal (FUN_18029eb70).
 - Closed 2026-12-19 (§6.7): FUN_18029f1a0's preview-list part and distance factor, FUN_1802a0b50's relative-transform
   maths and setters, the options schema strings (field records at 0x181721b60..).
-- [O] LAB_1800f62c0 (outliner reaction to pick events), FUN_180139b90 / FUN_1800f9400 / FUN_18013fb90 subscriptions.
-- [O] FUN_1801f0100 compiled-preview select, FUN_180251ba0 go-to lookup (ported per NodePicker.tsx), FUN_18012b3f0.
+- Closed 2026-12-25 (I_CLOSED_G30_MODELDOC.md): LAB_1800f62c0, the three subscriptions, FUN_1801f0100, FUN_180251ba0,
+  FUN_18012b3f0.
 - Re-entrant restore during a pick: tool-stack.ts keeps Hammer's order (slot written, old tool's vf 0x60, which runs
   CancelPick's SetActiveTool inside the outer call), so the browser ends in the state Hammer ends in.
 - Which helpers the session's hit list (vf 0x78 argument) holds is the selection tool agent's area (helper vf 0x40 etc.).
@@ -582,7 +599,7 @@ returns 0; window metacall FUN_180046fe0 (Tools menu split action, FUN_180a6d740
 2. preview +0xbd8 null, or preview+0x288 obj with byte (+0x18) bit 1 set → (4, "No preview model to pick a vertex from.").
 3. preview+0x288 null, its model (*obj) null, or bone count FUN_18016b960(model+0x130) ≤ 0 → (4, "This model has no bones  •
    creating an attachment from a vertex needs a skeleton to bind to.").
-4. withOptions: dialog FUN_1800ee0f0 (838, [O]) on the static options DAT_181ce5cf0 with schema
+4. withOptions: dialog FUN_1800ee0f0 (838, MODELDOC_WINDOW.md, `VertexAttachOptionsDialog.tsx`) on the static options DAT_181ce5cf0 with schema
    "CreateAttachmentFromVertexOpts_t" (title from the schema's display name "Create Attachment From Vertex Options");
    exec != 1 → return.
 5. tool = dynamic_cast(session+0xd20 → CModelDocEditorTool_VertexAttachment); copy options: tool+0x98 = (align == 1),
@@ -597,7 +614,8 @@ fallback).", VTX_ATTACH_ALIGN_MODEL = 1 "Use the identity orientation (model spa
 0x1813faf18 / 0x1813f9170 in the wizard vtable's neighbourhood); fields m_AttachmentName{m_Name} "Attachment Name"
 (flattened row), m_nMaxInfluences "Max Influences" (1-3), m_eAlignMode "Alignment", m_bHideConfigModels "Hide Config Models",
 m_bShowPreview "Show Vertex Preview". +0x19 = hide-config (used by Activate); +0x18 = show-preview (copied to tool+0xac; read by
-FUN_18029f1a0 at 0x1802a0291, §6.3a). Exact schema offsets of the fields [O].
+FUN_18029f1a0 at 0x1802a0291, §6.3a). Schema offsets (field records 0x181721b10…): m_AttachmentName +8,
+m_eAlignMode +0x10, m_nMaxInfluences +0x14, m_bShowPreview +0x18, m_bHideConfigModels +0x19.
 
 ### 6.2 Slots
 | vf | addr | size | what |
@@ -615,7 +633,7 @@ FUN_18029f1a0 at 0x1802a0291, §6.3a). Exact schema offsets of the fields [O].
 | render 0x10 | 0x1802a1060 | 1808 | draw |
 
 - Activate [D]: +0x20 = 1, show renderable. If running: if hide-config (+0xad) and not yet hidden (+0xb0 == 0): +0xb1 =
-  session+0xc0c bit 13 (0x2000, "Show Config"); if it was set: +0xb0 = 1, clear the bit, FUN_180b393d0(scene) ([O] 112), fire
+  session+0xc0c bit 13 (0x2000, "Show Config"); if it was set: +0xb0 = 1, clear the bit, FUN_180b393d0(scene) (112, I_CLOSED_G26_MDP.md), fire
   ModelDocEvent_SessionRenderFlagsChanged_ FUN_18023dc80(flags). Then status FUN_18022b3d0(s, 2, "Click a vertex to create an
   attachment  •  Esc or right-click to finish").
 - Restore config FUN_18029e510 (206) [D]: if +0xb0: +0xb0 = 0; preview exists → bit 13 = +0xb1; changed → same refresh + event.
@@ -626,29 +644,28 @@ FUN_18029f1a0 at 0x1802a0291, §6.3a). Exact schema offsets of the fields [O].
 - CreateAtVertex LAB_18029e940 [D asm]: running && hover valid (+0xc0 byte) → FUN_1802a0b50(tool, tool+0xc0).
 
 ### 6.3 Hover FUN_18029e5e0 → FUN_18029f1a0 (6256) [D partial]
-Hover struct (tool+0xc0, 0xa8 bytes, dtor FUN_180225270, copy FUN_18029e6d0 609 [O]): +0 valid; +4 position vec3 (model
+Hover struct (tool+0xc0, 0xa8 bytes, dtor FUN_180225270, copy FUN_18029e6d0 609, a member copy): +0 valid; +4 position vec3 (model
 space); +0x10 normal; +0x1c tangent; +0x28 mesh name CUtlString (V_FileBase of the mesh's name, FUN_18091d850); +0x30 influence
 count; +0x38 bone names CUtlString[3]; +0x50 weights float[3] (normalised to sum 1); +0x60 {n, +0x68 vec3*} preview points;
 +0x78 {n, +0x80 float*} per point distance factor; +0x90 {n, +0x98 float*} per point weight.
 FUN_18029f1a0 order: needs preview +0xbd8, model (preview+0x288 → *), instance preview+0x158 with +0xa8 (scene object) and the
 cursor ray (FUN_18022d220); ray end = origin + dir·100000; instance transform at instance+0x60 (pos + quat);
-FUN_180b3a540(query, view, ray, 0) (266 [O]) + FUN_180b356b0(sceneObj, query, 0, &xf, 0, −1) (71 [O]) trace the **compiled model's
+FUN_180b3a540(query, view, ray, 0) (266) + FUN_180b356b0(sceneObj, query, 0, &xf, 0, −1) (71; both §6.3a, §14) trace the **compiled model's
 render meshes** in the scene; nearest hit (0xd0-byte results, t at +0x14, point +0x18, normal +0x24, mesh +0x30) transformed into
-model space; bone matrices FUN_180b2fc30(sceneObj, 1, &n) (143 [O]); then per mesh / draw (FUN_1801b2120 count, FUN_18091d8f0,
-FUN_18091d5a0 mask, FUN_18091d800, FUN_180b34bb0 skinned positions [O]) the vertices within radius tool+0xb4 (+0xb4 = 4.0,
+model space; bone matrices FUN_180b2fc30(sceneObj, 1, &n) (143); then per mesh / draw (FUN_1801b2120 count, FUN_18091d8f0,
+FUN_18091d5a0 mask, FUN_18091d800, FUN_180b34bb0 skinned positions) the vertices within radius tool+0xb4 (+0xb4 = 4.0,
 §6.3a) are gathered, cap **400** points (FUN_1802a8780), candidates need weight ≥ **0.05**; the closest one is the
 picked vertex. Skinning: 4 weights per vertex, 12 when the mesh's +0x128 > 4; mesh bone → model bone through the remap table;
-same bone summed; top tool+0xa8 bones by weight (names FUN_18091d100(model+0x130, i)); weights renormalised. Leaf math [O]
+same bone summed; top tool+0xa8 bones by weight (names FUN_18091d100(model+0x130, i)); weights renormalised. Leaf math: §6.3a, §6.7
 (FUN_18029eb70 222 vertex fetch, distance factors).
 After the call: valid → copy into +0xc0, else +0xc0 = 0; redraw (FUN_180b1a040(+0x28, 0, 0xff, 1)).
 
 #### 6.3a Hover findings, 2026-12-19 (branch claude/md-preview-p3-p5-9747d9)
 - **+0xb4 = 4.0**: written once by the tool's inline constructor in the session setup (FUN_180224160 at 0x1802248dc,
   `mov dword [rbx+0xb4], 0x40800000`), never again (dispscan 0x18029d000–0x1802a9000 finds no other writer). The same
-  constructor sets +0xa8 = 3, +0xac = 1, +0xad = 1, +0xb0 = 0, +0xb1 = 1, +0xb8 = −1 (8 bytes), +0xc0 = 0. Closes the
-  "[I] who writes +0xb4".
+  constructor sets +0xa8 = 3, +0xac = 1, +0xad = 1, +0xb0 = 0, +0xb1 = 1, +0xb8 = −1 (8 bytes), +0xc0 = 0. (Who writes +0xb4: closed.)
 - **+0xac (show preview)** is read in FUN_18029f1a0 at 0x1802a0291 (`cmp byte [r15+0xac], 0`): it gates building the
-  preview point lists. Closes "[I] who reads +0xac".
+  preview point lists. (Who reads +0xac: closed.)
 - Hit: the nearest of the scene query's 0xd0-byte results by t (+0x14, strictly smaller wins; the first of equals
   kept), its point (+0x18) and normal (+0x24) taken into model space by the instance transform (preview+0x158 → +0x60,
   FUN_180064f90 → quaternion + position; point: q⁻¹·(p − pos), normal: q⁻¹·n, both normalised by FUN_180052f60), its
@@ -701,8 +718,9 @@ After the call: valid → copy into +0xc0, else +0xc0 = 0; redraw (FUN_180b1a040
   / 65535, no weight field → 1 on the first index. `vertsOf` in vertex-attach-search.ts.
 - [D 2026-12-23] The mesh's own inverse bind matrices (mesh +0xe8) come with /modelparts (refMeshes[].bones, with the model
   bone of the remap table); vertex-attach-skin.ts `skinMatrices` per mesh.
-- [I: Entry check 2's byte (preview+0x288 obj +0x18 bit 1) was not identified; the port tests only that a compiled model is
-  loaded.]
+- Entry check 2's byte (preview+0x288 obj +0x18 bit 1) is the resource handle's error flag: a load that failed sets
+  +0x18 |= 0x83 and points it at the error resource (I_CLOSED_G26_HAM.md, 0x180008220). The browser has no compiled model
+  then, so the port's one test (a compiled model is loaded) covers both.
 - Waits on thumbsrv (stopped for the CS2 content lock): the wide skin and the new /model fields checked on a real compiled
   model, the tool run in the app, perf (hover p95 on vector.vmdl).
 
@@ -712,13 +730,13 @@ mode 1 (MODEL): X (1,0,0), Y (0,1,0), Z (0,0,1). Else X = normalise(normal) (len
 
 ### 6.5 Create FUN_1802a0b50 (1296) [D]
 Needs hover valid and count > 0, doc +0x118, model, instance +0xa8 bone matrices (0x20 each: quat, pos). Frame from §3.4 with
-hover normal/tangent, origin = hover position → matrix (FUN_18052b040, FUN_18052cc10 [O]). Undo **"Create Attachment From
+hover normal/tangent, origin = hover position → matrix (FUN_18052b040, FUN_18052cc10; §6.7). Undo **"Create Attachment From
 Vertex"** (FUN_1805e2a30). List node FUN_1805e0f20(doc, AttachmentList token FUN_180600e00); attachment = FUN_180031fe0(doc, name
-+0xa0, list, 0) → FUN_1805de1b0(doc, Attachment token FUN_1805d3150, name, list, 0) (unique-name create [O]). Per influence i:
++0xa0, list, 0) → FUN_1805de1b0(doc, Attachment token FUN_1805d3150, name, list, 0) (unique-name create, §6.7). Per influence i:
 bone index FUN_18091b6c0(model, name) (−1 / out of range → identity DAT_1818d7fa0); transform relative to the bone
-(FUN_180526f40 / FUN_180526cd0 / FUN_18052e970 [O]); i == 0 sets on the attachment, i ≥ 1 on a new child
+(FUN_180526f40 / FUN_180526cd0 / FUN_18052e970; §6.7); i == 0 sets on the attachment, i ≥ 1 on a new child
 FUN_1805de1b0(doc, AttachmentInfluence token FUN_1805d34f0, "", attachment, 0): FUN_1800352a0 parent bone name,
-FUN_1805d40b0 weight, FUN_1805d4040 relative origin, FUN_1805d4000 relative angles ([O] setters, 41-53 bytes). Then select it
+FUN_1805d40b0 weight, FUN_1805d4040 relative origin, FUN_1805d4000 relative angles (setters, 41-53 bytes, §6.7). Then select it
 (FUN_1805ea3b0(primary set, att, 1)), FUN_1805e3ae0(doc) (closes the step), status FUN_18022b3d0(s, 5, "Created attachment '%s'
 (%d influence%s)  •  Esc or right-click to finish", name, count, count == 1 ? "" : "s"). The tool stays active (place more).
 Create failure → FUN_1805e3ae0 only.
@@ -793,9 +811,15 @@ Layout of a CModelDocBaseParametricMeshOp (vtable 0x1810afc80, 87 slots):
   parents (FUN_1805f4b10); for each enabled one (FUN_1805f5ba0 = node or an ancestor has +0xa8 `disabled` set → skip)
   calls **vf 0x290(mesh, …)**. Callers: FUN_180698dd0 (1401 B; loads a RenderMeshFile through DAT_181aacfa8 vf 0x58,
   collects its BaseMeshModifier children, applies them per loaded mesh), FUN_18061f4d0, FUN_1806a2f70, FUN_18069a320
-  [O: which of these the preview's compile runs, and when, not traced].
+  Who runs them: 0x18069a320 ← PhysicsPreviewRenderMesh's vf 0x70 0x18009acb0, PhysicsMeshFromRender's vf 0x290 / 0x208
+  (0x1808e7600, 0x1808e7710), 0x18086be20; 0x1806a2f70 ← 0x18008dc30 (called by MeshStreams' vf 0x70 0x18008c800) and VSNAPFile's vf 0x1f8
+  0x1806a3260; 0x18061f4d0 ← FUN_18020bf30 (each RenderMeshFile's +0xb58 entry, from FUN_18020c970: session
+  document changes and the end of a drag), 0x1806207d0, 0x180620880, 0x180666060, 0x180784570; FUN_180698dd0 ← the hull / mesh file
+  nodes (0x180697e70, 0x180699350).
 - **MeshOpStack vf 0x290 = FUN_1806f5d00** (335 B): rev = FUN_1806c9910(node,1) (+ the same for FUN_1806f14f0(node)
-  if any; both [O], 1999 B); src = FUN_18054c690(mesh). If +0x590 ≠ 0 and == rev and src == +0x588 and the cached
+  if any). FUN_1806c9910 is a content hash, not a counter: the op and, with the 2nd argument 1, the ops before it
+  (0x1806c78d0); seed 0x3501a674, each op's class name (vf 0x100) and each attribute's text (murmur2) mixed in, plus the
+  count of parents and Σ vf 0x298;; src = FUN_18054c690(mesh). If +0x590 ≠ 0 and == rev and src == +0x588 and the cached
   mesh +0x368 is valid (FUN_180551810 == 0): copy +0x368 into the mesh, vf 0x100, DevMsg
   "  Top-level Mesh Op '%s' returning a cached result.\n", return. Else: if FUN_1806f14f0(node) set its +0xb8 =
   node and run its vf 0x290; then FUN_1806f59c0(node, …); copy the result to +0x368; +0x588 = src; +0x590 = rev.
@@ -1206,7 +1230,7 @@ default 0; also clears the caches). +0xb8 cached face render mesh, +0x120 its va
      FUN_1806c96f0(node) : node +0x2e0. pos = FUN_180555a10(mesh+0x38 accessor (FUN_180555020), **type 0xc**) (the
      position stream); bail if < 0.
   3. Faces (unless +0xb3): faces = FUN_1806c8e40(sel); if any: if !+0x120 build: tmp mesh (FUN_180548730), copy
-     mesh into it (FUN_18054d390), FUN_180576250(tmp, faces, n, outList) [O], FUN_180553ac0(tmp, out, n, 0) [O]
+     mesh into it (FUN_18054d390), FUN_180576250(tmp, faces, n, outList), FUN_180553ac0(tmp, out, n, 0)
      (keeps only the selected faces), FUN_180b75810(+0xb8, tmp, 1) render mesh, +0x120 = 1. Draw: SetColor
      **0x96ff00b4** (RGBA 180,0,255,150; FUN_180b19940), PushRenderMode **0x1d**, draw (FUN_180b78ea0), pop;
      PushRenderMode **7**, draw, pop.
@@ -1221,18 +1245,20 @@ default 0; also clears the caches). +0xb8 cached face render mesh, +0x120 its va
   6. UV visualisation (only +0xb4): if !+0x190: source = the node if IsA UVMapPlanarCustom (FUN_1806f0d10) →
      matrix FUN_1806f15d0(node); else if IsA OffsetFaceUVs (FUN_1806ee620) → FUN_18052bea0 matrix with all nine
      entries ×10; stream = FUN_180555a80(FUN_18054dcb0(mesh), name = node +0x368 string or ""); FUN_180564ef0(mesh,
-     tmp, stream, matrix) [O]; FUN_180b75810(+0x128, tmp, 1); +0x190 = 1. Draw: FUN_180a60d50(ctx, 0xb), mode
+     tmp, stream, matrix) (each face's triangles become triangles of tmp at matrix · (u, v, 0) and keep
+     their texcoords; a stream that is not float2 gives (0, 0)); FUN_180b75810(+0x128, tmp, 1); +0x190 = 1. Draw: FUN_180a60d50(ctx, 0xb), mode
      **0x1b** draw; colour **0x3c28c8ff** (RGBA 255,200,40,60), mode **0x1c** draw; mode **7** draw; FUN_180a60d50(ctx, 0).
   Render-mode flags (table 0x181256274, = hammer's, web/src/config/render-modes.ts): 3 = 0x1 wire depth-tested,
   6 = 0x3 wire translucent, 7 = 0x13 wire translucent no-z, 0xc = 0x10 no-z, 0x15 = 0xa, 0x19 = 0xe, 0x1b = 0;
-  0x1c / 0x1d / 0x1e take a special state in PushRenderMode (0x180b275f0(dl=0) for 0x1c/0x1e, (dl=1) for 0x1d) [O].
+  0x1c / 0x1d / 0x1e take a special state in PushRenderMode (0x180b275f0(dl=0) for 0x1c/0x1e, (dl=1) for 0x1d): 0x180b275f0 returns {ptr = dl ?
+  [0x181acbd08] : [0x181acbd00], +8 = 7, +0x10 = 0}, the stored state object of that kind.
 
 #### 7.3.3 CModelDocHelper_MeshOpSelectByLasso, vf 0x88 FUN_180092f10 (1686 B)
 - Node fields (SelectByLasso): +0x340 position (view position), +0x34c angle, bools +0x358 clear_selection,
   +0x359 select_vertices, +0x35a select_edges, +0x35b select_faces, +0x35c require_entirely_inside,
   +0x35d ignore_backfaces, +0x35e expand_to_element, +0x35f expand_to_meshid (bool offsets from the apply's use and
   attribute order; +0x358 / 0x359 / 0x35a / 0x35c / 0x35e / 0x35f confirmed by use, 0x35b / 0x35d by order),
-  selection_mode int (offset [O]), **+0x368 lasso_loop count, +0x370 its Vector2D array**, **+0x380 lasso_world_to_proj**
+  selection_mode int +0x360 (0x1807063e0), **+0x368 lasso_loop count, +0x370 its Vector2D array**, **+0x380 lasso_world_to_proj**
   (4x4 floats, rows +0x380 / 0x390 / 0x3a0 / 0x3b0).
 - Draw, when shown and the loop has > 2 points: inv = invert(+0x380) (thunk_FUN_180531810, 1031 B, fail → no draw).
   For each point p: FUN_180092c00 (774 B [D]) unprojects (p.x, p.y, z) for z = 0 and 1 with inv (FUN_180532250,
@@ -1248,7 +1274,8 @@ default 0; also clears the caches). +0xb8 cached face render mesh, +0x120 its va
   (runtime, written by the apply, §4).
 - Draw when shown and all three floats of +0x35c are finite (exponent ≠ 0xff): mode **6**, width 3.0, line from
   +0x35c (colour **0xffc800a0**, RGBA 160,0,200,255) to +0x340 (colour 0x00c800a0, alpha 0) (FUN_180b11860); pop; mode
-  **7**, width 1.0, the same line white 0xffffffff → 0x00ffffff; pop. [O: the initial value of +0x35c (ctor) not read.]
+  **7**, width 1.0, the same line white 0xffffffff → 0x00ffffff; pop. The ctor
+  0x1806c5db0 writes +0x35c = (0, 0, 0) (0x181373d40), so before the first apply the line goes to the origin.
 
 #### 7.3.5 CModelDocHelper_MeshOpVertexTransform, vf 0x88 FUN_180091f00 (1374 B)
 - When shown and node IsA VertexTransform and **parent = FUN_1805f47f0(node, VertexTransform)** (97 B [D]: nearest
@@ -1263,8 +1290,10 @@ default 0; also clears the caches). +0xb8 cached face render mesh, +0x120 its va
   (vf 0x1b8(i) of the map, or a summed table of the other type), +0xc8 = vf 0x1c0 result.
 - vf 0x88 FUN_180076d10 (507 B): if state ≠ 0: positions = the map's own (xyz, w = 0), unless session +0xca8
   (physics sim) +0x68 (cloth instance) vf 0x28 == +0xd0, then its simulated positions (vf 0xc8(1)).
-  FUN_180a60d50(ctx, 0); mode **7**, width **3.0 when state bit 2 else 2.0**, FUN_180076f10 (edges) [O]; mode **0x15**,
-  FUN_180077e50 (faces/weights) [O].
+  FUN_180a60d50(ctx, 0); mode **7**, width **3.0 when state bit 2 else 2.0**, FUN_180076f10 (the edge and triangle sides with
+  a weight > 0 at an end: line, rgb = the map's colour +0xc8 · 210/255, alpha = colour alpha · weight per end); mode **0x15**,
+  FUN_180077e50 (triangles and quads with a weight > 0 at one of the first three corners: rgb · (64, 210, 64)/255, the
+  alpha of all corners from the first corner's weight).
 
 #### 7.3.7 CModelDocHelper_FoliageVertexNormals, vf 0x88 FUN_18007a140 (409 B)
 - When state bit 2: mode **0xc**; node (FoliageVertexNormals) +0xb8 operator_mode must be 0; +0xc8 projected_primtive:
@@ -1286,7 +1315,7 @@ default 0; also clears the caches). +0xb8 cached face render mesh, +0x120 its va
   **The loop is in projected (post-divide) space, not pixels**: the apply tests each vertex as
   (row0·p / row3·p, row1·p / row3·p) with row3·p > 1.1920929e-7 against the loop bounds and FUN_1806f4c80
   (point-in-polygon, 43 B), and the helper unprojects loop points with inv(world_to_proj) at z 0 / 1. So the pick tool
-  must hand over NDC x/y matching world_to_proj. [O: the pick tool side (pixel → NDC, y flip) is the picker agent's.]
+  must hand over NDC x/y matching world_to_proj. The pick tool does: §5.1.5, §14.16.
 - **Trace apply** vf 0x2a8 FUN_180709980 (1240 B): start = +0x340; end = start + AngleVectors(+0x34c)·10000
   (FUN_18052a330); t = 1.0; face = **FUN_18057c010(mesh, start, end, &t, 0)**; invalid → return (no error).
   +0x35c = start + (end − start)·t. list = {face}; if +0x359: id = FUN_18054f750(face's meshID), ≥ 0 → list =
@@ -1301,17 +1330,19 @@ default 0; also clears the caches). +0xb8 cached face render mesh, +0x120 its va
   FUN_180597040 triangulation (< 3 indices → skip) → ray-triangle FUN_1805413c0(ray, a, b, c, cull = arg 6) per
   triangle; keep 0 ≤ t < best (best starts 1.0); on a hit the ray delta is scaled by t (shorter AABB tests after).
   Out: face handle (16 bytes) and *t.
-- Lasso apply vf 0x2a8 FUN_1807063e0 (6793 B) [D first third, rest O]: position stream; if +0x358 clear the three
+- Lasso apply vf 0x2a8 FUN_1807063e0 (6793 B) [D]: position stream; if +0x358 clear the three
   sets (FUN_1807175a0 / FUN_180716b60 / FUN_180716de0); if loop > 2 points: loop bounds; vertices (+0x359): every
   vertex (thunk_FUN_180546d80) projected (FUN_180715a80) inside bounds and polygon → candidate; edges (+0x35a):
   every edge (FUN_18054f090), both ends projected, require_entirely_inside (+0x35c) needs both inside, else either;
-  faces, ignore_backfaces, expand_*, selection_mode [O: not read].
+  faces with ignore_backfaces, expand_to_element / expand_to_meshid, selection_mode +0x360: read and ported on the branch
+  convert-export-next (`mesh-source/md-op-select-lasso.ts`), not on this one.
 
-### 7.5 Node-side consumers (the [I] items in mesh-op-buttons.ts / GenericButtons.tsx) [D]
+### 7.5 Node-side consumers (mesh-op-buttons.ts / GenericButtons.tsx) [D]
 
 - FUN_180555020 (15 B): `out = {mesh + 0x38, mesh}` (the stream container and the mesh).
 - FUN_180555a10 (112 B): index of the stream whose type id (stream +0x28) == arg in container (+8 count, +0x10 array),
-  else −1. Type 0xc = vertex position (every caller reads float3 positions from it; the name of id 0xc is [O]).
+  else −1. Type 0xc = vertex position (every caller reads float3 positions from it; the primitive ops create it under the
+  name "position").
 - FUN_180555c80 (206 B): stream i or the static "InvalidStream".
 - thunk_FUN_180546d80 → FUN_180546d80 (424 B): appends every vertex handle of the mesh (all entries of the vertex
   table, mesh +0 count, +2/+8 tables) to a CUtlVector of 16-byte handles; returns 1.
@@ -1320,7 +1351,8 @@ default 0; also clears the caches). +0xb8 cached face render mesh, +0x120 its va
 - FUN_1806a3850 (396 B): broadcasts **ModelDocEvent_MoveViewportCamera_t** to the listeners of an event bus and,
   recursively, its child buses. The session registers FUN_180236d00 for it (FUN_1802229e0): view =
   session+0x110 → +0x1e0 → +0x90 (CQModelDocToolSceneWidget); FUN_180b49dd0(view, &position, &angles) (71 B, =
-  pet.dll 0x1803e3ff0) sets the camera. [O: FUN_180b49dd0's callees 0x180b1b980 / 0x180b1b960.]
+  pet.dll 0x1803e3ff0) sets the camera. 0x180b1b980 sets the position (+0x50), 0x180b1b960 the angles
+  (+0x5c) and rebuilds the matrix (0x180b1c140).
 - SelectByLasso button vf 0x170 FUN_1806f2300 (206 B): entry id (+0x18) 0 and loop > 2 points: payload {position
   = +0x340, angles = VectorAngles(AngleVectors(+0x34c))} (12 + 12 bytes); doc = FUN_18045dbe0(node); if doc+0x10 and
   doc+0x60 < 1: FUN_1806a3850(doc+0x18, payload), FUN_1806a3850(doc+0x10 → +8, payload); return 1.
@@ -1329,15 +1361,14 @@ default 0; also clears the caches). +0xb8 cached face render mesh, +0x120 its va
 - So to make DuplicateFaces / VertexTranslate / UVMapBox / VertexTransform id 0/1 / AddBone work the port needs:
   the op's output mesh +0xc0 (vertex positions by handle, face → vertex loop, edge → 2 vertices, the 16-byte
   handles) and the selection +0x2e0 (three handle sets), produced by the Evaluate chain of §1 with the op Applies
-  (each op's vf 0x2a8, mostly [O]); the lasso button only needs the camera event.
+  (each op's vf 0x2a8; ported on convert-export-next); the lasso button only needs the camera event.
 
 ### Open
-- [O] The preview-side trigger of the Evaluate chain (FUN_180826420's callers 0x18061f4d0 / 0x1806a2f70 /
-  0x18069a320 and when the preview runs them), FUN_1806c9910 revision (1999 B), FUN_1806f14f0.
-- [O] Every op Apply (vf 0x2a8) except FaceByTrace (read) and Lasso (first third); FUN_180576250 / FUN_180553ac0
-  (face extraction), FUN_180564ef0 (UV vis mesh), FUN_180b75810 / FUN_180b78ea0 (render mesh build / draw), render
-  modes 0x1c / 0x1d / 0x1e special state, FUN_180076f10 / FUN_180077e50.
-- [O] SelectByLasso selection_mode offset; FaceByTrace +0x35c initial value.
+- Closed 2026-12-25 (answers in place above, I_CLOSED_G30_MODELDOC.md): the trigger of the Evaluate chain,
+  FUN_1806c9910, FUN_1806f14f0 (`md-op-input.ts`), FUN_180576250 / FUN_180553ac0 (`md-op-merge.ts`, `md-op-inflate.ts`),
+  FUN_180564ef0, the special render states, FUN_180076f10 / FUN_180077e50, selection_mode, FaceByTrace +0x35c.
+- **Not ported on this branch**: the mesh ops' Applies that only convert-export-next has, and the helpers of §7.3
+  (§14.23).
 
 ## 8. Camera pieces that trace or use the selection, and the scene trace
 
@@ -1359,7 +1390,8 @@ the repo partly use 20261112 addresses (CBindableCamera 0x1814a… are +0x10 the
   unproject through desc+0x318; perspective: start = camera pos (+0x50), end = start + unit dir · g_flToolsDefaultFarZ;
   ortho (+0x68 fov == −1): start = unprojected point − forward·FarZ (flag bit0 clear), end = point + forward·FarZ.
   vf 0x48 0x180b4c650: rect (0, 0, (int)desc+0x3c, (int)desc+0x40). vf 0x50 0x180b4c670 (111): cursor from +0x10
-  (vf 0 then vf 0x10), (0,0) when +0x10 null. vf 0x58 0x180b4c640, vf 0x60 0x180b4c620 [O: not needed].
+  (vf 0 then vf 0x10), (0,0) when +0x10 null. vf 0x58 0x180b4c640, vf 0x60 0x180b4c620 (unused here: the
+  desc's 0x180b1aef0, and the cursor source's vf 8, which without a source copies the point).
   **vf 0x68 0x180b4c810 (130/1146) = the multi-trace**, **vf 0x70 0x180b4c6e0 (300, = hammer 0x1814616b0) = the
   single trace**.
 
@@ -1421,7 +1453,8 @@ after §2's sort (not simply the nearest triangle): see the sort key.
 4. 0x180b54db0(scene, scene+0x1820, view, start, dir, mask, rawList) (86/911, = hammer 0x18145d2d0):
    dir normalised; segment = start .. start + dir·g_flConfigMaxCoord; a trace context 0x180b3a540(ctx, view, ray,
    mask 0 for the root pass) walks the render tree scene+0x1820 (0x180b39c20 → per child 0x180b1a750 → per scene-
-   object class handlers 0x180b3d8b0; [O] the handlers: generic per-class dispatch, registrations not traced) and
+   object class handlers 0x180b3d8b0; the handler list +0xb8 / +0xc0 of the class, then the lists +0xd0 / +0xd8 whose key matches: the model
+   instances and the CVertexListSceneObject of the helpers' pick geometry, §14) and
    0x180b516c0 converts ctx hits (0xd0 each at ctx+0x188, count +0x180) to raw entries: t = maxCoord·fraction(+0x14),
    pos +0x18, normal +0x24, raw+0x20 = node (0 in the root pass), +0x28 = hit+8, +0x38 = hit+0, +0x48 = hit+0x10
    (int); if hit+0 object: raw+0x40 = obj vf 0x20(), and when non-null raw+0x48 = (float) its vf 0x28().
@@ -1446,15 +1479,20 @@ node+0xa8, ctx, node+0x120, &DAT_18136d660, 0, −1).
 - **So mask 0x10000 = "trace every CToolSceneModel's render triangles regardless of its trace mode (+0x100: 0 none,
   1 bounds box, 2 mesh)"**. Mask 0 (hover) traces meshes only of mode-2 models.
 - 0x180b356b0 (71/1494, = hammer **0x18143af30**, the model triangle trace that docs/re/ENTITIES.md "Picking" cites)
-  [D outline, leaves O]: needs a model (+0x38); trace quality from ctx+0x14 bit0 → 0, bit1 → 1, else 2 (where it
-  is consumed: [O]); ray into model space (instance vf 0x58 matrix, 0x180529d10). Common path (no +0x2b0/+0x2b8, vf
+  [D]: needs a model (+0x38); trace quality from ctx+0x14 bit0 → 0, bit1 → 1, else 2 (where it
+  is consumed: kernel 0x180ac26b0, §14); ray into model space (instance vf 0x58 matrix, 0x180529d10). Common path (no +0x2b0/+0x2b8, vf
   0x170 null, no flag-bit-4 vf 0x78, param_5 0): the **posed** triangle cache (0x180b3f350 builds it from the model
   at the current pose / LOD / mesh-group mask when stale; 0x180b3f830 when flag 0x1000) traced by 0x180b2b140.
   Else: 0x180b40350(ctx, …, model, LOD bit `1 << lod` (vf 0x20, ≥ 0), mesh-group mask (+0x10d ? +0x10e :
   0x1809529a0(...)), …) = static render-mesh triangles. Then, if +0x125, every attached model in +0x3c0/+0x3c8 list
-  recursively. Browser equivalent: ray vs the drawn model's triangles at the drawn pose (LOD / body groups as drawn).
-- [O] Whether ModelDoc's preview scene contains CToolSceneAxis / HitBoxes / Skeleton / JointAxes nodes and with which
-  +0x92 / +0x91 flags (ModelDoc draws helpers through CModelDocHelper_*, which are not tool-scene nodes and are NOT
+  recursively. Browser equivalent: ray vs the model's triangles at the drawn pose and body groups, in LOD 0 and no level (0x180b31140, I_CLOSED_G39).
+- ModelDoc's preview scene holds no CToolSceneAxis / HitBoxes / Skeleton / JointAxes nodes: the CToolSceneModel ctor
+  0x180b41ea0 makes them only for flag 1 (attachment nodes: flag 2), and the preview's calls (0x1801e7b07, c41, cb7, d2d,
+  0x18005a77c, 0x18007c4e0, 0x1800b994d) pass 0. 3 is passed by the game preview's Spawn tool (vf 0x78 0x180259860), where they
+  start hidden (+0x91 = 0), and by 0x180be4790 / 0x180be5600 / 0x180be58a0: methods of the economy item
+  preview object (ctor 0x180bde650), which ModelDoc's preview makes each frame (0x1801e6970, from 0x1801efbc8) for the entries
+  of its list +0x6d8 (-1 the open model, else an item definition). So "holds none" is true while no item is previewed; what
+  fills the list was not followed, and the port has no item preview (ModelDoc draws helpers through CModelDocHelper_*, which are not tool-scene nodes and are NOT
   traced here). The CToolSceneModel's +0x100 writer: SetTraceMode 0x180b456a0, called only by 0x18007c150 (hand pose); ctor
   0x180b41ea0 writes 0 [D 2026-12-18].
 - No ground plane / grid in the trace (CToolRenderableGroundPlane is a render callback, CToolSceneGrid's vf 0x50 is ret).
@@ -1513,8 +1551,8 @@ decompile's 0x180b1b910 clamps ±90 per md-camera.ts).
 #### 8.3.3 0x180b98230 (167/712, = hammer 0x1814a7300) [D]
 c = DAT_181aad088 ? vf 0x1a8() : 1. When c ≠ +0x2b: +0x2b = c; for the descriptor commands with hashes 0x311f8000
 (ZoomForwardBack3D), 0x31708435 (PanCamera3D), 0xea16a5d8 (RotateAboutTarget3D): c → cmd+0x28 |= 6, else &= ~6
-(capture-flag bits 1|2). Browser: [O] what DAT_181aad088 vf 0x1a8 reports (tool framework state); with no framework
-c = 1 → the three drags keep flags 7.
+(capture-flag bits 1|2). Browser: DAT_181aad088 is g_pToolFramework2 (ToolFramework2_002); vf 0x1a8 (toolframework2 0x18004c300) is its
+setting hide_cursor_during_camera_manipulation (default 1, 0x1800462bd); so c = 1 → the three drags keep flags 7.
 
 #### 8.3.4 Speed HUD 0x180b98500 (141/383, = hammer 0x1814a75d0; ported camera-hud.ts) [D]
 HUD = scene vf 0x80 (ModelDoc: W+0x50+0xa80, exists). Shown when +0x1d (speed changed) and GetBindFlags & 4 and
@@ -1530,7 +1568,7 @@ Phase 0 (bind slot 0x40), required flags 2 (3D).
 
 #### 8.3.6 Move-speed state
 +0x20 multiplier (×1.2 ≤ 10 / ×0.8 ≥ 0.001 via 0x180b95eb0 = hammer 0x1814a5370, both Increase/Decrease, phase 5,
-required 4); ResetMoveSpeed phase 0 = LAB_180b97d10 (no hammer match; [O] body, calls 0x180b98500; hammer's is
+required 4); ResetMoveSpeed phase 0 = LAB_180b97d10 (no hammer match; body: +0x20 = 1.0, +0x1d = 0, then 0x180b98500; hammer's is
 0x1814a6f20 "→ 1, +0x1d = 0"). +0x1d changed flag, +0x24 shown value. md port: md-camera-drag.ts `stepMoveSpeed`.
 
 ### 8.4 Selection framing
@@ -1552,9 +1590,9 @@ b = 0x1801f0b00(session+0xbd8 compiled preview); centre = (min+max)/2; true.
 0x18022acf0: b = (FLT_MAX ×3, −FLT_MAX ×3); doc = session+0x120 or +0x118; the active tool (0x1800be680 twice) vf 0x30
 (b) true → return. Else union of vf 0x40 bounds over the selected helpers (0x1805e88d0 visitor over the
 PrimarySelectionSet 0x1805e1440), **then union of vf 0x40 over the compiled preview's list (preview +0x470 count /
-+0x478 array)**. Already ported: md-preview-model.ts `frameBounds`, md-selected-helpers.ts. [Check: the +0x470/+0x478
-list is not visible in md-selected-helpers.ts (grep); what it holds is [O] (likely the preview's selected compiled
-elements, cf. the +0xbb8 set).]
++0x478 array)**. Already ported: md-preview-model.ts `frameBounds`, md-selected-helpers.ts. The list is
+the compiled preview's selection (`preview/compiled-selection.ts`). The items of both lists are nodes: vf 0x40 is
+0x1805eb850, the union of the node's helpers' vf 0x28 (§14.23); the browser unions the document nodes only.
 
 #### 8.4.4 FocusCameraOnCursor (F) 0x180102810 (884) [D, tail read]
 param_1 = the ModelDocSceneWidget bind target (+0x80 session, +0x90 W). Order:
@@ -1603,13 +1641,10 @@ Missing from use-preview-input.ts: fly keys (Think), Z toggle, CameraLookAtSelec
 ModelDocSceneWidget), Lock Height HUD, the speed HUD line, MouseControlCamera (unbound: nothing to wire).
 
 ### 8.6 Open items
-- [O] The render-tree trace handlers (0x180b3d8b0 per-class lists) and what the root pass (mask 0) of 0x180b54db0
-  can hit in ModelDoc; the int at raw+0x48 for model-triangle hits (0x180b2b140 / 0x180b40350 hit+0x10) — decides
-  the sort when several kinds of hits mix.
-- [O] Which CToolScene* helper nodes ModelDoc's preview scene creates (axis / skeleton / joint / hitbox), their
-  +0x92 / +0x91 flags. (CToolSceneModel +0x100 writer: closed, §3.1.)
-- [O] LAB_180b97d10 (ResetMoveSpeed) body; DAT_181aad088's identity (vf 0x138 device vector, 0x198 fly gate,
-  0x1a8 capture gate); preview +0x470/+0x478 list in 0x18022acf0.
+- Closed 2026-12-25: the trace handlers, the scene's helper nodes, ResetMoveSpeed, DAT_181aad088 and the +0x470 list
+  (answers in place above, I_CLOSED_G30_MODELDOC.md).
+- The fly toggle's gate vf 0x198 is the setting allow_fly_mode_2 (toolframework2 0x18004c2e0, read at 0x180046291 with
+  default 0; the Asset Browser's "Allow camera fly mode"). The browser has no such setting: the toggle always works.
 - Doc fix: SAVED_CAMERAS.md 0x1814a5610 note on vf 0x198 (decompile: on needs vf 0x198 true or no framework).
 - Repo doc inconsistency: ENTITIES.md calls 0x18143af30 the model trace (matches modeldoc 0x180b356b0 = hammer
   20261124 0x18143af30), PHYSICS_TOOL.md / physics-shapes.ts call FUN_18143af30 a flags test (likely a 20261112
@@ -1678,7 +1713,7 @@ New files: `scene-trace.ts` (`traceScene: SceneTrace`, sort, truncation), `trace
 `vertex-list-trace.ts` (0x180b22940), `model-trace.ts` (0x180b356b0 path the preview hits), `helper-pick-shapes.ts`
 + `helper-pick-parts.ts` (per-class pick triangles from the resolved helpers, cached per resolved helper; a
 `PickSource` registry per session that P3 also feeds with manipulator triangles).
-Edits (sole owner): `components/ModelDocHelpers.tsx` (only its header [I] on the mode-0x1f prisms: now ported as pick
+Edits (sole owner): `components/ModelDocHelpers.tsx` (only its header note on the mode-0x1f prisms: now ported as pick
 geometry, nothing visible), `preview/md-helper-geometry.ts` if a shape helper must be shared (read-only otherwise).
 Tests: node:test on every pick shape vs hand-computed hits, sort order (key then t), max-count truncation, ray build
 (perspective / ortho, the + 1 widget rect). Headless Edge: hover over each helper class on a large .vmdl, the hit
@@ -1692,7 +1727,7 @@ port with both addresses), every helper class's IToolManipulatorTarget (§4.4), 
 (§4.3) with the +0xba4 / +0xb50 deferred update and Force Updates, SetManipulationMode / Space / ToggleSpace /
 Shrink / EnlargeGizmo, ToggleLassoSelectIntersecting / ToggleSelectSubobjects / ToggleForceUpdatesDuringManipulation,
 the Settings Toolbar (0x180105f00, all 13 entries, ids 6–8 / 11 calling their existing commands when ported, else
-disabled with an [I]), and the session's initial values of +0xba8 / +0xbac / +0xbb0 / +0xd84 / +0xeb4 (session ctor
+disabled with a note), and the session's initial values of +0xba8 / +0xbac / +0xbb0 / +0xd84 / +0xeb4 (session ctor
 FUN_180224160 and the tool settings load / save).
 New files: `manipulator-set.ts`, `manipulator-gizmo.ts`, `manipulator-drag.ts`, `manipulator-targets.ts` (+
 `manipulator-targets-shapes.ts` if it passes 300 lines), `tool-settings-store.ts` (`ToolSettings` per session),
@@ -1721,7 +1756,7 @@ eyedropper / Lasso / Box Lasso, Go To through FUN_18022af70), the property-edito
 (`props/prop-widget.ts` or the row component that draws it), the 2DBlend node widget, `components/OutlinerPane.tsx` /
 `OutlinerRow.tsx`, `components/CompiledPreviewOutliner.tsx`, `outliner-view.ts` (controller input only),
 `components/ModelDocMenuBar.tsx` (Tools menu Create Attachment From Vertex and (Options...)), `props/pick-lists.ts`
-(the extra-names [I] closes: writer = Picker Init).
+(the extra names' writer = Picker Init).
 Tests: node:test for loop-simplify (tolerance 2 px, closed loop, n < 4), lasso NDC conversion and degenerate case,
 ray KV, completion / cancel / restore order, the VA frame and the influence top-N / renormalise. Headless Edge: pick a
 bone into a ModelDocPicker row, SCREEN_RAY into SelectFaceByTrace, SCREEN_LASSO into SelectByLasso, outliner pick,
@@ -1736,10 +1771,10 @@ the sort), the selection bounds' compiled-preview union (+0x470 / +0x478, read i
 Mesh-op runtime (§7): the evaluate chain (0x1806f59c0 / 0x1806f5d00 / 0x180715760 and the preview trigger, read
 first) producing the op output mesh +0xc0 and selection +0x2e0 for the ops whose Apply is ported (SelectFaceByTrace
 0x180709980 with the mesh ray trace 0x18057c010 = hammer 0x180c81800; SelectByLasso 0x1807063e0 read in full);
-an op whose Apply is not ported stops the chain there (no output for it and its children, labelled [I] in code); the
+an op whose Apply is not ported stops the chain there (no output for it and its children, labelled in code); the
 draw-only helpers MeshOpSelection 0x180093c20, SelectByLasso 0x180092f10 / 0x180092c00, FaceByTrace 0x180092910,
 VertexTransform 0x180091f00 (ClothVertexMap / FoliageVertexNormals only if their state is reachable); the
-mesh-op button consumers (0x1806f2300 MoveViewportCamera, the [I] items of mesh-op-buttons.ts / GenericButtons.tsx
+mesh-op button consumers (0x1806f2300 MoveViewportCamera, the notes of mesh-op-buttons.ts / GenericButtons.tsx
 that need +0xc0 / +0x2e0).
 New files: `camera-fly.ts`, `camera-focus.ts` (LookAtSelection + FocusCameraOnCursor), `mesh-op-eval.ts`,
 `mesh-op-selection.ts` (three handle sets + readers), `mesh-ray-trace.ts`, `mesh-op-select-applies.ts`,
@@ -1798,7 +1833,7 @@ into it:
 
 ## 11. Function inventory (this feature, sizes in bytes)
 
-Tool host / session: 0x180224160 setup [O body], 0x1802322a0 SetActiveTool 96/302, 0x180228410 frame 1749 (hover part),
+Tool host / session: 0x180224160 setup, 0x1802322a0 SetActiveTool 96/302, 0x180228410 frame 1749 (hover part),
 0x180233400 helper state refresh 71/1396, 0x18022f980 helper state 184, 0x18023f640 ActiveToolChanged, 0x18022b3d0
 status 195, 0x18022d220 cursor ray 202, 0x18022acf0 selection bounds 634, 0x180103270 scene bounds 339,
 0x180232680 SetManipulationMode 135, 0x180232830 SetSpace 89, 0x1802327b0 ToggleSpace 116, 0x180232710 /
@@ -1807,16 +1842,16 @@ Tool_Selection: 0x180253070 1465, 0x180253940 753, 0x180253ef0 37, 0x180253f20 4
 0x180253fe0 64, 0x180254020 810, 0x1802543f0 12, 0x180254350 145, 0x180254400 2460 (static cursors), 0x180254da0 121,
 0x180254e20 227, 0x180254f80 92, 0x180254fe0 41, 0x180255010 366, 0x180255180 219, 0x1802554d0 305 (Ghidra 709),
 0x1802557a0 189, 0x180255860 397, 0x1802559f0 86, 0x180255a50 347, 0x180255bb0 247, 0x180255cb0 111, 0x180255e10
-338, 0x180255f70 481 (1074), 0x180253c40 dtor [O].
+338, 0x180255f70 481 (1074), 0x180253c40 dtor.
 Selection set: 0x1805e1440 41, 0x1805e9cc0 14, 0x1805e9ce0 105 (1730), 0x1805e9580 527, 0x1805ea3b0 33, 0x1805ea3f0
 675 (by names), 0x1805e88c0 / 0x1805e88d0 visitors, 0x1805e8390 find, 0x1805e6a80 add, 0x1805e9790 remove,
-0x1805e2a30 undo begin 176, 0x1805e3ae0 end 64, 0x1801f0100 compiled-preview select 2545 [O].
+0x1805e2a30 undo begin 176, 0x1805e3ae0 end 64, 0x1801f0100 compiled-preview select 2545.
 Trace: 0x180b4ae10 382, 0x180b46a00 296, 0x180b547d0 1497, 0x180b54db0 86/911, 0x180b516c0, 0x180b5c470 672/1281,
 0x180b3d8b0 385, 0x180b22940 358/2338, 0x180b356b0 71/1494, 0x180b456d0 61, 0x180b424c0 259, 0x180b4c810 130/1146,
 0x180b4c6e0 300, 0x180b1ab60 425/905, 0x180b0c250 77, 0x180b170b0 61, 0x180b10630 3652.
 Helpers (lasso / record / targets): 0x1800514c0, 0x1800514d0 67, 0x180054910 76, 0x1800588d0 574, 0x18008a740 690,
 0x180050090 49, 0x180051450 1, 0x180054960 125, 0x180054780 178/400, 0x1800549e0 118/535, 0x1800502a0 96,
-0x180089470 273, 0x180089be0 323; other classes' slots §3.4 / §4.4 [O].
+0x180089470 273, 0x180089be0 323; other classes' slots §3.4 / §4.4.
 Manipulators: §4.1 table; CLasso: 0x180b20440 324, 0x180b21f10 154, 0x180b1e970, 0x180b1e930 57, 0x180b1ef80 9,
 0x180b1ef50 39, 0x180b1efd0 48, 0x180b217d0 429, 0x180b1f4d0 322.
 Picker, VertexAttachment: §5 / §6 tables (sizes there). Mesh op: §7. Camera: §8.
@@ -1828,7 +1863,7 @@ pick parts are a fraction) 1,089 / 332,892 B.
 ## 12. Corrections to existing notes (from the decompile)
 - `node-widgets/mesh-op-buttons.ts` header: SelectByLasso's button sends only position + angles
   (0x1806f2300), **not** lasso_world_to_proj.
-- `props/pick-lists.ts` "[I: extra-names list +0x4a8 has no writer]": the writer is Picker Init 0x18024e8a0
+- `props/pick-lists.ts` (extra-names list +0x4a8): the writer is Picker Init 0x18024e8a0
   ("!fixed" for type 7, "default" for 17 and 29).
 - docs/re/SAVED_CAMERAS.md Z toggle: turning fly on needs DAT_181aad088 vf 0x198 **true** (or no framework).
 - features/viewport fly port clamps pitch ±89°; the decompile (0x180b1b910) clamps ±90° (ModelDoc keeps ±90).
@@ -1836,17 +1871,18 @@ pick parts are a fraction) 1,089 / 332,892 B.
   drag (not a mesh-op mode).
 - notes on the trace: ModelDoc helpers are not tool-scene nodes, but they **are** traced, through their pick-id
   geometry in the render-tree pass (§3.1).
-- `components/ModelDocHelpers.tsx` [I] on the attachment's mode-0x1f prisms: they are its pick geometry (§3.3).
+- `components/ModelDocHelpers.tsx`, the attachment's mode-0x1f prisms: they are its pick geometry (§3.3).
 
 ## 13. Open items (by package)
+This list is of the first map. §14 and I_CLOSED_G30_MODELDOC.md close it; what is left is in §14.23.
 - P1: Tool_Selection +0xc8 writer; vf 0x70's caller; the helper vf 0x48 bodies of Capsule / ClothChain /
   ClothElement / ClothNode / Cylinder / Line / LocatorAxis / Sphere, ClothChain vf 0x50; FUN_1805e9ce0's
   notification tail; FinishManipulation's three update calls (FUN_18020c970 / FUN_1805eee20 / FUN_18020e380).
 - P2: raw +0x48 for manipulators (P3); which CToolScene* nodes the preview scene holds; the per-class pick parts of the
   29 draws beyond the shapes and attachments drawn today; the four unnamed helper classes in §3.3. (+0x100 and the
   model-triangle key: closed, §14.)
-- P3: per-class target slots other than Attachment (§4.4 [O]); Settings Toolbar ids 6–8 / 11 targets; which of
-  BoxSelect / MoveManipulator the bind manager ends first (§14.1 [I]). (Gizmo slots, the drag's undo label, the session
+- P3: per-class target slots other than Attachment (§4.4; read since, §14.1–§14.12); Settings Toolbar ids 6–8 / 11 targets; which of
+  BoxSelect / MoveManipulator the bind manager ends first (closed, §14.2). (Gizmo slots, the drag's undo label, the session
   ctor values and Shrink / EnlargeGizmo: closed, §14.1.)
 - P4: §5 / §6 open lists (tool+0xac / +0xb4, LAB_1800f62c0, FUN_1801f0100, FUN_180251ba0, VA leaf maths).
 - P5: §7 / §8 open lists (evaluate trigger, Lasso apply rest, ResetMoveSpeed body, preview +0x470 list).
@@ -1884,7 +1920,7 @@ Ported (each address named in a comment next to its code):
     a hidden-cursor capture: the camera drags. BoxSelect's capture does not hide the cursor.
   - Select vs BoxSelect on one LMouse release: the bind manager (CQInputBindManager, ported for Hammer in
     `lib/keybind/bind-manager.ts` / `drag-drop.ts`) drops the held click command (Select, no phase-2 callback) once
-    the drag command (BoxSelect) moves 5 px; so Select ends only after a click. No [I] left.
+    the drag command (BoxSelect) moves 5 px; so Select ends only after a click.
   - Session +0xd84 has no writer but the toggle 0x180239a80; its first value is the settings' lassoSelectIntersecting
     (+0x24, default 1). +0xbac (select sub-objects) is zeroed at 0x180222fb2.
 - **Camera** (`preview/md-camera-focus.ts`): FocusCameraOnCursor F 0x180102810 (first hit of the mask 0x10000 trace at
@@ -1955,9 +1991,9 @@ Ported (`preview-tools/manipulator-set.ts`, `manipulator-gizmo.ts`, `gizmo-helpe
   ends it on the second Z. The wheel / MMouse step the move speed while the last Think moved (GetBindFlags bit 4).
 
 Corrections: MoveManipulator acts on the **hovered** manipulator (FUN_1800be690 returns set +0x10), not the active one;
-ModelDoc's CGizmo has no snapper; SetManipulationSpace fires only on a change; §8.3.2's "[O: … apply only while a camera
-drag runs]" is wrong: the MoveCamera* commands have no required flags (§8.5), so they run whenever their key is held in
-the view (the bind manager's held commands); §4.1's [O] bodies above are read.
+ModelDoc's CGizmo has no snapper; SetManipulationSpace fires only on a change; §8.3.2's old "apply only while a camera
+drag runs" is wrong: the MoveCamera* commands have no required flags (§8.5), so they run whenever their key is held in
+the view (the bind manager's held commands); §4.1's bodies are read.
 
 The order BoxSelect / MoveManipulator end in on the release: closed in §14.2 (only one of them ever begins).
 Browser-only: Think runs only
@@ -1979,7 +2015,7 @@ Not ported yet: superseded by §14.2.
   MoveManipulator, BoxSelect, LassoSelect); FindMatchingBindings 0x180a50c60 keeps a binding only when the command's
   required flags (cmd +0x20) are in GetBindFlags (Tool_Selection 0x180253fe0: 1 while a manipulator is hovered or the
   physics world exists); HandleInputCode 0x180a4f9a0 begins at most one drag command per press, so LMouse begins Select
-  and either MoveManipulator or BoxSelect, never both. **This closes the §14.1 [I]**: the release ends one drag only.
+  and either MoveManipulator or BoxSelect, never both. **This closes the open point of §14.1**: the release ends one drag only.
   Suppression 0x180a4d300 / FUN_180a52820, drag start at 5 px (0x180a4ab80), release order 0x180a4fba0.
 - **HUD** (`preview/md-camera-hud.ts`): the Fly, Lock Height and move-speed lines (0x180b98500 twin of hammer 0x1814a75d0).
 - **Box helper** (`box-target.ts`, `manipulator-face.ts`): target vtable 0x1813749a0 (GetManipulators 0x180057bf0: with
@@ -2020,14 +2056,14 @@ Not ported yet: superseded by §14.2.
   document's bone (FUN_1805e0b10: Bone's scope, case-insensitive murmur2 of the lowercased name) → FUN_18063b4a0;
   DefineBone → FUN_180228af0(parent_bone) · (origin, AngleQuaternion(angles), scale 1.0 = 0x1813fe064), always a parent;
   other bones → FUN_18063b4a0 (vf 0x2a0: nearest Bone ancestor, or DefineBone's parent_bone with the cycle test).
-- The document skeleton [I] is closed: FUN_1805ef110 gives each session bone origin +0xb8 and AngleQuaternion(+0xc4)
+- The document skeleton is closed: FUN_1805ef110 gives each session bone origin +0xb8 and AngleQuaternion(+0xc4)
   (scale +0xd0 = 1.0), FUN_180924470 copies them into the skeleton document (origin, QuaternionAngles); outliner-skeleton.ts.
   The transform block's bone (useBoneLookup) takes the skeleton document in Source Content View.
 - Draw 0x1800562a0 (preview/md-bone-draw.ts, components/ModelDocBones.tsx): colours, switches, cloth / filter tests,
   markers, end spheres, axes, lines and labels as the header of md-bone-draw.ts lists; label colour = the text colour
   (bytes recombined at 0x180056ad2..0x180056b0a / 0x180056bc2..0x180056bfd); "(%.2f, %.2f, %.2f)" at 0x181374808; the
   label step 15.0 (0x1813fe138) is also the pick marker's size; hover marker 5.0 (0x1813fe114).
-- Labels (and the attachments' label [I], closed): 0x180b16e80's descriptor is materialsystem2's CTextLayout one
+- Labels (and the attachments' label, closed): 0x180b16e80's descriptor is materialsystem2's CTextLayout one
   (0x18005fca0 initialises it the same way); mode +8 = 0 skips the alignment block of 0x1800603d0, and 0x180060830 starts
   the line at the point (justification +0x28 = 0) with −lineHeight·scale / 2 vertically: left edge at the point, line box
   centred on it.
@@ -2041,7 +2077,7 @@ Not ported yet: superseded by §14.2.
 - `preview/md-transform-block.ts`: init FUN_180050300 (bone_key, attachment_key, is_cloth_collider, transform_chain,
   origin_key, angles_key, true_worldspace, translation_only_key, affect_child_origin_angles, to_camera_key); the parent
   FUN_180050590 (object transform, bone, transform_chain walk, attachment, true_worldspace, translation_only); the world
-  FUN_180050b00 = parent · AngleMatrix(angles, origin). Closes the §14.3 [O].
+  FUN_180050b00 = parent · AngleMatrix(angles, origin). Closes §14.3's open point.
 - `preview/md-session-transform.ts`: the attachment lookup FUN_180228e60 (document attachment by name, case-insensitive,
   first IsA Attachment; the compiled one FUN_1801e94a0 unless session +0xf84 bit 0, set by an enabled DisableMorph /
   RenameBone / Translate / ScaleAndMirror modifier in the compile FUN_180232d40); `preview/md-attachment-blend.ts` the
@@ -2230,7 +2266,7 @@ preview-tools/weight-list-target.ts, preview-tools/manipulator-weight.ts):
 The preview context menu (hooks/preview-context-menu.ts, preview-tools/preview-menu.ts, components/PreviewContextMenu.tsx):
 - ShowContextMenu (ModelDocSceneWidget, RMouse) 0x180102550: the active tool's vf 0x70 (Selection 0x180253f60: the
   hovered node +0x130 replaces the selection through FUN_1805ea3b0(set, node, 1) unless it is selected (node vf 0x90),
-  no undo step: the caller opens none — this closes the "[O] caller" of the vf 0x70 row), then scene widget +0xa0 = 1.
+  no undo step: the caller opens none — this is the caller the vf 0x70 row lacked), then scene widget +0xa0 = 1.
   It shares RMouse with MouseControlCamera3D / 2D, so it runs only on a release after less than 5 px of moves
   (use-preview-input.ts); Alt / Ctrl / L + RMouse are longer chords that win.
 - the session frame 0x180228410 (0x1802288cc) clears +0xa0 and calls FUN_180102200: the node menu FUN_1800df630 over
@@ -2335,8 +2371,8 @@ The preview context menu (hooks/preview-context-menu.ts, preview-tools/preview-m
   per session, with its event FUN_18023faf0. tool-settings.ts is gone: the Selection tool reads the store and the
   session state.
 - FUN_1801ea7a0 (anim events off) and FUN_1801edea0 (a time outside the limited window) act on the compiled
-  preview's playback runtime. The browser's compiled preview is a typed input with no playback clock, so nothing is
-  playing for them to stop or move; the flags are stored on it (CompiledPreview.animEvents / limitPlayback).
+  preview's playback runtime. Limit Playback is ported with it (I_CLOSED_G38_MODELDOC_PLAYBACK.md); of the
+  events only those that choose a body group play (I_CLOSED_G39_PLAYBACK_RECHECK.md), while CompiledPreview.animEvents is on.
 - Tests: settings-toolbar-model.test.ts.
 
 ### 14.15 The deferred document update, +0xba4 (branch claude/md-preview-p3-p5-9747d9, 2026-12-18)
@@ -2460,8 +2496,8 @@ menu FUN_18014ae80, anim-pick listener FUN_18014b900. Ported in `components/node
   2DBlend Row / Col Pose Param: %s".
 - The delegate's tint latches Qt red or yellow on the first cell painted with a pick state other than 1
   (DAT_181d1aa68), as Hammer does.
-- Match Frame Counts (FUN_180145550) is ported for both blend editors (2026-12-23, `match-frame-counts.ts`); [I] the source
-  files' frame counts have no loader in the browser, so its "Cannot Determine Frame Information" warning shows. The weight
+- Match Frame Counts (FUN_180145550) is ported for both blend editors (2026-12-23, `match-frame-counts.ts`); the source
+  files' frame counts come from `node-widgets/source-anims.ts` (`match-frame-dialog.ts` loads them first). The weight
   editors' typing filter is in: 2 decimals for the 2DBlend, none for the 1DBlend (its validator is never set).
 
 ### 14.19 The compiled tree's material and list categories (branch claude/wizardly-stonebraker-ebe884, 2026-12-19)
@@ -2616,8 +2652,32 @@ vf 0x68 hit record 0x18005ed60, vf 0x88 draw 0x180060d00) over the chain's autho
   per-node axes, rods coloured by type with the stretch / squash fade, and the radius spheres. Node transforms
   FUN_180061ad0 (parent route, else the bone by name). State 0 draws the quads only with Show All Cloth Shapes (+0x95);
   bend rods show with Show Cloth Bend Constraints (+0xa8). Bounds: every node transform found (vf 0x28).
-- [O] Row selection: a click on a joint (pick sub = row + 1) records a selection element {6, node, row} (vf 0x68), and
+- **Not ported**: row selection: a click on a joint (pick sub = row + 1) records a selection element {6, node, row} (vf 0x68), and
   the sub-object box select adds them (vf 0x50). The browser's PrimarySelectionSet holds nodes only, so no row reads as
-  selected (FUN_1805e8ce0) and the joint markers draw unselected. Queued with the selection set's element kinds.
+  selected (FUN_1805e8ce0) and the joint markers draw unselected. It needs selection entries
+  {type, node, row} in the set, the undo steps and every reader of FUN_18074e860 (ClothChainAttrEditor 0x18014ff77, 0x1800dbfcc,
+  0x1800e4da0 … 0x1800e8db7, 0x1800ebdb8, 0x1800ec394, session 0x18022f123, 0x1802349f0).
 - The cloth simulation's node transforms (session +0xca8 → +0x68) are skipped: the browser runs no cloth sim (package 6).
 - Waits on thumbsrv: a real cloth model's chain on its compiled bones.
+
+### 14.23 Notes answered on 2026-12-25 (branch modeldoc-notes; rows in I_CLOSED_G30_MODELDOC.md)
+- **Camera moving, widget +0x102** (0x180852b00): the camera controller's +0x12, set by phase 2 of every camera command
+  (0x180b96610, 0x180b96680, 0x180b96830, 0x180b968c0, 0x180b96a60, 0x180b97260, 0x180b97330), cleared by phase 6 0x180b963c0. While
+  set the tool gets no hits, and GetBindFlags reports active (`md-camera.ts` `moving`).
+- **Lasso** (`preview-tools/helper-lasso.ts`): the cloth nodes test a sphere (collision_radius), a ClothChain its rods as
+  segments and the selected cells' spheres; helpers with vf 0x40 = 0 (bone, IK, weight list) are stepped over, a node with
+  state 0 is not asked.
+- **Selection bounds** (0x18022acf0): node vf 0x40 0x1805eb850 = the union of its helpers' vf 0x28. The bone helper has one
+  (0x180056ca0, `md-bone-pose.ts` `boneBounds`): the bone its bone_key names, position and (1, 1, 1) point, ∓3. A Bone
+  node has no bone_key: its box is at the object's origin.
+- **0x1801e8ff0** (`previewBone`): a DefineBone of the document is placed from its own attributes when session +0xf84 bit 0
+  is clear, so an edit shows before the next compile; an empty name is the object transform.
+- **Not ported: helper classes with no drawing in the browser** (so no pick, lasso or bounds either): Anim,
+  AnimFileReference, BodyLocations, ClothElement, ClothMorphLayer, ClothNodeBase, ClothNodeTrajectory, ClothParticle,
+  ClothPlane, ClothShapeSDF, ClothSimdRod, ClothVertexMap, FoliageVertexNormals, Foot, FootCycleOverride, HandPose, JiggleBone,
+  Line, Mesh, MeshFileReference, MeshOpSelection, MeshOpSelectByLasso, MeshOpSelectFaceByTrace, MeshOpVertexTransform,
+  MirrorPlane, NodeName, PhysicsPreview, PhysicsPreviewRenderMesh, PrimitiveList, SkeletonFileReference, Slice, StickerMarkup,
+  TextureGenerator, UVMapCylinder, UnitQueryCapsule. ClothEffectWind, BreakPieceExternal and KeychainMarkup have their locator only.
+  Each needs its vf 0x70 / 0x80 / 0x88 read (the §7.3 ones are read; they also need the ops' output mesh in the preview).
+- **Not ported: the compiled preview's own helpers** (CModelPreview* builders at vf 0xf0) beyond its bones, and their part in the
+  selection bounds.

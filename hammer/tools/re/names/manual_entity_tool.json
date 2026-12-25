@@ -1,0 +1,215 @@
+{
+ "_doc": "CToolEntity (Shift+E) and helpers, hammer.dll 20261112; every function at the same address in 20261124 (fnmap fn-same). Vtables: CToolEntity 0x181e36138 (20261112) / 0x181e36158 (20261124), CBaseTool3D 0x181de1b58 / 0x181de1b78. docs/re/ENTITY_TOOL.md.",
+ "functions": [
+  {
+   "addr": "0x1803260b0",
+   "name": "CToolEntity::GetToolDescriptor",
+   "kind": "f",
+   "note": "vf5: the tool descriptor (FUN_180326120 builds context 'ToolEntity') [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180326120",
+   "name": "CToolEntity_BuildBindDescriptor",
+   "kind": "f",
+   "note": "bind context 'ToolEntity': DragCreatePoint, TraceAndCreate, TraceAndCreateOriented, Create, CancelCreate, ToggleSnapping [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180327010",
+   "name": "CToolEntity::Init",
+   "kind": "f",
+   "note": "vf9: creates the panel CQToolEntityUI (0x18027ece0) into +0x170, +0x94 = 0 [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x1803270e0",
+   "name": "CToolEntity::Shutdown",
+   "kind": "f",
+   "note": "vf10: deleteLater of the panel +0x170 [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180328c80",
+   "name": "CToolEntity::ShowPanel",
+   "kind": "f",
+   "note": "vf14 [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180328d20",
+   "name": "CToolEntity::HidePanel",
+   "kind": "f",
+   "note": "vf15 [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180328e60",
+   "name": "CToolEntity::GetCursor",
+   "kind": "f",
+   "note": "vf51: QCursor(Qt::CrossCursor) [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180327110",
+   "name": "CToolEntity::HitTestPoint",
+   "kind": "f",
+   "note": "vf59: +0x95 == 0 and the cursor within +-8 px of the projected point +0x160 [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180327220",
+   "name": "CToolEntity::SetDragDelta",
+   "kind": "f",
+   "note": "vf60: unchanged -> 0; store +0x128, invalidate; snapping -> FUN_1800d0100(point+delta, 1) - point [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x1803271a0",
+   "name": "CToolEntity::EndDrag",
+   "kind": "f",
+   "note": "vf62: param -> point += delta (vf61 0x1800d00b0), +0x95 = 0; +0x140 = 0 [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180327360",
+   "name": "CToolEntity::CmdPress_DragCreatePoint",
+   "kind": "f",
+   "note": "2D only (view +0x84 < 3): over the point -> drag it, else ScreenToWorkplane + SnapPointToGrid, +0x95 = 0, begin drag [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180327600",
+   "name": "CToolEntity::BeginDrag",
+   "kind": "f",
+   "note": "GetWorkPlaneAxesForView(adjust 0): drag plane normal f +0x104, axes +0x110/+0x11c, origin +0xf8 = f*dot(point,f); start +0x134 = ray x plane; +0x140 = 1 [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x1803278d0",
+   "name": "CToolEntity::CmdDrag_DragCreatePoint",
+   "kind": "f",
+   "note": "base vf44, then vf60(ray x plane - start) while +0x140 [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180327800",
+   "name": "CToolEntity::CmdRelease_DragCreatePoint",
+   "kind": "f",
+   "note": "+0x158 = mouse; +0x141 = +0x143 = 0; dragging -> vf62(1) [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180327b60",
+   "name": "CToolEntity::Cmd_TraceAndCreate",
+   "kind": "f",
+   "note": "arg 0 TraceAndCreate / 1 Oriented; 3D only; trace (view vf 0x70 flags 0x80) else FUN_1808b0750; snap FUN_1808afd30; orientation rule; CreateEntity [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180328d50",
+   "name": "CToolEntity::Cmd_Create",
+   "kind": "f",
+   "note": "Enter: no point -> QApplication::beep, else CreateEntity(+0x160, angles 0, no normal) [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180327ad0",
+   "name": "CToolEntity::Cmd_CancelCreate",
+   "kind": "f",
+   "note": "Esc: no point -> SetActiveTool(g_SelectionModeToToolId[mode], 0, 0, 1), else +0x95 = 1 [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180328730",
+   "name": "CToolEntity::CreateEntity",
+   "kind": "f",
+   "note": "undo 'New Entity'; CMapDoc::CreateEntity; surface offset unless node+0x1820; default_pitch/yaw; create_entity; Random Yaw RandomInt(-180,180); select [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x1803280b0",
+   "name": "CToolEntity::ApplyCreateEntityMetadata",
+   "kind": "f",
+   "note": "create_entity: class_name, subclass_name, target_field_name, entity_name, offset, is_parent, path_node_count; companion, unique name (FUN_18092c640), parent or GroupSelection [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180328990",
+   "name": "CToolEntity::Render",
+   "kind": "f",
+   "note": "IToolRenderCallbacks vf2 (vtable 0x181e36100): pass 4 ortho 12 px rect 0xff4bff23; pass 5 three lines along wp X/Y/N, +-DAT_1824d7460, 0xff00ff00 [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x1800d0100",
+   "name": "CBaseTool3DPoint::SnapToDragPlane",
+   "kind": "f",
+   "note": "snap 0: project onto the drag plane; 1: (l,u,f) coordinates via FUN_180939c80, l/u rintf to grid [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x1800d0360",
+   "name": "CBaseTool3DPoint::RayDragPlane",
+   "kind": "f",
+   "note": "view vf 0x40 segment x drag plane; parallel -> 0 [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x1800d00b0",
+   "name": "CBaseTool3DPoint::GetDraggedPoint",
+   "kind": "f",
+   "note": "vf61: point + delta [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180939c80",
+   "name": "Vector_CoordsInBasis",
+   "kind": "f",
+   "note": "3x3 rows (a,b,c) inverted by 0x180c00210; singular -> false [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x1808b0750",
+   "name": "CSnapContext::TraceWorkPlane",
+   "kind": "f",
+   "note": "segment x work plane (FUN_180c37d00, t 0 when parallel); point SnapPointToGrid; fails t<0 or t>len [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x180c37d00",
+   "name": "RayPlaneDistance",
+   "kind": "f",
+   "note": "t = (d - dot(o,n)) / dot(dir,n); 0 when parallel [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x1809392b0",
+   "name": "OrientationFromNormal",
+   "kind": "f",
+   "note": "Z = n; ref -wp.z or wp.x past |dot| 0.99; Y = n x ref; X = Y x n; MatrixAngles [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x18089a460",
+   "name": "CMapEntity::OffsetFromSurface",
+   "kind": "f",
+   "note": "local box +0x14c by vf 0xa0: six axis points, the deepest below (n, dot(n,O)) moves onto the plane [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x18089b2d0",
+   "name": "CMapEntity::HasDefaultBox",
+   "kind": "f",
+   "note": "returns +0x1820 (set by CreateHelpers 0x1808991e0 when it made the default box) [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x18089b3a0",
+   "name": "CMapEntity::ClearHelpers",
+   "kind": "f",
+   "note": "+0x1820 = 0 [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x1801b9830",
+   "name": "CQEntityClassComboBox::Populate",
+   "kind": "f",
+   "note": "mask filter; case-blind sort; recent list (+0x78/+0x80, never filled) first; bSelectDefault -> first match of the three default entity settings, else 0 [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x18027ece0",
+   "name": "CQToolEntityUI::CQToolEntityUI",
+   "kind": "f",
+   "note": "Entity Class: combo (mask 1, 20 min contents/visible/completer), Random Yaw (NoFocus), group buttons [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x18092c640",
+   "name": "CMapWorld::MakeUniqueName",
+   "kind": "f",
+   "note": "base without trailing digits (FUN_1805ca0a0) + incrementing '%s%d' until unused [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x1805ca0a0",
+   "name": "SplitTrailingNumber",
+   "kind": "f",
+   "note": "copies the name without its trailing digits; returns their atoi [D] (20261112; ENTITY_TOOL.md)"
+  },
+  {
+   "addr": "0x18140e900",
+   "name": "CToolRenderContext::CToolRenderContext",
+   "kind": "f",
+   "note": "line width 0, colour 0xffffffff, layer 0, render state FUN_181440ce0(0) (fill_vertex_color, depth tested), empty mode stack [D] (20261112; ENTITY_TOOL.md)"
+  }
+ ]
+}

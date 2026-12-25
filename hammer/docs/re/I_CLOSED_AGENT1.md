@@ -25,3 +25,50 @@ One line per closed item: doc, item, addresses, port change or "already matched"
 | 17b | ENTITY_UI.md §3 col 4 | item 17 finished: arrays, non-finite, blob/table, sort | 0x1813f35b0, 0x1813ee750, 0x1813ee540 (cvtss2sd after 0x180097f60), 0x1813ee3a0 flags 0xc → 0x1813edba0 cases 7/9/default; tier0 V_vsnprintf + LoadKV3Text run under unicorn (nan → 0x7ff8000000000000 → "nan", inf, -inf) | ported: io-param-display arrays / g(); compareRows param accessor; `lib/kv3/kv3-parse.ts` optional `word` hook | `io-param-display.test.ts`, `io-rows.test.ts` |
 | 4b | ENTITIES.md §12.3 / §13.3 | item 4 finished: info_node nodeid counter + 0x18089b5b0 | vf77 0x1808974b3, base vf77 0x1808502e0 / vf76 0x1808500f0 (child pairs first), counter ctor 0x180925ad1, load pass FUN_18092a810 (0x18092acc5, FUN_18089b040 "nodeId"), vf76 → 0x18089b5b0 / FUN_18089b430 (node_dest = GD type 0x18); [F] no info_node / node_dest in CS2 data | ported: `info-node-id.ts`, `info-node-clone.ts`, `info-node-hooks.ts`; cloneFixups hook, addLoaded seed | `info-node-clone.test.ts` |
 | 19p | SAVED_CAMERAS.md §5 (187) | PARTIAL: HUD pos 0 / 1 text alignment read; font size still [I] | vf0 0x1814a7d70 +0x68/+0x6c, .bss 0x182763e20..2c no writer (0x182763e10 = 0x10-byte toolhud_enable handle), AttachPos FUN_1814a8220, Draw call 0x1814a8c0f | ported: pos 1 text on the box centre (was below); `view-notice.ts` noticeAlign | `view-notice.test.ts` |
+
+## Independent check, 2026-12-24
+
+A second reader decompiled the functions named here (hammer.dll 20261112) and compared them with today's port code.
+Only addresses that were read are listed. "Not checked" rows were not looked at, or not far enough for a verdict.
+
+- 1, 2: holds (0x180141450, 0x1808889b0, 0x18089c2c0, 0x180127420).
+- 3: **fixed** (0x180141390, 0x180887490, 0x18088efb0, 0x18084f650, 0x180866bc0, 0x18087c950, 0x180883b30, 0x18089fd20).
+  Tie to Entity / Untie: children go in AddChild order, an entity nested in another selected entity keeps its meshes, a
+  parent left empty is removed, Untie without an entity still empties the selection (tree-moves.ts, move-to-world.ts,
+  tie-to-entity.ts). Commit ec1db161. Not read again: 0x1808a2f10, 0x1809378a0, 0x1801e0540, 0x1801e15e0, 0x1809369b0.
+- 4, 5: holds (0x18087cf50, 0x18085ff20, 0x180897180, 0x180896d30, 0x18092c310, 0x1808295f0, 0x1808373e0, 0x18083e430,
+  0x180989fb0).
+- 4b: holds (0x1808502e0, 0x1808500f0, 0x18089b5b0, 0x18089b430, 0x18092a810, 0x18089b040).
+- 12: holds (0x1806a5920, 0x1806a55f0, the top-level loop of 0x1813f43b0: own keys first, then each base in order, only
+  absent keys; fgd-merge.ts); ParseBase 0x1806a8230 not compared.
+- 13: holds (0x180832160).
+- 14: **fixed** with row 3 (0x180833fc0, 0x18083e430); Paste Keys copies nestedKeys since d1dc6a67 (0x1808346ef).
+- 17, 17b: 0x18099fef0 and 0x1809a00f0 hold; **fixed**: `%g` rounds an exact tie away from zero (tier0 V_vsnprintf run in
+  unicorn, 123456.5 → 123457; printf-g.ts). Commit 3436d650. Not read: 0x18128e0a0, 0x1813ee750, 0x1813ee540.
+- Not checked: 6, 7, 8, 9, 10, 11, 15, 16, 18, 19p.
+
+## Independent check, 2026-12-24 (second reader)
+
+Only addresses decompiled or disassembled for this check are listed (hammer.dll 20261112 unless noted).
+
+- 6: holds (0x180107e90 hides columns 2 to 9). 10: holds (tier0_20261124 0x18009c7fc).
+- 8, 11: the constructor only turns sorting on (0x1801081f8); the Qt source was not read again.
+- 15: holds for the ring radius (0x18141b690); the caller's constants (0x180b43880) not read.
+- 16: holds (0x180bbc9d0; table 0x1821b98f0: target_destination 1, target_name_or_class 2, target_source 3).
+- 18: holds for the filter (0x181314560); 0x1801da717, 0x181313950, 0x181314400 not read.
+- 19p: no code writes 0x182763e20..2c (references scanned; 0x18006e259 writes 0x182763e30); 0x1814a8220 not read.
+- Not checked: 7, 9.
+
+## Independent check, 2026-12-24 (third pass, the rest)
+
+This replaces the "Not checked" lines above.
+
+- 7: the rule holds (0x180107e90: one QTimer +0x108 → OnTimerUpdate; 0x18004a3e0: default 300). **Bug beside it, open**: every slot
+  stores its field and the one timer refreshes with all of them; the port keeps only the field typed last, so a Key and a Value typed
+  within 300 ms of each other lose the Key from the filter. report-refresh.ts (with test) has the rule, not used yet:
+  EntityReportDialog.tsx is changed on other branches. There: `const [refresh] = useState(() => reportRefresh(DEFAULT_FILTER, setF))`,
+  `typed` / `now` call `setText` and then `refresh.typed(p)` / `refresh.now(p)`, the unmount effect returns `refresh.stop`, the `timer` ref
+  goes. The slots themselves (0x1800742e0) were not read again: taken from ENTITIES.md §16.1.
+- 9: holds (0x18010cfc0 lines 340 to 395; 0x180987a70, 0x18099f520, 0x18099fac0, 0x1809a0350, 0x18099fa00). The list holds more than the
+  node's own connections: after them come its class's records (0x18082dad0) and those of entities that target it (0x18082dd80). By
+  I_CLOSED_G21_ENTITIES.md §3b only a `point_pulse` prefab relay has such records, so the port's own-connections list is right without one.

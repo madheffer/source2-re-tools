@@ -53,7 +53,7 @@ hammer.dll build 20261112. Markers: [D] read from the decompile or disassembly; 
 #### 0.1 Cut point (0x60 bytes) [D]
 | off | field | filled by the hover as |
 |---|---|---|
-| +0x00 | int type | -1 none, 0 vertex, 2 edge, 3 face. The hover never makes 1 [O: what 1 means] |
+| +0x00 | int type | -1 none, 0 vertex, 2 edge, 3 face. Nothing in the tool's code (0x180314000 .. 0x180323000) writes or tests type 1 |
 | +0x04 | vec3 W | world position |
 | +0x10 | vec3 L | mesh-local position = xform(Mi, W) |
 | +0x1c | vec3 S | local position *on the element*, recomputed by **UpdateCutPointLocal 0x180315af0** (below) |
@@ -88,7 +88,7 @@ the mesh tracer 0x1808e8c30 (from CMapMeshBase IHitTestable vf0 0x1808edf50) tur
 the raytrace options `(0x200 → 1) | (0x400 → 2) | (0x2000 → 4) | (0x4000 → 8)` for 0x180d3c670, which reads only
 bits 0–1 (`(opts & 3) << 8`) and bit 2 (skip the 0x29f8 lookup); bit 3 is never read. So the filter acts only after
 the hit test, in the loop below, as the port does.
-Results are taken in list order [O: sort key, assumed nearest first per SELECTION.md].
+Results are taken in list order, nearest first (HitTest, `viewport/hit-test.ts`).
 
 #### 0.4 Tool fields used [D]
 +0xf0 session; **+0xf8 int pick radius = 8** (ctor 0x180337900 at 0x180338748: `mov [rsi+0xf8], 8`; never
@@ -175,7 +175,7 @@ if edgeValid(eref) (0x1809256a0):
     out = {type 2, mesh = face.mesh, vertex none, edge = eref.handle, face = face.handle}
     out.W = E; out.L = xform(Mi(face.mesh), E); out.S = UpdateCutPointLocal (closest point on the edge, local)
 ```
-**PickMeshEdge 0x1800b6e50** [D] (SELECTION.md §3.3 "Edge"; not ported 1:1):
+**PickMeshEdge 0x1800b6e50** [D] (SELECTION.md §3.3 "Edge"; ported here and, without a list, in `viewport/component-pick.ts`):
 1. PickMeshFace(r, filter, onlyMeshes, keepDeformed, list) → F0, H0, d0.
 2. F0 valid: **FindNearestFaceEdgeOnScreen 0x1800b6aa0**(F0, H0, view, maxPx = **(float)r = 8.0**, openOnly 0, edgeSet 0).
 3. F0 valid and no edge: `0x1800b66b0(view, pos, r, filter, list)` = HitTest(flags = filter 0→1, 1→2, 2→**0**,
@@ -245,7 +245,7 @@ vertex / fallback threshold 9.0 (r + 1.0, 1.0 = DAT_181e51bb4), FLT_MAX 0x7f7fff
 #### 1.9 Not called here
 0x180318430 and 0x180317760 are not callees of 0x180318f20 or 0x180316940 (callee lists + disassembly); 0x180317760
 is used by 0x180318430 / 0x18031b750 / 0x18031cdd0 / 0x180320800, 0x180318430 by 0x18031ed70 / 0x180320dc0 /
-0x180320ea0 (commit / path-cut side) [O: not analysed in this pass]. 0x180315780 is snap-path only (§0.1).
+0x180320ea0 (commit / path-cut side: Part B §1, Part C). 0x180315780 is snap-path only (§0.1).
 
 #### 1.10 Port status before this pass (web/src grep; all now ported in features/edge-cut, see the top)
 Not ported then: 0x180318f20, 0x1800b78c0, 0x1800b7660, 0x1800b6e50, 0x1800b6aa0, 0x1800b66b0, 0x180ca13f0, 0x180ccb060,
@@ -358,7 +358,8 @@ if tool+0x100 (UI panel): 0x18027bb20(panel, tool+0x188)   // UI sync from the s
 **CEdgeCutToolState** (tool+0x188, vtable 0x181e35ba8, 0x30 bytes) [D]: +8 owner tool, +0x10 copy of the placed-point
 vector (0x180322180), +0x28 mode, +0x2c even, +0x2d flip, +0x2e selection. Restore vf1 0x180315df0 copies the
 vector, +0x28, +0x2c, +0x2d, then UI sync — **it does not copy +0x2e** [D], so undoing "Toggle selection only" leaves
-+0x1b6 unchanged [O: whether a different path restores it; nothing found in vf0-vf2].
++0x1b6 unchanged. Nothing else restores it: the state's +0x2e is the tool's +0x1b6 (0x188 + 0x2e), its only writers are the ctor
+0x180315d60 and the setter 0x180316800, and the panel's sync shows the value that is there.
 
 ### 4. Settled in this pass: 0x180cc1d20(pm, a, b, outPts, outNormals, max) [D]
 - h = FindHalfEdge(a, b) (0x180cba260), canonical = lower index of h / twin; none or max < 2 → 0.
@@ -619,10 +620,9 @@ aligned-1 points lie on the line {x_k = L_k, x_j = lo_j or hi_j}: the face point
 last point on a grid line of the cell. For k == 3 the aligned-2 points lie where the plane P1 (§1) meets the grid
 planes of the cell, pulled onto the in-face line through L along B.
 
-[O] With k == 3 and outN == 0 (the last point is a vertex on a straight corner, 0x180317760 returns 1), a = 0 and
+With k == 3 and outN == 0 (the last point is a vertex on a straight corner, 0x180317760 returns 1), a = 0 and
 c = 0, so 0x180c010b0 fails and X1/X2 are uninitialized stack (k == 3 is the first pass). The same happens
-whenever a ∥ e_j. The port should treat a failed intersection as "no candidate"; Hammer reads stale or garbage
-points there.
+whenever a ∥ e_j. Hammer reads what the stack held there, so it has no fixed answer; the port makes no candidate.
 
 ### 5. Mesh helpers
 
@@ -739,8 +739,8 @@ Cut point fields, settled: `+4` = world position, `+0x10` = mesh-local position 
   in cdd0); 2 = on the plane from 0x180317760 through the last point: perpendicular to the last point's edge (last
   point on an edge), or along the prev→last line (last point on a face; second-to-last point needed). A last point
   on a vertex gives no aligned-2. b750 needs the last point on the same CMapMesh. cdd0 does not check the mesh, but
-  0x180317760 then reads the current face handle on the last point's mesh [O: a cross-mesh last point resolves the
-  face handle in the wrong mesh; Hammer does not guard against it].
+  0x180317760 then reads the hover's face handle on the last point's mesh, whatever mesh that is; the port does the same
+  (`cut-snap-face.ts`: the last point with the hover's face).
 - **Strictness**: the de-dup uses `<` (snap²); the winner uses `<` (first wins); crossings need `|d0-d1| >= 0.001`
   and `0 <= t <= 1`, or parallel with `|d0| < 0.001`; the non-parallel test needs `>= 0.0625` (0x3d800000); face
   tilt goes ahead when `<= 0.99`; 0x180317760's straight-corner test is `<= -0.99`; RayNextGridCrossing needs
@@ -752,10 +752,10 @@ Cut point fields, settled: `+4` = world position, `+0x10` = mesh-local position 
 ### 8. Open items
 - Settled 2026-12-06: 0x180cc1d20 / 0x180ca3b10 / 0x180ca13f0 on subdivided edges (§4, §5.1); poly+4 is the Newell
   normal written by 0x180d22840 (§4).
-- [O] §4: what happens after a failed 0x180c010b0 (uninitialized or stale X1/X2). The port should skip.
-- [O] The exact float summation order inside 0x180d22fe0's dot products and 0x180ca3b10's segment lengths was only
-  partly checked (the structure is [D]). For bit-exact work, re-read 0x180d23270..0x180d23309 and
-  0x180ca3e64..0x180ca3eb8.
+- After a failed 0x180c010b0 X1/X2 are what the stack held (§4): the port makes no candidate.
+- Settled 2026-12-24: the float order. 0x180d22fe0 gives the port's bits on the dll's own outputs (`cut-snap-face-float.test.ts`);
+  0x180ca3b10's lengths sum y², z², x² (0x180ca3e9a, 0x180ca3f19) and its point is (b − a)·t + a (0x180ca3fbf .. 0x180ca3fec), as
+  `cut-edge-line.ts`.
 
 ---
 
@@ -825,8 +825,8 @@ if pts.count == 0: return false
 So **b only matters in path mode with zero placed points**: it synthesizes a two-point straight cut from the hover point
 across the hovered face. Loop-release passes 0, PlaceCut passes 1 (with points placed, b has no effect).
 Consequence [D]: a type-3 (face-interior) hover point can never start a cut (§1.4 skips it), so B over a face
-interior with no snap yields at most the far point alone → no cut. [O] whether the hover logic ever leaves a type-3
-hover point (that belongs to the hover spec).
+interior with no snap yields at most the far point alone → no cut. The hover leaves such a
+point in path mode on a level-0 face, once a point is placed (Part A §1, `cut-pick.ts` 5).
 
 RecomputePos 0x180315af0 [D]: mesh 0 → +0x1c = 0. type 0: +0x1c = pos(vertex). type 2: (v0, v1) = verts(he);
 t = closest-point parameter of +0x10 on the edge (0x180ca13f0(mesh, &v0? , &v1?, +0x10, …, &t) [args partly lost]);
@@ -1201,9 +1201,9 @@ return true
 
 CutDirection 0x180317760 is shared with the hover preview. [D] for a type-2 point: e = unit(p(v1) − p(v0)) with
 (v0, v1) = the edge's vertices in the face's order (0x180ccb3f0), dir = normalize(n × e), n = face normal (with
-param 3 = 0 the matrix is identity). [O here] the type-0 / type-3 branches and the role of `prev` (lines 222–480 of
-cut/180317760.c) belong to the preview spec; with an empty `prev` the type-3 branch takes its "no previous point"
-path.
+param 3 = 0 the matrix is identity). The type-0 and type-3 branches and the role of `prev` are in
+the geometry part's "0x180317760" section (port: `cut-direction.ts`); with an empty `prev` the type-3 branch takes its "no previous
+point" path.
 
 ---------------------------------------------------------------------------------------------------------------
 
@@ -1257,10 +1257,10 @@ if type == FaceSetType (0x18091ece0):
 | 0x180c898f0 / 0x180c96d80 / 0x180caa260 op bracket | ops | `lib/mesh/op-face-flags.ts` operation() |
 
 ### 9. Open items
-- [O] Contents of the loop-cut preview vector tool+0x170 (which builder fills it, which point types). Apply treats it
-  exactly like placed points (§1.3), with b ignored.
+- The loop-cut preview vector tool+0x170 is filled by 0x180316940 with edge points (Part A §2). Apply treats it exactly like
+  placed points (§1.3), with b ignored.
 - Settled 2026-12-06: AddEdgeToFace spur branch (§2.2).
-- [O] CutDirection 0x180317760 type-0/type-3 branches (preview spec).
+- CutDirection 0x180317760's type-0 and type-3 branches: Part D §1.6.
 - listA mesh order across several meshes = heap address order: not reproducible (§1.4); the port uses first
   appearance.
 - 0x180bfde00 in §1.1 [D 2026-12-10, disassembly]: `0x18031eee1 call [mesh vtable + 0xa0](mesh, &M at rbp+0x110)`
@@ -1535,8 +1535,8 @@ cut-point records, built by 0x180316940 on each hover update.
    depth-tested with depth bias.
 3. Common tail: SetLineWidth 0, PopRenderMode.
 
-No closing segment is added; whether the preview list repeats its first point is up to 0x180316940 [O, not in this
-pass]. There is no validity test per preview point.
+No closing segment is added; whether the preview list repeats its first point is up to 0x180316940: it
+does for a closed ring. There is no validity test per preview point.
 
 Other modes: nothing (goto Step 3).
 
@@ -1594,7 +1594,7 @@ What a valid vs invalid hover changes:
 - Mode 5 lines: depthTest on with a depth bias (as ClipperOverlay mode 5).
 - Modes 4 and 0x14: depthTest off.
 
-#### 1.6 Aligned direction 0x180317760(p, prev, worldFlag, outA, outB) [D summary; full detail belongs to the geometry spec]
+#### 1.6 Aligned direction 0x180317760(p, prev, worldFlag, outA, outB) [D: summary, in full in the geometry part]
 
 The frame is p's mesh transform when worldFlag == 1, else identity. n = the transformed face normal of p's face
 (0x180ca2550 → 0x180bfcfa0). It returns 0 when p's face handle is invalid or the mesh is null.
@@ -1604,8 +1604,7 @@ The frame is p's mesh transform when worldFlag == 1, else identity. n = the tran
   outB = d. Returns 1; with prev invalid it returns 0 and the outputs stay 0.
 - **Type 0 (vertex):** returns 1 immediately when the vertex handle is invalid. Otherwise it uses the corner's two
   in-face edges (0x180cb5ba0, 0x180cbd980, 0x180cc73e0, 0x180ccae80) and returns 1 only when those directions are
-  nearly opposite (dot ≤ −0.99). [O] The outputs in this branch were not reconstructed (Ghidra dropped the
-  writes); the geometry spec must settle them from the disassembly.
+  nearly opposite (dot ≤ −0.99); the outputs stay zero (0x180317f68, `cut-direction.ts`).
 
 Callers use outB: the guide (0x180318430, local frame) and the aligned test (0x180320800, world frame).
 
@@ -1806,8 +1805,8 @@ Port consequences:
 - Context `ToolEdgeCut`, class `CToolEdgeCut`, hash 0x4cbe905c, file `…\tools\hammer\tooledgecut.cpp`, line 0x23.
 - Commands (CBaseBindableCommand, 0x240 bytes, std::function phase slots of 0x40 bytes from +0x40). The command
   flag word +0x28 stays 0 for all of them, so there is no mouse capture or pointer lock.
-  - CutEdge: press 0x180321b70; Ghidra merged the three CutEdge registrations. 0x180321f10 sits in a phase slot
-    at +0x180; the release is 0x180321ba0 per the caller's binding notes. Phase mapping: see the bindings spec [O here].
+  - CutEdge: press 0x180321b70, drag 0x180070df0 (a bare `ret`), release 0x180321ba0. (0x180321f10, which Ghidra shows among the
+    merged registrations, is Cancel's.) Port: `edge-cut-commands.ts`.
   - Finish, Apply, Cancel.
   - PlaceCut 0x180321dc0; ToggleLoopCut 0x180322000; ToggleSelectionCut 0x180322010; ToggleLoopCutEven 0x180322020;
     ToggleLoopCutFlip 0x180322030.
@@ -1844,9 +1843,9 @@ Render-callback vtable 0x181e35e20: slot 0 = 0x1800c4df0 (base), slot 2 = 0x1803
 
 ### 5. Open items
 - Settled 2026-12-06: t = 0 is the tail (§2 step 2), so "(a : b)" = (distance to the head : distance from the tail).
-- [O] 0x180317760 vertex-type outputs (§1.6).
+- 0x180317760's vertex branch leaves its outputs zero (§1.6).
 - Settled 2026-12-06: point-marker size = 2·size px (§0.3, also ENTITIES.md §10.4).
-- [O] Whether the loop preview list from 0x180316940 is closed (repeats its first point).
+- The loop preview list of a closed ring repeats its first point, the hover (Part A §2, `cut-loop.ts`).
 - Settled 2026-12-10 [D]: layer 0xc is a sort layer; the markers skip the depth test because of D_NO_ZTEST
   (b0) and get a 1 px black frame from D_BORDER (b1) (§0.2, §0.3; port changed: viewport/marker-material.ts). The
   line width is 0 at the start of every callback (fresh context, 0x18140e900); port already matched.

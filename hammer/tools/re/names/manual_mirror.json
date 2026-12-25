@@ -1,0 +1,196 @@
+{
+ "functions": [
+  {
+   "addr": "0x180340960",
+   "name": "CToolMirror::~CToolMirror",
+   "kind": "f",
+   "note": "vf0 dtor [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x18033f2e0",
+   "name": "CToolMirror::GetBindDescriptor",
+   "kind": "f",
+   "note": "vf5: ToolMirror descriptor (init 0x18033f3d9) [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180340aa0",
+   "name": "CToolMirror::PreActivate",
+   "kind": "f",
+   "note": "vf22: not forced: undo 'Begin Mirror' (tool manager + vf59), capture 0x180340450, clear the current set 0x1808a2f10(sel,0,1,0); no snap helper setup, originals not hidden [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180340bc0",
+   "name": "CToolMirror::EndCurrentOperation",
+   "kind": "f",
+   "note": "vf23: ClearPreview 0x180341110, plane reset (as 0x1800d0e10) [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180340c60",
+   "name": "CToolMirror::MarkUndoables",
+   "kind": "f",
+   "note": "vf59: MarkElement tool+0x180 (CToolMirrorState) and tool+0xf8 (plane) [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180340cb0",
+   "name": "CToolMirror::vf60",
+   "kind": "f",
+   "note": "-> UpdatePreview 0x180340f70 [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180340cc0",
+   "name": "CToolMirror::Render",
+   "kind": "f",
+   "note": "IToolRenderCallbacks vf2 (vtable 0x181e38a68), pass 5: face set -> captured faces 0x1808fa040 flags 0x23, fill mode 0x1c selectionOverlay a=192, edges layer 0xb mode 4 width 2 selection; then CBaseToolPlane::vf2 [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180340450",
+   "name": "CToolMirror::CaptureSelection",
+   "kind": "f",
+   "note": "CToolMirrorState: face set -> GetSelectedFacesByMesh (+0x10 meshes, +0x28 face lists); object set -> set vf 0x70 selected objects; else nothing [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180340620",
+   "name": "CToolMirror::CreateCopies",
+   "kind": "f",
+   "note": "face mode (lists == objects != 0): CreateCopy 0x18085f930 then RemoveFace 0x180cd79c0(mesh,f,1) for unselected faces in handle order; object mode: deep copy 0x18085ff20(obj,0,0,0,0); each added under the original's parent 0x1808794d0 [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180340f70",
+   "name": "CToolMirror::UpdatePreview",
+   "kind": "f",
+   "note": "no plane -> ClearPreview; no copies -> CreateCopies + save states 0x1800cd250; else restore states; then each copy vf174 MirrorByPlane(plane), vf 0x178 [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180341110",
+   "name": "CToolMirror::ClearPreview",
+   "kind": "f",
+   "note": "release saved states (vf1), delete copies 0x18088efb0(doc,node,0), counts 0, vf 0x178 [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180341200",
+   "name": "CToolMirror::ApplyPreview",
+   "kind": "f",
+   "note": "only when captured count == copy count; face mode with meshes: MarkElement(orig), orig vf 0x808 MergeMesh(copy,0..); else MarkCreated 0x18086e270 and the copy stays [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x1803413f0",
+   "name": "CToolMirror::Cmd_DragPlane_Begin",
+   "kind": "f",
+   "note": "binding slot 0x40: active view, undo 'Adjust Mirror Plane', vf59, 0x1800d2120(this,view,0) [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x1803414e0",
+   "name": "CToolMirror::Cmd_DragPlane_Drag",
+   "kind": "f",
+   "note": "slot 0xc0: while vf16 dragging: 0x1800d2240 drag move, UpdatePreview [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180341590",
+   "name": "CToolMirror::Cmd_DragPlane_End",
+   "kind": "f",
+   "note": "slot 0x1c0: +0x140 = 0 only [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180341690",
+   "name": "CToolMirror::Cmd_Apply",
+   "kind": "f",
+   "note": "slot 0x180: 0x1803416a0(this, bound arg) (Apply 0, Finish 1) [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x1803416a0",
+   "name": "CToolMirror::Apply",
+   "kind": "f",
+   "note": "undo 'Apply Mirror' / 'End Mirror' (finish); ApplyPreview; vf59; finish: MarkElement(tool mgr), plane reset, SetActiveTool(g_SelectionModeToToolId[mode],0,0,1) [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x1803415a0",
+   "name": "CToolMirror::Cmd_Cancel",
+   "kind": "f",
+   "note": "ClearPreview, plane reset, SetActiveTool(selection tool); no record (entry 0x180341980) [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x1808542a0",
+   "name": "CMapNode::MirrorByPlane",
+   "kind": "f",
+   "note": "vf174 (slot 0x570; not ComputeBounds): children (CMapNode, not world, referrers < 1) first; origin reflected; fwd/up reflected, left = up x fwd, MatrixAngles; SetOrigin 0x1809eb1a0 + CMapPoint vf18; scales kept [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x18080ea70",
+   "name": "CMapPath::MirrorByPlane",
+   "kind": "f",
+   "note": "vf174: CMapNode's, then vf 0x8b8 path refresh [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x1809a1700",
+   "name": "CMapMesh::MirrorByPlane",
+   "kind": "f",
+   "note": "vf174: plane to mesh space via MatrixInvertTR(AngleMatrix, origin) 0x180bfa9b0, MirrorAcrossPlane 0x180cd3ef0, vf 0x460 SetPivotPosition(reflected origin); no children, angles kept [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180a28ff0",
+   "name": "CMapDeformerLattice::MirrorByPlane",
+   "kind": "f",
+   "note": "vf174: own origin and CMapLatticeControlPointLocator children via 0x180a1f980, flipFaces +0x540 toggled [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180cd3ef0",
+   "name": "CPolygonMesh::MirrorAcrossPlane",
+   "kind": "f",
+   "note": "op 'MirrorAcrossPlane': subdiv grids 0x180d03920 and positions reflected p - 2(n.p - d)n, FlipAllFaces 0x180cc03b0(mesh, grids), 0x180ccfa80(all faces, 0x14) [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x1808b9f70",
+   "name": "CHammerPolyMesh::ApplyTransform",
+   "kind": "f",
+   "note": "op 'ApplyTransform': positions 0x180bfde00, subdiv grids scaled by matrix column lengths (0x180d03d80 flags 0x121, 0x180d082f0), faces flag 4 [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x1809a2170",
+   "name": "CMapMesh::SetPivotPosition",
+   "kind": "f",
+   "note": "vf 0x460: op 'SetPivotPosition' mode 1; M0, SetOrigin, M1, ApplyTransform(inv(M1)*M0) [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180a26410",
+   "name": "CMapDeformerLattice::CMapDeformerLattice",
+   "kind": "f",
+   "note": "element factory ctor: flipFaces (+0x540) = 0 [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x1800d0850",
+   "name": "CToolPlaneState::Restore",
+   "kind": "f",
+   "note": "vf1: copy plane fields +0x10..+0x38, owner vf 0x1e0 (UpdatePreview) [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180c01720",
+   "name": "MatrixRotateVector3x4",
+   "kind": "f",
+   "note": "rotation part only: x'=(ny*m01+nx*m00)+nz*m02 ... [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180a2d410",
+   "name": "CMapDeformerLattice::GetControlPoints",
+   "kind": "f",
+   "note": "direct children IsA CMapLatticeControlPointLocator [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180a2eda0",
+   "name": "CMapDeformerLattice::RefreshDeformation",
+   "kind": "f",
+   "note": "called after control points move (MirrorByPlane) [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180bfc760",
+   "name": "MatrixAngles_Impl",
+   "kind": "f",
+   "note": "float: xy=sqrtf(m10^2+m00^2), 0.001 branch, atan2f * 57.295776 [D] (20261112; MIRROR_TOOL.md)"
+  },
+  {
+   "addr": "0x180bf5070",
+   "name": "AngleMatrix",
+   "kind": "f",
+   "note": "float: V_sincosf(angle*0.017453292) per pitch/yaw/roll [D] (20261112; MIRROR_TOOL.md)"
+  }
+ ]
+}

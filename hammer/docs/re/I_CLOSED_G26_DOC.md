@@ -115,3 +115,41 @@ Seen, not changed:
 - **16:** reason 1 has a branch in the body and no caller. Every call through +0x80 with the constant 1 was searched: one, 0x18164c073, in
   runtime-library code. In the map code no vf16 call passes a reason that is not a constant.
 - Convert Instance To Prefab ("Fixed after the check") also runs the clone hooks now (0x18087cf50); see INSTANCES_OVERLAYS.md.
+
+## Recheck of the open slots (2026-12-24, branch recheck-g26)
+
+Read on hammer.dll 20261112. "Whole module" = every executable section, functions without unwind data included, for both forms
+`call/jmp [reg+off]` and `mov r,[reg+off] … call r`. The earlier "no caller found" searches missed both the leaf functions and the second form.
+The other 33 rows (30 closed, plus 131, 132 and 166) have a second reader's verdict above and were not read again here.
+
+| slot | verdict | what it is | read |
+|---|---|---|---|
+| 14 | holds; caller found | OnDestruction's last step. CDmElement vf11 is the leaf 0x1805c9320 `jmp [rax+0x70]`; the classes' own vf11 end in it (prefab family 0x1809908a6). CDataModel's element removal 0x1805bc1b0 calls vf11, then 0x1805c9330, then the factory's destroy. So slot 14 runs when an element is really destroyed, not when a node is only deleted with undo. CMapPrefab / CMapTileObject 0x1809926a0 then drops the prefab's file reference 0x180980110 | 0x1805c9320, 0x1805bc1b0, 0x18080d9b0, 0x18080d2ee, 0x1809908a6, 0x1809926a0 |
+| 28 | **settled: no caller found** | returns the class's static `CDefaultToolAttrTableForStruct<class>` (RTTI of the table's vtable 0x18175bca0; CMapNode 0x1821dec68, CMapPath 0x1821dec60, CMapWorld 0x1821df510, CMapGroup 0x1821e0300, CMapSmartProp 0x1821e01a8). How it was searched: below | 0x180810380, 0x18080dbc0, 0x180821110, 0x180925d40 |
+| 65 | **note wrong**, settled | `RenameReferences(oldName, newName)`, not a key broadcast. Base 0x18084fb10 passes it to the CMapNode children; CMapEntity 0x180894fa0 rewrites its values and connections. Callers: the paste's name fixup 0x18088f670, and 0x1808821c0 (naming of a new block, from 0x1802d4cee) | 0x18084fb10, 0x180894fa0, 0x18088f670, 0x1808821c0 |
+| 124 | **note wrong**, settled | "may be copied". CObjectSelectionSet vf25 0x180936ac0 (all selected nodes) ← 0x1808a00f0 (the active mode's set) ← Copy 0x18087e490, which fails and leaves the clipboard as it was, and the Edit menu 0x1801d0fba, which greys Cut, Copy and Delete Selected. Cut 0x180139360 deletes only when the copy succeeded. False for CMapDotaTileGrid and CManifestInstance | 0x180936ac0, 0x1808a00f0, 0x18087e490, 0x180139360, 0x180139420, 0x1801392f0, 0x180880df0, 0x1808a0570, 0x1801d03a0 |
+| 133 | settled: no caller | nothing in hammer.dll calls +0x428 on anything, in either form; resourcecompiler_inst.dll has no direct indirect call at it either. 0x1808959a0 returns "game data class (+0x550) is set and its byte +0x10 is not 0" | 0x1808959a0 |
+| 205 | settled in hammer.dll | SerializeAuxiliaryDataFiles (its own strings). Its caller is slot 58 of CMapNodeDataProvider (vtable 0x18175a3e0), leaf 0x180b036e0: the interface the map compiler reads nodes through; resourcecompiler_inst.dll has the same slot (0x180f76df0). Which compiler function calls provider slot 58 was not found | 0x180855070, 0x180b036e0 |
+
+Slot 28, the search (round two): every `call/jmp [reg+0xe0]` and every load of `[reg+0xe0]` that is then called, over all executable sections of
+hammer, propertyeditor, toolframework2, toolscenenodes, pet, modeldoc_editor, smartprops, assetbrowser, assetsystem, modeldoc_utils, assetpreview,
+helpsystem, navsystem and meshsystem. Slot 28 takes no argument and returns a pointer, so a call was left out when it passes arguments or its result is not read as a
+pointer; the rest was looked at in the listing. In hammer.dll the receivers left are the scene system (0x18143c9a0, 0x18143da80, four arguments), the
+editor app (0x181481330, 0x181482140), the FGD reader (0x1814dc450) and runtime-library code (0x181654999, 0x181654bd6). 0x1800bd490, 0x1801df900, 0x180b23170 and
+0x180b848b0 decompile to hash table searches without a virtual call (misread bytes). None has a map node. Not covered: a call whose offset is computed at run time.
+
+Rows for DOCUMENT.md (other branches change that file, so they are written here). Replace name and note:
+- 14: `OnDestroyed (after OnDestruction)`; `[D 20261112] tail of CDmElement::vf11 0x1805c9320, from the element removal 0x1805bc1b0`, then the CMapPrefab text as it is.
+- 28: `GetToolAttrTable`; `[D 20261112] no caller found; the class's static CDefaultToolAttrTableForStruct<T>`.
+- 65: `RenameReferences(oldName, newName)`; `[D 20261112] see ENTITIES.md §12.2`.
+- 124: `CanCopyToClipboard`; `[D 20261112] false for CManifestInstance, DotaTileGrid: Copy fails, Cut deletes nothing, the Edit menu greys Cut / Copy / Delete Selected`.
+- 133: `game data class flag +0x10`; `[D 20261112] never called`.
+- 205: `SerializeAuxiliaryDataFiles`; `[D 20261112] through CMapNodeDataProvider slot 58`.
+
+### Port changes these need
+
+1. **Paste Special, "Make pasted entity names unique"** (slot 65): done 2026-12-24, `runPasteSpecial` calls `features/edit/paste-names.ts`
+   (0x18088f670): `door7` → `door8`, and the references inside the copy follow; before, `door7_1` and the old references.
+2. **Copy and Cut of a Dota tile grid** (slot 124): done 2026-12-24. `NOT_COPIED` in `config/map-node-classes.ts`, asked by `edit/current-set.ts`
+   `currentSetCopies`: Copy leaves the clipboard (the placeholder text is still written), Cut deletes nothing, the Edit menu greys Cut, Copy and
+   Delete Selected; the Delete key still deletes.

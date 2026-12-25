@@ -228,7 +228,13 @@ Drag and drop (FUN_1800f8c90(outliner, dropEvent, targetNode, pos); pos 0 = onto
    - pos 0, "Outliner Reparent": FUN_1805e4290(doc, node, target).
    - pos 1, "Outliner Drag Before": reparent to the target's parent (FUN_1805f4b10), then FUN_1805f7470(parent, node, target), which inserts before.
    - pos 2, "Outliner Drag After": reparent, then FUN_1805f73b0(parent, node, prev). Here prev is the target for the first node and the previous dragged node after that, so the order is kept.
-- [open] Where pos comes from (Qt dropIndicatorPosition mapping in the tree's dropEvent) and the allowed-parent check at drag time were not read.
+- [D 2026-12-24] dropEvent 0x1800f7770: no row under the mouse, an indicator on the viewport (3), a read-only document or a drag from
+  another session's tree is refused; pos is QAbstractItemView::dropIndicatorPosition as it is. No allowed-parent check: a node under a wrong
+  parent is the error list's "Bad parent node". FUN_1800f7e80 orders the nodes by parent, each parent's in child order. FUN_1805f22a0
+  refuses a parent that is the node or below it; the same parent moves the node to the end. In step 2 the first list type goes before /
+  after the target's in session +0xf18 (0x1800f8720), each other one after the one before it; no undo step, the settings are marked.
+  With a list node as the target of pos 1 / 2 and only other nodes dragged, those go under the target's parent (step 5).
+  Port: `outliner-drop.ts`, `outliner-order.ts`, `hooks/use-outliner-drop.ts`; test `outliner-drop.test.ts`.
 
 Keyboard: keybindings come from game/core/tools/keybindings/modeldoc_editor_key_bindings.txt.
 
@@ -314,7 +320,7 @@ Replace (FUN_1800e2fe0, OnReplaceNode):
      vf 0x290 (detail_layer when set / included_detail_layers) and vf 0x298 (none / missing_detail_layers); the override
      takes both lists only when its own are empty.
    - PhysicsHullFromPoints 0x180724840 from PhysicsHullFile (FUN_1807fab90): one "Point_%i" PhysicsHullPoint per point of
-     the imported hull (FUN_1807faf40). [I: the hull file import is not in the browser; base copy only.]
+     the imported hull (FUN_1807faf40). Ported: `mesh-source/md-hull-file.ts` (2026-12-24).
 8. Select the new nodes: thunk_FUN_180144530(selection, newNodes, n, 1).
 9. FUN_1805e81d0 ends the batch.
 
@@ -469,7 +475,9 @@ Left open (with reasons):
   (tree +0x30, written by the base tree's mouseMoveEvent 0x180a5d000 only: it stays after the mouse leaves).
 - [D 2026-12-23] The Compiled Preview Outliner's rows: FUN_18013c6f0 (roles), CQPreviewOutlinerDelegate paint FUN_18013ca70:
   name, then vf 0x100's text in gray ("%i shapes" / "{ EMPTY }", "%.2f" pose value, a sequence's first activity).
-- [I] FBX / DMX input skeletons are not built (only document Bone nodes and `vnmskel`-less documents).
+- [I] FBX / DMX input skeletons are not built (only document Bone nodes and `vnmskel`-less documents). The loader now gives a file's
+  bones (`mesh-source/md-source-bones.ts`); the skeleton Hammer shows is the one after the file's mesh ops (0x18061f4d0), whose bone
+  part is on branch convert-export-next (`mesh-source/md-skeleton.ts`).
 - [D 2026-12-23] The entity combo's placeholder (FUN_180b8b8d0, set by the refresh FUN_1800f0a30 while the session has an
   asset, +0xbf8): a "model_key" subasset reference named "prop_data" and any "anim" subasset definition give prop_static /
   dynamic / physics / ragdoll. The asset system takes both lists from the compiled file's RED2 block (vf 0x2a8

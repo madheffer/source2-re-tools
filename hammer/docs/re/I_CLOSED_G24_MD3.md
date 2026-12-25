@@ -95,3 +95,19 @@ Nothing here was looked at in a browser: the checks are tests, types and the lay
   wrong or missing in the first port and are fixed. Alt's horizontal wheel (qwindows.dll 0x18001cf26) and QKeyEvent::modifiers
   (Qt5Gui.dll 0x1800579f0: the key's own bit flipped, so a press has it and a release has not) were read in the dlls.
 - Not ported: a mouse button past the third (Valve focuses the slider and does nothing else).
+
+## Independent check, second part (2026-12-24, branch `bugcheck-modeldoc2`)
+
+Read again in the binary, both hold. 1: the struct functions, the simplify defaults 0x180819b50 and the curve's load (0x180ef9450, 0x180ef81f0,
+0x180ef9790, 0x180ef8390, 0x180ef9ac0, 0x180ef8530, 0x180efa0d0, 0x180ef92f0) against attr-structs.ts, attr-curve.ts and piecewise-curve.ts.
+2: every input function of CQSlider and UpdateEditFromSlider 0x180aa9cd0 against cq-slider.ts and slider-line-edit.ts.
+The curve's save (0x180ef9c90, 0x180ef9e10, 0x180ef89b0) holds too. Not read again: the array helpers and the slider's paint.
+
+## Recheck, 2026-12-24 (branch `recheck-g24`)
+
+Second reader, every function read again in the decompile against the port. Browser not run.
+
+- 1, the array helpers: **hold** (0x180630960, 0x18062c840, 0x1807b09a0, 0x1807ac840, 0x1807b87d0, 0x1803ad150, 0x1809013b0, 0x180901510,
+  0x180901090, 0x1801dbe80, 0x1809019b0, 0x180901c80, 0x180901890, 0x1808a16d0, 0x1807c0ff0, 0x1807c1190, 0x1807c1370).
+- 2, the paint: **holds** (0x180a74460, 0x180a732f0, 0x180a73780, 0x180a71ee0, 0x180a72110, 0x180a723c0, 0x180a72ec0, 0x180a730e0); the
+  colours are the app's on purpose.

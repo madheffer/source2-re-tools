@@ -31,3 +31,11 @@ Found but not closed (stays [I] or was corrected):
 - IAsset vf0 name form: CAsset vf0 0x180057ad0 → 0x180093a90 joins string-table parts packed in the asset id
   (bits 61, 52, 33, 10 with '/', bits 0 with '.'), so the name is a path with an extension; which strings the tables
   hold needs runtime data. Closed 2026-12-23 (I_CLOSED_G26_REST.md): counted from the mod's folder.
+
+## Independent check, 2026-12-24
+
+A second reader decompiled the functions named here (hammer.dll 20261112) and compared them with today's port code.
+Only addresses that were read are listed. "Not checked" rows were not looked at, or not far enough for a verdict.
+
+- 1: holds (0x1801fdaf0, 0x1801fca20, 0x1801fc170, 0x180ace400, 0x180bb9df0); CenterViews not read again.
+- 2: holds (0x1806ae450, 0x18027f420); the button builder 0x18027f680 not read.

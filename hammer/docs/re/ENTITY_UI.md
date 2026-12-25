@@ -183,8 +183,8 @@ Layout: a QVBoxLayout of three rows, then the property editor.
        collects every destination attribute whose name (case-blind) is absent from the source, and removes it
        through `0x18083d3c0` [D: 0x18083d3d0, the key and its type]. A key the destination has keeps its place and
        spelling, a new one is put in front (0x18083e430); the class name is not one of them.
-    4. **KV3 data.** It copies the node's KV3 block at `+0x588` (D), saved as `nestedKeys` (vf125 0x18082ba50, vf127
-       0x18082b980). [O] The browser keeps `nestedKeys` in the file only, so Paste Keys does not copy it.
+    4. **KV3 data.** It copies the node's KV3 block at `+0x588` (D), saved as `nestedKeys` (vf125 0x18082ba70, vf127
+       0x18082b9a0). `lib/vmap/nested-keys.ts`: the editor keeps it as it is and copies it here.
     5. **Undo.** If the class changed and flags & 5 == 0, it marks the node's helpers or visuals dirty
        (`vf 0x4f8`, `0x180154d70`) [D call, I purpose].
 
@@ -253,10 +253,33 @@ The label of a match marks the found text yellow (PE:0x18004acc0); state 4 shows
 
 ### 3.3 Other editor behaviour
 
-- **Commands.** The bind context `PropertyEditor` (`PE:0x180033fb0`) has `CopySelectedAttributes`,
-  `PasteSelectedAttributes`, `SelectAll`, `ClearSelection`, `PropertyManipulation(_Fast/_Slow)`,
-  `SelectionAddToggleModifier` and `SelectionMultipleModifier`. The row context menu has `Copy` / `Paste`
-  (`PE:0x180017400`) [S].
+- **Commands** [D 2026-12-24, 20261112]. The bind context `PropertyEditor` (`PE:0x180033fb0`), its inputs from
+  `tools/keybindings/propertyeditor_key_bindings.txt`. The row context menu's `Copy` / `Paste` (`PE:0x180017400`): §3.4.
+
+  | command | input | what it does |
+  |---|---|---|
+  | ClearSelection `PE:0x1800388f0` | Esc, LMouse | empties the row selection, then the help update |
+  | SelectionMultipleModifier / SelectionAddToggleModifier | Shift / Ctrl | modifiers of a row click (§3.6) |
+  | SelectAll `PE:0x180038980` | Ctrl+A | `QApplication::beep()`, nothing else |
+  | CopySelectedAttributes `PE:0x180038990` | Ctrl+C | the menu's Copy on the selected rows; a beep without one |
+  | PasteSelectedAttributes `PE:0x180038a20` → `PE:0x180038e60` | Ctrl+V | the menu's Paste on the selected rows; without one, on every row whose name is a member's to the letter (the menu's match folds case); a beep when nothing is set |
+  | PropertyManipulation `PE:0x1800395f0` / `0x180039650` / `0x180039770` | MMouse | drag: below; `_Fast` Shift, `_Slow` Ctrl |
+
+  - **The drag.** Mouse capture 7 (hidden, warped back). The press opens one undo step "Change: <name>" (`<MIXED>` for
+    several names) when a row is selected, the release closes it. Per move: pixels ×10 with Shift, ×0.1 with Ctrl; they add up,
+    and past 10 in size the sum gives trunc(sum / 10) steps and keeps fmodf(sum, 10). Every selected attribute (groups have
+    none) on every node, from that node's own text (`PE:0x180013a40`): choices and suggestions move `steps` items from the
+    one whose value the text is (any case, else the first), held to the list; float takes `%g` of the value + pixels, int
+    `%d` of the value + steps, both held to the range; other types stay. A range comes before choices (GetEditKind).
+    An empty choice list reads before its first item there; the port changes nothing.
+  - **Who gets the input.** The bind manager's filter (`PE:0x180054840`) sits on the nearest widget with bind targets above
+    the focus or the mouse, not on the field itself, so a widget keeps what it accepts: a line edit its text keys and
+    presses, a button the left press, a row every press (`PE:0x18003be20`), the help page Ctrl+A / Ctrl+C and the left press.
+    The drag and the clearing click so begin beside the rows. Esc is accepted by no field: in the property editor it
+    clears the row selection and does not hide the popup (the innermost target's binding wins).
+  - **Focus.** A press on a row or on the empty area gives the focus to the row list (QAbstractScrollArea, StrongFocus).
+  - Port: `config/property-editor-bindings.ts`, `property-editor-commands.ts`, `row-scrub.ts`, `editor-press.ts`,
+    `row-lists.ts`; the values of one move are one store write (`stores/editor/write-batch.ts`).
 - **Mixed values.** Placeholders `(Mixed values)` (checkbox), `Mixed` (vectors), `<Mixed Types>` and
   `<Mixed Names>` [S; widgets in ENTITIES.md §5.5].
 - **Splitter.** The name/value column boundary is a `CQPropRowSplitterHandle` that you can drag
@@ -383,7 +406,7 @@ The label of a match marks the found text yellow (PE:0x18004acc0); state 4 shows
   - remove: undo `Remove attribute '%s'` / `Remove key '%s'`.
 
   Which create path is taken (new vs existing variable) depends on the argument the editor passes; the picker
-  UI behind it was not traced [I].
+  is QChooseMapVariableDialog 0x180228840 (MAP_VARIABLES.md §6).
 
 ### 3.6 Help pane (helpsystem.dll `CQHelpDisplayWidget`)
 
@@ -435,8 +458,8 @@ The label of a match marks the found text yellow (PE:0x18004acc0); state 4 shows
   toggles; Shift takes the range to the last selected row when both have the same parent, and that anchor stays last. A
   Shift click on the row just above the anchor selects that row alone (`PE:0x180038486`). A rebuild empties the selection. The box
   toggles a group, a double click on the label too (`PE:0x180032fa0`), and Shift takes every group below along (`PE:0x180014790`).
-  Port: `row-select.ts`, `use-row-events.ts`. [O] Hammer's child list also has the rows that the filter or Show Hidden Attributes
-  hides (`PE:0x180013dd0`), the port's range only the shown ones. The right-click menu: §3.4.
+  Port: `row-select.ts`, `use-row-events.ts`. The range is one of the parent's child list as `PE:0x180011730` builds it, with the
+  rows that the filter or Show Hidden Attributes hides (`PE:0x180013dd0`) and the groups. The right-click menu: §3.4.
 
 ### 3.7 Name row
 

@@ -869,10 +869,10 @@ Source file: `src/tools/hammer/toolterrain.cpp` (assert strings). All addresses 
 - The Terrain Graph pane mode (PaneContainer/TerrainGraph, PANE_MODE_TERRAIN_GRAPH = 4) has the same gate,
   0x18097c8e0 "(Generic Internal && TerrainTools)" — already recorded `cs2:false` in docs/data/ui_layout.json.
 - The node classes (CMapTerrain*, factories, DM serialization, rendering) are in mapdoclib and are NOT gated
-  by this check [D 2026-12-11: the CMapTerrain* class names are registered by the CRT initializers 0x180055ae0,
-  0x180055ed0, 0x1800567f0, 0x180056b80, 0x180057f80 (pointers at 0x18169f0a8..0x18169fad8); their only branch is
-  0x1800567f0's thread-safe static guard (0x1815925b4 / 0x181592620), then registration (0x1813fa870 / 0x1813faf20) and
-  atexit (0x1815929f0); no game check]. So CS2 Hammer can still
+  by this check [D 2026-12-24: 0x180055eb0 registers CMapTerrain straight through 0x180619940, no branch; the
+  other CMapTerrain* names the same way at 0x180055e4a (Element), 0x180055fca (Prefab), 0x18005606a (Layer),
+  0x180056a8a (Feature) and the following. The functions named here before (0x180055ae0, 0x180055ed0, 0x180057f80:
+  convars; 0x180056b80: a vertex format; 0x1800567f0: the axis helper model) do something else]. So CS2 Hammer can still
   load/draw a vmap that contains terrain elements, it just has no tool to make or edit them.
   CS2 content does not ship such vmaps [F 2026-12-11: no CMapTerrain* element in any of the 393 .vmap under
   `content/csgo*` (binary parsed with tools/vmap/dmx_read.py, keyvalues2 searched for the class name)].

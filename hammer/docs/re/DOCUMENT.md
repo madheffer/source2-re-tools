@@ -60,7 +60,7 @@ classes fill), 24 (CMapPoint), 64, 104 (CMapNode). They are kept as rows below.
 | 11 | 0x58 | 18080d990 | OnDestruction | 70 cls: Box, Cordon, Deformer, DotaTileGrid, GroupProxy, Proxy +64 | [D] |
 | 12 | 0x60 | ret (empty) | OnRestoredByUndo | no override (all 87) | [D/I] CDmElement slot; called last by CUndoCreateElement::Redo / CUndoDestroyElement::Undo (1805c1570, vtbl 1816c5598/5620); empty in all map classes |
 | 13 | 0x68 | ret (empty) | OnRemovedByUndo | no override (all 87) | [D/I] CDmElement slot; called by CUndoCreateElement::Undo / CUndoDestroyElement::Redo (1805c1600); empty in all map classes |
-| 14 | 0x70 | ret (empty) | OnBeingDestroyed (pre-unload hook) | 2 cls: Prefab, TileObject | [I] CDmElement slot; no caller found (looked: every indirect call at +0x70 whose object comes from `GetElement` or is a map node, G26). CMapPrefab/CMapTileObject 0x1809926a0: if a target map is loaded (+0x5c8) CMapFileManager::CloseReference(prefab+0x568) (0x180980110: drops the reference record, unloads the file at refcount 0) |
+| 14 | 0x70 | ret (empty) | OnBeingDestroyed (pre-unload hook) | 2 cls: Prefab, TileObject | [D 2026-12-24] the last step of a CDmElement's destruction: vf11's leaf 0x1805c9320 jumps to it, called by CDataModel's element removal 0x1805bc1b0, so when an element is really destroyed, not on a delete with undo. CMapPrefab/CMapTileObject 0x1809926a0: if a target map is loaded (+0x5c8) CMapFileManager::CloseReference(prefab+0x568) (0x180980110: drops the reference record, unloads the file at refcount 0) |
 | 15 | 0x78 | ret (empty) | Name of the first entity_properties attribute (CMapAtom) | 7 cls: CManifestInstance, Cable, ChoreoAnchor, Entity, NavLink, Path +1 | [D 20261112, G26] first CMapAtom slot. (was "GetEntityPropertiesName") CMapEntity family 0x180894f80: 0x180837230(0x180836850()) = the string at +0x20 (the name) of the entity_properties element's **first attribute** (0x1805c78f0: element +0x48; "ELEM_NAME__ENT_ATTR_TYPES" is skipped), "" without one; empty elsewhere. Reader: 0x180ad5010 / 0x180ad5070, a record of a selection set's data tree: the string goes to its +0xa8, the children (+0xc8 / +0xd0) follow, then the element of its handle (+0x100) is destroyed (`g_pDataModel` vf 0xa0) |
 | 16 | 0x80 | 180851500 | OnTransformChanged(reason) | 19 cls: CManifestInstance, Cable, ChoreoAnchor, Entity, GameDataNode, NavLink +13 | [D 20261112, G26] body 0x180851510: reason != 1: vf236(1) and the document's 0x180887380(node); reason 0 or 3 also 0x180b45d30(+0x1a0) and vf237(1); always 0x1808670d0(node, reason == 2) (bounds), vf235, the parent's vf100(node, reason), 0x180867640. Callers: SetOrigin 0x180851660, SetAngles 0x1808516e0, SetScales 0x180851760, 0x1809eb780 / 0x1809eb800 and 0x1809eb700 (after vf26) with 3; slot 1 of the interface at +0xe0 (0x180850bc0, the end of a transform scope, after the same slot of every child; 0x180850c70 is its tail) with 3; RemoveChild 0x18084f80f with 2, only when it notifies; the undo 0x180856220, SetHeldByUndoHistory 0x1808507c0 and the key setters with 0; the mesh data edits 0x1809b9e60 with 5. For reason 1 the body has its own branch; no call passes it: the only +0x80 call with 1 is runtime-library code, 0x18164c073 (the document's 0x180887bd0 runs the bounds pass 0x180860170 itself) |
 | 17 | 0x88 | 180851650 | SetOrigin | 60 cls: ChoreoAnchorLocator, Deformer, DeformerLattice, DeformerPath, DeformerSimple, GameDataNodeLocator +54 | [D] |
@@ -74,7 +74,7 @@ classes fill), 24 (CMapPoint), 64, 104 (CMapNode). They are kept as rows below.
 | 25 | 0xc8 | 180856ba0 | Transform(matrix, flags) | 66 cls: ChoreoAnchorLocator, Deformer, DeformerLattice, DeformerPath, DeformerSimple, GameDataNodeLocator +60 | [D 20261112, G26] vf26 0x180856de0 calls it with the record's matrix (record +4..+0x33, last row 0 0 0 1) and the record's flags (+0x108) \| 0x100: flag 0x100 = do not go into the children (the caller does). Also CMapEntity::vf26 and CMapInstance (0x18098b360) |
 | 26 | 0xd0 | 180856dd0 | Transform by a transform record, with the children | 38 cls: ChoreoAnchorLocator, Deformer, DeformerLattice, DeformerPath, DeformerSimple, GameDataNodeLocator +32 | [D 20261112, G26] base 0x180856de0: vf25(matrix, flags \| 0x100) on itself, then vf26 on each child. 0x1809eb700 is what a transform operation calls: vf26(record), then vf16(3). CMapEntity 0x1808960cc rebuilds the matrix from the record's rotation / pivot fields per flag (0x10, 0x40, 8) |
 | 27 | 0xd8 | ret true | UsesScale | 5 cls: CImagePlaneNode, Box, Cordon, SmartProp, Terrain | [D] CMapPoint vf23 tests it before applying scales; false for CMapBox/CMapCordon/CMapTerrain/CImagePlaneNode/CMapSmartProp |
-| 28 | 0xe0 | 180810370 | GetEmbeddedPropertyTable | 64 cls: Group, SpawnGroup, TileMeshGroup, Instance, PrefabSubInstance, ProxyInstance +58 | [I] per class |
+| 28 | 0xe0 | 180810370 | GetEmbeddedPropertyTable | 64 cls: Group, SpawnGroup, TileMeshGroup, Instance, PrefabSubInstance, ProxyInstance +58 | [D 2026-12-24] returns the class's static `CDefaultToolAttrTableForStruct<class>` (CMapNode 0x1821dec68); nothing in the 14 tool dlls calls it on a map node (I_CLOSED_G26_DOC.md "Recheck") |
 | 29 | 0xe8 | 180810380 | RegisterEmbeddedProperties | 63 cls: Group, SpawnGroup, TileMeshGroup, Instance, PrefabSubInstance, ProxyInstance +57 | [D] -> 180861b20 |
 | 30 | 0xf0 | 18080da20 (`mov eax, 0x498`) | GetAllocSize (second) | 7 cls: CManifestInstance, Cable, ChoreoAnchor, Entity, NavLink, Path +1 | [D] same body as vf8 (0x498); only the CMapEntity family overrides (0x1858 = its vf8), other classes keep 0x498 |
 | 31 | 0xf8 | 18084f500 | SetName | no override (all 87) | [D] |
@@ -111,7 +111,7 @@ classes fill), 24 (CMapPoint), 64, 104 (CMapNode). They are kept as rows below.
 | 62 | 0x1f0 | ret -1 | GetChildInsertIndex(child) | 2 cls: Cable, Path | [D] base -1; CMapPath/CMapCable compute the index for a path node child |
 | 63 | 0x1f8 | 18084f8d0 | SetParent | 30 cls: TerrainDetail, TerrainElement, TerrainFeature, TerrainGrass, TerrainGround, TerrainGroup +24 | [D] |
 | 64 | 0x200 | ret (empty) | (empty hook) | no override (all 87) | [D] empty in all 87 classes |
-| 65 | 0x208 | 18084fb00 | BroadcastKeyValue(key, value) | 7 cls: CManifestInstance, Cable, ChoreoAnchor, Entity, NavLink, Path +1 | [I] base recurses into CMapNode children (vf65); CMapEntity override handles the key itself (512-char buffer) |
+| 65 | 0x208 | 18084fb00 | RenameReferences(oldName, newName) | 7 cls: CManifestInstance, Cable, ChoreoAnchor, Entity, NavLink, Path +1 | [D 2026-12-24] (was "BroadcastKeyValue") the base passes it to the CMapNode children; CMapEntity 0x180894fa0 rewrites its values and connections. Callers: the paste's name fixup 0x18088f670 and the naming of a new block 0x1808821c0 |
 | 66 | 0x210 | 18084fbb0 | RemapReferences(remap) | 12 cls: CManifestInstance, Cable, ChoreoAnchor, Entity, GameDataNode, NavLink +6 | [D/RC] each node reference (+0x2d8) whose id the remap table holds gets the new referenceID; RC CMapNode_RemapReferences vf 0x210 |
 | 67 | 0x218 | ret false | IsTile | 1 cls: Tile | [D] true only CMapTile |
 | 68 | 0x220 | ret (empty) | SetTileFlag(bool) | 1 cls: Tile | [D] CMapTile: +0x6a9 then vf236(1) |
@@ -170,7 +170,7 @@ classes fill), 24 (CMapPoint), 64, 104 (CMapNode). They are kept as rows below.
 | 121 | 0x3c8 | 1808519e0 | GetClassToken | per-class (87 impls) | [D] lazy static MakeLowercaseStringToken(class name) object (CMapNodeFactory token); vf122 shares the body in every class |
 | 122 | 0x3d0 | 1808519e0 | GetClassToken (second) | per-class (87 impls) | [D] same impl as vf121 in all 87 classes |
 | 123 | 0x3d8 | 180851a80 | CopyFrom(src, flags) | 74 cls: TerrainElement, TerrainFeature, TerrainGroup, TerrainGroupBase, TerrainPrefab, Locator +68 | [D/RC] copies transform (+0xa0..+0xc0), properties and children per flags; IUndoable::CopyFrom (180855fa0) calls it with 1; RC CMapMesh_CopyFrom vf 0x3d8 |
-| 124 | 0x3e0 | ret true | CanConvertModelState | 2 cls: CManifestInstance, DotaTileGrid | [I] base true; false CManifestInstance, DotaTileGrid. Its only reader is CObjectSelectionSet::vf25 0x180936ac0 (true when it holds for every selected node) [D 20261112, G26]; no caller of that set slot was found, so what the answer allows is open. "Model state" came from a string near an unrelated function and is not supported |
+| 124 | 0x3e0 | ret true | CanCopy | 2 cls: CManifestInstance, DotaTileGrid | [D 2026-12-24] (was "CanConvertModelState") base true; false CManifestInstance, DotaTileGrid. CObjectSelectionSet::vf25 0x180936ac0 (all selected nodes) ← 0x1808a00f0 ← Copy 0x18087e490, which fails and keeps the clipboard, and the Edit menu 0x1801d0fba, which greys Cut, Copy and Delete Selected |
 | 125 | 0x3e8 | 180851dc0 | PreSave (write embedded props to DM attributes) | 27 cls: CManifestInstance, Cable, ChoreoAnchor, Entity, GameDataNode, NavLink +21 | [D] walks vf29 property list into the element's attributes; GameDataNode writes KV3 'nestedKeys'; instances skip unless vf271 |
 | 126 | 0x3f0 | 180852130 | PostSave (drop transient attributes) | 27 cls: CManifestInstance, Cable, ChoreoAnchor, Entity, GameDataNode, NavLink +21 | [D] recurses children; GameDataNode removes 'nestedKeys' (180868d80) |
 | 127 | 0x3f8 | 180852420 | PostLoad (read embedded props from DM attributes) | 49 cls: TerrainDetail, TerrainElement, TerrainFeature, TerrainGround, TerrainGroup, TerrainGroupBase +43 | [D/RC] sets +0x39c, applies vf29's list, 'nodeData', 'Stack depth limit hit (%d)'; entity parses 'origin'/'angles' keys; RC CMapNode_LoadEmbeddedProperties |
@@ -179,7 +179,7 @@ classes fill), 24 (CMapPoint), 64, 104 (CMapNode). They are kept as rows below.
 | 130 | 0x410 | ret true | PassesCameraFilter | 1 cls: SavedCamera | [D] base true; false CMapSavedCamera (filter bit 10) |
 | 131 | 0x418 | ret true | IsTestedAgainstCordons | 8 cls: Cordon, Group, SpawnGroup, Tile, TileMeshGroup, TileSet +2 | [D 20261112, G26] (was "IsLeafObject") [read 2026-12-16, tag left behind] CCordonMgr::IsNodeInsideCordons 0x180a6e940: a node with vf131 false (cordons, groups, the group family) passes without a test. Port: `cordons/cordon-visibility.ts` `leaf` |
 | 132 | 0x420 | 180852710 | IntersectsBox(origin, angles, mins, maxs) | 7 cls: CManifestInstance, Cable, ChoreoAnchor, Entity, NavLink, Path +1 | [D 20261112, G26] (was "IntersectRay") [read 2026-12-16, tag left behind] CMapCordon::Intersects 0x180aa84c0, once per instance placement. Base 0x180852720: the world box +0x134 / +0x140 against the oriented box; entities 0x180895370: helpers, then the origin for the point-like class types. Port: `cordons/cordon-visibility.ts` |
-| 133 | 0x428 | ret false | IsSolidEntityClass | 7 cls: CManifestInstance, Cable, ChoreoAnchor, Entity, NavLink, Path +1 | [I] entity: GD class (+0x550) byte +0x10 |
+| 133 | 0x428 | ret false | IsSolidEntityClass | 7 cls: CManifestInstance, Cable, ChoreoAnchor, Entity, NavLink, Path +1 | [D 2026-12-24] entity 0x1808959a0: a game data class is set (+0x550) and its byte +0x10 is not 0; nothing in the dll calls the slot |
 | 134 | 0x430 | ret (empty) | SetVisExclude(bool) | 16 cls: CManifestInstance, ChoreoAnchor, Entity, NavLink, Path, PathNode +10 | [D] entity sets 'visoccluder' key; instance +0x561 then doc notify; mesh likewise |
 | 135 | 0x438 | ret true | IsIncludedInVis | 28 cls: ChoreoAnchorLocator, GameDataNodeLocator, LatticeControlPointLocator, Locator, MeshLocator, NavLinkLocator +22 | [D] base true; locators false; instance !+0x561; entity: prop_static/'visoccluder'/'VisPreview'; filter bit 3 |
 | 136 | 0x440 | ret false | IsAlwaysEditorOnly | 14 cls: CImagePlaneNode, ChoreoAnchorLocator, GameDataNodeLocator, LatticeControlPointLocator, Locator, MeshLocator +8 | [D/RC] true for locators, CImagePlaneNode; vf107 ORs it with editorOnly +0x365 (RC 'vfn 0x440 or +0x365') |
@@ -251,7 +251,7 @@ classes fill), 24 (CMapPoint), 64, 104 (CMapNode). They are kept as rows below.
 | 202 | 0x650 | ret false | GetOverlayProjection(out) | 1 cls: StaticOverlay | [D] CMapStaticOverlay only (+0x3cb8 == 1) |
 | 203 | 0x658 | ret false | GetTerrainData(..) | 2 cls: GrassTile, Terrain | [D] CMapGrassTile, CMapTerrain only |
 | 204 | 0x660 | ret false | GetTileGridMaps(..) | 1 cls: GlobalTileGridMaps | [D] CMapGlobalTileGridMaps only (game setting 0xc4) |
-| 205 | 0x668 | 180855060 | WriteAuxiliaryData(..) | 1 cls: OpaqueDataBlob | [I] base uses +0x448 path and warns; CMapOpaqueDataBlob writes its blob (+0x498) |
+| 205 | 0x668 | 180855060 | SerializeAuxiliaryDataFiles(..) | 1 cls: OpaqueDataBlob | [D 2026-12-24] the base adds the snapshot of vf 0x588 as the key "snapshot_file" under the path at +0x448, or warns that it is empty; CMapOpaqueDataBlob writes its blob (+0x498). Its caller is the map compiler's CMapNodeDataProvider slot 58 (0x180b036e0): not run while editing |
 | 206 | 0x670 | 18080cad0 | GetLightingOrigin(out) | 12 cls: CManifestInstance, Cable, ChoreoAnchor, Entity, NavLink, Path +6 | [D] base FLT_MAX; entity/mesh/SmartProp look up the vf207 entity in the world |
 | 207 | 0x678 | 18009f710 | GetLightingOriginName | 12 cls: CManifestInstance, ChoreoAnchor, Entity, NavLink, Path, PathNode +6 | [RC] base ''; entity 'lightingorigin' key; mesh +0x3b48; cable +0x1870 (RC CMapCable_LightingOriginName) |
 | 208 | 0x680 | ret 0 | GetCollisionType | 5 cls: Cable, Path, Mesh, TileMesh, TerrainGround | [RC] base 0; path 4 when collision on; mesh PhysicsTypeOverride_*; TerrainGround 4 (RC CollisionType vf680) |
@@ -312,8 +312,8 @@ the machine code settled 29 of them: it follows, per function, which register ho
 vtables, the parent +0x198, `GetElement` results tested against the CMapNode type, the tree iterators 0x180864a30 / 0x180864f00) and lists the
 indirect calls through its vtable. The datamodel library is linked into hammer.dll (0x1805b9000-0x180620000), so slots 0-3 and 7 have their
 callers there. 19 of the 29 old names were wrong and are corrected in the rows ("was ..."). Two more rows (131, 132) had been read for the
-cordon port already. Rows still [I]: **14, 28, 65, 133, 205** (no call with a map node as object anywhere in the dll) and **124**
-(one caller, whose own trigger is open); a second check settled **166** and corrected 14 rows (I_CLOSED_G26_DOC.md "Second check"). Rows 45-47 and 56 were closed on 2026-12-22.
+cordon port already. The last six rows (14, 28, 65, 124, 133, 205) were settled on 2026-12-24 (I_CLOSED_G26_DOC.md "Recheck of the open
+slots"); a second check settled **166** and corrected 14 rows (I_CLOSED_G26_DOC.md "Second check"). Rows 45-47 and 56 were closed on 2026-12-22.
 
 Non-virtual: `CMapNode_GetParent` 1808651f0 (+0x198), `CMapNode_GetParentWorld` 180865200 (first ancestor with
 IsWorld). `MapNode_Clone` 18085f920 (node, flags) creates a node of the same class through vf121's factory token
@@ -375,6 +375,10 @@ A map node IS a CDmElement; its serialized attributes come from two sources, in 
    force_hidden, editorOnly, customVisGroup, randomSeed`, then the class's own (CMapPrefab: `targetMapPath,
    targetName, fixupEntityNames, useTargetNameAsPrefix, loadIfNested, prefabRuntimeEntity, loadAtRuntime`;
    table at 180998460). [D] for the CMapNode table, [F] for the resulting order.
+
+Strings are C strings, whatever their bytes: a name in Latin-1 from an old map, or one that starts with a byte order mark,
+is read and written back unchanged (`lib/text/utf8-bytes.ts`, 2026-12-24; before, a byte that is not UTF-8 was saved as
+U+FFFD).
 
 Type ids (in-memory and on disk, the same): 1 element, 2 int, 3 float, 4 bool, 5 string, 6 binary, 7 time,
 8 color, 9 vector2, 10 vector3, 11 vector4, 12 qangle, 13 quaternion, 14 matrix, 15 uint64, 16 uint8;
@@ -508,7 +512,7 @@ target is a dictionary non-root is written inline (0x18061dd90 / 0x1806132f0), a
 | 1809809f0 | CMapFileManager::SaveFile | (ref, encoding, path) -> WriteDmxFile; saved serial = load serial | [D] |
 | 180981ac0 | CMapFileManager::WriteDmxFile | `IMapFileReference` vf0 pre-save, mkdir, `g_pDataModel->SaveToFile(path, 0, enc, "vmap", root)` (vf 0x188), vf1 post-save; result 0 ok, 1 fail, 2 file >= 2 GiB | [D] |
 | 180890c80 | CMapDoc_SaveReferenceAs | used by SaveAsText (encoding 1) | [D] |
-| 180128600 | CHammerApp_AutosaveTick | toolframework autosave manager; files `<name>.vmap_autosave` in the autosave dir (`_autosave`, `recovered_autosave`, '*.*_autosave' strings at 181a47918..) | [D]/[I] |
+| 180128600 | CHammerApp_AutosaveTick | toolframework autosave manager; files `<name>.vmap_autosave` in the autosave dir (`_autosave`, `recovered_autosave`, '*.*_autosave' strings at 181a47918..) | [D] |
 
 File manager entry (0x38 bytes) [D]: `+0 CUtlString path, +8 int refCount, +0x10 refs (0x20 each: {IMapFileReference*
 owner, root handle, uint64 loadSerial, bool}), +0x20 load serial, +0x28 saved serial`.
@@ -694,8 +698,8 @@ CopyFrom", grouped and chained by CUndoHistory (APP §6), with the per-document 
 `CDmElement::AddExternalAttribute` 1805c5f50, `CDmaStringArray::Init` 1805e2350,
 `CDmAttribute::SetElementTypeSymbol` 1805fd080, `CDmElement::FindAttribute` 1805c74c0,
 `CDataModel::CreateElement` 1805bbb50. `g_pDataModel` (PTR 1821b6968) slots seen: 0x98 CreateElement,
-0xa8 GetElement(handle), 0x188 SaveToFile, 0x190 RestoreFromFile, 0x1a8 GetSymbol(string), 0x300 FindFile,
-0x3f8 symbol->string [I from call sites].
+0xa8 GetElement(handle) 1805befb0, 0x188 SaveToFile, 0x190 RestoreFromFile, 0x1a8 GetSymbol(string) 1805bf950, 0x300 FindFile,
+0x3f8 symbol->string 1805bfa00 (the symbol's text, "" for none) [D 2026-12-24, vtable 1816c4648 of build 20261112].
 
 ## Browser port notes
 

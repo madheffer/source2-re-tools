@@ -30,3 +30,21 @@ One line per item: doc, item, addresses, port change, test, perf (headless Edge,
    that appends a node p95 71 / max 83 ms. Also: placePathNode recorded through `edit()` (a deep copy of every node, ~1.9 s
    per click on cache_zoo); now a shared record (recordAux with `before`) and an edit trail. Undo p95 72 / max 80 ms, redo
    p95 50 / max 52 ms.
+
+## Independent check, 2026-12-24
+
+A second reader decompiled the functions named here (hammer.dll 20261112) and compared them with today's port code.
+Only addresses that were read are listed. "Not checked" rows were not looked at, or not far enough for a verdict.
+
+- 2: holds (0x18080cb00, 0x18080de00, 0x180824930, 0x18081a610, 0x18081a2f0); 0x180c182c0 not read.
+- 3: holds (0x1814219b0, 0x181421bb0, start of 0x180826d40). 4: holds (0x1801b9830).
+- 5: holds (0x18080cb00, 0x18080de00). 6: holds (0x180810140, 0x18080e980, 0x18081a580, 0x180840d20).
+- Not checked: 1.
+
+## Independent check, 2026-12-24 (second reader)
+
+Only addresses decompiled or disassembled for this check are listed (hammer.dll 20261112 unless noted).
+
+- 1: holds (0x1807f1dd0, 0x1807f2600; of 0x180112a10 only the first part, not the seed write).
+
+Row 1's seed write read 2026-12-25 (0x180112a10), holds: see I_CLOSED_G44_OLD_ROWS.md.

@@ -159,7 +159,7 @@ Each RE document ends with its own open list; the ones that are still gaps in be
   found), snapshot_mesh, skinned / generator snapshot functions, constraint types other than the rope
   spring, the engine's cable shader (approximated).
 - **Tools Visualization**: ported (TOOLS_VIS.md): the game's mode list, per-view mode, meshes and models through
-  their CS2 programs, Overdraw (render state from the vfx; colour and blend [O], TOOLS_VIS.md "Overdraw"). Open: Overdraw's quad-coverage variant, overlays in mode 7. UV2: CS2's mode list has no
+  their CS2 programs, Overdraw (TOOLS_VIS.md "Overdraw"), static overlays, particles and the sky too. UV2: CS2's mode list has no
   lightmap-UV mode, so it is never drawn in CS2 Hammer either (parity).
 - **Static overlays**: how MaterialAdjustmentParams change the overlay's shading (per-instance data, not among the
   overlay shader's material variables; the values themselves are edited and saved). (Hotspot cycling and the tool
@@ -404,7 +404,8 @@ Terrain classes don't support pins (DOCUMENT.md vf53).
     transformed"; 20261112): the scope interface at node+0xe0 (vtable 0x18175bb98) slot 0 BeginScope 0x180850af0
     stores the mode at +0xe0+0x2e8 = node+0x3c8 and calls BeginScope on every child (the +0x1f8 / +0x200 handle list,
     `children`, DOCUMENT.md; each IsA-checked against DAT_1824ca300), slot 1 EndScope 0x180850bc0 walks the same list.
-    A gesture opens it through CObjectSelectionSet vf57 0x180933760 (each selected node's +0xe0 vf0(1, kind)), the
+    A gesture opens it through CObjectSelectionSet vf57 0x180933760 (each selected node's +0xe0 vf0(1, kind)) and closes
+    it through vf62 0x180934600 (vf1, which runs the pins again: `pin-scope-end.ts`, TRANSFORM_PINS.md), the
     component tools with mode 2, and CMapMesh's own setters (vf17 / vf18) and a group's child transforms open mode 1
     around one store. So inside a gesture every selected node and every descendant has +0x3c8 != 0. Port: pin-edit.ts
     passes the gesture's node set as `moving`, and the object gizmo's set is withChildren(selection) (gizmo-target.ts:
@@ -848,8 +849,14 @@ set). [D]
   `material-filter.test.ts` "a blocklight slot casts no shadow".
 - Picking/trace: 0x180d3c670 skips faces whose slot flags `& 5`. [D] The object pick 0x1808ae7f0 builds its
   trace mask as `0x3000000 | hideTools<<8 | visOnly<<11` (0x800 = the same vis bit). [D mask, I meaning]
-- Decal materials (attr `decal`) are swapped for a resource from g_pResourceSystem vf0x128('vmat') in the
-  render list — unrelated to the toggles. [D]
+- A slot whose material has a nonzero int attribute `decal` gets another material in the render list 0x1808faf20,
+  whatever the toggles and the selection: resourcesystem vf 0x128 (0x1800133b0) returns the vmat type's error resource
+  (type entry + 0x20, what a material that fails to load gets too, 0x180008332), which materialsystem2 0x1800022f0 names
+  `materials/error.vmat`. Its shader error.vfx has the `Default` mode alone (csgo's copy and core's), and
+  CMaterial2::GetMode 0x18000b8d0 gives null for a mode the shader lacks, so the CsgoForward, ToolsVis, Depth and
+  ToolsWireframe layers skip the draw (scenesystem 0x180076720): **such a face is not drawn**, though the trace hits it.
+  In the install 267 materials have the attribute (materials/decals/**, materials/dev/aoproxy_splat.vmat). Port:
+  `material-filter.ts slotShown` (2026-12-24; before, the face was drawn with the decal's own program). [D]
 
 Only meshes are affected (nodes whose vf39 returns a mesh; CMapMeshBase/CMapStaticOverlay return 0 there,
 though CMapMeshBase::vf69 sets the mask on add). Models/props with tools materials are **not** filtered
@@ -1552,18 +1559,13 @@ Readers:
   game-side bake-resource renderable (`FUN_18143f1a0`). **The grid is drawn by the game client, not by Hammer** [D 2026-12-11: client.dll 20261124
   0x1802823a0, the light-probe-volume KV parse that also reads light_probe_size_*/atlas_*, voxel_size and the
   lightprobetexture* keys, stores `show_lpv_sample_grid` at byte +0x6a; toolscenenodes 0x18023ac97 only writes the
-  key, like Hammer's vf2]. Not portable for base content (OVERLAYS_NAV_DETAIL.md §4: the grid shades the baked atlas of a compiled map). It needs the client's draw path for
-  +0x6a (not in hammer.dll). Leads for that port: the client's tool object CBaseLightProbeVolume
-  (CToolObjectFactory, `ToolObjects/LightProbeVolume`) and the strings `LightProbeVolumeToolsSelection_AmbientCube` /
-  `_SH2_DC` next to the key; the grid shades each probe from the baked probe textures (`lightprobetexture*`), so the
-  port also needs those from the compiled map. client.dll is not in the Ghidra project yet. Helper `bakeresource` is used by env_light_probe_volume,
+  key, like Hammer's vf2]. Traced and ported: LIGHTS.md §15.4. Helper `bakeresource` is used by env_light_probe_volume,
   env_cubemap, env_cubemap_box and env_combined_light_probe_volume [D 2026-12-11: game/core/lights.fgd lines 70, 85,
   107, 130-131; no CS2 FGD declares func_combined_light_probe_volume, so its box_mins/box_maxs branch never runs in CS2].
 - `SetupRenderLayers` (0x180174e05): view constant 0xc929ca8d = flag [D].
 - `CEditBoxHelper::vf2` (0x180104ce2): when edit-box flag +0xb5 is set, the box is hidden while the LPV grid is
   shown (`draw = !b5 || !LPV`). With flag +0xb6, it also needs setting +0xe8 [D].
-Port: draw the probe-volume grid (sample positions) when the flag is on. The exact visuals are in client
-code, so they were not settled here.
+Port: `features/light-probes/` (LIGHTS.md §15).
 
 ---
 

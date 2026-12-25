@@ -1,0 +1,484 @@
+{
+ "functions": [
+  {
+   "addr": "0x18068ef10",
+   "name": "CFbxImporter::CFbxImporter",
+   "kind": "f",
+   "note": "ctor: FbxManager/IOSettings, verbosity 0, scale 1.0, axis preset 2 (Y up, odd parity, RH), no material search paths"
+  },
+  {
+   "addr": "0x18069f840",
+   "name": "CFbxImporter::Import",
+   "kind": "f",
+   "note": "LoadScene then ConvertFbxSceneToDme; returns the root DmElement"
+  },
+  {
+   "addr": "0x18069ece0",
+   "name": "CFbxImporter::LoadScene",
+   "kind": "f",
+   "note": "FbxImporter Initialize/Import, IMP_FBX Material/Texture/Link/Shape/Gobo/Animation/Global_Settings on"
+  },
+  {
+   "addr": "0x180695840",
+   "name": "Fbx2Dmx_ConvertFbxSceneToDme",
+   "kind": "f",
+   "note": "root{skeleton,model,makefile,exportTags}; RemoveBadPolygons; axis ConvertScene; bind pose 0; skeleton walk; CaptureJointsToBaseState(bind); skin then shapes per root child"
+  },
+  {
+   "addr": "0x18069f370",
+   "name": "Fbx2Dmx_BuildSkeleton",
+   "kind": "f",
+   "note": "eNull→DmeJoint if a cluster links it else DmeDag; eSkeleton→DmeJoint; eMesh→DmeDag+CreateMesh; jointList"
+  },
+  {
+   "addr": "0x180698590",
+   "name": "Fbx2Dmx_CreateDag",
+   "kind": "f",
+   "note": "world from bind pose GetElements or EvaluateGlobalTransform; local to parent abs; __rootNode under the model; out = Inverse(FbxMatrix(dagAbs))*world"
+  },
+  {
+   "addr": "0x180698b90",
+   "name": "Fbx2Dmx_CreateMesh",
+   "kind": "f",
+   "note": "DmeMesh + bind DmeVertexData: geometric matrix, flip by sign, face sets, normals generate/remap, UV/colour classification (UVs via GetElementUVCount / GetElementUV with eUnknown at 0x180699755 / 0x1806997c8: every UV type, layer by layer), streams, __unnamed_shape"
+  },
+  {
+   "addr": "0x180697b30",
+   "name": "Fbx2Dmx_BuildMaterialFaceSets",
+   "kind": "f",
+   "note": "per material element mapping: AllSame/none → one face set; ByPolygon groups, index<0 → error slot"
+  },
+  {
+   "addr": "0x180692560",
+   "name": "Fbx2Dmx_AddFaceSet",
+   "kind": "f",
+   "note": "DmeFaceSet + DmeMaterial named by base name, mtlName = full vmat name; cached per material"
+  },
+  {
+   "addr": "0x18069bff0",
+   "name": "Fbx2Dmx_GetFbxMaterialPath",
+   "kind": "f",
+   "note": "vmatPath / FBX_vmatPath (exact then case-blind, string), FindVmatByName, then DiffuseColor textures"
+  },
+  {
+   "addr": "0x18069b950",
+   "name": "Fbx2Dmx_FindVmatByName",
+   "kind": "f",
+   "note": "fixed '<name>.vmat' candidate in CONTENT then GAME"
+  },
+  {
+   "addr": "0x18069c730",
+   "name": "Fbx2Dmx_FindVmatFromTexture",
+   "kind": "f",
+   "note": "diffuse Texture / LayeredTexture file name → vmat (host lookup)"
+  },
+  {
+   "addr": "0x1806a0580",
+   "name": "Fbx2Dmx_SkinMesh",
+   "kind": "f",
+   "note": "first FbxSkin deformer only, even with no clusters (0x1806a0852 / 0x1806a0b90); null-link clusters skipped; link → DmeJoint in jointList; (mode&~2)==0; w>=1e-4; padded, sorted, normalised blendweights/blendindices"
+  },
+  {
+   "addr": "0x1806a1680",
+   "name": "Fbx2Dmx_SkinChildren",
+   "kind": "f",
+   "note": "recursive SkinMesh over the node tree"
+  },
+  {
+   "addr": "0x18069fa00",
+   "name": "Fbx2Dmx_NormalizeVertexWeights",
+   "kind": "f",
+   "note": "sort, sequential float sum; 1 zero sum, 2 negative; divide when ||sum|-1|>1e-4"
+  },
+  {
+   "addr": "0x18068ed20",
+   "name": "Fbx2Dmx_SortWeights",
+   "kind": "f",
+   "note": "influence sort comparator"
+  },
+  {
+   "addr": "0x180691690",
+   "name": "Fbx2Dmx_ConvertBlendShapesRecursive",
+   "kind": "f",
+   "note": "per node; receives the root element"
+  },
+  {
+   "addr": "0x18068f4b0",
+   "name": "Fbx2Dmx_ConvertBlendShapes",
+   "kind": "f",
+   "note": "channel → DmeVertexDeltaData position deltas (single / in-between pick), AddMorphControl, AddTarget"
+  },
+  {
+   "addr": "0x1806a1b10",
+   "name": "Fbx2Dmx_SetupCombinationOperator",
+   "kind": "f",
+   "note": "root.combinationOperator, __converted__ (DONTSAVE), morph_controls/morph_rules generic nodes"
+  },
+  {
+   "addr": "0x1806a1950",
+   "name": "GetElementAttr_DmeCombinationOperator",
+   "kind": "f",
+   "note": "GetValueElement<CDmeCombinationOperator>"
+  },
+  {
+   "addr": "0x18069be10",
+   "name": "Fbx2Dmx_AddMorphControl",
+   "kind": "f",
+   "note": "FindOrCreateControl, flexMin/flexMax"
+  },
+  {
+   "addr": "0x180694d30",
+   "name": "Fbx2Dmx_BuildControlPointNeighbourSets",
+   "kind": "f",
+   "note": "for morph normal deltas"
+  },
+  {
+   "addr": "0x180694a30",
+   "name": "Fbx2Dmx_BuildChangedVertexSet",
+   "kind": "f",
+   "note": "changed control points ∪ neighbours"
+  },
+  {
+   "addr": "0x18069cf80",
+   "name": "Fbx2Dmx_GetNormals",
+   "kind": "f",
+   "note": "layer direct normals × inverse-transpose"
+  },
+  {
+   "addr": "0x18114bf40",
+   "name": "CDmeMesh::FindDeltaStateIndex",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x18114c2b0",
+   "name": "CDmeMesh::FindOrCreateDeltaState",
+   "kind": "f",
+   "note": "case-blind name search, else append"
+  },
+  {
+   "addr": "0x18114d560",
+   "name": "CDmeMesh::SortDeltaName",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x18114d1b0",
+   "name": "CDmeMesh::SetDeltaNormals",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x18114a1c0",
+   "name": "CDmeMesh::ComputeDeltaFromBind",
+   "kind": "f",
+   "note": "subtract bind + listed deltas"
+  },
+  {
+   "addr": "0x1811501b0",
+   "name": "CDmeVertexData::GetNormalData",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x1811502d0",
+   "name": "CDmeVertexData::GetVertexIndexData",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x1811504e0",
+   "name": "CDmeVertexData::RemoveAllVertexData",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x18114def0",
+   "name": "CDmeVertexDeltaData::OnConstruction",
+   "kind": "f",
+   "note": "vertexFormat, jointCount, flipVCoordinates, corrected, renderVerts(DONTSAVE)"
+  },
+  {
+   "addr": "0x18115bd80",
+   "name": "CDmeCombinationOperator::CDmeCombinationOperator",
+   "kind": "f",
+   "note": "controls, controlValues, controlValuesLagged, usesLaggedValues, dominators, targets"
+  },
+  {
+   "addr": "0x18115b890",
+   "name": "CDmeCombinationInputControl::CDmeCombinationInputControl",
+   "kind": "f",
+   "note": "rawControlNames, stereo, eyelid, wrinkleScales"
+  },
+  {
+   "addr": "0x18115db50",
+   "name": "CDmeCombinationOperator::FindOrCreateControl",
+   "kind": "f",
+   "note": "case-blind; new control value (0,0,0.5)"
+  },
+  {
+   "addr": "0x18115ee00",
+   "name": "CDmeCombinationOperator::SetDefaultControlValue",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x18115e6f0",
+   "name": "CDmeCombinationOperator::RebuildRawControlList",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x18115cda0",
+   "name": "CDmeCombinationOperator::AddTarget",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x18115cf40",
+   "name": "CDmeCombinationOperator::CreateTargetRemap",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x18115cdf0",
+   "name": "CDmeCombinationOperator::ClearTargetRemap",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x18115ef20",
+   "name": "CDmeCombinationOperator::AreAllTargetsFlexRules",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x180fdda10",
+   "name": "CDmeCombinationOperator::GetTargetCount",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x181156080",
+   "name": "CDmeFlexRules::SetTarget",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x181155b50",
+   "name": "CDmeFlexRules::AddRule",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x181155db0",
+   "name": "CDmeFlexRuleExpression::SetExpression",
+   "kind": "f",
+   "note": ""
+  },
+  {
+   "addr": "0x1805c7dc0",
+   "name": "CDmElement::HasAttribute",
+   "kind": "f",
+   "note": "(name, type)"
+  },
+  {
+   "addr": "0x180693990",
+   "name": "Fbx2Dmx_AddUVStream",
+   "kind": "f",
+   "note": "texcoord$N"
+  },
+  {
+   "addr": "0x180691840",
+   "name": "Fbx2Dmx_AddSplitColorStream",
+   "kind": "f",
+   "note": "export_*_r/_g/_b/_a groups → byte colour ((r+g+b)/3*255)"
+  },
+  {
+   "addr": "0x180691cc0",
+   "name": "Fbx2Dmx_AddColorStream",
+   "kind": "f",
+   "note": "color$N; DmxSemanticName user string child names the field"
+  },
+  {
+   "addr": "0x180693350",
+   "name": "Fbx2Dmx_AddFoliageStream",
+   "kind": "f",
+   "note": "foliage r/g/b UV sets (≥4 UV sets)"
+  },
+  {
+   "addr": "0x180693d20",
+   "name": "Fbx2Dmx_AddBlendParamsStream",
+   "kind": "f",
+   "note": "bytes (u*255, v*255, 0, 255), reversed order, export_ stripped"
+  },
+  {
+   "addr": "0x180692950",
+   "name": "Fbx2Dmx_AddUserDataStreams",
+   "kind": "f",
+   "note": "user-data layer functor table (not ported)"
+  },
+  {
+   "addr": "0x18068df40",
+   "name": "FbxLayerElement_GetIndexAt_A",
+   "kind": "f",
+   "note": "layer index accessor"
+  },
+  {
+   "addr": "0x18068de30",
+   "name": "FbxLayerElement_GetIndexAt_B",
+   "kind": "f",
+   "note": "layer index accessor"
+  },
+  {
+   "addr": "0x18068e070",
+   "name": "FbxLayerElement_GetIndexAt_C",
+   "kind": "f",
+   "note": "layer index accessor"
+  },
+  {
+   "addr": "0x18068df60",
+   "name": "FbxLayerElement_GetIndexAt_D",
+   "kind": "f",
+   "note": "layer index accessor"
+  },
+  {
+   "addr": "0x18069cd20",
+   "name": "Fbx2Dmx_PickAccessor",
+   "kind": "f",
+   "note": "mapping/reference → index accessor"
+  },
+  {
+   "addr": "0x18069cdf0",
+   "name": "Fbx2Dmx_PickAccessor2",
+   "kind": "f",
+   "note": "mapping/reference → index accessor"
+  },
+  {
+   "addr": "0x18069cec0",
+   "name": "Fbx2Dmx_GetFbxNameNoNamespace",
+   "kind": "f",
+   "note": "text after the first ':' unless last"
+  },
+  {
+   "addr": "0x1806a33f0",
+   "name": "Matrix3x4ToFbxMatrix",
+   "kind": "f",
+   "note": "row i = column i, row 3 = translation"
+  },
+  {
+   "addr": "0x1806a2a70",
+   "name": "Fbx2Dmx_GetDccSourceFiles",
+   "kind": "f",
+   "note": "DocumentInfo Original|ApplicationNativeFile"
+  },
+  {
+   "addr": "0x18139fe20",
+   "name": "ResourceName_FixupAndSetExtension",
+   "kind": "f",
+   "note": "FixupPathName('\\'), FixSlashes('/'), SetExtension(ext)"
+  },
+  {
+   "addr": "0x18139f010",
+   "name": "ResourceName_FixupForExt",
+   "kind": "f",
+   "note": "→ FixupResourceNameExt 0x18139f140; FBX vmat name fix-up"
+  },
+  {
+   "addr": "0x18139f820",
+   "name": "FileSystem_AssetExistsInPathId",
+   "kind": "f",
+   "note": "vmat exists under 'CONTENT' / 'GAME' (compiled name via FUN_18139e790)"
+  },
+  {
+   "addr": "0x180070e00",
+   "name": "Fbx2Dmx_IndexFunctor_Zero",
+   "kind": "f",
+   "note": "user-data / colour index functor (5,0): always 0"
+  },
+  {
+   "addr": "0x1806a1890",
+   "name": "Fbx2Dmx_IndexFunctor_ControlPoint",
+   "kind": "f",
+   "note": "functor (ByControlPoint, Direct): cp"
+  },
+  {
+   "addr": "0x1806a1850",
+   "name": "Fbx2Dmx_IndexFunctor_ControlPointIndexed",
+   "kind": "f",
+   "note": "functor (ByControlPoint, IndexToDirect): GetAt(index, cp)"
+  },
+  {
+   "addr": "0x1806a18e0",
+   "name": "Fbx2Dmx_IndexFunctor_PolygonVertex",
+   "kind": "f",
+   "note": "functor (ByPolygonVertex, Direct): pv"
+  },
+  {
+   "addr": "0x1806a18a0",
+   "name": "Fbx2Dmx_IndexFunctor_PolygonVertexIndexed",
+   "kind": "f",
+   "note": "functor (ByPolygonVertex, IndexToDirect): GetAt(index, pv)"
+  },
+  {
+   "addr": "0x1811546d0",
+   "name": "CDmeFlexRules::CDmeFlexRules",
+   "kind": "f",
+   "note": "deltaStates, deltaStateWeights (vector2[]), target"
+  },
+  {
+   "addr": "0x181154320",
+   "name": "CDmeFlexRuleExpression::CDmeFlexRuleExpression",
+   "kind": "f",
+   "note": "result, expr"
+  },
+  {
+   "addr": "0x181153f20",
+   "name": "CDmeFlexRuleBase::CDmeFlexRuleBase",
+   "kind": "f",
+   "note": "result (DmeFlexRulePassThrough)"
+  },
+  {
+   "addr": "0x18115f7f0",
+   "name": "CDmeMakefile::GetSourceName",
+   "kind": "f",
+   "note": "CONTENTROOT / GAMEROOT split, else content/game dir walk, else relative to the makefile folder + FixupPathName('\\')"
+  },
+  {
+   "addr": "0x181405670",
+   "name": "Path_SplitAgainstRoot",
+   "kind": "f",
+   "note": "V_PathContainsPath(root), MakeRelativePath, mod dir (+ *_addons addon dir), rest; '/' slashes"
+  },
+  {
+   "addr": "0x181405990",
+   "name": "Path_SplitAgainstContentOrGameDir",
+   "kind": "f",
+   "note": "walks up dirs; a dir named content / game → Path_SplitAgainstRoot"
+  },
+  {
+   "addr": "0x18115f750",
+   "name": "CDmeMakefile::GetMakefileDirectory",
+   "kind": "f",
+   "note": "datamodel file name of the makefile's file id, FixSlashes('\\'), strip filename"
+  },
+  {
+   "addr": "0x18139e790",
+   "name": "ResourceName_CompiledName",
+   "kind": "f",
+   "note": "append '_c' unless no extension or the extension already ends in _c"
+  },
+  {
+   "addr": "0x181404b50",
+   "name": "Path_MakeRelativeToSearchPath",
+   "kind": "f",
+   "note": "DCC source fix-up through g_pFullFileSystem GetSearchPath (vf 0x158)"
+  },
+  {
+   "addr": "0x1805be6a0",
+   "name": "CDataModel::FindOrCreateFileId",
+   "kind": "f",
+   "note": "makefile file id = the FBX path's file"
+  }
+ ]
+}

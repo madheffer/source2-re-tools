@@ -43,7 +43,9 @@ So the three object layers draw:
   cleared by IntAttribute `bDisableDynamicRefractionMap`; either sets 0x80000000 (and reads flWaterDepth /
   flWaterStart for the reflection setup). Shaders: simple_water declares bNeedsDynamicReflectionMap true,
   csgo_water / csgo_water_fancy false (docs/re/MESH.md §4.23). simple_water draws its own wireframe program (§3):
-  blue in Opaque and again in Reflective.
+  blue, in Reflective alone (corrected 2026-12-24): a reflective object's draw goes through scenesystem 0x1800ebf80, which
+  returns without drawing where the layer has no reflection targets, unless the layer's vf 0x18
+  (m_bDisableReflectionsAndRefractions) was called with 1, and of the four only Reflective does that (LIGHTS.md §14.3).
 
 **Who sets IS_OPAQUE / IS_TRANSLUCENT [D].** meshsystem builds each draw's flags from its material (0x180027160,
 material vf 0x50 IntAttribute / vf 0x48 BoolAttribute): IntAttribute `translucent` (0x4adb6806) → 4, else
@@ -193,7 +195,7 @@ Cost after the per-draw / stencil port (same map): overlay 1 adds 3 draws (597 �
 two-sided opaque + 8 translucent instances), 1 → 2 no frame over 33 ms; the class table is a 6 KB JSON read once.
 
 Live check of the Reflective layer and simple_water's program (same map, three meshes given
-`materials/dev/mirrortest.vmat`): their 3 parts draw in Opaque and Reflective with the constant blue, stencil Always /
+`materials/dev/mirrortest.vmat`): their 3 parts drew in Opaque and Reflective (now Reflective alone, see §2) with the constant blue, stencil Always /
 DecrSat, depth test kept at overlay 2; the csgo batches NotEqual / Keep; 601 calls.
 
 **Which objects reach the layers [D].** A layer copies its flag masks from its view when created (scenesystem

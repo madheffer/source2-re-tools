@@ -20,7 +20,7 @@ def next_up(x):
 
 def make_light(uc):
     d, m = uc.reg_read(UC_X86_REG_R8), uc.reg_read(UC_X86_REG_R9)
-    lights.append(dict(desc=get(d, 59), kind=uc.mem_read(d + 0xec, 1)[0], transform=get(m, 12)))
+    lights.append(dict(desc=get(d, 75), kind=uc.mem_read(d + 0xec, 1)[0], transform=get(m, 12)))
     uc.reg_write(UC_X86_REG_RAX, 0)
 
 

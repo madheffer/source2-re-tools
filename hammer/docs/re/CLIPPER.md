@@ -134,7 +134,8 @@ The tool key HammerEditorSession/ToolClipper (Shift+X) goes through 0x180137fb0 
   a third of the way from A to B tested (0x180d23980: the bounds widened by 1% of the largest extent of the first
   polygon the process ever tested (a function-static), then each triangle by 0x180d22c20 — inside its three edge
   half-spaces by −1e-7 along the triangle normal, or within 1e-14 squared of an edge (0x180bf6190)); failing that the
-  point two thirds of the way; neither inside → refused. The port tests the polygon itself (the triangles cover it).
+  point two thirds of the way; neither inside → refused. Ported whole, with
+  the function-static slack (`cut-check.ts`, `polygon-contains.ts`).
 - **CutEdgeByPlane**: per edge, `t = IntersectRayPlane(p0, p1 − p0)`, SplitEdge when 0.001 < t < 0.999 (MESH.md §4.14).
 
 ## 6. Apply and the commands [D]
@@ -229,6 +230,5 @@ only bits 2 / 4 take the pointer lock.
 - Tests: `lib/mesh/clip-mesh.test.ts`, `features/clipper/clipper-tool.test.ts`, `lib/keybind/bind-manager.test.ts`.
 - Checked with real input in headless Edge (launch config `hammer-web-clip`, :5233, thumbsrv :5197): object, face
   and 2D-view clips, Space then Enter, keep-mode cycling with Shift+X, vertex snap with its rings, no pointer lock.
-- Browser differences: the 1% bounds slack of 0x180d23980 (a function-static set by the first polygon Hammer tests) is
-  not modelled; outside the window the drag follows the browser's pointer events, not GetCursorPos.
+- Browser difference: outside the window the drag follows the browser's pointer events, not GetCursorPos.
 

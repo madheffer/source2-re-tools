@@ -135,7 +135,7 @@ ported 2026-12-22 (`features/smart-props/configuration-commands.ts`).
 | tool lasso state, view, cursor | `web/src/features/viewport/region-lasso.ts` (outside the store) |
 | TranslateLasso binds, bind flags 0x20 / 2 | `web/src/features/viewport/commands/lasso-commands.ts`; the mesh flag joins `workplane/pivot-commands.ts` |
 | BoxSelect / LassoSelect phases | `web/src/features/viewport/commands/selection-commands.ts` regionPhases |
-| CLasso::Draw | `web/src/features/viewport/components/RegionOverlay.tsx` (SVG polygon, useSyncExternalStore) |
+| CLasso::Draw | `web/src/features/viewport/components/RegionOverlay.tsx` (SVG path, useSyncExternalStore; SELECTION.md §6) |
 | set vf40, FindEdgeRing, strip walk | `web/src/lib/mesh/extend-selection.ts` (+ test); FindEdgeLoops in `lib/mesh/edge-loops-find.ts` |
 | AddToSelection handler | `web/src/features/mesh/add-to-selection.ts`, `add-to-selection-commands.ts` |
 | AlternateManipulation | `features/viewport/gizmo-shift.ts` gizmoLock.alternate, `commands/gizmo-commands.ts` |

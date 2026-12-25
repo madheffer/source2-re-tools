@@ -53,3 +53,62 @@ Count: rows 1–31 = 31 doc markers turned [D]; rows 9, 11, 12, 27 and 28 are se
 10, 23 and 7, so 26 distinct findings. Port changes: rows 3, 6, 13, 14, 18, 20, 21 (quick-hidden faces across
 merges), 22 (ring projection cull), 26 (path deformer root), 30 (reparent child order) and the shared helpers of rows
 16 and 17. Rows 23–25, 29 and 31 matched already and gained tests.
+
+## Independent check, 2026-12-24
+
+A second reader decompiled the functions named here (hammer.dll 20261112) and compared them with today's port code.
+Only addresses that were read are listed. "Not checked" rows were not looked at, or not far enough for a verdict.
+
+- 3: holds (0x1808e9520, 0x18138a6ff, 0x18138e10f, 0x1808dbb20, start of 0x1808eaac0); 0x180d3b2d0 not read.
+- 4: holds (0x1803a6d50, 0x180931b80, 0x18088bc60, 0x180143e00).
+- 5: holds (0x180931a60: the top of the stack, or null when it is empty); face-ops.ts itself was not opened.
+- 20: holds (0x180289cb0, 0x18032fbb0).
+- 7, 28: holds (0x180866be0); the other addresses of these rows, 0x18092e0c0 among them, not read.
+- 17: holds (0x1808af070); that the gatherers write type 2 was not read again.
+- 19: Hammer's side read (0x18091b830, 0x18091da60, 0x18089dc60, 0x1808a2a50) and it agrees with the row; the port's
+  quickHide code was not opened, so not checked as a port.
+- 23, 27: BeginScope holds; **fixed**: EndScope was missing. When a drag ends the pins run again and store the new offset
+  (0x180850af0, 0x180850bc0, 0x180933760, 0x180934600, 0x180851510; pin-scope-end.ts). Commit 3b6ffb06.
+- 25: holds (0x180ca38e0, 0x180ca3750).
+- 26: holds (0x180a33ce0, 0x1808651b0, 0x180864c00).
+- 29: **fixed**: the pin matrices are float32 (0x180bf88a0); the rest holds (0x180868070, 0x180b707a0, 0x18092e780,
+  0x180b6fb90, 0x180b45cd0, 0x180b45d30, 0x180b45ec0, 0x180b470d0, 0x180b46fd0, 0x180b43800, 0x180bfa9b0, 0x180bfc760,
+  0x180bf51f0, 0x1809eb280, 0x1809eb2c0).
+- 31: holds (0x180c24c20, 0x180c28240, 0x180c248e0) for bend-f32.ts; the display version bend.ts was not opened.
+- Not checked: 1, 2, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, 22, 24, 30 (of 30 only 0x18084f650 was read).
+
+## Independent check, 2026-12-24 (second reader)
+
+Only addresses decompiled or disassembled for this check are listed (hammer.dll 20261112 unless noted).
+
+- 6: the selection rule holds (0x180866d90, 0x18086bf10, 0x18086bf80, 0x180351df0, part of 0x18034ae00, 0x180193060). On this
+  branch Remove skips hidden meshes, which Hammer does not; g27-all already has that right (remove-paint-data.ts).
+- 10: holds (0x180883e70, 0x18088db30). 11, 12: hold for the reader of the flag; their setters were not read.
+- 14: holds (0x18017f770, 0x180180b60); assign-material.ts, Viewport.tsx.
+- 30: holds (0x18084f8e0, 0x18080e620); hierarchy-edit.ts.
+- Started, no verdict: 13 (0x1802e9f40, 0x180922b70, 0x180ca3af0 and the first part of 0x180cb7dd0 and 0x180cb7150; nothing
+  against the row), 18 (0x180914560 only).
+- Not checked: 1, 2, 8, 9, 15, 16, 21, 22, 24, and the port side of 19.
+
+## Independent check, 2026-12-24 (third pass, the rest)
+
+Only addresses read for this check are listed. This replaces the "Not checked" lines above.
+
+- 1, 2: hold (0x180186d2b..0x180186d70, 0x180bfde00, 0x180bfcfe0; 0x18018778c..0x1801877f5, 0x180bfcfa0: columns times x, y, z, no
+  fourth, nothing normalised after).
+- 8, 9: hold (0x18088c530 passes doc+0x88 to 0x18092e1a0 = "worldspawn"; 0x18092e0c0, 0x180089680, 0x1808794d0, and the end of
+  0x180891cd0: a node that fails the cordon test is kept only when it is doc+0x88).
+- 13: holds in structure (0x1802e9f40, 0x18091cc80: modes 0 and 3 only for the enclosed test, 0x180ca3af0 = the loop's corner count,
+  0x180935350, 0x180923280, first half of 0x180922b70: 0x1808dfac0(face, 3, 1)). The two face collectors 0x180cb7dd0 and
+  0x180cb7150 were read only in part.
+- 15: holds (0x180cc2c40 stores the distance with its sign flipped, 0x180bfb320 whole, 0x1808afd30 subtracts it).
+- 16: holds (0x180925340, 0x180c01720 whole: no +0xc / +0x1c / +0x2c read).
+- 18: holds (0x180914560, 0x180914120 whole, 0x1809a8380, 0x1800bcfd0; first parts of 0x180917a70, 0x18090d340, 0x18091bed0).
+- 19, port side: holds: quickHide.f plays the quick-hide set, `docHiddenComp` joins it with the flag bit 1 and `faceSelectTest`
+  adds the slot test (0x1808dfac0 read to 0x180ccf5b0). 0x18089dc60 read too (adds the faces to the quick-hide set, mode 2).
+- 21: holds (0x180b1af90 whole, 0x1808d9f50, 0x18089dc60; 0x1809b3ad0 and most of 0x1808a2a50 not read). bridge-merge.ts drops the
+  merged-in node's keys and adds bit 0's faces under the kept node.
+- 22: holds (0x1808e9520, 0x180d3c670: cull 2, first kept hit unless flag 8, t over the ray's length, miss FLT_MAX). The skip there tests
+  the material slot only (0x180cc67a0 & 5); quick-hidden and set-hidden faces are missing already because the trace's builder
+  0x180d3b2d0 leaves out faces with flags & 3, so the port's one test gives the same hits. 0x18138e12f not read again.
+- 24: holds (0x180d03b60, 0x180cc4210, 0x180cc1130 whole).

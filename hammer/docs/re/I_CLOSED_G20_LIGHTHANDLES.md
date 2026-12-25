@@ -34,3 +34,12 @@ next frame" = the event plus one rAF).
    Left [O]: whether the 10 px pick square also draws in the normal pass (read as pick-only, as §2.9); ortho-view pick
    distance follows point-handle.ts `pointHit` (its own open item). Omni handles were not driven in Edge (train_zoo
    has no light_omni2); covered by the unit tests only.
+
+## Independent check, 2026-12-24
+
+A second reader decompiled the functions named here (hammer.dll 20261112) and compared them with today's port code.
+Only addresses that were read are listed. "Not checked" rows were not looked at, or not far enough for a verdict.
+
+- 1: holds (0x180803120, 0x180806fc0, 0x180809b00, 0x180804760, 0x180807b90, 0x18080a400, 0x180804d40, 0x180807df0,
+  0x18080a690, 0x180804740, 0x180807b70, 0x1807dc6e0, 0x180802ff0, 0x180809a90, 0x1800afd20, 0x180805170, 0x180806de0,
+  0x18080b250, 0x18086b9c0, 0x18086b760). The drag point is float32 on branch g27-all, still double here.

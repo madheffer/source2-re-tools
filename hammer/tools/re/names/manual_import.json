@@ -1,0 +1,298 @@
+{
+ "functions": [
+  {
+   "addr": "0x180125590",
+   "name": "CHammerApp::Cmd_ImportFile",
+   "kind": "f",
+   "note": "File > Import: QFileDialog 'Import', last dir app+0x268, beep on cancel, loader, model walk, datamodel vf 0x318"
+  },
+  {
+   "addr": "0x180136fb0",
+   "name": "HammerImport_LoadFile",
+   "kind": "f",
+   "note": "by extension: fbx FUN_18068ef10/18069f840, obj CDmObjSerializer FUN_181147210, smd CDmSmdSerializer FUN_181140320, else RestoreFromFile"
+  },
+  {
+   "addr": "0x1809fa870",
+   "name": "HammerImport_AddModelToDoc",
+   "kind": "f",
+   "note": "model / ConvertToAxisSystem(0) / meshes / group / per-mesh CMapMesh + dag origin, angles"
+  },
+  {
+   "addr": "0x1809fa430",
+   "name": "HammerImport_CollectDmeMeshes",
+   "kind": "f",
+   "note": "DFS from root, visited handles, element attrs and children arrays"
+  },
+  {
+   "addr": "0x1809accf0",
+   "name": "CMapMesh::ConstructFromDmeMesh",
+   "kind": "f",
+   "note": "bind base state, converter, EnsureStandardStreams, FUN_1808eaac0(2), smoothing 40"
+  },
+  {
+   "addr": "0x1815d8320",
+   "name": "PolygonMesh_FromDmeMeshBindState",
+   "kind": "f",
+   "note": "baseStates 'bind' DmeVertexData, Resolve, converter"
+  },
+  {
+   "addr": "0x1815d83a0",
+   "name": "PolygonMesh_ConvertFromDmeMesh",
+   "kind": "f",
+   "note": "vertex/corner/face tables and face records, build, removed-faces warning"
+  },
+  {
+   "addr": "0x1815d8140",
+   "name": "PolygonMesh_RegisterDmeCornerField",
+   "kind": "f",
+   "note": "type->group DAT_181d73890, std lookup DAT_181d73920, flags DAT_18181a4f0"
+  },
+  {
+   "addr": "0x1815d6db0",
+   "name": "PolygonMesh_FillDmeFieldFloat",
+   "kind": "f",
+   "note": "fill pass group 0 (also 71d0 vec2, 7480 vec3, 7790 vec4, 6ae0 int, 7a40 color/255)"
+  },
+  {
+   "addr": "0x1815dac00",
+   "name": "PolygonMesh_FlipDmeTexcoordV",
+   "kind": "f",
+   "note": "flipVCoordinates for texcoord$0/$1"
+  },
+  {
+   "addr": "0x180ca5010",
+   "name": "CPolygonMesh::BuildFromAttributeTables",
+   "kind": "f",
+   "note": "listener detached; FUN_180ca5260; RemoveInvalidComponents; RemoveIsolatedVertices"
+  },
+  {
+   "addr": "0x180ca5260",
+   "name": "CPolygonMesh::AddFacesFromRecords",
+   "kind": "f",
+   "note": "10 passes, dedupe, AddFace, corner rows from FUN_180cafdd0, fill missing rows"
+  },
+  {
+   "addr": "0x180cafdd0",
+   "name": "CPolygonMesh::FindFaceHalfEdgeToVertex",
+   "kind": "f",
+   "note": "ring walk of v0, twin on the face"
+  },
+  {
+   "addr": "0x1808b6440",
+   "name": "PolygonMeshAttrTable::Register",
+   "kind": "f",
+   "note": "same name+channel returns row; first free slot; std already mapped fails"
+  },
+  {
+   "addr": "0x1808b4550",
+   "name": "PolygonMeshAttrTable::AddStandard",
+   "kind": "f",
+   "note": "standard attribute by id"
+  },
+  {
+   "addr": "0x1808b5eb0",
+   "name": "CHammerPolyMesh::EnsureStandardStreams",
+   "kind": "f",
+   "note": "position/normal/tangent/texcoord/flags/materialindex(8)/axes/scale/flags, DAT_181769da8, lightmapScaleBias"
+  },
+  {
+   "addr": "0x1808eaac0",
+   "name": "CHammerPolyMesh::RefreshMaterials",
+   "kind": "f",
+   "note": "material list, compaction FUN_1808e4960, UV2 rule"
+  },
+  {
+   "addr": "0x1808e4960",
+   "name": "CHammerPolyMesh::RemoveUnusedMaterials",
+   "kind": "f",
+   "note": "counts materialindex use, removes unused names"
+  },
+  {
+   "addr": "0x1808dc410",
+   "name": "CHammerPolyMesh::GetMaterialUvSets",
+   "kind": "f",
+   "note": "layout entries via FUN_180d3e6e0, texcoord rows named uv*/lowprecisionuv*"
+  },
+  {
+   "addr": "0x180d3e6e0",
+   "name": "VertexLayout_LookupSemantic",
+   "kind": "f",
+   "note": "table 0x1821e4e50 (name, semantic, semantic index, name index)"
+  },
+  {
+   "addr": "0x181440e20",
+   "name": "CMaterial2_GetInputLayout",
+   "kind": "f",
+   "note": "material handle vf 0x98 layout"
+  },
+  {
+   "addr": "0x18114db50",
+   "name": "CDmeVertexData::OnConstruction",
+   "kind": "f",
+   "note": "vertexFormat, jointCount, flipVCoordinates +200"
+  },
+  {
+   "addr": "0x18114f1c0",
+   "name": "CDmeVertexData::ResolveFields",
+   "kind": "f",
+   "note": "fields from vertexFormat, indices, std slots"
+  },
+  {
+   "addr": "0x18114dc10",
+   "name": "CDmeVertexData::Resolve",
+   "kind": "f",
+   "note": "vertex count = min indices count"
+  },
+  {
+   "addr": "0x18114fd70",
+   "name": "CDmeVertexData::GetFieldBaseName",
+   "kind": "f",
+   "note": "vertexFormat[i] up to '$'"
+  },
+  {
+   "addr": "0x18114fcc0",
+   "name": "CDmeVertexData::GetFieldSemanticIndex",
+   "kind": "f",
+   "note": "V_atoi after '$', Malformed fieldName warnings"
+  },
+  {
+   "addr": "0x18114fe10",
+   "name": "CDmeVertexData::FindFieldIndex",
+   "kind": "f",
+   "note": "V_stricmp over fields"
+  },
+  {
+   "addr": "0x18114cf90",
+   "name": "CDmeMesh::GetFaceSet",
+   "kind": "f",
+   "note": "faceSets[i] IsA DmeFaceSet"
+  },
+  {
+   "addr": "0x181151110",
+   "name": "CDmeFaceSet::GetNextPolygonVertexCount",
+   "kind": "f",
+   "note": "count up to -1"
+  },
+  {
+   "addr": "0x18139f080",
+   "name": "FixupResourceNameForType",
+   "kind": "f",
+   "note": "copy + FUN_18139f140"
+  },
+  {
+   "addr": "0x18139f140",
+   "name": "FixupResourceNameExt",
+   "kind": "f",
+   "note": "illegal path / wrong extension / SetExtension / FixupPathName / lower / '/'"
+  },
+  {
+   "addr": "0x181151f20",
+   "name": "CDmeDag::GetAbsTransform",
+   "kind": "f",
+   "note": "override parents unless disableOverride"
+  },
+  {
+   "addr": "0x1811521b0",
+   "name": "CDmeDag::GetParent",
+   "kind": "f",
+   "note": "first referrer DmeDag via 'children'"
+  },
+  {
+   "addr": "0x1811539d0",
+   "name": "CDmeTransform::GetTransform",
+   "kind": "f",
+   "note": "vscale / scale / QuaternionMatrix"
+  },
+  {
+   "addr": "0x181152c20",
+   "name": "CDmeDag::OnConstruction",
+   "kind": "f",
+   "note": "transform, shape, visible, children, disableOverride"
+  },
+  {
+   "addr": "0x181141c60",
+   "name": "CDmeModel::ConvertToAxisSystem",
+   "kind": "f",
+   "note": "predefined system, conversion matrix, FUN_181142900"
+  },
+  {
+   "addr": "0x181142900",
+   "name": "CDmeModel::ConvertTransformsToAxisSystem",
+   "kind": "f",
+   "note": "top-level children transforms, jointList bind transforms, channels"
+  },
+  {
+   "addr": "0x1811532c0",
+   "name": "CDmeAxisSystem::GetConversionMatrix",
+   "kind": "f",
+   "note": "columns forward/left/up"
+  },
+  {
+   "addr": "0x1811533f0",
+   "name": "CDmeAxisSystem::ComputeMatrix",
+   "kind": "f",
+   "note": "M(to) * inv(M(from))"
+  },
+  {
+   "addr": "0x1811535f0",
+   "name": "CDmeAxisSystem::IsValid",
+   "kind": "f",
+   "note": "up/forward/coordsys ranges"
+  },
+  {
+   "addr": "0x181153460",
+   "name": "CDmeAxisSystem::GetPredefinedAxisSystem",
+   "kind": "f",
+   "note": "table DAT_1821f23e0"
+  },
+  {
+   "addr": "0x180cd8d80",
+   "name": "CPolygonMesh_RemoveMaterial",
+   "kind": "f",
+   "note": "FastRemove of material slot i (last entry moves in); bumps the change counter"
+  },
+  {
+   "addr": "0x180cba990",
+   "name": "CPolygonMesh_FindMaterial",
+   "kind": "f",
+   "note": "first material index whose name matches, else -1"
+  },
+  {
+   "addr": "0x1811435a0",
+   "name": "CDmElement_GetValueElement_DmeDag",
+   "kind": "f",
+   "note": "element attribute value, null unless it IsA DmeDag (DAT_1826d3350)"
+  },
+  {
+   "addr": "0x180bfde00",
+   "name": "VectorTransform_W1",
+   "kind": "f",
+   "note": "matrix rows dot (v, 1); wrapper over FUN_180bfcfe0"
+  },
+  {
+   "addr": "0x181141e70",
+   "name": "CDmeModel_FindBaseState",
+   "kind": "f",
+   "note": "baseStates entry by name (stricmp); non-DmeTransformList entries compare as ''"
+  },
+  {
+   "addr": "0x181142200",
+   "name": "CDmeModel_ConvertDagChannels",
+   "kind": "f",
+   "note": "DmeChannels with toElement = the dag's transform: vector3 / quaternion log layers turned by R"
+  },
+  {
+   "addr": "0x1812128b0",
+   "name": "CDmeVector3LogLayer_Transform",
+   "kind": "f",
+   "note": "values v' = VectorTransform(R, v)"
+  },
+  {
+   "addr": "0x1812126c0",
+   "name": "CDmeQuaternionLogLayer_Transform",
+   "kind": "f",
+   "note": "values q' = quat(normalize(R*QuaternionMatrix(q))) (flag 1 = pre-multiply)"
+  }
+ ]
+}
