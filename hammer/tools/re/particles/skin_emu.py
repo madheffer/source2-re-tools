@@ -1,6 +1,6 @@
 """The functions that skin a snapshot's points by the model on a control point, in unicorn on op2_emu.py's collection: the
 initializer C_INIT_InitSkinnedPositionFromCPSnapshot through 0x1800a0e60, the operators
-C_OP_MovementSkinnedPositionFromCPSnapshot and C_OP_SnapshotSkinToBones through their vf 0x110. The point's boxes are
+C_OP_MovementSkinnedPositionFromCPSnapshot, C_OP_SnapshotSkinToBones and C_OP_SnapshotRigidSkinToBones through their vf 0x110. The point's boxes are
 hitbox_world.py's; here the model's skeleton, who answers for it, and the snapshot. For skinned-snapshot-dll.test.ts
 (skinned-path.vectors.json: C_OP_MovementMoveAlongSkinnedCPSnapshot alone).
 
@@ -13,6 +13,7 @@ import hitbox_world as W
 from op2_cases import between, flag
 
 INIT, MOVE, SKIN = "C_INIT_InitSkinnedPositionFromCPSnapshot", "C_OP_MovementSkinnedPositionFromCPSnapshot", "C_OP_SnapshotSkinToBones"
+RIGID = "C_OP_SnapshotRigidSkinToBones"
 PATH = "C_OP_MovementMoveAlongSkinnedCPSnapshot"
 ROOM = HEAP + 0xee_0000
 HANDLES, SNAP, OBJECT, VT = ROOM, ROOM + 0x8000, ROOM + 0xc000, ROOM + 0xc100
@@ -114,13 +115,22 @@ def one(cls):
                                 m_flBoneVelocityMax=R.choice([0.0, between(0, 300), 5000.0, -1.0]), m_bCopyColor=flag(0.3), m_bCopyAlpha=flag(0.3)),
              MOVE: lambda: dict(many, m_flIncrement=R.choice([lit(1), lit(1), once(0, 4)]), m_nFullLoopIncrement=R.choice([lit(0), once(0, 3)]), m_nSnapShotStartPoint=R.choice([lit(0), once(0, 14)]), m_flInterpolation=R.choice([lit(1), fin(lo=0, hi=1)])),
              PATH: lambda: dict(**{x: many[x] for x in ("m_nSnapshotControlPointNumber", "m_nControlPointNumber", "m_bSetNormal", "m_bSetRadius")}, m_flTValue=R.choice([lit(0), lit(1), fin(lo=0, hi=1), fin(lo=-0.3, hi=1.4)]), m_flInterpolation=R.choice([lit(1), fin(lo=0, hi=1)])),
+             RIGID: lambda: dict(m_bTransformNormals=flag(), m_bTransformRadii=flag(), m_nControlPointNumber=clamp(cp)),
              SKIN: lambda: dict(m_bTransformNormals=flag(), m_bTransformRadii=flag(), m_nControlPointNumber=clamp(cp), m_flLifeTimeFadeStart=fade, m_flLifeTimeFadeEnd=R.choice([0.0, fade, between(1, 6), between(1, 6)]),
                                 m_flJumpThreshold=R.choice([100.0, 100.0, 30.0, 9000.0]), m_flPrevPosScale=R.choice([1.0, 0.0, between(-1, 2)]))}[cls]()
     if cls == SKIN:
         w["cps"][cp][7] = [F(x + y) for x, y in zip(w["cps"][cp][0], r3(R.choice([0, 3, 90])))]; put(e + 0xc, w["cps"][cp][7])
         w["cur"][WEIGHTS] = [weights() for _ in range(n)]; c.next = AREA + WEIGHTS * STEP; c.attr(47, 3, w["cur"][WEIGHTS]); u64(B + 0x2d8 + 8 * 47, AREA + 47 * STEP); byte(B + 0x460 + 47, 4)
     ids = [bones() for _ in range(n)]; stream = AREA + BONES * STEP; u.mem_write(stream, b"".join(struct.pack("<4H", *x) for x in ids)); byte(B + 0x460 + BONES, 8)
-    if cls == SKIN: k["ids"] = ids
+    if cls in (SKIN, RIGID): k["ids"] = ids
+    if cls == RIGID:
+        w["cur"][WEIGHTS] = [weights() for _ in range(n)]; w["cur"][15] = [r3(60) for _ in range(n)]
+        for a in (15, WEIGHTS): c.next = AREA + a * STEP; c.attr(a, 3, w["cur"][a])
+        k["init"] = {2: [r3(9) for _ in range(n)], 3: [between(0, 20) for _ in range(n)], 21: [R.choice([[0.0] * 3, r3(1), r3(4)]) for _ in range(n)]}
+        for i, (a, v) in enumerate(k["init"].items()):
+            rows, was = 1 if a == 3 else 3, u.mem_read(B + 0x2d8 + 8 * a, 8); c.next = ROOM + 0x10000 + 0x1000 * i; at0 = c.attr(a, rows, v)
+            u.mem_write(B + 0x2d8 + 8 * a, bytes(was)); u64(B + 0x4c8 + 8 * a, at0); byte(B + 0x650 + a, 4 * rows)
+        if flag(0.05): byte(B + 0x460 + BONES, 0); k["bare"] = True  # no function gave the particles bones
     slots = ready(cls, OBJ, given, B); k.update({q: w[q] for q in ("time", "dt", "prevDt", "prevTime", "sysSeed", "counter", "earlier", "c918", "cps", "n", "first")}, f=given, strength=s, cur={a: list(v) for a, v in w["cur"].items()}, runs=1)
     if cls == INIT:
         k["runs"] = R.choice([1, 1, 2])
@@ -138,7 +148,7 @@ u.hook_add(UC_HOOK_CODE, clear, begin=0x180208a27, end=0x180208a40 - 1)
 
 
 # ---- coverage: both ways out of every conditional jump
-WATCH = {"init": (0x18015d710, 0x18015ee50), "movement": (0x1802067b0, 0x180208000), "skin": (0x1801eb670, 0x1801ebf18), "info": (0x1800a3750, 0x1800a3b0a), "mix": (0x1800a3b10, 0x1800a409f), "blend": (0x1800a2b90, 0x1800a2f00), "handle": (0x18004f420, 0x18004f57d)}
+WATCH = {"init": (0x18015d710, 0x18015ee50), "movement": (0x1802067b0, 0x180208000), "skin": (0x1801eb670, 0x1801ebf18), "rigid": (0x1801eaef0, 0x1801eb5bb), "info": (0x1800a3750, 0x1800a3b0a), "mix": (0x1800a3b10, 0x1800a409f), "blend": (0x1800a2b90, 0x1800a2f00), "handle": (0x18004f420, 0x18004f57d)}
 ways, last = {}, [None]
 
 
@@ -157,7 +167,7 @@ def watch():
 if __name__ == "__main__":
     a = sys.argv; H.R.seed(int(a[3]) if len(a) > 3 else 20261224); out, err = [], {}; watch()
     for _ in range(int(a[2]) if len(a) > 2 else 11):
-        for cls in a[4].split(",") if len(a) > 4 else (INIT, MOVE, SKIN):
+        for cls in a[4].split(",") if len(a) > 4 else (INIT, MOVE, SKIN, RIGID):
             last[0] = None
             try: k = one(cls); k and out.append(k)
             except Exception as x: s = f"{cls} {x!r} rip {u.reg_read(UC_X86_REG_RIP):x}"; err[s] = err.get(s, 0) + 1

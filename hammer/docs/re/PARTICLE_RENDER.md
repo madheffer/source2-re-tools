@@ -61,9 +61,34 @@ saturating (≥ 32768 reads back as 0). No gamma on the CPU (VC c4.z bit 0x100 t
 The renderer scalars (radius, alpha, roll, colour scale, sequence override) are evaluated once per renderer. The
 renderer is skipped when the radius or alpha scale is exactly 0; no particle is culled. Sort: only
 PARTICLE_SORTING_NEAREST (and gameinfo DisableSorting off), heap sort on |P − eye|² before the bias, written from the
-end (far first); unsorted from the highest index down. **[O]**: the visibility record's active byte (taken
-inactive: alpha and radius 1), the scene alpha at render context +0x5c (1), the interpolated fills (a browser step
-is one step), the gate in 0x1802c7510.
+end (far first); unsorted from the highest index down. The scene alpha at
+render context +0x5c is 1; the fills between two steps are `drawnValues`.
+
+### 1.0 The visibility record (VisibilityInputs) [D] (2026-12-24, 20261124)
+
+One alpha and one radius factor a renderer and view (0x1802c2450; `visibility-inputs.ts`, 80 cases from the dll bit for bit).
+237 renderers of the 2,676 shipped systems have a control point (m_nCPin ≥ 0).
+
+- **Active** with m_nCPin ≥ 0 or m_flRadiusScaleFOVBase > 0; trails (0x1802d14e0) and ropes (0x1802d7be0) also want
+  m_nBehaviorVersion ≥ 11; omni2 lights (0x1802f0d20) look at m_nCPin only. m_flRadiusScaleFOVBase does nothing else.
+- v = 1, × each of the three whose ends differ: max(0, the proxy's visible fraction) × remap(m_flProxyRadius, m_flInputMin,
+  m_flInputMax) (the radius, not the fraction: xmm8 is never reloaded, 0x1802c251c → 0x1802c266b); remap(dot of the camera's forward or
+  the way from the eye, and the point's forward or the way to the eye, m_flDotInputMin, Max); remap(the distance, m_flDistanceInputMin,
+  Max). Each remap is clamped to 0..1.
+- alpha = (m_flAlphaScaleMax − Min) · v + Min, radius the same. Sprites: inside the alpha's clamp and on the radius before
+  m_flRadiusScale; trails: inside the clamp and after the radius scale; ropes (0x180333300): on the two scales; omni2 lights: on the range and
+  the colour (0x1802f10a0); models: on the alpha's byte, 254 at most, in the particles' pass (0x1802e6630).
+- **The camera bias** is m_flCameraBias for sprites (0x18035093f), implicit surfaces and blobs (0x1802dbe9e). Trails and ropes start it at 0
+  (0x1802d152f, 0x1802d7c40) and nothing writes it later: their m_flCameraBias moves nothing (the port moved trails until now).
+- m_flInputPixelVisFade is not read (0.25 is a constant, 0x1802c2616); m_flNoPixelVisibilityFallback is taken for a −1 only, which the max
+  with 0 before it rules out.
+
+**The visible fraction** (scenesystem 0x18009f480 asks, 0x18009ed70 answers; `pixel-visibility.ts`, `proxy-shape.ts`): two occlusion queries
+of a quad a radius before the point (0x18009e240; an omni2 light's is a box, 0x18009eba0), with and without the depth test (convars
+r_dopixelvisibility 1, r_pixelvisibility_partial 1), in "OcclusionQueryIssueLayer" after the opaque layers (0x1800bbe57). The fraction, 1 from
+0.95 on, is walked to by 4 a second from 0 and given × the quad's part inside the view. **Browser**: WebGL has no counting query, so a program
+counts the proxy's pixels against the copy of the view's depth, one draw a view and frame for all its proxies, read back without waiting.
+Thumbnails take the proxy as seen (assetpreview's answer hangs on the real time of its replayed frames).
 
 ### 1.1 The camera bias's rsqrtps [D] (2026-12-16)
 
@@ -180,7 +205,7 @@ Defaults: c2.w, c3.y, c3.w = 1; each layer's scale c5..c9 .zw = 1.
 | c14.xy / c14.zw / c15.xy | ANIMMOTIONVEC / NORMALMAP (else DEPTH) / SH_A (rowV, count) | |
 | c16.xyz | +0x2d1c / +0x2d20 / +0x2d24 (uint) | |
 | c16.w | flag word | 0x1802c7510 |
-| c17 | m_vecLightingOverride for lighting modes 2–4, else the draw attribute 0xadc065ea (**[O]** 0) | slot 69 |
+| c17 | m_vecLightingOverride for lighting modes 2–4, else the draw attribute 0xadc065ea (read 0x1802cb223; its only writer is the game's player view, client 0x180e582d8: 0 in the tools) | slot 69 |
 
 ### 4.2 SpriteCardPixelControls_t (0x140 bytes)
 
@@ -194,7 +219,7 @@ Defaults: c0.zw = (−1000, 1000), c1.z = 1, c6 = (1000, 0, 0, −1000), c8..c12
 | c1.z | MOD2X ? 1 : 1 + AddSelf |
 | c1.w | DAT_180526f60[output]: 1, 0, −1, 0.5, −0.5, 1, 1 |
 | c2 | (RefractAmount, feathering filter, FogAmount (0 for fog DISABLED), BumpStrength) |
-| c3.xy | motion vector scale U/V × the motion texture's max distance / layer 0's width, height (**[O]** 0) |
+| c3.xy | motion vector scale U/V × the motion texture's max distance / layer 0's width, height (0x1802c31c0; §5.1) |
 | c3.z | float(+0x2d18 \| 0x800 if add-self > 0) |
 | c3.w | m_nLightingMode (float) |
 | c4 | (tint × Overbright, 1 / (ToOne − ToZero)); tint = the draw's (param_2+0x50), 1 by default |
@@ -206,7 +231,7 @@ Defaults: c0.zw = (−1000, 1000), c1.z = 1, c6 = (1000, 0, 0, −1000), c8..c12
 | c9.x | saturate(Desaturation + the draw's desaturation (0)) |
 | c10.x | DiffuseClamp, FLT_MAX when < 0 (ZE had 0) |
 | c11.x | FeatheringDepthMapFilter when feathering |
-| c13..c18 | the SH textures' crop rects (**[O]**: SH lighting not ported) |
+| c13..c18 | the SH, normal and depth textures' crop rects: no program of the shipped spritecard.vfx has these features or reads the slots |
 | c19 | (+0x2d10, +0x2d14, flag word) uint |
 
 ## 5. Material and render state
@@ -218,9 +243,8 @@ INV_DEST_ALPHA / ONE (MOD2X: ZERO / ONE), no depth write, LESS_EQUAL (ALWAYS wit
 (F_REVERSE_DEPTH) stores its own depth state in spritecard_vulkan_50_ps.vcs: GREATER, no write (2026-12-23); with S_OPAQUE 1 too (a rope's
 m_bDrawAsOpaque) GREATER with depth write.
 Textures by name hash (0x1802c7510): base = layer 0, TextureLayer1–4, the slots, Particle sheet = the atlas.
-**[O]** a renderer without any layer: the port binds no base texture, so its sprites come out black; what the engine reads for a texture
-attribute nobody set is not reversed. One renderer of the 2,676 game systems is like that (ui_hud_kill_streaks_motion's ropes, its only
-entry off; 2026-12-24).
+A texture nobody set (base, motion vectors, TextureLayer1–4, normal) is the scene system's white 1×1: 0x1802c7510 asks its vf 0x198
+(0x1800c07e0) for it. One renderer of the 2,676 game systems has no layer at all (ui_hud_kill_streaks_motion's ropes, its only entry off).
 **PET's preview** (pet.dll 20261124, Ghidra `/pet_20261124.dll`): the shared tool-scene widget (0x1803dfd40 from
 the preview constructor 0x180055890) with vis mode index 0 = "None" (`toolscenevismodes.txt`, 0x1803e22d0): the
 forward lit programs, S_MODE_TOOLS_VIS = 0. Another entry's attributes (ToolsVisMode 0xc6767b23 among them) come from the
@@ -237,6 +261,26 @@ post_process's filmic curve maps it to the display (`PET_LIGHTING.md` §6, `feat
 Two platform changes in the translator for spritecard: `gl_ClipDistance` through WEBGL_clip_cull_distance, and the
 vertex program's depth compare `textureLod(shadow, p, 0)` written as `textureGrad(shadow, p, 0, 0)` (the same
 level; ANGLE's D3D11 backend cannot map the former to vs_5_0, X4532).
+
+### 5.1 What a draw reads of its view [D] (2026-12-24)
+
+- **Depth feathering** (g_tDepthTexture, attribute SceneDepth 0xbb095f48): the depth buffer of the layer itself. Every layer particles draw in
+  gives it (layer +0x778, scenesystem 0x1800eef30 by flag 0x4000; client 0x1811da437, pet 0x1803f1a93, hammer 0x181458d03), so it is on in every
+  view. Sprites 325, trails 81, ropes 18 systems.
+- **Refraction** (m_bRefract, 51 systems): the colour behind the first refracting draw of a layer, one copy a layer (particles 0x1802c1760,
+  client 0x1811f2e40, scenesystem 0x1800f7cf0), read with the taps of m_nRefractBlurRadius and -Type (FilterTaps_t 0x250e3b3a, 0x1802c7010 →
+  scenesystem 0x1801681d0; `refract-taps.ts`).
+- **[browser]** WebGL cannot read what it draws into: `view-copies.ts` resolves the depth at the first feathered draw and the colour at the first
+  refracting one. A resolved depth is one sample where the dll reads the target's four.
+- **Motion vectors** (F_ANIMMOTIONVEC; sprites 229, trails 57 systems): c3.xy = the scale × the texture's greatest distance / layer 0's size
+  (end of 0x1802c31c0). The distance is the int16 at +6 of the vtex METADATA block (rendersystemdx11 0x18006aaba); the asset server gives it as
+  `motionMaxDistance` (`TextureData.cs`). Layer 0's size is its own texture's (0x1802c4988), a texture override (+0x928) or not;
+  a renderer without a layer writes no scale (0x1802c4938).
+- **Particle shadows** (F_PARTICLE_SHADOWS, 96 systems) are not drawn; g_tParticleShadow is white, what the client binds without a buffer
+  (0x1811f35a1). **[O]** The buffer: client 0x1811dd410 → 0x18120c160 "Particle Shadow Buffer" (CParticleShadowRenderer 0x1811cf110, draw
+  0x181216b40): up to four "ParticleSunShadow" cascades with D_SHADOW_MODE 0x277433d2, and 0x1811eac10 (deferred_particle_shadows.vmat) for the
+  world. Gates: attributes ParticleShadows 0xd43f17b0 and 0xbad93cb2, the convars r_shadows, r_particle_shadows, _cast_on_particles, _cast_on_world, and
+  the renderer's flag 0x4000 (0x1802c9e70).
 
 ## 6. The sheet atlas (g_tParticleSheetTexture)
 
@@ -255,8 +299,9 @@ rendersystemdx11 CSheetDataTextureCache (static at 0x180497280), created by 0x18
   same frame A, else 0xffff); row 1 texel 2i frame A's uncropped box narrowed to the union crop of A and B, texel
   2i+1 that union crop; row 2 texel 2i frame B's. Odd texels of rows 0 and 2 are never written (heap; the port
   writes 0).
-- **[O]**: a sequence with no frames, a frame with no images; the Vulkan DLL assumed identical (shared
-  CRenderDeviceBase).
+- A sequence without frames reads memory nobody wrote: 0x180065e70 takes 1024 × 0x48 bytes from the heap and writes none of them, 0x1800668f0
+  reads them. The port gives zeros and a total time of 1. A frame without images reads through a null pointer (a crash): a zero box here.
+- All of this is rendersystemdx11, what Hammer runs.
 
 ### 6.1 Sequence remap
 
@@ -265,7 +310,7 @@ The sheet data vfn 0x278 returns (rendersystemdx11 0x180031c40) is built by the 
 +0x38. Ids first (0x180067c00): a sequence not named "CDmeSheetSequence" (stricmp) gets atoi(name) if the name is all
 digits, else −1. Then 0x180067810, in array order skipping −1: grow to id + 1 with −1 holes, remap[id] = array index
 (last duplicate wins). particles.dll maps `(uint)v < count ? max(remap[v], 0) : 0`; the index is the atlas'
-sequence index. **[O]** an empty name (taken as all digits: id 0).
+sequence index. An empty name counts as all digits (V_isdigit_str, tier0 0x18000c4d0) and V_atoi (0x18000a8e0) gives 0.
 
 ## 7. Browser mapping
 
@@ -326,7 +371,7 @@ name, semantic index, format, u16 offset, slot, slot type), stride 0x94:
 | 0x64 | TEXCOORD7 | 0 (not written) |
 | 0x74 | COLOR1 (RGBA8) | the head: × (m_vecHeadColorScale, m_flHeadAlphaScale) |
 | 0x78 | TEXCOORD8 (RGBA8) | (crop U field, crop V field, flip U, flip V): the flips are 0xff, 0 when m_bFlipUVBasedOnPitchYaw and yaw / pitch ≥ π |
-| 0x7c / 0x88 | TEXCOORD9 / 10 | not written by the fast writer (the normal-aligned writer 0x18032a570 has its own layout) |
+| 0x7c / 0x88 | TEXCOORD9 / 10 | the particle's NORMAL in both with m_nOrientationType 3 (the writer 0x18032a570, 0x18032ab29; the same layout otherwise; 8 shipped systems); not written by the fast writer |
 
 **The streak** (builder 0x18034b340; FIXED_RATE, 0x18034d200 / 0x18034f100 for the other animation types, picked by
 0x18032a230 on renderer +0x1094): P = the position (after the visibility camera bias), Q = attribute
@@ -342,21 +387,31 @@ tail's .w = r · m_flRadiusTaper (A), the head's r · m_flRadiusHeadTaper (B), T
 TEXCOORD6.w = B + (B − A). The program runs a Catmull-Rom spline over the four points and radii from TEXCOORD4
 (t = 0) to TEXCOORD5 (t = 1), and mixes COLOR0 → COLOR1 by t.
 
-**[O]**: the TRAIL_LENGTH constant 0.1 (ZE Browser's read of the constant table builder, older build); the crop
-fields' scale (taken as value × 255); the builder→writer byte conversion of the colour (value × 255 + 0.5,
-clamped); the sorted builders (0x1803444a0 …) and the control-point interpolation variants (0x18034a290 …).
+**The bytes [D]** (2026-12-24, 20261124). A colour byte is the low byte of (value · 255 + 2^23) (0x18034b984): to the
+nearest, wrapping, no clamp. The alpha is clamp(ALPHA · alpha2 · visibility alpha, 0, 1) · 255 the same way. A crop
+field's byte is trunc(clamp(value · **0.5**, 0, 1) · 255) (0x18034bf3d, 0x18032b89a), 0 without the field. 1 / |d| is
+`rcpps` alone, no Newton step (0x18034bda2). A radius scale below 0 counts as 1 (0x1802d60a0).
+The other builders: 0x18034d200 and 0x18034f100 differ in the animation time; 0x180345570, 0x1803474b0 and 0x180349430 add the sort
+key; 0x18034a290 and its five siblings read between the last two steps (the port gives them `drawnValues`). TRAIL_LENGTH starts at 0.1
+(0x18003b690, `constant-defaults.ts`).
+Check: `trail-records.test.ts`, builder and writer run in unicorn, every record byte equal for all 13 blend types.
 
 ## 9. Standard lights (C_OP_RenderStandardLight)
 
-Vtable 0x1805297d8. Not re-read in this build: Ghidra has no functions at its render slots (0x118 → 0x1800ed9d0,
-0x120 → 0x1800f0370). The port follows ZE Browser's reverse of particles.dll 63babcbf… and scenesystem 243931a0…
-(`render/lights.js`, `render/barn.js`): every live particle with intensity > 0, a radius and an alpha becomes a
-light, up to m_nMaxAllowed; its description (colour = the blended bytes, sRGB-decoded, × intensity × alpha;
-range = radius × m_flRadiusMultiplier; OLD attenuation q = 1 − linearity, l = linearity, colour × (q·10000 + l·100
-+ c), FX lights forced to linearity 1, diffuse only; NEW fitted through 50% / 0% distances; without a constant term
-the range is cut where lum709(colour) · atten = 0.001) becomes a barn light (scenesystem 0x1804a3ce0): 1/d²
-falloff matched at m = 0.15 R (k = m² / (q m² + l m + c), colour × k), faded by smoothstep over the last quarter
-(fade = (R / (R − s), 1 / (s − R)), s = 0.75 R).
+Draw 0x1802ee500, slots vf 0x128 0x1802f0020; the light goes to the query's vf 0x110 (PET 0x1803ed130, Hammer 0x1807f6790 → client
+0x180b7f5c0 → scenesystem vf 0x130). `standard-light.ts`, `light-renderer.ts`. **[D]** (2026-12-24, 20261124; was ZE Browser's reverse of
+older dlls.)
+
+- Every live particle with intensity > 0, a radius and an alpha is a light, up to m_nMaxAllowed, in a slot that goes by the particle's id; a
+  slot keeps its light while its particle lives. Colour = the blended bytes, sRGB-decoded, × intensity × alpha × the light style's
+  colour (query vf 0x308 / 0x310: Hammer 0x1807f2d20 the style of light_styles.vdata, PET 0x1803ea130 always 1, 1, 1); range = radius ×
+  m_flRadiusMultiplier.
+- OLD attenuation: q = 1 − linearity, l = linearity, colour × (q·10000 + l·100 + c), FX lights at linearity 1 and diffuse only; NEW: fitted
+  through the 50% and 0% distances. Without a constant term the range is cut where lum709(colour) · atten = 0.001.
+- It becomes a barn light (scenesystem 0x1801a1460 → 0x1804a3ce0): 1/d² falloff matched at m = 0.15 R (k = m² / (q m² + l m + c), colour × k),
+  faded over the last quarter (fade = (R / (R − s), 1 / (s − R)), s = 0.75 R).
+- A spot light has its cones. A capsule draws as a point light: its segment and flag (description +0xb0, +0x7b) reach only the object's
+  bounds (0x1803773c0), the conversion reads neither. Specular off sets bit 0 of m13 (0x1801b1b8a).
 
 **The barn record** (480 bytes, `g_BarnLights`, read by spritecard's light loop): m0 = world → box (x / y in −1..1,
 z in 0..1 for the inside test), m2 = (position, w = size² = 1; the falloff is w / max(d², w)), m3 = (fade x, fade y,
@@ -367,8 +422,9 @@ edges, m15 (mat4x3) = an extra box (zero passes). m0 for a point light [D]: 0x18
 
 **Browser**: `light-renderer.ts` hands each frame's lights to `toolscene-lighting/background-map.ts`
 (setParticleLights); `lighting-images.ts` writes them after the rig's directional barns (64 records in all, the
-browser's block; `map-lights/light-binning.ts`). **[O]**: SPOT / CAPSULE lights drawn as points, light styles, cookies, shadows, fog lighting, the slot table
-by particle id, desaturation / style / renderer tint (taken as 0 / 1 / 1).
+browser's block; `map-lights/light-binning.ts`). The cookie, fog and bounce fields of this
+class change nothing there: no fog volume, no traced bounce. **[O]** shadows of m_bCastShadows in the tool scenes (2 systems). In a map view
+the lights light the particles only, not the map's meshes.
 
 ## 10. Ropes (C_OP_RenderRopes)
 
@@ -454,7 +510,16 @@ the map view's materials (`model-materials.ts`).
   m_flRadiusScaleFOVBase > 0; else for good once one of the first four particles' alphas is below 1.
 - m_ActivityName names nothing: the map view's query has none (0x180664c60), a tool scene's (0x1803ea170) only with the gameinfo's
   ToolsEnvironment / SupportsActivities, which CS2 has not.
-- Hammer's queries have no control-point model (vf 0xe8: null in Hammer; PET 0x1803eba80 the point's model node).
+- m_modelInput (0x1800a1200, 5 systems) gives a model only on a point that carries an object (entry +0x60) or a model handle (+0x88): a
+  particle's, or PET's preview model on an attached point (vf 0xe8 0x1803eba80 names that object). In a map view no point has one.
+- m_nLOD (1 system): the wrapper's +0x54 (scenesystem 0x18017c070), used below 8 (0x18017c43d). m_bAllowApproximateTransforms 0x1802e4c10
+  (`approx-transform.ts`).
+- **In the particles' pass** the draws belong to the layer "Translucent Forward" (client 0x1811f2e40; `materials/translucent-layer.ts`): it sets
+  D_OPAQUE_FADE 1 (0x1811f302a), so an opaque material fades by dropped samples, not by blending; its depth is read-only (0x180125394 →
+  scenesystem 0x1800eef30 → rendersystemdx11 0x18001f873); an alpha-tested material has no depth prepass there (object flag bit 29, client
+  0x181205430) and shows nothing. Order (0x1802e6630): the opaque draws, the depth copies, the translucent ones.
+- The draw's alpha byte is round(alpha · 255), half to even, × the draw record's own alpha (scenesystem 0x18007d7c0, 0x18049c8d0). The asset
+  server does not give a record's own alpha; the port takes 1.
 
 **The points models carry** (`model-points.ts`) **[D]**. A renderer's update (vf 0x180) is part of every step (0x1800474a0: after the
 operators, before the children's frames and before the points are saved), so it runs in the simulation, drawn or not. With an operator
@@ -466,7 +531,14 @@ m_bAttachment the point's place and axes from the attachment (0x18037ca30, 0x180
   host, but the attachment moves the point already.
 - The particle's model (attribute 25) is the first C_OP_RenderModels' object.
 - An attachment's matrix is 0x18037e180 (`attachment-matrix.ts`; a model's record holds three bones), the weights meshsystem 0x18001b620's.
-- The bones (scenesystem 0x18017d6d0, 0x1804b4890) are worked out for flags in 0x538 and their parents. The hitbox set is 0x18004d7f0's: the
+- The bones (scenesystem 0x18017d6d0, 0x1804b4890) are worked out for flags in 0x538 and their parents; every other bone keeps the
+  bind pose on the matrix the scene object was **made** with, and does not follow it. The making (0x18017c190 → mesh system vf 0xa0 →
+  meshsystem 0x1800265d0, 0x18003a2e0, 0x18003a190) fills all bones; later only the bones asked for are written (0x1804b5080). The object is
+  made in the first update, after the particle's matrix was set (particles 0x1802e2b20: vf 0x88, then vf 0xa8; the wrapper's own creation
+  0x1802e5aa0 runs no update), and again when its model, its type or one of the wrapper's +0x120, +0x128, +0x138 changes (0x18017afd0,
+  byte +0x142). `model-object.ts` `bindWorld`; `bind-world.vectors.json` is 0x18003a2e0 run in unicorn.
+- An object that is not animated answers no bones (vf 0xb8, 0x18017ce00), so 0x1802e1080 leaves its points alone.
+- The hitbox set is 0x18004d7f0's: the
   first of that name in the meshes shown, no name the first of all, else "default".
 - Render bounds: the sequence's (0x1804afd00), turned (0x18049bfb0) and out to whole units (0x1800d5410), about the object's place.
 
@@ -485,9 +557,9 @@ the parameter's dynamic value (0x18009dd6e), not instead of it. Of the 32 shippe
 material that reads its own: `ui_annotation_stand_here` (`annotate_feet.vmat`, `g_vColorTint = $COLOR`); the `$ALPHA` of the
 others is read by none of their materials.
 
-**[O]** wireframe views show no particle models; the size cull's bloat (object +0x9a); m_nLOD ≥ 1
-(only LOD 0 is exported); an opaque material with an alpha below 1 in the particle pass; shadows of particle models
-(map-lights); body groups set by animation events; m_modelInput. [browser] animated models are never frustum-culled.
+**[O]** shadows of particle models (`features/map-lights`); the size cull (m_nSizeCullBloat → object +0x9a; no shipped system sets it); body
+groups set by animation events (scenesystem 0x18017c4b0: AE_CL_ENABLE_BODYGROUP, AE_CL_DISABLE_BODYGROUP, AE_BODYGROUP_SET_VALUE; none of the
+25 animated particle models has one); wireframe views show no particle models. [browser] animated models are never frustum-culled.
 
 ## 13. Omni2 lights (C_OP_RenderOmni2Light)
 
@@ -496,10 +568,14 @@ Draw 0x1802f10a0: every particle is a light of the scene, given to the query's v
 `omni2-light.ts` builds the 300-byte light descriptions, `omni2-inputs.ts` the slots by particle id. Checked with
 `omni2_light_emu.py`: bit for bit, a barn's matrices and solid angle in float (`barn-light-f32.ts`: 0x18037aac0, 0x18036a0a0, 0x180378de0).
 
-**[O]** the lights light PET's preview and the thumbnails, not the map views, as §9's (map-lights' light list is the map's);
-the cookie (one cookie set per page, the lit map view's; the c4 systems use `c4_bomb_led_cookie`); m_bCastShadows makes
-the pieces but no shadow; fog, bounce, m_strLightStyle in a map; the sphere's radius (the forward program does not read it);
-the draw context's tint and visibility scale (+0x4c, +0x40, +0x44; 1 here); at most 64 lights in the preview's cull words.
+- The cookie (4 systems, `c4_bomb_led_cookie`) is the light's own (0x1802f0668, vf 0x1f8 0x1800c53b0), read as a sphere unless m_bSphericalCookie is
+  off or the light is a barn (0x1802f1a2f; `toolscene-lighting/tool-cookies.ts`).
+- A barn whose matrix has no inverse (a range or a near size past 1e6): 0x18036a0a0 returns 0 before it writes, 0x180378840 goes on with
+  the caller's stack (0x1802f10a0's local +0x40). No light here.
+- The styles as in §9. The sphere's radius is read by no forward program.
+
+m_bCastShadows, m_bFog and m_bDynamicBounce are set by none of the 5 shipped systems and draw nothing more here. In a map view the lights
+light the particles only. At most 64 lights fit the preview's cull words.
 
 ## 14. Projected decals (C_OP_RenderProjected)
 
@@ -531,7 +607,9 @@ their reader was not found); sheet animation (no CS2 decal material has a sheet)
 ## 15. Nothing in the picture, and what is not drawn
 
 - C_OP_RenderSound (0x1802f7970, stop 0x1802f7880): the query's vf 0x160, a bare `ret` in Hammer (0x180070df0). Listed as
-  handled (`silent-renderer.ts`). **[O]** PET's query (0x1803ed120 → 0x1805c4160) queues the sound event; no sound plays here.
+  handled (`silent-renderer.ts`). PET's query (0x1803ed120 → 0x1805c4160) queues the sound event; 0x1805c3c90 starts it, gives it "position" and
+  "control_point" each frame and stops it (vf 0x78) unless m_bSuppressStopSoundEvent; 0x1805c3b10 stops all. The renderer keeps 16 slots by particle
+  id (0x1802f7970). **[O]** No sound plays here: what an event plays is soundsystem.dll's operator stack, which is not read (4 systems).
 
 The query is the host's (IParticleSystemQuery): Hammer's map view 0x181753638, Hammer's tool scenes 0x181a42b10, assetpreview.dll 0x180c20b00,
 PET 0x18069d540 (vtables, dlls of 20261124). In all four these renderers draw nothing. **[D]**
@@ -605,12 +683,12 @@ runs it on those bricks; vertices (with their use) and triangles are the same bi
 particle, an input or, with a camera bias, the camera changed: between those the order of the particles, which can turn a last
 bit, stays. The sums run in WebAssembly with the same bits (docs/PERFORMANCE.md "Float solvers"). Mesh cost on the shipped system
 (radii 40..75, parents spread over a radius of 110) for each step that moves it, median in node: 134 particles 16 → 6 ms,
-338 29 → 11 ms, 656 52 → 19 ms (p95 79 → 23); nothing while they rest.
+338 29 → 11 ms, 656 52 → 19 ms (p95 79 → 23); in Edge now 6, 10 and 16 ms (p95 9, 11, 18); nothing while they rest.
 
-**[I]** what the bytecode leaves to the GPU: whether mad rounds once (here it does), the last bits of div and rsq (here to
-nearest), the order in dp3 (x, y, z). The order of vertices and triangles comes from atomic counters; past the buffers' end it
-decides which are lost. Indices of cells left out at the limits keep an earlier draw's; 0 here. **[O]** the visibility
-input's radius scale (1 here, as for the sprites, §1); the wireframe convar.
+The last bits are the GPU's own: D3D11 lets it round a mad's product or not and leaves the last bit of div and rsq and the order in dp3 open (here
+mad rounds once, div and rsq to nearest, x, y, z in turn). The order of vertices and triangles comes from atomic counters; past the buffers'
+end it decides which are lost. A cell left out at the limits (0x180012cf0) never writes the indices it counted: they keep what an
+earlier draw left in the shared buffer; 0 here. The visibility record's radius scale: §1.0. **[O]** the wireframe convar.
 
 ### 16.1 C_OP_RenderBlobs
 
@@ -645,8 +723,8 @@ Checked with `light_beam_emu.py`, seeds 1, 7, 8, 9 (531 to 3,001 lights): transf
 float noise (`lib/lights` builds them in double). Not reached: 0x1802f4a9c, runs of more than 256 points (0x1802f50ff), light styles
 (0x1802f5468), m_bDebugOrientation's lines (0x1802f57d1), the arc's fallback 0x180360c8c, allocator paths.
 
-**[O]** As for the omni2 lights (§13): shadows of m_bCastShadows, fog, bounce, light styles in a map; the lights reach the tool scenes only,
-not a map view's meshes.
+As for the omni2 lights (§13): no shadows, fog or bounce, the styles as in §9, and in a map view the lights light the particles only. No
+shipped system uses the class.
 
 ## 18. Material proxies (C_OP_RenderMaterialProxy)
 
@@ -713,7 +791,47 @@ drawn stays. `screen_rotate_emu.py`, 300 cases on each of two seeds, every bit e
 One draw for both, 0x1802beb80 (`points-renderer.ts`): a point list with m_hMaterial, one white point of one pixel per particle, from the farthest (or, without
 the system's m_bShouldSort, from the last). No material, or none for the view: nothing. Alpha, radius and colour do not count, nor do C_OP_RenderLights' own members. **[D]**
 
-- **[I]** The vertices' texture coordinate is what was on the stack (0x1802bf1d9 copies 24 bytes, 16 of them written). Zeros here.
+- The vertices' texture coordinate is memory nobody wrote: the vertex builder is 0x40 fresh heap bytes, its constructor writes from +0x14 on,
+  the loop +0..+8 and +0x14, and 0x1802bf1d9 copies all 24 bytes, +0xc and +0x10 with them. Zeros here.
 - [browser] WebGL draws no points with a program that does not write their size; the material's program gets one line more (`point-size.ts`).
 
 Systems to look at, for §19 to §21: `tools/re/particles/pictures/{as_models,simple_models,screen_velocity_rotate,points}.vpcf`.
+
+## 22. Effects-only passes [D] (2026-12-24)
+
+A renderer's flags (vf 0x120) are tested per layer by 0x180042060 (`particle-pass.ts`). Shipped: m_bOnlyRenderInEffectsBloomPass 323 systems (sprites
+260, trails 102, ropes 22, models 7), m_bOnlyRenderInEffectsWaterPass 58, m_bOnlyRenderInEffecsGameOverlay 2.
+
+- **Bloom only** (0x80): drawn only in a layer with the attribute 0xbd6d9741. Client 0x1811d47d0 (from AddLayersToView 0x1811dd410, convar
+  r_csgo_effects_bloom, default 1) makes them: "EffectsOpaque" (required 0x201) and "EffectsBloom" (0x202, read-only depth) into
+  "QuarterResEffectsColor", RGBA16F, a quarter of the view, cleared to 0; none for a view under 4 pixels. They test and feather against "QuarterResDepth"
+  (0x1811d8bf0: of each 4 × 4 pixels the nearest of the upper left 2 × 2, every sample). The bright pass (0x181205b60) adds the target after its
+  threshold and scale, so they show as glow only, at full strength whatever the bloom's threshold.
+- **Water only** (0x1000): needs 0xa562c702, set only on the layer into the water's effects texture (client 0x1811f65b3 in 0x1811f5d80). The water
+  shader reads that; nothing else shows it.
+- **Game overlay** (0x2000 → object flag 0x400): left out of "Translucent Forward", drawn by "GameOverlay Particles" (0x1811e1ab7) in the same colour
+  and depth after all the other translucent draws.
+
+With two of the flags a sprite, trail or rope has to pass both tests; a model has only the first of bloom, water, overlay (0x1802dfa10).
+
+**Tool scenes** (the Particle Editor, thumbnails): `toolscene-post/effects-pass.ts`, between the scene's draws and the bloom. A pass runs only while such
+a renderer is mounted: one clear, one depth quad and one more render of those renderers. View attribute 0xe049fa53 (default 1; its name
+was not found) could switch it off; the tools do not write it.
+
+**[O] Map views** have no bloom at all, so bloom-only renderers draw there as ordinary ones; water-only ones are not drawn; the overlay's come
+last. What bloom there needs, per view:
+
+1. a scene colour target that keeps values above 1 (RGBA16F), with the opaque, sky, water and translucent draws and the region redraws
+   (`region-draw.ts`) going into it;
+2. exposure and post_process's curve as the last step, from the map's post-processing volume (without one 0x1811ec180's defaults: strengths 0, the
+   fallback additive 1, blur weights 0.2, white tints);
+3. the bright pass, the pyramid and the upsample of PET_LIGHTING.md §10 (`bloom-chain.ts` has them as passes over a target);
+4. the quarter depth and the effects target of `effects-pass.ts`;
+5. a rule for partial redraws: bloom spreads over the picture, so a changed rectangle grows by the pyramid's reach;
+6. for the water-only ones, the water's effects texture and the water shader's reading of it.
+
+**[O] Mixed resolution** (m_bUseMixedResolutionRendering, 160 systems; sprites, trails, ropes). With r_csgo_mixed_resolution_particles (default 1) Hammer draws them in the
+layer "Mixed Resolution Particles" (client 0x1811e8cf0, object flag 0x1000, attribute 0xcb062846) at the view divided by
+r_csgo_mixed_resolution_particles_scale, and lays them over the picture in "Translucent Forward" (0x1811e07de..0x1811e0be2,
+D_MIXED_RESOLUTION_COLOR_SLICES 0xd35b9280; particles' side 0x1802be8d0, eight slices). The port draws them at full resolution: a little sharper.
+How the slices take turns with the other sorted draws was not read.

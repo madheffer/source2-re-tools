@@ -219,9 +219,9 @@ The types ported 2026-12-23 (`float-input-value.ts`):
 - 0x1803849d0 (`float-input-settle.ts`): when an input settles, for the continuous emitter's emit rate (§5).
 
 Checked bit for bit against the dll's own code in unicorn (`tools/re/particles/float_input_emu.py`: 20,000 random cases;
-`float-input-map.test.ts` keeps 1,400 of them). **Open** (`OPEN_TYPES`; no particle file of the game uses them, each gives
-its literal): CONCURRENT_DEF_COUNT 11, SNAPSHOT_CHANGED 14, RENDERER_CAMERA_DISTANCE / DOT 16 / 17, ROPE_SEGMENT(_NORMALIZED)
-28 / 29, SCREENSPACE_CAMERA_DISTANCE / DOT 30 / 31. m_nRandomSeed ≥ 0 (7 systems) is **open**.
+`float-input-map.test.ts` keeps 1,400 of them). Every type is ported; the ones no particle file of the game uses: CONCURRENT_DEF_COUNT 11
+(`live-collections.ts`), SNAPSHOT_CHANGED 14, RENDERER_CAMERA_DISTANCE / DOT 16 / 17, ROPE_SEGMENT(_NORMALIZED) 28 / 29,
+SCREENSPACE_CAMERA_DISTANCE / DOT 30 / 31 (`float-camera.ts`). m_nRandomSeed (7 systems) is read by nothing in the dll.
 
 **A run of particles** (`input-range.ts`), read 2026-12-23. An initializer's float inputs are evaluated for the whole run
 before its loop, in the order it builds them (0x180122e20). A vector input's float parts are evaluated at the build, x for
@@ -343,7 +343,7 @@ m_bInitFromKilledParentParticles +0x658, m_nLimitPerUpdate +0x670, force first/l
 - With m_bInitFromKilledParentParticles (§11.12) it runs for an event only: the start, the duration and the rate are evaluated and
   tested as above, then (0x180107e78) the list's length is added to the accumulator, whatever the rate, stopped or not; all are
   created at the end of the window.
-- **Open**: the catch-up.
+- The catch-up 0x1801058f0 (vf 0x130) is `jump` in `emitters.ts`.
 
 **C_OP_InstantaneousEmitter** (vtable 0x1804e6990; m_nParticlesToEmit +0x1e8, m_flStartTime +0x360,
 m_flInitFromKilledParentParticles +0x4d8, m_nMaxEmittedPerFrame +0x658, snapshot +0x65c/+0x660):
@@ -457,29 +457,22 @@ rendersystemdx11 keeps; `web/src/features/particle-render/`.
 | `system-group.ts` | §11.7 (ParticleSystemGroup: a system and its children) |
 | `components/ParticleSimScene.tsx` | runs the group, draws each renderer through `features/particle-render/sprite-renderer.ts` (§8) |
 
-"Allocated" in the stats is the peak particle count since the restart (what the engine counts as
-allocated is **open**). Stop Sim stops the emitters and lets the particles live out; Stop Sim With
-Endcap also enters the endcap state (ENDCAP_ON functions start, ENDCAP_OFF stop). What PET's Stop
-Sim does beyond stopping emission is **open**.
+The Particle Editor's text (pet.dll 0x180059880, `particles/preview-stats.ts`): the root's particles (+0x74), the most of them seen
+and its places (+0x1e8 = ((max + 37) >> 3) · 8 + 8, 0x18003c690); the same of the whole tree, its places the sum of the maxima
+(+0x7c, at most 20,000, a GPU system's 100,000); "Total particles created" (+0x88) once there is one. Restart Sim (0x1800243e0) and
+another active session (0x180058430) start the most seen again. Stop Sim and Stop Sim With Endcap (0x180024470, 0x1800244a0 →
+0x180113f70) are one StopEmission 0x18004c500 per press, without and with the endcap, and nothing else.
 
 ## 10. Open
 
-- The constant table builder (+0x8a8).
-- The float input types listed open in §3; the vector input types listed open in §3.
-- Continuous emitter catch-up (0x1801058f0) (§5).
-- StopEmission's flag bit 1 of +0x8c1, written by 0x18004c840 (not ported).
-- RandomColor's blend mode outside 0..4 (§6).
-- §11: ported from ZE Browser's reverse of an older particles.dll and not re-read against 20261124, but for the rows that
-  name a 20261124 address.
-- Every function class other than those above and C_OP_RenderSprites (§8) (the preview lists the ones it
-  skips).
+- The collection's pause 0x18004c840 (vf 0x238, +0x8c1 bit 1): nothing in particles.dll, in pet.dll's particle code or in hammer.dll's
+  particle manager (0x181250000 .. 0x181264000) calls it. Not ported.
 
 ## 11. Functions ported from ZE Browser
 
 The classes below were ported from ZE Browser (`D:\ze browser\web\src\fx\particles\functions`), whose notes read
-them from an older particles.dll (its "RE" entries) or cross-check them against VRF (its "VRF" entries). Only the
-rows that name a function address with a file of ours are re-read against build 20261124; **the others are not [O]**, and the
-addresses in ZE Browser's comments are that older build. They were
+them from an older particles.dll (its "RE" entries) or cross-check them against VRF (its "VRF" entries). Every
+class has since been read again in build 20261124 (2026-12-24: each names its functions there, in a row here or in its file). They were
 chosen by a census of the game's 2,676 particle systems (`particles/**/*.vpcf` through thumbsrv's GET /particle):
 the most-used classes the simulation skipped. With them the simulation runs every function of 681 system trees
 (with children) where it ran 192 single files before; 1,888 trees draw sprites in their first two seconds. With
@@ -534,7 +527,7 @@ Pre-emission operators run before the emitters each step, +0x918 growing by 0x11
 | C_OP_RampScalarLinearSimple | 0x1801cf1b0, post-load 0x1801cf140 | field += m_Rate·(strength·dt) while start ≤ age·rcpps(life) < end |
 | C_OP_ClampScalar | 0x1801c4e30 | min(m_flOutputMax, max(m_flOutputMin, v)), strength-blended |
 | C_OP_LerpScalar | 0x1801cc160 | initial → m_flOutput over [start, end] of age / (life + 1.19e-7), then the strength of the way from the current value. The dll's input pointer goes on only for a particle inside the window, so with a per-particle input the particles take the first ones' values, and the output field itself is read as already written |
-| C_OP_Spin, C_OP_SpinYaw / C_OP_SpinUpdate | 0x1801d68f0, post-load 0x1801d68b0 / 0x1801d6c90 | roll (yaw) += \|2·rate\|·π·dt (2π × the rate in radians: Source's FIXME, kept; V_fmodf by a turn without a stop time), slowing over m_fSpinRateStopTime · life to the minimum; one turn taken off past ±2π, but in a step that ends after the frame when the collection keeps values to interpolate (+0x2a0, **open** with m_flMinimumTimeStep). SpinUpdate adds min(dt, age)·strength·roll speed |
+| C_OP_Spin, C_OP_SpinYaw / C_OP_SpinUpdate | 0x1801d68f0, post-load 0x1801d68b0 / 0x1801d6c90 | roll (yaw) += \|2·rate\|·π·dt (2π × the rate in radians: Source's FIXME, kept; V_fmodf by a turn without a stop time), slowing over m_fSpinRateStopTime · life to the minimum; one turn taken off past ±2π, but in a step that ends after the frame when the collection keeps values to interpolate (+0x2a0, `kept-values.ts`). SpinUpdate adds min(dt, age)·strength·roll speed |
 
 ### 11.5 Fades and the endcap
 
@@ -563,8 +556,9 @@ Pre-emission operators run before the emitters each step, +0x918 growing by 0x11
 `system-group.ts` loads m_Children (m_ChildRef resource paths, read from the game through the same GET /particle
 cache; a child that names an ancestor, nests past 16 or makes more than 64 systems is cut, an m_bDisableChild one
 skipped) and steps the tree parent first, depth first. A child waits out m_flDelay on its parent's clock; an
-m_bEndCap child runs only while its parent is in the endcap (ZE Browser's VRF cross-check, **open** against the
-binary). Each child is its own collection with its own seed (§1) and shares the parent's control points.
+m_bEndCap child runs only while its parent is in the endcap **[D 2026-12-24]**: 0x180038bc0 starts a child at −m_flDelay and an endcap child at
+−FLT_MAX, 0x1800474a0 only adds the frame's time while it is below 0, and the stop that plays the endcap (0x18004c500) puts an endcap child at 0. A
+child whose m_nDetailLevel is above r_particle_max_detail_level (default 3 = ULTRA, a video setting; 0x180001c60) is not made: none at the default. Each child is its own collection with its own seed (§1) and shares the parent's control points.
 
 ### 11.8 Asset browser previews (ours)
 
@@ -624,8 +618,8 @@ the tool-scene pipeline PET's preview uses (`features/toolscene-post/tool-scene-
   the dock 0x180021430 copies its +0x5a, 1 from its ctor, into +0x2969 (0x1806d8800), and 0x180021be0 sets +0x2968
   (0x1806d8770) only for a type 0x18001b230 clears the out-flag for, a vmat, not a vpcf); it restarts as soon as the collection is finished (0x1806c7e00:
   loop +0xe0 = 1, delay +0x14c = −1).
-- Valve's asset browser shows the thumbnail its compile step renders (how that renderer frames and times its shot is
-  **open**); the install's `tools_thumbnail_cache.sqlite3` holds no particle thumbnails.
+- Valve's asset browser shows the thumbnail its compile step renders (its framing and its moment, assetpreview 0x180025500:
+  `particles/asset-preview-frame.ts`); the install's `tools_thumbnail_cache.sqlite3` holds no particle thumbnails.
 - **Why a system draws nothing** (census of the 2,676 systems, 2026-12-01): 1,399 draw fully and 466 draw with some
   renderers missing; 269 use only C_OP_RenderTrails, 118 only C_OP_RenderRopes, 67 only C_OP_RenderModels, 26 only
   C_OP_RenderProjected, 22 only C_OP_RenderStandardLight (plus smaller mixes); 186 have sprites but no particle in
@@ -727,8 +721,8 @@ context init, then the run; literal and random inputs, per particle and whole bl
 
 Open and inferred:
 
-- **[O: the map view's ray query]** (RtEnvCull): 0x1807f5b80 in hammer.dll writes normals 0 and distance 1 but leaves the hit number
-  unwritten, so particles.dll reads its own stack; not recoverable statically. The map view gives no `traceRay` and the
+- **The map view's ray query** (RtEnvCull): 0x1807f5b80 in hammer.dll writes normals 0 and distance 1 but leaves the hit number
+  unwritten, so particles.dll reads what its own stack held: no fixed answer. The map view gives no `traceRay` and the
   port then meets nothing. The tool scenes do (`toolTraceRay` in `tool-scene-query.ts`: hammer 0x18146edc0, assetpreview 0x1806eb6d0,
   pet 0x1803ec7f0, the last two alike instruction for instruction): the plane z = 0 from either side, whatever the environment. Checked on
   the dll's code (`tool_ray_emu.py`; its lane masks are filled at start-up by 0x180008bb0). A ray from the plane itself meets
@@ -736,8 +730,8 @@ Open and inferred:
 - **The thumbnails' and the asset browser's traces**: assetpreview's TraceLine 0x1806eb950 is pet.dll's 0x1803eca70 instruction for
   instruction, the world (+0x20) is 0 from the ctor (0x1806e7c2e), and pet_preview_underwater is 0 as registered (0x180014d10). So both
   scenes trace against z = 0 (`petTraceLine`), and what is placed on the ground lies there.
-- **[O: PositionPlaceOnGround with ParticleTraceOffsetOnlyHit 0]** (0x18013c79e): not ported; CS2's gameinfo.gi has 1.
-- **[I]** ColorLitPerParticle's blend mode outside 0 .. 4 (an unset stack value: the plain colour); RemapParticleCountToScalar's point above
+- PositionPlaceOnGround's code for ParticleTraceOffsetOnlyHit 0 (0x18013c79e) never runs: CS2's gameinfo.gi has 1.
+- Values nothing sets in the dll: ColorLitPerParticle's blend mode outside 0 .. 4 (an unset stack value: the plain colour); RemapParticleCountToScalar's point above
   63 (the dll reads a 65th byte of its map: point 64); an unknown expression number in SetVectorAttributeToVectorExpression's
   blocks (the registers of the block before: the current value).
 - **From the host**: InitFromParentKilled's `sim.eventParticles` comes from the events (§11.12); SequenceLifeTime's
@@ -787,7 +781,7 @@ below; `operators-dll.test.ts` keeps 11 of each. From C_OP_CurlNoiseForce on: `o
 | C_OP_Cull | 0x1801d4d10 | two draws of the +0x910 stream per particle, used or not |
 | C_OP_PlaneCull | 0x1801ec550 | below the plane; the offset moves it against its normal |
 | C_OP_DistanceCull | 0x1801ecc00 | outside or inside m_flDistance; with a valid box of the last frame only when "the sphere touches the box" (0x18036bef0) equals m_bCullInside, so culling the outside does nothing while the sphere touches the box |
-| C_OP_PointVectorAtNextParticle | 0x1801c72b0 | towards the next (previous) particle; the end one copies its neighbour's value. With m_bPrevious the interpolation input is one particle behind. **[O]** a lone particle copies a lane past the count, i.e. whatever the buffer holds; the port keeps its value |
+| C_OP_PointVectorAtNextParticle | 0x1801c72b0 | towards the next (previous) particle; the end one copies its neighbour's value. With m_bPrevious the interpolation input is one particle behind. A lone particle copies its block's lane 3 (previous: lane 1), past the count (0x1801c7a09): a removed particle's value, else memory nothing has set (the port keeps its own then). **[O]** an operator that writes whole blocks changes that lane too, which is not followed |
 | C_OP_LerpToOtherAttribute | 0x1801cd280 | between two fields into a third; a scalar goes into each part of a vector, a vector into a scalar by its length |
 | C_OP_SetAttributeToScalarExpression | 0x180202ce0 | the expression · strength (comparisons without it), m_flOutputRemap's map, the six set methods |
 | C_OP_DistanceToTransform | 0x1801e4f50, context 0x1801e4bc0 | works in squared distances: (d² − min²) / (max² − min²), the scale part by part first; m_bLOS (transform to particle, mask 0x80080) scales d² by fraction · m_flLOSScale, and m_flMaxTraceLength is compared with d². m_bAdditive adds the present value again, to every particle of a block of four with one in the active range. **[O]** in the last, unfilled block the lanes past the count take part in that test; their contents are not modelled |
@@ -825,7 +819,7 @@ besides those run while porting; 4 of each kept in `operators-rare.vectors.json`
 | C_OP_DecayOffscreen | 0x1801d1170, context 0x1801d1160 | `decay-offscreen.ts` |
 | C_OP_ControlPointToRadialScreenSpace | 0x18028a620, post-load 0x18028a500 | `cp-screen-space.ts`; m_vecCP1Pos is not read |
 | C_OP_FadeAndKillForTracers | 0x1801c3be0, post-load 0x1801c33f0 | `tracer-fade.ts`; the loop never moves its position pointers on |
-| C_OP_VelocityMatchingForce | 0x1801eedf0, context 0x1801eed30 | `velocity-matching.ts`; **[O]** the order of the pairs with m_bUseAABB (0x18004b9a0, 0x180120f00) |
+| C_OP_VelocityMatchingForce | 0x1801eedf0, context 0x1801eed30 | `velocity-matching.ts`; the pairs with m_bUseAABB in the box tree's order (`near-pairs.ts`: 0x18004b9a0, 0x180120f00) |
 | C_OP_DistanceBetweenTransforms | 0x1801e1b50, context 0x1801e1930 | `distance-between-transforms.ts` |
 | C_OP_RemapDirectionToCPToVector, C_OP_RemapVelocityToVector, C_OP_RemapScalar | 0x1801fc0b0, 0x1801fb920, 0x1801c8cb0 | `operators-remap-field.ts` |
 | C_OP_Orient2DRelToCP, C_OP_RemapTransformOrientationToYaw, C_OP_SetToCP, C_OP_RemapCPVelocityToVector, C_OP_LockPoints, C_OP_MovementMaintainOffset | 0x1801f5140, 0x1801ddf60, 0x1801de5b0, 0x1801fbbd0, 0x1802683a0, 0x1801efc20 | `operators-to-cp.ts` |
@@ -856,7 +850,8 @@ random cases per class over three seeds; `operators2-dll.test.ts` keeps 12 of ea
   emitter's vf 0x68 is 0.
 - After each emission the new particles raise 0x800 (lifetime ≤ 0), then 1 (above 0), when wanted.
 - Shipped systems: 63 instantaneous and 18 continuous emitters wait for the kill, none for another event.
-- **[O]** not raised: 0x400 (C_OP_Cull 0x1801ed59f, besides 2) and the collision constraints' events (0x1800fbc80, 0x1800fe0e0).
+- The culls raise 0x400 before the kill (C_OP_Cull 0x1801d4d10, 0x1801ec550, 0x1801ecc00, 0x1801ed550), C_OP_WorldTraceConstraint 4 .. 0x20
+  (0x1800fbc80, 0x1800fe0e0): `particle-events.ts`.
 
 ### 11.13 The boxes of a control point's model (dll 20261124, 2026-12-23)
 
@@ -883,15 +878,18 @@ point to the attachment at the end of each step, before the children's frames (P
 
 Open:
 
-- **[O]** The Particle Editor's preview model answers `models` with its triangles alone (11.18): no page gives hitboxes, bones or bounds yet.
-- **[O]** CreateOnModel's m_bUseMesh (0x18012b550, places on the render mesh): no host has a mesh, the boxes are used, as the dll does without a
-  model. None of the 10 shipped uses sets it. The GPU variant (vf 0xe0, 0x180128ab0) is not ported.
+- **[O]** The Particle Editor's preview model answers `models` with its triangles (11.18) and its bones on the bind pose (vf 0x68, pet
+  0x1803eace0: 16 units about each, on every point; `pet-cp-attach.ts` `previewBones`). Its hitboxes (vf 0x58, 0x1803eaf60 → 0x1803dca80) and
+  bounds (vf 0x78 0x1803eb000, vf 0x1c0 0x1803eb0f0) are not given yet.
+- CreateOnModel's m_bUseMesh **[D]** (0x18012b550, `create-on-mesh.ts`): sixteen triangles by tier0's RandomInt, one of them by area, a place on
+  it, its corners skinned by their first four bones. False (no model, no triangle) sends 0x180129da0 on to the boxes for all particles.
+  The corners' bones come from the asset server's `/modelanim?lod=N`. None of the 10 shipped uses sets it. **[O]** The GPU variant (vf 0xe0,
+  0x180128ab0) is not ported.
 - **[O]** An unanimated particle model's boxes (0x18004dab0, 0x18004e6c0's first path): the renderer never asks for them (its object's vf 0xb8 is
   null, so 0x1802e1080 leaves the point alone); another function that fills the record first would, and finds a place nothing wrote.
-- **[I: a bone no flag of 0x538 asks for]** keeps what the object's matrices (+0xd8) were made with; the writer was not found (constructor
-  0x1800542f0 leaves them empty, 0x1800489c0's callers and the creation 0x18017c190 lead nowhere). The port gives its bind pose. Only
-  m_bSkin's boxes and attachments on such a bone can show it.
-- **[O]** The three set names that take part of a snapshot are known by hash only (0x6575c41c, 0xd44ca982, 0x530951e8).
+- A bone no flag of 0x538 asks for keeps the bind pose on the matrix the scene object was made with **[D]** (0x18017c190, meshsystem
+  0x1800265d0 fills the array, 0x18017d6d0 writes only the bones asked for): PARTICLE_RENDER.md §12, `model-object.ts` `bindWorld`.
+- The three set names that take part of a snapshot are `water` (0x6575c41c), `on_fire` (0xd44ca982) and `electrified` (0x530951e8).
 - Named-value models (PM_TYPE_NAMED_VALUE_*) have no boxes in the port, nor does Hammer give any.
 - Reads in front of an array (a negative box number in CreateOnModel or a named snapshot, a negative m_nFirstSourcePoint) are left out.
 
@@ -923,10 +921,10 @@ as a whole, `ui_mvp_winner_ace_panel`, 0.59 ms a step (p95 1.0 ms); these functi
 
 Open:
 
-- **[O]** `/vsnap` (tools/thumbsrv/SnapshotData.cs) leaves the skinning column out, so the app takes the "no columns" exit until it sends fields 31
-  and 32 and `bones`. The pictures and costs were made with such answers put in by the test page.
-- **[O]** C_OP_SnapshotRigidSkinToBones (0x1801eaef0) is a no-op; no shipped system uses it.
-- **[I]** `ui_map_mvp_fire_body` hangs its model on CP 44 while its fire reads CP 0, which nothing gives a model: the fire has a body's shape but
+- `/vsnap` (tools/thumbsrv/SnapshotData.cs) sends the skinning, fields 31 and 32, and `bones`.
+- C_OP_SnapshotRigidSkinToBones (0x1801eaef0): `snapshot-rigid-skin.ts`, 178 cases of the dll's code (`skin_emu.py`) bit for bit. No
+  shipped system uses it.
+- `ui_map_mvp_fire_body` hangs its model on CP 44 while its fire reads CP 0, which nothing gives a model: the fire has a body's shape but
   stands at CP 0, beside the model. By the dll's rules that is what the file says; not compared with the game.
 - The asking for a second model's bind pose (convar particle_snapshot_allow_combined_models, query vf 0x1f0) is ported as `ModelSkin.other`; only
   the game answers it.
@@ -1020,10 +1018,9 @@ the context init (vf 0x58) and the reset (vf 0xa8) of the seven of them that kee
 
 Open:
 
-- **[O]** InheritFromParentParticles with a negative m_nIncrement reads in front of the parent's arrays: the particle is left alone.
-- **[O]** MovementRigidAttachToCP's vf 0x98 and 0xa0 give the bounds of trees a host draws without simulating (0x180048680, 0x180048ee0);
-  nothing in the browser does that, and the like operators of §11.11 leave them out too.
-- **[O]** The sign of a NaN written as a string: "-nan(ind)" reads as −0 in the dll, 0 in the port, which cannot tell the two NaNs apart.
+- InheritFromParentParticles with a negative m_nIncrement reads in front of the parent's arrays: the particle is left alone.
+- MovementRigidAttachToCP's vf 0x98 and 0xa0 give the bounds of a tree that sleeps (§11.19).
+- A NaN written as a string is "-nan(ind)", which reads as −0: SSE's own NaN is the negative one.
 
 **What a class does at load, all of them.** `inputs_emu.py` gives an object of a class random values in every field and runs its post-load
 (vf 0x30), its inputs' registration (vf 0x50) and its control point report (vf 0x70, whose arguments are the behaviour version and the
@@ -1043,7 +1040,7 @@ C_OP_RemapNamedModelElementOnceTimed. **[D]**
   C_INIT_InitFromCPSnapshot its increment (once, for the collection) and m_nManualSnapshotIndex. Their random numbers are drawn whatever follows. Point −1 of a
   vector column (reversed, past the end) is its point 3.
 - On a restart in place C_OP_ExternalWindForce starts its context again, and C_OP_SetFloatCollection evaluates its input for nothing (0x18020b090): one draw.
-- **[I]** Snapshot and scale points clamped to 64, not 63 (DecayMaintainCount, the three emitters, RemapParticleCountToScalar and its relatives,
+- Snapshot and scale points clamped to 64, not 63 (DecayMaintainCount, the three emitters, RemapParticleCountToScalar and its relatives,
   RestartAfterDuration): the table of points is as long as the highest point used (0x180039f11), so the dll reads memory behind it. The port finds no
   snapshot there and the place (0, 0, 0). The same for a pair of path points that begins at 63.
 
@@ -1086,8 +1083,8 @@ Each module's header holds the details. **[D]**
 **Checks.** The functions themselves in the emulator, 200 random cases or more per class on each of two fresh seeds, every bit equal, values out of
 range included; the camera with 400 on each of two seeds against hammer.dll. The vector files keep a few of each.
 
-- **[I]** InitFromVectorFieldSnapshot with m_nLocalSpaceCP −1 turns by twelve numbers of the stack nothing has written (0x18015f77a); the port does not turn.
-- **[I]** SetFloatAttributeToVectorExpression's block past the last particle reads what follows the inputs in the thread's stack allocator; the port
+- InitFromVectorFieldSnapshot with m_nLocalSpaceCP −1 turns by twelve numbers of the stack nothing has written (0x18015f77a); the port does not turn.
+- SetFloatAttributeToVectorExpression's block past the last particle reads what follows the inputs in the thread's stack allocator; the port
   gives it the last particle's.
 
 ### 11.18 The other operators, forces and pre-emission operators (dll 20261124, 2026-12-24)
@@ -1137,7 +1134,7 @@ reader.
 | 0xc0 sequence | SequenceFromModel | −1, rate 1 | the same |
 | 0xd0 visibility | RemapTransformVisibilityToVector | 1 | 1 |
 | 0xe0 model | the named elements | none | the model on the point |
-| 0x1a0, 0x1a8 sound | DriveCPFromGlobalSoundFloat | 0 | 0 while no sound plays [I: a running sound event stack's value] |
+| 0x1a0, 0x1a8 sound | DriveCPFromGlobalSoundFloat | 0 | 0 without a sound event that sets it (0x18146e290); no sound event runs in the browser |
 | 0x1b8 time of day | SetControlPointPositionToTimeOfDayValue | the default handed in | the same |
 | 0x1c8 water | SetControlPointFieldToWater | whether the place is below 0 (0x1807f37c0) | the same function |
 | 0x250 grid size | VectorFieldSnapshot | 32 | 32 |
@@ -1179,9 +1176,24 @@ natively, where the old vectors came from an emulator that rounds it up).
 
 Open:
 
-- **[O]** VectorFieldSnapshot with attribute −1 and m_bSetVelocity reads a mask word in front of the attributes' pointers (+0x2d0).
-- **[I]** The segment display's masks outside ' ' … '}' are function addresses that move with where the dll is loaded: dark here.
-- **[I]** IntraParticleForce with more than 1024 particles and m_bUseAABB adds its pairs in the order Valve's threads finish.
-- **[I]** SetUserEvent with a falling event that kills: the rising list names the particles after the removal in the dll, before it here.
+- VectorFieldSnapshot with attribute −1 and m_bSetVelocity reads a mask word in front of the attributes' pointers (+0x2d0): 0 does nothing, any other is taken for an address and crashes Hammer (not ported).
+- The segment display's masks outside ' ' … '}' are function addresses that move with where the dll is loaded: dark here.
+- IntraParticleForce with more than 1024 particles and m_bUseAABB adds its pairs in the order Valve's threads finish.
+- SetUserEvent with a falling event that kills: the rising list names the particles after the removal (`user-event.ts`).
 - **[I]** A vector written into a scalar field that a live input reads in the same step cannot be reached by a proper definition; not checked.
-- **[I]** MovementMoveAlongSkinnedCPSnapshot: a first point without any of the model's bones goes by what the stack held; here by itself.
+- MovementMoveAlongSkinnedCPSnapshot: a first point without any of the model's bones goes by what the stack held; here by itself.
+
+### 11.19 The sleep of effects nobody sees (dll 20261124, hammer.dll 20261112, 2026-12-24)
+
+`dormancy.ts`, run by `system-group.ts`; every view of an effect says what it saw with `viewDrawn`.
+
+- Every draw of the root (0x180042780) puts off its sleep to m_flNoDrawTimeToGoToSleep seconds from now (+0x920; 8 by default, below
+  0: 65536), and so does the effect's first update (0x18125b94b).
+- The particle manager's update 0x18125b820 puts an effect to sleep once that time has come, unless it has no particle alive or is
+  in its endcap. The host could keep it awake (vf 0xb0); Hammer's answers 0 (0x18009db60).
+- Asleep (0x180048680, +0x8bc bit 8) no frame runs and its definitions count one collection less (CONCURRENT_DEF_COUNT). The frame
+  after the next draw goes on where it stopped, with that frame's time alone.
+- PositionLock, LockToBone, MovementRigidAttachToCP and MoveToHitbox say where the particles would be meanwhile (vf 0x98, 0xa0): a tree
+  with one of them has its bounds follow every frame (0x180048ee0), so it is seen where its point has gone.
+- [browser] "Drawn" is the bounds against the view's frustum. Two more writers of +0x920 are not ported: StopEmission's fourth
+  argument (now + 10 at least; the Particle Editor's Stop Sim passes 0) and SetControlPointSnapshot's.

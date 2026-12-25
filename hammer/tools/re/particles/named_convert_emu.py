@@ -68,7 +68,7 @@ def once(t, v, entry):
     if not convert(VAR, entry, DST): return None
     return [get(call(0x18039e830, OUT), n) if convert(DST, a, OUT) else None for a, n in WIDE.items()]
 
-NUMBERS = [0.0, -0.0, 0.5, -0.5, 1.0, -1.0, 0.1, 1.4999999, 0.0078125, 0.0234375, -0.0078125, 1e-7, -1e-7, 123456.79, 16777216.0, 2147483520.0, 2147483648.0, -2147483648.0, -2147483904.0, 3e9, 1e20, 3.4028234663852886e38, -1e30, float("inf"), float("-inf"), float("nan")]
+NUMBERS = [0.0, -0.0, 0.5, -0.5, 1.0, -1.0, 0.1, 1.4999999, 0.0078125, 0.0234375, -0.0078125, 1e-7, -1e-7, 123456.79, 16777216.0, 2147483520.0, 2147483648.0, -2147483648.0, -2147483904.0, 3e9, 1e20, 3.4028234663852886e38, -1e30, float("inf"), float("-inf"), float("-nan")]  # the NaN of SSE arithmetic
 some = lambda: R.choice([R.choice(NUMBERS), F(R.uniform(-1, 1)), F(R.uniform(-2000, 2000)), F(R.gauss(0, 1) * 10 ** R.uniform(-6, 12))])
 if __name__ == "__main__":
     out = []; ENTRIES = [*range(33)]; bad = {}
